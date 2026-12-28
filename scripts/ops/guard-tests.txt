@@ -305,10 +305,12 @@ scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
+scripts/audit/__tests__/agencyPlace-7838.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
+scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts
 scripts/records/changeRecordWorkflow.test.ts
 scripts/records/weeklyRollupIssues-2277.test.ts

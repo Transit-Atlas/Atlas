@@ -15,7 +15,7 @@ import agencyApi from '../../local-api/live-agency';
 import { livePublishedRoutes } from '../../shared/livePollingConfig';
 import { LIVE_ANALYSE_ALL_ROUTES } from '../../shared/rules/live';
 import type { AgencySummary } from '../../shared/liveAgency';
-import { mergeTrend, type LiveV3 } from '../../shared/liveDashboard';
+import { mergeTrend, publishedTrend, type LiveTrendWeek, type LiveV3 } from '../../shared/liveDashboard';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 
 assertKnownFlags(process.argv.slice(2), { '--upload': 'flag', '--previous': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
@@ -24,11 +24,11 @@ const agency = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--pre
 const upload = args.includes('--upload');
 const previousDir = args.includes('--previous') ? args[args.indexOf('--previous') + 1] : null;
 /** CIV-5237: the route file published now, for its trend; none on a first publish or without --previous. */
-const publishedV3 = (route: string): LiveV3 | null => {
+const savedTrend = (route: string): LiveTrendWeek[] | undefined => {
   const f = previousDir && join(previousDir, `${route}.json`);
-  if (!f || !existsSync(f)) return null;
+  if (!f || !existsSync(f)) return undefined;
   // A copy that doesn't parse stops the report (CIV-7821): building without it would drop the route's older weeks.
-  return (JSON.parse(readFileSync(f, 'utf8')) as { v3?: LiveV3 }).v3 ?? null;
+  return publishedTrend(JSON.parse(readFileSync(f, 'utf8')));
 };
 if (!/^[a-z0-9-]+$/.test(agency)) throw new Error(`live:publish: bad agency "${agency}"`);
 const PREFIX = `atlas/live/${agency}/`;
@@ -48,9 +48,11 @@ for (const route of [...new Set([...livePublishedRoutes(agency), ...summaryRoute
   const body = await answer(dashboard, `?agency=${agency}&route=${encodeURIComponent(route)}`) as { status: string };
   // Ready routes and held routes (their page says why); a route with no analysis gets no file, so its page says "no route".
   if (body.status !== 'ready' && body.status !== 'held') continue;
-  // CIV-5237: the trend keeps every published week and adds this run's.
-  const v3 = (body as { v3?: LiveV3 }).v3;
-  if (v3) { const trend = mergeTrend(publishedV3(route)?.trend, v3.trend); if (trend) v3.trend = trend; }
+  // CIV-5237: the trend keeps every published week and adds this run's. A route held by hand has no v3, and keeps its weeks beside its
+  // reason, or the upload would refuse the whole report for losing them (CIV-6241).
+  const file = body as { v3?: LiveV3; trend?: LiveTrendWeek[] };
+  const trend = mergeTrend(savedTrend(route), file.v3?.trend);
+  if (trend) (file.v3 ?? file).trend = trend; else delete file.v3?.trend;
   files.push({ name: `${route}.json`, body });
   published.push(route);
 }

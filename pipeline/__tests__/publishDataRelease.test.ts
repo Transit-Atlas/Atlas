@@ -134,6 +134,25 @@ describe('publish-data-release', () => {
     expect(spawnSync).toHaveBeenCalledTimes(1);
   });
 
+  // CIV-7851: the public address answers 429 after the burst of file checks; the read of the live release's file comes right after it.
+  const refuseLiveRelease = (times: number) => {
+    const real = globalThis.fetch as unknown as (input: string, init?: object) => Promise<Response>;
+    let asked = 0;
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: object) =>
+      String(input).includes('/atlas/release.json?') && asked++ < times ? new Response(null, { status: 429 }) : real(input, init)));
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void) => { queueMicrotask(fn); return 0; }) as unknown as typeof setTimeout);
+  };
+  it('publishes when the live release is read after a 429', async () => {
+    refuseLiveRelease(1);
+    await runScript();
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+  it('publishes nothing when every try at the live release is refused', async () => {
+    refuseLiveRelease(Infinity);
+    await expect(runScript()).rejects.toThrow(/Could not read .*\/atlas\/release\.json.* after 5 attempts: HTTP 429/);
+    expect(r2Put).not.toHaveBeenCalled();
+  });
+
   // CIV-7370: codeVersion names the code that put the release together; the count says which code built each agency's file.
   it('counts the agencies by the code that built each file, and leaves codeVersion alone', async () => {
     const [older, together] = ['a'.repeat(40), 'b'.repeat(40)];
@@ -163,25 +182,32 @@ describe('publish-data-release', () => {
     expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency built by unknown (the file names no version)');
   });
 
-  it('says which agency has no file, and asks again after one busy or broken answer', async () => {
+  it('says which agency has no file, and leaves the count out when a read is refused (CIV-7838)', async () => {
     const summary = path.join(dir, 'summary.md');
     vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
     // Every file is checked before this count, so only one that goes missing in between can be absent here.
-    const real = globalThis.fetch;
-    let busy = 0, broken = 0;
-    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: ['alpha', 'beta', 'gamma'].map(agency) }));
-    bucket.set(`${manifest.agencyPrefix}/gamma.json`, routeFile(RELEASE, 'gamma-1'));
-    bucket.set(`${manifest.agencyPrefix}/gamma-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
-    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: { headers?: { Range?: string } }) => {
-      if (init?.headers?.Range && String(input).includes('/alpha.json')) return new Response(null, { status: 404 });
-      if (init?.headers?.Range && String(input).includes('/beta.json') && busy++ === 0) return new Response(null, { status: 503 });
-      if (init?.headers?.Range && String(input).includes('/gamma.json') && broken++ === 0) throw new TypeError('fetch failed');
-      return real(input, init as RequestInit);
-    }));
+    const alpha = `${manifest.agencyPrefix}/alpha.json`;
+    r2Get.mockImplementation(async key => (key === alpha ? null : bucket.get(key) ?? null));
+    await runScript();
+    const pointer = () => JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer().agenciesByCode).toEqual([{ commit: null, date: null, agencies: 1 }]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
+
+    r2Put.mockClear();
+    fs.writeFileSync(writtenManifest, JSON.stringify(manifest));
+    bucket.delete('atlas/release.json');
+    r2Get.mockImplementation(async key => { if (key === alpha) throw new Error('Access Denied'); return bucket.get(key) ?? null; });
+    await runScript();
+    expect(pointer().agenciesByCode).toBeUndefined();
+    expect(vi.mocked(console.warn).mock.calls.flat().join('\n')).toContain('left out: Access Denied');
+  });
+
+  it("counts from the files the release check kept, without reading storage again (CIV-7838)", async () => {
+    vi.stubEnv('ATLAS_RELEASE_READS', path.join(dir, 'reads'));
     await runScript();
     const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
     expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 2 }]);
-    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
+    expect(r2Get.mock.calls.filter(([key]) => /agencies\/(alpha|beta)\.json$/.test(key))).toEqual([]);
   });
 
   it('refuses without a local manifest', async () => {

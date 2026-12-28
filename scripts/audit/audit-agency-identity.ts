@@ -18,19 +18,18 @@ import { dirname, resolve } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { parseCsv } from '../../pipeline/parseGtfs.js';
-import { liveBaselinePrefixesBySlug, publicBucketGetter, summarizeArtifact } from '../../pipeline/releaseDiff.js';
+import { r2Get } from '../../pipeline/r2.js';
+import { liveBaselinePrefixesBySlug, publicBucketGetter } from '../../pipeline/releaseDiff.js';
 import {
   configCenter,
   configNames,
   feedNameMismatch,
   HOME_MAX_KM,
-  homeCheck,
   sharedFeeds,
-  stopsJsonPoints,
-  wrongPlace,
   type FeedConfig,
 } from '../../pipeline/agencyIdentity.js';
 import { mapWithConcurrency } from './auditShared.js';
+import { agencyPlace, type AgencyPlace } from './agencyPlace.js';
 import { agencyShowsPublicly } from '../../shared/agencyShows.js';
 
 const args = process.argv.slice(2);
@@ -112,37 +111,22 @@ async function remoteAgencyTxt(url: string): Promise<string | null> {
 
 // ---- run ---------------------------------------------------------------------------------------------------------
 
-interface Row {
+interface Row extends AgencyPlace {
   slug: string;
   hidden: boolean;
-  nearestKm: number | null;
-  insideExtent: boolean;
-  wrongPlace: string | null;
   feedNames?: string[];
   nameMismatch?: string | null;
   nameUnchecked?: string;
 }
 
-const get = publicBucketGetter(R2_PUBLIC_URL);
-const prefixesFor = await liveBaselinePrefixesBySlug(get);
+// CIV-7838: from storage itself where its keys are set (the weekly job), since the public address refuses GitHub's machines at times.
+const get = process.env.R2_ACCESS_KEY_ID ? r2Get : publicBucketGetter(R2_PUBLIC_URL);
+// Without the live release's record the check would read another set of files, so it stops instead.
+const prefixesFor = await liveBaselinePrefixesBySlug(get, reason => { throw new Error(reason); });
 
 const rows = await mapWithConcurrency(configs, 8, async (config): Promise<Row> => {
   const hidden = !agencyShowsPublicly(config);
-  const center = configCenter(config.center);
-  let stopsJson: string | null = null;
-  let prefixUsed: string | null = null;
-  for (const prefix of prefixesFor(config.slug)) {
-    stopsJson = await get(`${prefix}/${config.slug}-stops.json`).catch(() => null);
-    if (stopsJson) { prefixUsed = prefix; break; }
-  }
-  let home = center ? homeCheck(center, stopsJsonPoints(stopsJson)) : null;
-  if (center && prefixUsed && wrongPlace(center, home)) {
-    // Same points as the release gate: stops plus every route line's ends.
-    const geojson = await get(`${prefixUsed}/${config.slug}.json`).catch(() => null);
-    const placePoints = geojson ? summarizeArtifact(geojson, stopsJson, config.slug).placePoints : null;
-    if (placePoints?.length) home = homeCheck(center, placePoints);
-  }
-  const row: Row = { slug: config.slug, hidden, nearestKm: home?.nearestKm ?? null, insideExtent: home?.insideExtent ?? false, wrongPlace: wrongPlace(center, home) };
+  const row: Row = { slug: config.slug, hidden, ...await agencyPlace(config.slug, configCenter(config.center), prefixesFor(config.slug), get) };
   if (checkNames) {
     if (typeof config.feedUrl !== 'string' || config.feedApiKeyEnvVar || /\{[A-Z_]+\}/.test(config.feedUrl)) {
       row.nameUnchecked = 'no public feed URL';
@@ -166,7 +150,8 @@ const rows = await mapWithConcurrency(configs, 8, async (config): Promise<Row> =
 
 const shared = sharedFeeds(configs);
 const misplaced = rows.filter(row => row.wrongPlace).sort((a, b) => (b.nearestKm ?? 0) - (a.nearestKm ?? 0));
-const noStops = rows.filter(row => row.nearestKm == null);
+const unread = rows.filter(row => row.placeUnchecked);
+const noStops = rows.filter(row => row.nearestKm == null && !row.placeUnchecked);
 const near = rows.filter(row => row.nearestKm != null && !row.wrongPlace && row.nearestKm > HOME_MAX_KM / 2)
   .sort((a, b) => (b.nearestKm ?? 0) - (a.nearestKm ?? 0));
 
@@ -186,6 +171,8 @@ if (checkNames) {
 }
 console.log(`\nNo live stops file or no center: ${noStops.length}`);
 for (const row of noStops) console.log(`  ${row.slug}${tag(row)}`);
+console.log(`\nNot checked, because its live files couldn't be read: ${unread.length}`);
+for (const row of unread) console.log(`  ${row.slug}${tag(row)}: ${row.placeUnchecked}`);
 
 if (jsonPath) {
   mkdirSync(dirname(resolve(jsonPath)), { recursive: true });
