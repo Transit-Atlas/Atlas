@@ -1,6 +1,6 @@
 import type { ShapeProperties } from './cardTypes';
 import { totalDepartures } from './combinedService';
-import { formatPeriodRangeLong, isHourInPeriod, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from './config';
+import { formatPeriodRangeLong, isHourInPeriod, MINUTES_PER_DAY, PERIOD_MINUTES, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from './config';
 import { countOf } from './overflowText';
 import { directionHourTrips, stackBranches } from './hourChartModel';
 import { tripsByHourWords, withLoneTrips } from './keptRowWords';
@@ -15,6 +15,7 @@ import { routeCardDirectionOrder } from './routeCardRoute';
 import { sharedShownFigure } from './routeCardRowHelpers';
 import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, CardSharedRow, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
 import { ownTripsWords } from './routeCardRowValue';
+import { routeCardPeriodShapeEdge } from './periodEdgeWords';
 import { noOwnBusProven, otherPlaceWords, ownBusWords, setOffRowsOf } from './routeCardSetOffRows';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
@@ -82,6 +83,10 @@ const namesItsRoute = (row: CardRow): boolean => /^(?!to |from )[^·]+ · /i.tes
 const sameLine = (a: CardRow, b: CardRow): boolean => a.feature.routeId === b.feature.routeId
   || (a.feature.routeShortName != null && a.feature.routeShortName === b.feature.routeShortName);
 
+/** The card's rows to the place a row names; none for a row that names its route or where its buses start. */
+const rowsToThePlace = (card: RouteCardModel, row: CardRow): CardRow[] => (nameOf(row.feature) && !row.originOnly && !isFromRow(row) && !namesItsRoute(row)
+  ? rowsToward(card, row).filter(r => !r.originOnly && !isFromRow(r) && nameOf(r.feature) === nameOf(row.feature)) : []);
+
 /** The card's row for the same destination, under the same name; one under another name only where no other row of this card goes there (`alone`). */
 function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | undefined {
   const d = row.feature;
@@ -91,8 +96,7 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
   // CIV-6952 (Strategy, 2026-12-27): a row that names only a place is the card's one row to that place, whichever route it came from (NYC 6 to Brooklyn
   // Bridge at 6 PM, from the 9 AM-3 PM card, which has the 6X's too). A row that names its route keeps to it, and so does every row where the card has
   // two to the place (CTA 55A to Midway read the 55N's "every 23").
-  const going = nameOf(d) && !row.originOnly && !isFromRow(row) && !namesItsRoute(row)
-    ? rowsToward(card, row).filter(r => !r.originOnly && !isFromRow(r) && nameOf(r.feature) === nameOf(d)) : [];
+  const going = rowsToThePlace(card, row);
   if (going.length === 1) return going[0];
   const named = rowsToward(card, row).filter(r => r.label === row.label);
   const alike = named.filter(r => sameLine(r, row) || (alone && (namesItsRoute(row) || named.length === 1)));
@@ -164,6 +168,21 @@ let writtenRanges: Map<string, readonly [number, number]> | undefined;
 const rangeWritten = (text: string) => (writtenRanges ??= new Map(Array.from({ length: 24 }, (_, start) => start).flatMap(start =>
   Array.from({ length: 24 }, (_, i) => [keepRangeTogether(formatPeriodRangeLong(start, start + i + 1)), [start, start + i + 1]] as const)))).get(text);
 
+/** The runs of hours a count of trips names ("2 trips from 5–6 AM and 8–9 AM"); undefined where the words name none. */
+const hoursNamed = (words: string | undefined) => /^\d+ trips? from (.+)$/.exec(words ?? '')?.[1].split(/, and |, | and /).map(rangeWritten);
+const holdsHour = (range: readonly [number, number], hour: number) => (hour - range[0] + 24) % 24 < range[1] - range[0];
+
+/** Whether a row's own words, with no hour pointed at, say something of the hour: a wait it doesn't start after or end before, or trips that name it. */
+function coversHour(row: CardRow, hour: number): boolean {
+  const { value, limitedLabel } = row.display(null), part = periodKeyForHour(hour) as PeriodKey;
+  if (value.isLimited || limitedLabel) return !!hoursNamed(limitedLabel)?.some(range => range && holdsHour(range, hour));
+  const edge = value.headwayLabel != null || value.edgeText != null ? routeCardPeriodShapeEdge(row.feature, part) : undefined;
+  const { start } = PERIOD_MINUTES[part], inPart = (minute: number) => (minute < start ? minute + MINUTES_PER_DAY : minute), from = inPart((hour % 24) * 60);
+  if (edge?.from != null && edge.before == null && !edge.early && from + 60 <= inPart(edge.from)) return false;
+  if (edge?.until != null && edge.then == null && from >= inPart(edge.until)) return false;
+  return value.headway != null;
+}
+
 /** The clock hours a saved list of trips by hour can't show for a day's first buses: it runs from 5 AM to 5 AM, while a stop's own count holds them all. */
 const UNLISTED_EARLY_HOURS = [2, 3, 4];
 
@@ -174,10 +193,9 @@ const UNLISTED_EARLY_HOURS = [2, 3, 4];
  * Cards can read one row at different stops, so it asks the row as each part's card has it, and every card says the same (Winnipeg 556, 3 AM).
  */
 function wordsForTheHour(words: string | undefined, hour: number, onEachCard: () => CardRow[], noNumberWord: string): string | undefined {
-  const [, count, hours] = /^(\d+) trips? from (.+)$/.exec(words ?? '') ?? [];
-  if (!hours || Number(count) >= MIN_CARD_ROW_DEPARTURES) return undefined;
-  const named = hours.split(/, and |, | and /).map(rangeWritten);
-  if (named.some(range => !range || (hour - range[0] + 24) % 24 < range[1] - range[0])) return undefined;
+  const named = hoursNamed(words), count = Number.parseInt(words ?? '', 10);
+  if (!named || count >= MIN_CARD_ROW_DEPARTURES) return undefined;
+  if (named.some(range => !range || holdsHour(range, hour))) return undefined;
   const part = periodKeyForHour(hour) as PeriodKey, samePart = named.some(range => isHourInPeriod(range![0], part));
   const total = (byHour: Record<string, number>) => departuresInPeriodClockHours([{ departuresByHour: byHour }], part) ?? 0;
   const read = onEachCard().flatMap(({ borrowedFeature, setOff, feature }) => {
@@ -187,7 +205,7 @@ function wordsForTheHour(words: string | undefined, hour: number, onEachCard: ()
   for (const { stop, trips, feature } of read) {
     const byHour = (rowStretch(feature) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour ?? {};
     const inHour = Object.entries(byHour).some(([at, n]) => Number(n) > 0 && (Number(at) - hour) % 24 === 0);
-    if (!(samePart && trips > Number(count)) && !(inHour && total(byHour) <= trips)) continue;
+    if (!(samePart && trips > count) && !(inHour && total(byHour) <= trips)) continue;
     const lone = (feature.stopLoneDepartures?.[stop] ?? []).filter(m => !feature.stopLoneInOwn?.[stop]?.includes(m));
     const all = [byHour, withLoneTrips(byHour, lone) ?? {}].find(saved => total(saved) === trips);
     if (all) return tripsByHourWords(all, part, noNumberWord, trips);
@@ -413,7 +431,13 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
         // CIV-6952: in the chosen part itself a row that shows a wait keeps it, never another card's (Winnipeg 444, weekday 8 AM: every 36, not 18).
         // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
         if (!followsParts && reads(hour)) return row.display(hour);
-        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && !atRest.value.isLimited)) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
+        const part = periodKeyForHour(hour) as PeriodKey;
+        // CIV-6952 (Strategy, 2026-12-27): where the hour's card has two rows or more to a place this card has one row to, the one whose own words cover
+        // the hour says it (NYC 6 to Brooklyn Bridge, weekday 9 AM: the 6X's "every 9", not the 6's "every 8 min from 12:19 PM"); else its own route's.
+        const several = part !== period && samePlace.length === 1 ? rowsToThePlace(cardIn(part), row) : [];
+        const covering = several.length > 1 ? several.filter(r => coversHour(r, hour)) : [];
+        if (covering.length === 1) return covering[0].display(readsHour(covering[0], hour) ? hour : null);
+        const there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && !atRest.value.isLimited)) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
       },

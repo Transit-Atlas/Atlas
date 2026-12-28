@@ -70,6 +70,16 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(at(18)).toEqual(new Set(['every 8']));
   });
 
+  it('NYC 6 to Brooklyn Bridge, weekday 9 AM: of the midday card’s two rows, the 6X’s runs then and the 6’s starts at 12:19 PM', () => {
+    const { midday, ...others } = saidAt('nyct-subway|6|Weekday', 'to Brooklyn Bridge-City Hall', 9, '6');
+    expect(new Set(Object.values(others))).toEqual(new Set(['every 9']));
+    expect(midday).toBe('every 8 min from 12:19 PM');
+  });
+
+  it('SamTrans to Redwood City, Saturday 8 PM: of the evening card’s two rows, the 296 gives a wait and the 296O is Irregular', () => {
+    expect(saidAt('samtrans|296O|Saturday', 'to Redwood City Transit Center', 20, '296O').late).toBe('every 45');
+  });
+
   it('Winnipeg 444 to Kildonan Place Hub, weekday 8 AM: its AM card keeps every 36, not the every 18 another card has', () => {
     expect(saidAt('winnipeg|444|Weekday', 'to Kildonan Place Hub', 8).amPeak).toBe('every 36');
   });
