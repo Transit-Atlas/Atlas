@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
 import { mapArchiveDay, v2DayKeys, type ArchiveDayStore } from '../../shared/liveArchiveDay';
 import { buildHourPack, dayHours, livePackKey } from '../../shared/liveArchivePack';
+import { slotFile, slotFileKey } from '../../shared/liveSlotFiles';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { LIVE_RAW_PREFIXES, livePaceSec } from '../../shared/rules/live';
 import { daysToMake, makeDay, type DayFileStore } from '../live/live-day-files';
@@ -77,6 +78,21 @@ describe('one file for a finished day of Live recordings (CIV-7824)', () => {
     expect(await makeDay(DAY, [SLUG], broken, { write: true, level: FAST })).toMatchObject({ files: 0, failed: 1 });
     expect(b.files.has(liveDayKey(SLUG, DAY))).toBe(false);
     expect(readFileSync('scripts/live/live-day-files.ts', 'utf8')).toContain("IfNoneMatch: '*'");
+  });
+
+  it("reads the slot files for an hour that failed to pack, though the recorder's own lists leave that hour out", async () => {
+    // A day in slot files (from 2026-12-27): the recorder writes an hour's list with its pack, so neither is there.
+    const day = '2026-12-27', hours = dayHours(day), files = new Map<string, Uint8Array>(), body = (at: number) => new Uint8Array(gzipSync(JSON.stringify({ capturedAt: at })));
+    for (let at = hours[4]; at < hours[4] + 600; at += PACE) files.set(slotFileKey(at), slotFile(at, new Map([[SLUG, body(at)]]), []));
+    files.set(livePackKey(SLUG, hours[3]), (await buildHourPack(SLUG, hours[3], PACE, async () => body(hours[3]))).pack);
+    const store: DayFileStore = { list: async () => [], get: async k => files.get(k) ?? null, put: async (k, b) => { files.set(k, b); } };
+    expect(await makeDay(day, [SLUG], store, { write: true, level: FAST })).toMatchObject({ files: 1, failed: 0 });
+    expect(await openDayFile(files.get(liveDayKey(SLUG, day))!, SLUG, day).hour(hours[4])).toHaveLength(600 / PACE);
+  });
+
+  it('counts a file as saved only when storage gives back the same bytes', async () => {
+    const b = await bucket(), lossy = { ...b.store, put: async (k: string, body: Uint8Array) => { b.files.set(k, body.subarray(0, body.length - 1)); } };
+    expect(await makeDay(DAY, [SLUG], lossy, { write: true, level: FAST })).toMatchObject({ files: 0, failed: 1 });
   });
 
   it('makes each finished day with packs and no file, newest first, and not the day under way', async () => {

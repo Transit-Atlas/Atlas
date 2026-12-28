@@ -6,19 +6,22 @@
  *
  *   npx tsx scripts/live/live-day-files.ts [--write] [--minutes 150] [--days 1]   (--days: at most this many days; no --write: writes nothing)
  */
+import { createHash } from 'node:crypto';
 import { GetObjectCommand, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
 import { keySec, LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
-import { dayHours, HOUR_SEC, LIVE_PACK_PREFIX, livePackKey, unpackFrames } from '../../shared/liveArchivePack';
-import { recordedSlots, throughSlotFiles, type RecordedSlot } from '../../shared/liveSlotFiles';
+import { dayHours, HOUR_SEC, hourSlotKeys, LIVE_PACK_PREFIX, livePackKey, unpackFrames } from '../../shared/liveArchivePack';
+import { inSlotFiles, throughSlotFiles } from '../../shared/liveSlotFiles';
+import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
+import { livePaceSec } from '../../shared/rules/live';
 import { listAllKeys } from './liveArchiveStore';
 import { LIVE_DAY_PREFIX, liveDayKey, makeDayFile } from './liveDayFile';
 
 export interface DayFileStore {
   list(prefix: string): Promise<string[]>;
   get(key: string): Promise<Uint8Array | null>;
-  /** Writes a new file; never over one that is there. */
+  /** Writes a new file; never over one that is there. Storage refuses one that arrives damaged (its MD5 goes with it). */
   put(key: string, body: Uint8Array): Promise<void>;
 }
 export interface DayTotals { files: number; snapshots: number; before: number; after: number; failed: number }
@@ -43,18 +46,28 @@ export async function daysToMake(slugs: readonly string[], store: Pick<DayFileSt
   return new Map([...todo].sort(([a], [b]) => (a < b ? 1 : -1)));
 }
 
-/** An hour's stored snapshots: its pack's, or without one each snapshot the day's records list. Throws when any can't be read. */
-export function hourReader(slug: string, day: string, store: DayFileStore, dayLists: Parameters<typeof recordedSlots>[4]): (startSec: number) => Promise<Uint8Array[]> {
-  const single = throughSlotFiles(key => tried(() => store.get(key)));
-  let recorded: Promise<RecordedSlot[]> | undefined;
+/**
+ * An hour's stored snapshots: its pack's, or without one each slot's own. The recorder's saved hours and day list aren't believed for
+ * such an hour: they are written with the pack, so an hour that failed to pack is missing from them too, and would pass for one with
+ * no recordings. Slot files are asked slot by slot; older days, one file per snapshot, by listing the day. Throws when any can't be read.
+ */
+export function hourReader(slug: string, day: string, store: DayFileStore, absent = new Set<string>()): (startSec: number) => Promise<Uint8Array[]> {
+  const single = throughSlotFiles(async key => {
+    if (absent.has(key)) return null; // no slot file, found so for an agency before: a recorder outage is asked about once
+    const body = await tried(() => store.get(key));
+    if (body === null) absent.add(key);
+    return body;
+  });
+  let listed: Promise<string[]> | undefined;
   return async startSec => {
     const pack = await tried(() => store.get(livePackKey(slug, startSec)));
     if (pack) return unpackFrames(pack);
-    recorded ??= recordedSlots(slug, day, async prefix => (await tried(() => store.list(prefix))).map(key => ({ key, size: 0 })), key => tried(() => store.get(key)), dayLists);
+    const slots = hourSlotKeys(slug, startSec, livePaceSec(slug)), inFiles = (key: string) => inSlotFiles(keySec(key));
+    const there = slots.every(inFiles) ? null : new Set(await (listed ??= tried(() => store.list(`${LIVE_V2_PREFIX}/${slug}/${day}/`))));
     const out: Uint8Array[] = [];
-    for (const { key } of (await recorded).filter(r => keySec(r.key) >= startSec && keySec(r.key) < startSec + HOUR_SEC)) {
+    for (const key of slots.filter(k => inFiles(k) || there?.has(k))) {
       const body = await single(key);
-      if (body === null) throw new Error('a listed recording is not there');
+      if (body === null) { if (inFiles(key)) continue; throw new Error('a listed recording is not there'); }
       out.push(typeof body === 'string' ? new TextEncoder().encode(body) : body);
     }
     return out;
@@ -63,11 +76,16 @@ export function hourReader(slug: string, day: string, store: DayFileStore, dayLi
 
 /** Makes one day's files. One agency that fails stops no other; its day is made by a later run. */
 export async function makeDay(day: string, slugs: readonly string[], store: DayFileStore, opts: { write: boolean; level?: number }): Promise<DayTotals> {
-  const total: DayTotals = { files: 0, snapshots: 0, before: 0, after: 0, failed: 0 }, dayLists: Parameters<typeof recordedSlots>[4] = new Map();
+  const total: DayTotals = { files: 0, snapshots: 0, before: 0, after: 0, failed: 0 }, absent = new Set<string>();
   for (const slug of slugs) {
     try {
-      const { file, snapshots, packedBefore } = await makeDayFile(slug, day, hourReader(slug, day, store, dayLists), opts.level);
-      if (opts.write) await tried(() => store.put(liveDayKey(slug, day), file));
+      const { file, snapshots, packedBefore } = await makeDayFile(slug, day, hourReader(slug, day, store, absent), opts.level);
+      if (opts.write) {
+        await tried(() => store.put(liveDayKey(slug, day), file));
+        // Read back from storage: it counts as saved only when it holds, hour by hour, what was made (which was itself unpacked and compared).
+        const saved = await tried(() => store.get(liveDayKey(slug, day)));
+        if (!saved || !Buffer.from(saved).equals(file)) throw new Error('storage gave back other bytes');
+      }
       total.files++;
       total.snapshots += snapshots; total.before += packedBefore; total.after += file.length;
     } catch { total.failed++; }
@@ -90,7 +108,7 @@ export function s3DayFileStore(client: S3Client, bucket = LIVE_V2_BUCKET): DayFi
     },
     async put(Key, Body) {
       this.puts++;
-      try { await client.send(new PutObjectCommand({ Bucket: bucket, Key, Body, ContentType: 'application/octet-stream', IfNoneMatch: '*' })); }
+      try { await client.send(new PutObjectCommand({ Bucket: bucket, Key, Body, ContentType: 'application/octet-stream', ContentMD5: createHash('md5').update(Body).digest('base64'), IfNoneMatch: '*' })); }
       catch (e) { if (status(e) !== 412) throw e; } // there already: an earlier try's, or another run's
     },
   };
