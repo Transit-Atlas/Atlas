@@ -19,4 +19,9 @@ describe("a day's own trips", () => {
     expect(ownDayStarts([270, 390, 501, ...evening], [100, 200], [], 270)).toEqual([270, 390, 501, ...evening]);
     expect(ownDayStarts([20, 70, 330, ...evening], [100, 200], [])).toEqual([20, 70, 330, ...evening]);
   });
+  it('never counts two nights where the day before can\'t tell (NJ Transit 139 on Saturday: 2:08 AM is Friday night\'s, and 2:07 this night\'s)', () => {
+    // Saturday's own file: 2:08, 3:08, 4:00, 4:34, 5:18, 5:49, 6:10, with no long gap before the morning; Friday's last is 12:43 AM.
+    const saturday = [128, 188, 240, 274, 318, 349, 370, ...evening];
+    expect(ownDayStarts(saturday, [...evening, 1483], [127, 219, 273], 240)).toEqual(saturday);
+  });
 });
