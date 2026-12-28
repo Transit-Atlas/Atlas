@@ -13,14 +13,14 @@ import { zipDir } from './fixtureZip';
 
 describe('a stop with no location', () => {
   /** The TTC 305 fixture with stop 1759 turned into a boarding area with no location, under `parent`. */
-  async function stopsWithParent(parent: string) {
+  async function stopsWithParent(parent: string, locationType = '4') {
     const zip = await JSZip.loadAsync(await zipDir(resolve(__dirname, 'fixtures/ttc-305-absorbed-stops')));
     const [head, ...rows] = (await zip.file('stops.txt')!.async('string')).trim().split(/\r?\n/);
     const cols = head.split(','), at = (c: string) => cols.indexOf(c);
     const out = rows.map(l => {
       const c = l.split(',');
       if (c[at('stop_id')] !== '1759') return l;
-      c[at('stop_lat')] = ''; c[at('stop_lon')] = ''; c[at('location_type')] = '4'; c[at('parent_station')] = parent;
+      c[at('stop_lat')] = ''; c[at('stop_lon')] = ''; c[at('location_type')] = locationType; c[at('parent_station')] = parent;
       return c.join(',');
     });
     zip.file('stops.txt', [head, ...out].join('\n'));
@@ -33,6 +33,10 @@ describe('a stop with no location', () => {
     const { stops, said } = await stopsWithParent('986');
     expect(stops['1759']).toMatchObject({ lat: 43.651921, lon: -79.447458 });
     expect(said).toContainEqual(expect.stringContaining('1 stop(s) with no location placed at their parent stop: 1759'));
+  });
+
+  it('still fails the feed check when an ordinary stop has none, parent or not', async () => {
+    await expect(stopsWithParent('986', '0')).rejects.toThrow(/GTFS validation failed/);
   });
 
   it('with no parent in the feed, passes the feed check and is left off the map', async () => {
