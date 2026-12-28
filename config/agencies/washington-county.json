@@ -25,7 +25,7 @@
   "timezoneOverride": "America/New_York",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "August_20_2026",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -45,9 +45,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -58,7 +58,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.johnsoncitytransit.org/google_transit.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "dc80e7e65d221ba0",
+  "lastServiceWeek": "bc1bd8bbd8f15d9b",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260820",
   "lastRawArchiveKey": "20271231-55e65c8d908bc66b",
@@ -66,5 +66,6 @@
   "lastTimetableKey": "3b3fdbad1fd3cffa",
   "timetableChangedAt": "20261116",
   "lastProcessConfigKey": "3d9f5022554fd95b",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260820"
 }

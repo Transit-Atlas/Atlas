@@ -47,6 +47,8 @@ import type { AgencySummary } from '../../shared/liveAgency';
 import { LIVE_FILE_LIMITS } from '../../shared/rules/live';
 import { liveFileOverLimit } from '../lib/liveFileLimits';
 import { LIVE_GAPS_FILE_PERIODS, liveGapsFileName, packRouteGaps, type LiveGapsFile } from '../../shared/liveGapsFile';
+import { storedBody } from '../../pipeline/compressedFiles';
+import { s3Text } from '../../shared/storedText';
 import { LIVE_NETWORK_BANDS, liveNetworkBandFileName, liveNetworkFigures, liveNetworkLines, liveNetworkLinesFileName } from '../../shared/liveNetworkFile';
 
 const { opt, dryRun, days, work, log, only } = liveRunOptions(process.argv.slice(2), 'studio-live', { '--run-id': 'value' });
@@ -59,7 +61,7 @@ requireEnv('R2_ARCHIVE_BUCKET_NAME');
 const PRIVATE = privateLiveBucketName();
 
 async function getText(key: string): Promise<string | null> {
-  try { return await (await s3.send(new GetObjectCommand({ Bucket: PRIVATE, Key: key }))).Body!.transformToString(); }
+  try { return await s3Text(await s3.send(new GetObjectCommand({ Bucket: PRIVATE, Key: key }))); }
   catch (e) { if ((e as { name?: string }).name === 'NoSuchKey') return null; throw e; }
 }
 async function listKeys(prefix: string, bucket = PRIVATE): Promise<string[]> {
@@ -372,7 +374,7 @@ if (dryRun) {
   const prefix = studioLiveRunPrefix(runId);
   try {
     for (const [slug, b] of Object.entries(built)) for (const f of b.files) {
-      await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${prefix}${slug}/${basename(f)}`, Body: readFileSync(f), ContentType: 'application/json' }));
+      await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${prefix}${slug}/${basename(f)}`, ...storedBody(readFileSync(f)), ContentType: 'application/json' }));
     }
   } catch (e) {
     appendFileSync(log, `\nupload: ${(e as Error).stack ?? e}\n`);

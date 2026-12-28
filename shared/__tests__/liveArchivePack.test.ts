@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildHourPack, dayHours, hourSlotKeys, livePackKey, packFrames, unpackFrames } from '../liveArchivePack';
 import { mapArchiveDay, v2DayKeys, type ArchiveDayStore } from '../liveArchiveDay';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION, type LiveSnapshotV2 } from '../liveContract';
@@ -85,6 +85,36 @@ describe('hourly packs of recorded snapshots (#1815)', () => {
     const recorded = dayHours(DAY).slice(12).flatMap(h => hourSlotKeys(ON, h, PACE)).filter(k => singles[k]).length;
     expect(counts.v2).toBe(recorded);
     expect(gets).toEqual({ packs: 24, noPack: 12, packErrors: 0, singles: recorded, v1: 0, lists: 2 });
+  });
+  it('asks for nothing from the cutoff on, and what comes before it is the same', async () => {
+    const packs: Record<string, Uint8Array> = {};
+    for (const h of dayHours(DAY).slice(0, 8)) packs[livePackKey(ON, h)] = (await buildHourPack(ON, h, PACE, getSingle)).pack;
+    const before = DAY_START + 9.5 * 3600, asked: number[] = [];
+    const s = store(packs);
+    const at = (k: string) => Number(k.match(/(\d+)\.\w+$/)![1]);
+    const got = await mapArchiveDay(ON, DAY, 'x/', { ...s, getV2: k => { asked.push(at(k)); return s.getV2(k); }, getPack: k => { asked.push(at(k)); return s.getPack!(k); } }, x => x, { before });
+    expect(got.results).toEqual((await read({ ...store(), getPack: undefined })).results.filter(x => x.ts < before));
+    expect(Math.max(...asked)).toBeLessThan(before);
+    expect(got.gets).toEqual({ packs: 10, noPack: 2, packErrors: 0, singles: 1.5 * hourSlotKeys(ON, DAY_START, PACE).length, v1: 0, lists: 1 });
+  });
+  it('drops what a pack holds from the cutoff on, and reads no older file from then on', async () => {
+    const hour = dayHours(DAY)[9], before = hour + 1800, older = [before - 60, before, before + 60];
+    const packs = { [livePackKey(ON, hour)]: (await buildHourPack(ON, hour, PACE, getSingle)).pack };
+    const got = await mapArchiveDay(ON, DAY, 'x/', { ...store(packs), getV2: async () => null }, x => x, { before });
+    expect(got.results.length).toBeGreaterThan(0);
+    expect(got.results).toEqual((await read({ ...store(), getPack: undefined })).results.filter(x => x.ts >= hour && x.ts < before));
+    // An agency's older files, in a day with no newer recording.
+    const asked: number[] = [], sec = (k: string) => Number(k.match(/(\d+)\.json$/)![1]);
+    const v1 = await mapArchiveDay(ON, DAY, 'x/', { ...store(), getV2: async () => null, listV1: async () => older.map(t => `x/${t}.json`), getV1: async k => { asked.push(sec(k)); return JSON.stringify({ ts: sec(k), vehicles: [] }); } }, x => x, { before });
+    expect([asked, v1.results.map(x => x.ts), v1.fromV1]).toEqual([[before - 60], [before - 60], 1]);
+  });
+  it('asks for nothing still to come', async () => {
+    vi.useFakeTimers({ now: (DAY_START + 2 * 3600 + 60) * 1000 });
+    try {
+      const counts = { v2: 0, pack: 0 };
+      await read(store({}, counts));
+      expect(counts).toEqual({ v2: 2 * hourSlotKeys(ON, DAY_START, PACE).length + 60 / PACE + 1, pack: 3 });
+    } finally { vi.useRealTimers(); }
   });
   it('a day folder that cannot be listed reads every slot as before', async () => {
     const counts = { v2: 0, pack: 0 };

@@ -65,6 +65,8 @@ export interface RouteSummary {
   routeIds: string[];
   figures: Record<PeriodKey, PeriodFigure>;
   span: { first: string | null; last: string | null; breaks: string[]; shorterTripsFirst?: ShorterTrip[] } | null;
+  /** CIV-7740: its first and last trips as route_frequency gives them (mcp/lineHours.ts), so every list says the same. Absent where it runs all night and in files built before it. */
+  hours?: { first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string; lastIsShort?: string };
   /** First and last trip in minutes after midnight, as routes_by_hours compares them; null when the data has no per-hour departures. */
   bounds: { first: number | null; last: number | null } | null;
   /** The Night Service page's grade for the route (shared/nightService.ts): every 30, 60 or 90 min or better from 2 to 5 AM, null when it doesn't run through the night. Absent in files built before CIV-2080. */

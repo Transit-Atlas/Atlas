@@ -25,6 +25,7 @@ import {
   r2Put,
   r2PutArchive,
 } from './r2.js';
+import { putStoredJson } from './compressedFiles.js';
 import { buildAgencyIndex } from './agencyIndex.js';
 import { buildHiddenRoutesForAgency, mergeHiddenRoutes, type HiddenRoutesFile } from './hiddenRoutes.js';
 import { recordedFeedExpiry } from './refreshMeta.js';
@@ -111,7 +112,7 @@ async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ ag
     '': result.geojson, '-stops': result.stopsJson, '-corridors': result.corridorsGeojson, '-trips': result.tripsJson,
     '-stops-meta': result.stopsMetaJson, '-sections': result.sectionsJson, '-stop-edges': result.stopEdgesJson,
     '-timetable': result.timetableJson, [STRETCHES_SUFFIX]: result.stretchesJson,
-  }).map(([key, body]) => r2Put(key, body)));
+  }).map(([key, body]) => putStoredJson(key, body)));
 
   // Same rule as refresh: the later of feed_info's end and the capped calendar end (#687).
   const lastFeedExpiry = recordedFeedExpiry(result.feedExpiry, result.calendarExpiry, today, result.calendarOnlyEnd);

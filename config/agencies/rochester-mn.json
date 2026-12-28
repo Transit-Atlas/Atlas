@@ -19,10 +19,10 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rpt.cadavl.com/RPT/GTFS/GTFS_RPT.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270320",
+  "expiredFeedCheckExpiry": "20270327",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -33,28 +33,28 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 50,
-      "feedExpiry": "20270320",
+      "feedExpiry": "20270327",
       "routeCount": 22,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270320-74e7451b44c2dc9c",
-  "lastFeedContentKey": "1d6b05a17960e080",
-  "lastFeedExpiry": "20270320",
-  "lastPeekedExpiry": "20270320",
-  "lastFeedStart": "20261221",
+  "lastRawArchiveKey": "20270327-ac40ecf58f340856",
+  "lastFeedContentKey": "ae20803140ac02be",
+  "lastFeedExpiry": "20270327",
+  "lastPeekedExpiry": "20270327",
+  "lastFeedStart": "20261228",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "934f909f3070c535",
-  "feedObtainedAt": "20261221",
+  "feedObtainedAt": "20261228",
   "lastTimetableKey": "584bcf580c4227bc",
   "timetableChangedAt": "20261221",
   "shows": {
@@ -73,5 +73,6 @@
   "cities": [
     "Rochester, Minnesota"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261228"
 }

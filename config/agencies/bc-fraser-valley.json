@@ -10,8 +10,8 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=13",
   "lastFeedExpiry": "20270403",
-  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "202612280/20261227 21:00:00/20261228 04:00:00",
+  "lastRefreshedAt": "2026-12-28",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
@@ -39,7 +39,7 @@
     "New Westminster, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1991/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
@@ -54,7 +54,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 128,
+      "featureCount": 140,
       "feedExpiry": "20270403",
       "routeCount": 37,
       "problemShapes": 0,
@@ -62,7 +62,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -72,13 +72,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=13",
   "lastPeekedExpiry": "20270403",
-  "lastServiceWeek": "4dd7fc352b5e3035",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270403-243e344930a65a94",
-  "lastFeedContentKey": "7a11d7102b6ed803",
+  "lastServiceWeek": "a56ab1d023d46312",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20270403-d88b8f02e17527de",
+  "lastFeedContentKey": "df43e71ea358a98c",
   "lastTimetableKey": "c70b28a357c05332",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "ff8e2cb582761f74",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226"
 }

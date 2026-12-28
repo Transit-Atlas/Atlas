@@ -3,7 +3,8 @@
  * on the same issue, reopening it if closed. The id's route count goes on the agency's config only once its issue exists, so
  * a report that fails is made again at the next refresh, and one failed call never stops the others.
  *
- *   npx tsx scripts/ops/agency-id-issues.ts      needs ISSUES_TOKEN, as in refresh-feeds.yml
+ *   npx tsx scripts/ops/agency-id-issues.ts               needs ISSUES_TOKEN, as in refresh-feeds.yml
+ *   npx tsx scripts/ops/agency-id-issues.ts --keep-only   a no-write run: only keeps the counts, in this checkout
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { AGENCY_ID_NOTES_FILE, agencyIdIssueTitle, agencyIdLine, type AgencyIdNote } from '../../pipeline/leftOutAgencyIds.js';
@@ -60,6 +61,7 @@ export async function reportAgencyIds(notes: readonly AgencyIdNote[], fetchRepo:
 async function main(): Promise<void> {
   if (!existsSync(AGENCY_ID_NOTES_FILE)) { console.log('No agency id is new or gained routes.'); return; }
   const notes = JSON.parse(readFileSync(AGENCY_ID_NOTES_FILE, 'utf8')) as AgencyIdNote[];
+  if (process.argv.includes('--keep-only')) { for (const note of notes) keepCount(note); return; }
   const failed = await reportAgencyIds(notes, githubRepoFetch as Fetch, keepCount);
   console.log(`${notes.length - failed.length} of ${notes.length} agency ids reported.`);
   if (failed.length) process.exitCode = 1;

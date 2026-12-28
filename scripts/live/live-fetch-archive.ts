@@ -183,7 +183,7 @@ async function main() {
     }
     const started = Date.now();
     // CIV-2217: the recorder's v2 snapshots for an agency on it, v1 only before them (shared/liveArchiveDay.ts).
-    const read = await mapArchiveDay(agency, day, live.positionsPrefix(day), store, snap => splitSnapshot(snap, keep, cutBefore, only ?? [], recordedFrom), { concurrency });
+    const read = await mapArchiveDay(agency, day, live.positionsPrefix(day), store, snap => splitSnapshot(snap, keep, cutBefore, only ?? [], recordedFrom), { concurrency, before: cutBefore ?? undefined });
     const parts = read.results;
     const snapshots = read.fromV2 + read.fromV1 + read.failed;
     const lines = new Map<string, string[]>();

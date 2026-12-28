@@ -10,7 +10,7 @@ import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { splitPaths } from '../../shared/mcpSplitStore';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths';
 import { jobReadsText } from '../ops/cloudJobData';
-import { KEEP_FREE, LIST_AFTER, type Part, RETRY_MS, releaseCopy, releaseFolderOf, TRIES } from '../ops/releaseCopy';
+import { KEEP_FREE, LIST_AFTER, listName, type Part, RETRY_MS, releaseCopy, releaseFolderOf, TRIES } from '../ops/releaseCopy';
 
 const MCP = releaseMcpPrefix('r1'), MANIFEST = `${MCP}/${splitPaths.manifest}`;
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
@@ -310,5 +310,127 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     expect(existsSync(join(work, 'b.tar.zst'))).toBe(false);
     mkdirSync(join(work, 'none/new'), { recursive: true });
     expect(() => share(join(work, 'none'), 'c.tar.zst')).not.toThrow();
+  });
+
+  // CIV-7745: 45 jobs a day each listed the same MCP folder, about 46 billed requests a time.
+  describe('one job lists a build of the release, and later jobs use its list', () => {
+    /** The lists the jobs in these folders kept, found by name as the workflow's artifacts are. */
+    const lists = (...dirs: string[]): Partial<Source> => ({
+      kept: async name => { const at = dirs.map(d => join(d, 'lists', `${name}.json`)).find(f => existsSync(f)); return at ? readFileSync(at, 'utf8') : null; },
+    });
+    const keptBy = (dir: string) => readdirSync(join(dir, 'lists'));
+    const listed = async (b: Bucket, run: () => Promise<unknown>) => { const before = b.lists; await run(); return b.lists - before; };
+
+    it('lists nothing in a second job, which gets the same files', async () => {
+      const b = bucket(), first = job(b);
+      await first.all();
+      const second = job(b, [left(first.dir)], lists(first.dir));
+      let got: string[] = [];
+      expect(await listed(b, async () => { got = await second.all(); })).toBe(0);
+      expect(got).toEqual(right(b));
+      expect(second.copy.counts()).toMatchObject({ answered: names.length - LIST_AFTER, stopped: null, problems: [] });
+      expect(keptBy(second.dir)).toEqual([]);
+    });
+
+    it("lists again after the morning deploy rebuilds the release's files, gives the new one, and keeps the new list", async () => {
+      const b = bucket(), first = job(b);
+      await first.all();
+      rebuild(b, { [names[200]]: 'rebuilt this morning' });
+      const second = job(b, [left(first.dir)], lists(first.dir));
+      let got: string[] = [];
+      expect(await listed(b, async () => { got = await second.all(); })).toBe(1);
+      expect(got[200]).toBe('rebuilt this morning');
+      expect(got).toEqual(right(b));
+      const third = job(b, [left(second.dir), left(first.dir)], lists(first.dir, second.dir));
+      expect(await listed(b, async () => { got = await third.all(); })).toBe(0);
+      expect(got).toEqual(right(b));
+    });
+
+    it('stops, and never mixes, when the files are being rewritten under a kept list', async () => {
+      const b = bucket(), first = job(b);
+      await first.all(names.slice(0, 100));
+      // Under way: the manifest is still the old one, so the old list is found.
+      b.put(names[50], 'new'); b.put(names[150], 'new');
+      const second = job(b, [left(first.dir)], lists(first.dir));
+      expect(await second.all(names.slice(60, 100))).toEqual(right(b).slice(60, 100));
+      await expect(second.read(names[150])).rejects.toThrow('a rebuild of the release');
+      await expect(second.read(names[61])).rejects.toThrow('a rebuild of the release');
+      expect(keptBy(second.dir)).toEqual([]);
+    });
+
+    it('stops when the rebuild ends while it runs on a kept list', async () => {
+      const b = bucket(), first = job(b);
+      await first.all();
+      let time = 1;
+      const second = job(b, [left(first.dir)], { ...lists(first.dir), now: () => time });
+      await second.all(names.slice(0, 100));
+      rebuild(b, { [names[50]]: 'new' });
+      time += MCP_FILE_CACHE_SECONDS * 1000;
+      await expect(second.read(names[150])).rejects.toThrow('rewritten while this job ran');
+    });
+
+    it('stops when a file it read before finding the list is not the one listed', async () => {
+      const b = bucket(), first = job(b);
+      await first.all();
+      b.put(names[3], 'new');
+      const second = job(b, [left(first.dir)], lists(first.dir));
+      await expect(second.all()).rejects.toThrow('rewritten while this job ran');
+    });
+
+    it('keeps no list of a build that is not finished, or that ended while it was listing', async () => {
+      const b = bucket();
+      b.put(names[200], 'new');
+      const old = job(b, [], { live: async () => releaseMcpPrefix('r2') });
+      await old.all();
+      expect(keptBy(old.dir)).toEqual([]);
+      const c = bucket();
+      for (const f of c.files.values()) f.written *= 1000;
+      const during = job(c, [], { async list(folder) {
+        for (const [key, f] of c.files) if (key === names[200] || key === MANIFEST) f.written += 5_000_000;
+        return new Map([...c.files].filter(([k]) => k.startsWith(`${folder}/`)).map(([k, f]) => [k, { etag: md5(f.text), written: f.written }]));
+      } });
+      await during.all();
+      expect(during.copy.counts().stopped).toBeNull();
+      expect(keptBy(during.dir)).toEqual([]);
+    });
+
+    it('lists for itself when the kept list cannot be read or is not the one its name says, and says so', async () => {
+      const b = bucket(), first = job(b);
+      await first.all();
+      const text = readFileSync(join(first.dir, 'lists', keptBy(first.dir)[0]), 'utf8');
+      const other = JSON.stringify({ ...JSON.parse(text) as object, folder: releaseMcpPrefix('r2') }), older = JSON.stringify({ ...JSON.parse(text) as object, stamp: '1' });
+      const all = JSON.parse(text) as { etags: Array<[string, string]> }, bare = JSON.stringify({ ...all, etags: all.etags.filter(([name]) => name !== splitPaths.manifest) });
+      for (const kept of [async () => older, async () => { throw new Error('no answer'); }, async () => bare, async () => text.slice(0, 500), async () => other, async () => '{}']) {
+        const second = job(b, [left(first.dir)], { kept });
+        let got: string[] = [];
+        expect(await listed(b, async () => { got = await second.all(); })).toBe(1);
+        expect(got).toEqual(right(b));
+        expect(second.copy.counts().problems.join()).toContain("an earlier job's list not read");
+      }
+    });
+
+    it('keeps no list when R2 gives no time for the manifest, and shares none between jobs whose code differs', async () => {
+      const b = bucket(), one = job(b, [], { written: async () => 'undefined' });
+      await one.all();
+      expect(keptBy(one.dir)).toEqual([]);
+      expect(listName(MCP, '1')).toBe(listName(MCP, '1'));
+      expect(new Set([listName(MCP, '1'), listName(MCP, '2'), listName(releaseMcpPrefix('r2'), '1'), listName(MCP, '1', 'other code')]).size).toBe(4);
+    });
+
+    it("still refuses a copy's wrong bytes, and reads the file from R2", async () => {
+      const b = bucket(), first = job(b);
+      await first.all();
+      writeFileSync(join(first.dir, 'new', md5(b.files.get(names[100])!.text)), 'damaged');
+      const second = job(b, [left(first.dir)], lists(first.dir));
+      expect(await second.all()).toEqual(right(b));
+    });
+
+    it("never uses a list for the agencies' files, which have no manifest to date them by", async () => {
+      const b = bucket(), folder = releaseAgenciesPrefix('r1'), keys = names.slice(0, 40).map((_, i) => `${folder}/${i}.json`);
+      for (const key of keys) b.put(key, `text of ${key}`);
+      const one = job(b);
+      await one.all(keys);
+      expect([b.lists, keptBy(one.dir)]).toEqual([1, []]);
+    });
   });
 });
