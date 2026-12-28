@@ -1340,22 +1340,24 @@
       "check": "line-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-28",
-      "runs": 2,
+      "runs": 3,
       "message": "1 line live has is gone, with no later service in this feed (PK1 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (PK1 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "eastern-sierra",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-28",
+      "runs": 2,
       "message": "1 line live has is gone, with no later service in this feed (76974 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (76974 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "green-bay",
@@ -1524,56 +1526,61 @@
       "slug": "slorta",
       "check": "drop",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-28",
+      "runs": 2,
       "message": "output would drop sharply against live data (lines 17 -> 13, Sunday departures 85 -> 59, Weekday departures 193 -> 109) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 17 -> 13, Sunday departures 85 -> 59, Weekday departures 193 -> 109) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "slorta",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-28",
+      "runs": 2,
       "message": "2 lines live has are gone, with no later service in this feed (41 not in the feed; 42 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 2 lines live has are gone, with no later service in this feed (41 not in the feed; 42 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "slotransit",
       "check": "drop",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-28",
+      "runs": 2,
       "message": "output would drop sharply against live data (lines 13 -> 9, Weekday departures 164 -> 114) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 13 -> 9, Weekday departures 164 -> 114) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "south-bend",
       "check": "drop",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-28",
+      "runs": 2,
       "message": "output would drop sharply against live data (Weekday departures 595 -> 456) (pass --allow-drop after review); the live feed read on the same week (from 20261221) drops too: output would drop sharply against live data (Weekday departures 595 -> 456)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Weekday departures 595 -> 456) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "south-bend",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-28",
+      "runs": 2,
       "message": "1 line live has is gone, with no later service in this feed (17 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (17 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "tcat",
@@ -1603,12 +1610,13 @@
       "slug": "the-rapid",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-28",
+      "runs": 2,
       "message": "4 lines live has are gone, with no later service in this feed (100 not in the feed; 37 not in the feed; 48 not in the feed; 60 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 4 lines live has are gone, with no later service in this feed (100 not in the feed; 37 not in the feed; 48 not in the feed; 60 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "um-transit",
@@ -1801,6 +1809,18 @@
       "outcome": "held",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Saturday stopsServed 337 -> 0, Saturday departures 187 -> 0) (pass --allow-drop after review); CLEAR FIRST: the live map still shows a holiday or break week",
       "sort": "ryan"
+    },
+    {
+      "slug": "slotransit",
+      "check": "line-lost",
+      "firstHeld": "2026-12-28",
+      "lastHeld": "2026-12-28",
+      "runs": 1,
+      "message": "4 lines live has are gone, with no later service in this feed (6X not in the feed; HT not in the feed; LT not in the feed; SLT not in the feed)",
+      "outcome": "let-through",
+      "cause": "needs Ryan: line-lost: 4 lines live has are gone, with no later service in this feed (6X not in the feed; HT not in the feed; LT not in the feed; SLT not in the feed)",
+      "sort": "ryan",
+      "outcomeOn": "2026-12-28"
     },
     {
       "slug": "soltrans",

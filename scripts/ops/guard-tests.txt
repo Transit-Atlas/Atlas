@@ -100,6 +100,7 @@ pipeline/__tests__/feedCheckHoliday-7359.test.ts
 pipeline/__tests__/feedServiceEnd-5982.test.ts
 pipeline/__tests__/gateReportWords.test.ts
 pipeline/__tests__/heldAgencyAlerts-5460.test.ts
+pipeline/__tests__/heldRunFiles-7610.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
@@ -146,6 +147,7 @@ pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
+pipeline/__tests__/stopNoPlace-7785.test.ts
 pipeline/__tests__/storedJson-5206.test.ts
 pipeline/__tests__/stretchFilterValue-4862.test.ts
 pipeline/__tests__/trainOnlyRules.test.ts
@@ -162,6 +164,7 @@ scripts/__tests__/askCheckShort-7314.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
+scripts/__tests__/bucketTextReaders-7760.test.ts
 scripts/__tests__/changelogMerge-6419.test.ts
 scripts/__tests__/changelogUnreleased-6341.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
@@ -259,6 +262,7 @@ scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
 scripts/__tests__/refreshWeekState-6348.test.ts
 scripts/__tests__/refreshFillsCities-6414.test.ts
+scripts/__tests__/releaseUploadOrder-7610.test.ts
 scripts/__tests__/repoFunctionTwins.test.ts
 scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
@@ -608,7 +612,10 @@ pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
 scripts/__tests__/testsReading-7198.test.ts
 scripts/__tests__/dryRunFiles-7328.test.ts
 scripts/__tests__/namedCardsCheck-7589.test.ts
+scripts/__tests__/rebuildWaitAlarm-7793.test.ts
 src/styles/__tests__/largerText-7578.test.ts
 scripts/__tests__/releaseCopy-7613.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts
 scripts/__tests__/devReleaseFiles-7770.test.ts
+pipeline/__tests__/keptReleaseReads-7773.test.ts
+scripts/__tests__/tripRecordRoutesAside-7602.test.ts

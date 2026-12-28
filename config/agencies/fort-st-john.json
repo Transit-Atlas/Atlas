@@ -33,7 +33,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 3,
+      "featureCount": 6,
       "feedExpiry": "20271231",
       "routeCount": 3,
       "problemShapes": 0,
@@ -41,29 +41,28 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-28"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20271231-a505e6efab831df1",
-  "lastFeedContentKey": "5d685a8797d39d14",
+  "lastRawArchiveKey": "20271231-81ffae8481a6eb73",
+  "lastFeedContentKey": "4e506fb9d0b7b7eb",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261219",
-  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedStart": "20261228",
+  "lastFeedVersion": "202612280/20261227 21:00:00/20261228 04:00:00",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5a4e9cbcd456bfe1",
-  "feedObtainedAt": "20261221",
-  "lastTimetableKey": "bc96f7152a2603d2",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "befa3b01797cea66",
+  "feedObtainedAt": "20261228",
+  "lastTimetableKey": "65a232de8f69dac2",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "cdebcf7bf527fa05",
   "cities": [
     "Fort St. John, British Columbia"
   ],
   "nextResumeDate": "20270104",
   "historyWaiting": "holiday",
-  "heldFeedStart": "20261228"
+  "lastServiceStart": "20261228"
 }
