@@ -170,6 +170,7 @@ scripts/__tests__/changelogMerge-6419.test.ts
 scripts/__tests__/changelogUnreleased-6341.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/ciSupersededRuns-6187.test.ts
+scripts/__tests__/cityReads-7837.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/cloudCount-7308.test.ts
@@ -216,6 +217,7 @@ scripts/__tests__/liveAgencyConfig.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
 scripts/__tests__/liveBackfillWindow-5237.test.ts
 scripts/__tests__/livePublishedFiles-7821.test.ts
+scripts/__tests__/liveDayFiles-7824.test.ts
 scripts/__tests__/liveRawRetention-5823.test.ts
 scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
@@ -624,3 +626,4 @@ scripts/__tests__/workersReadBucket-7529.test.ts
 scripts/__tests__/devReleaseFiles-7770.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
+scripts/__tests__/releaseFileFetch-7778.test.ts
