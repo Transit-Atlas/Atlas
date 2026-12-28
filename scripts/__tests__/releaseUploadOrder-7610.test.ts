@@ -69,6 +69,9 @@ it('publish-built-release checks the uploaded tiles before it publishes, since a
   const at = ['name: Finish the upload', 'run: npm run verify-pmtiles-coverage', "name: Check a rebuild's own agency files are all up", 'name: Publish the built release'].map(s => yml.indexOf(s));
   expect(at.every(i => i > 0)).toBe(true);
   expect([...at].sort((a, b) => a - b)).toEqual(at);
+  // CIV-7794: every file is up before the first check, so a release its checks refuse is complete and stops holding new full runs.
+  const upload = yml.slice(at[0], at[1]);
+  for (const sent of ['build-pmtiles -- --upload-built', 'mcp/releaseMcpFiles.ts --upload-built', 'stage-run-artifacts.ts --run-prefix']) expect(upload).toContain(sent);
 });
 
 describe("publish-built-release copies a rebuild's agency files to top-level itself", () => {
@@ -145,8 +148,8 @@ describe("the daily limit in refresh-feeds.yml", () => {
 
   it('lets only the weekly refresh our own job starts go every time', () => {
     expect(passes({ STARTED_BY: 'github-actions[bot]' })).toBe(`${plain} --weekly-refresh`);
-    expect(passes({ STARTED_BY: 'someone' })).toBe(`${plain} --full-run`);
-    expect(passes({ STARTED_BY: 'someone', WRONG_SERVICE: 'CIV-7604' })).toBe(`${plain} --full-run --wrong-service CIV-7604`);
+    expect(passes({ STARTED_BY: 'someone' })).toBe(`${plain} --full-run --unfinished-rebuild`);
+    expect(passes({ STARTED_BY: 'someone', WRONG_SERVICE: 'CIV-7604' })).toBe(`${plain} --full-run --unfinished-rebuild --wrong-service CIV-7604`);
     // The daily feed check starts its refreshes with the same token, and names agencies.
     expect(passes({ STARTED_BY: 'github-actions[bot]', AGENCIES_INPUT: 'ttc yrt' })).toBe(plain);
     expect(step).toContain('STARTED_BY: ${{ github.actor }}');
@@ -155,6 +158,17 @@ describe("the daily limit in refresh-feeds.yml", () => {
 
   it("makes the daily check wait when today's release is out", () => {
     expect(read('.github/workflows/daily-feed-check.yml')).toMatch(/- name: Refresh only the newer agencies\n +if: .* && steps\.limit\.outputs\.held != 'true' && /);
+  });
+
+  it("makes the daily check wait for a rebuild's broken upload, but not a refresh's (CIV-7793)", () => {
+    const yml = read('.github/workflows/daily-feed-check.yml');
+    const step = yml.slice(yml.indexOf('- name: Check no release went out today'), yml.indexOf('- name: Refresh only the newer agencies'));
+    expect(step).toContain('run: npm run release-day-limit -- --report --unfinished-rebuild');
+    // It asks GitHub for the saved files, which needs a token.
+    expect(step).toContain('GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
+    // So does a full refresh a person starts; a new rebuild makes the lost one again, so it goes.
+    expect(read('.github/workflows/refresh-feeds.yml')).toContain('args+=(--full-run --unfinished-rebuild)');
+    expect(read('.github/workflows/rebuild-release.yml')).not.toContain('--unfinished-rebuild');
   });
 });
 
