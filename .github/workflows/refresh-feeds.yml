@@ -152,7 +152,7 @@ jobs:
           # Only the weekly refresh refresh-monday.yml starts, with GitHub's own token, goes whatever went out before it. A full
           # refresh a person starts counts like any other release.
           if [ -z "${AGENCIES_INPUT// /}" ] && [ "$STARTED_BY" = "github-actions[bot]" ]; then args+=(--weekly-refresh);
-          elif [ -z "${AGENCIES_INPUT// /}" ]; then args+=(--full-run); fi
+          elif [ -z "${AGENCIES_INPUT// /}" ]; then args+=(--full-run --unfinished-rebuild); fi
           [ -z "$WRONG_SERVICE" ] || args+=(--wrong-service "$WRONG_SERVICE")
           npm run release-day-limit -- "${args[@]}"
 

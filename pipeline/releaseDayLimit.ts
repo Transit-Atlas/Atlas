@@ -7,7 +7,7 @@
  *
  * A new full run also waits while an earlier one's broken upload can still be finished, which sends only the files that are missing. Finishing
  * it sends every file before its checks, so one that can never pass them is complete after one try, and holds no full run (CIV-7794). The
- * daily feed check's small refresh waits for any rebuild that is built but not live, whose work a newer release would lose (CIV-7793).
+ * daily feed check's small refresh, and a full one a person starts, wait for any rebuild that is built but not live, whose work a newer release would lose (CIV-7793).
  */
 import { localDateIn } from '../shared/onDemandAvailability.js';
 
@@ -43,8 +43,15 @@ export function dayLimitReason({ releaseIds, now, weeklyRefresh, wrongService }:
 /** How long keep-built-release keeps the files of an upload that broke off. */
 const KEPT_MS = 3 * 86_400_000;
 
-/** A data run whose built release GitHub still keeps: when it started, and when it saved those files. */
+/** A data run whose built release GitHub still keeps: when the job that built it started, and when it saved those files. */
 export interface SavedRelease { runId: string; startedAt: Date; savedAt: Date }
+
+/** When the job that saved a run's files began: its latest start before the save. The run's own date is when it was asked for, maybe before a wait. */
+export function jobStart(starts: ReadonlyArray<string | null>, savedAt: Date): Date {
+  const before = starts.map(s => new Date(s ?? NaN).getTime()).filter(t => t <= savedAt.getTime());
+  if (!before.length) throw new Error('GitHub lists no job that ran before the files were saved.');
+  return new Date(Math.max(...before));
+}
 
 export interface UnfinishedInput {
   releaseIds: readonly string[];
@@ -102,7 +109,8 @@ export async function unfinishedRebuild({ releaseIds, liveId, now, isRebuild, sa
 
 const finishWith = ({ releaseId, runId }: Unfinished): string => {
   const release = releaseId ?? `the release its last lines name (https://github.com/Transit-Atlas/Atlas/actions/runs/${runId})`;
-  return `Run publish-built-release.yml with release_id=${release}${runId ? `, upload_run_id=${runId}` : ''} and the config_ref that run's last lines name. `;
+  const config = runId ? "the config_ref that run's last lines name" : 'config_ref: the head commit of the config pull request that rebuild opened, or the commit it was built from if it opened none';
+  return `Run publish-built-release.yml with release_id=${release}${runId ? `, upload_run_id=${runId}` : ''} and ${config}. `;
 };
 
 export const unfinishedReason = (found: Unfinished): string =>
@@ -111,7 +119,7 @@ export const unfinishedReason = (found: Unfinished): string =>
   + 'A wrong config_ref or a missing allow only needs it run again; if its check of the map tiles fails there too, start a new full run (the one-a-day limit still counts). '
   + "Only when the live map shows service that doesn't run may a new one go now, with that Linear item as wrong_service.";
 
-/** Why the daily feed check's small refresh waits. */
+/** Why a refresh waits: the daily feed check's small one, or a full one a person starts. */
 export const rebuildWaitsReason = (found: Unfinished): string =>
-  `${found.releaseId ?? `The release run ${found.runId} built`} is a rebuild that is built but not live, and a small refresh going live first would lose it, so these wait. `
-  + finishWith(found) + 'Left alone, this wait ends 3 days after it was built.';
+  `${found.releaseId ?? `The release run ${found.runId} built`} is a rebuild that is built but not live, and a refresh going live first would lose it, so this waits. `
+  + finishWith(found) + 'To give it up instead, start a refresh of a few agencies by hand. Left alone, this wait ends 3 days after it was built.';

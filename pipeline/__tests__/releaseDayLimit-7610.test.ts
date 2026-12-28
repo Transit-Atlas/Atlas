@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayLimitReason, rebuildWaitsReason, releaseBuiltAt, unfinishedReason, unfinishedRebuild, unfinishedRelease } from '../releaseDayLimit';
+import { dayLimitReason, jobStart, rebuildWaitsReason, releaseBuiltAt, unfinishedReason, unfinishedRebuild, unfinishedRelease } from '../releaseDayLimit';
 
 const idAt = (iso: string) => `release-${Date.parse(iso).toString(36)}`;
 /** Sunday December 27, 2026, 9:30 PM in Toronto. */
@@ -96,7 +96,7 @@ describe("the daily check's small refresh waits for a rebuild that isn't live (C
   it('when every file is up but a check or the publish refused it', async () => {
     const found = await ask();
     expect(found).toEqual({ releaseId: built, runId: null });
-    expect(rebuildWaitsReason(found!)).toContain(`release_id=${built} and the config_ref`);
+    expect(rebuildWaitsReason(found!)).toContain(`release_id=${built} and config_ref: the head commit of the config pull request`);
     expect(rebuildWaitsReason(found!)).toContain('ends 3 days after');
   });
 
@@ -105,5 +105,13 @@ describe("the daily check's small refresh waits for a rebuild that isn't live (C
     expect(await ask({ liveId: built, saved: [run] })).toBeNull();
     expect(await ask({ liveId: idAt('2026-12-28T06:00:00Z'), saved: [run] })).toBeNull();
     expect(await ask({ now: '2026-12-30T14:05:00Z', saved: [run] })).toBeNull();
+  });
+
+  it('reads when a run that waited or was started again began from its jobs, not from when it was asked for', () => {
+    // Asked for on the 26th, it waited behind the release that is live, then broke on its first file.
+    const starts = ['2026-12-26T01:00:00Z', '2026-12-26T07:00:00Z', null, '2026-12-26T12:00:00Z'];
+    const savedAt = new Date('2026-12-26T10:00:00Z');
+    expect(jobStart(starts, savedAt).toISOString()).toBe('2026-12-26T07:00:00.000Z');
+    expect(() => jobStart(['2026-12-26T12:00:00Z'], savedAt)).toThrow('no job');
   });
 });
