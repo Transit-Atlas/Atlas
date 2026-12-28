@@ -154,8 +154,8 @@ export function nearbyRouteClosestStops(
   ownStopIds: ReadonlySet<string> | undefined,
   ownRouteIds: ReadonlySet<string> | undefined,
   maxMeters: number,
-): Map<string, { stopName: string; dist: number }> {
-  const closest = new Map<string, { stopName: string; dist: number }>();
+): Map<string, { stopName: string; dist: number; stops: { stopId: string; distanceMeters: number }[] }> {
+  const closest: ReturnType<typeof nearbyRouteClosestStops> = new Map();
   for (const f of features) {
     if (f.geometry?.type !== 'Point') continue;
     const p = f.properties as { stopId?: string; stopName?: string; routeIds?: string[] } | null;
@@ -166,7 +166,8 @@ export function nearbyRouteClosestStops(
     for (const rid of p.routeIds) {
       if (ownRouteIds?.has(rid)) continue;
       const existing = closest.get(rid);
-      if (!existing || d < existing.dist) closest.set(rid, { stopName: p.stopName ?? '', dist: d });
+      const stops = [...(existing?.stops ?? []), { stopId: p.stopId, distanceMeters: d }];
+      closest.set(rid, !existing || d < existing.dist ? { stopName: p.stopName ?? '', dist: d, stops } : { ...existing, stops });
     }
   }
   return closest;

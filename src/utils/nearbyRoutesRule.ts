@@ -5,6 +5,10 @@
  * ("And no need for a "show more" button"), at most NEARBY_ROUTES_MAX (5: "Feel like 10 is too many", then "5 I think").
  */
 import { NEARBY_ROUTES_MAX, NEARBY_ROUTES_METERS } from '../../shared/connections';
+import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
+import { isHourInPeriod, type PeriodKey } from '../../shared/rules/periods';
+import { hasTripInPeriod } from '../../shared/routeRuns';
+import { noRowBusesLeave } from '../../shared/stopOwnTripsRows';
 import { compareHeadwayThenNumber, compareNullableAscending } from './sortCompare';
 
 export interface NearbyRuleEntry {
@@ -22,6 +26,26 @@ export interface NearbyRuleEntry {
 /** A route runs in the period when its list reading has a number, or its "limited" / "irregular" words. */
 export function runsInPeriod(entry: Pick<NearbyRuleEntry, 'headway' | 'limited' | 'noRegular'>): boolean {
   return entry.headway != null || entry.limited === true || entry.noRegular === true;
+}
+
+/** Whether one of a row's trips leaves a stop in the period, by the row's own count there and its trips that run alone. */
+function rowLeavesInPeriod(row: ShapeProperties, stopId: string, period: PeriodKey): boolean {
+  if (row.stopLoneDepartures?.[stopId]?.some(m => isHourInPeriod(Math.floor(m / 60), period))) return true;
+  if (noRowBusesLeave(row, stopId)) return false;
+  const own = row.stopOwnDepartures?.[stopId];
+  return own ? (own[period] ?? 0) > 0 : hasTripInPeriod([row], period);
+}
+
+/**
+ * CIV-7749 (Strategy, December 28, 2026): a route listed only because it has a trip or two in the period is nearby where one of them leaves,
+ * not where they only end. `stops` are the route's stops near the person; those past NEARBY_ROUTES_METERS don't count.
+ */
+export function nearbyReading<T extends { noRegular?: boolean; tripsOnly?: true }>(
+  reading: T, rows: readonly ShapeProperties[], stops: ReadonlyArray<{ stopId: string; distanceMeters: number }>, period: TimePeriod,
+): T {
+  if (!reading.tripsOnly || period === 'all') return reading;
+  const leaves = stops.some(s => s.distanceMeters <= NEARBY_ROUTES_METERS && rows.some(row => rowLeavesInPeriod(row, s.stopId, period)));
+  return leaves ? reading : { ...reading, noRegular: false };
 }
 
 /**
