@@ -104,7 +104,7 @@ export const scheduleEndedNote = (end: string): string =>
 /** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
 export const figuresHiddenNote = (end: string): string =>
   `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
-const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source'];
+const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source', 'noExactRouteNameNote'];
 /** An answer for an ended-long agency without its figures: only what it was asked about, the end date and the note. */
 function withoutFigures(answer: object, end: string, note = figuresHiddenNote(end)): object {
   const kept = Object.fromEntries(Object.entries(answer).filter(([k]) => KEPT_WHEN_HIDDEN.includes(k)));
@@ -252,7 +252,7 @@ async function withListingEnd(result: unknown, args: Args, tool: string, named: 
   const a = named ?? (typeof answered === 'string' ? (await data.publicAgencies()).find(x => x.name === answered) : null), mapWeek = READS_MAP_WEEK.has(tool), listing = await listingEndOf(a, args, mapWeek);
   if (!listing || endedLongIso((result as { scheduleValidThrough?: unknown }).scheduleValidThrough, today)) {
     const out = scheduleEndsSoon(result, today);
-    return { ...(out as object), ...(listing ? {} : await listingEndsNamed([...agencyNamesIn(out), ...used])) };
+    return { ...(out as object), ...(listing ? {} : await listingEndsNamed(out as object, [...agencyNamesIn(out), ...used])) };
   }
   const { lastDay, route, fields } = listing, dated = lastDay ? { ...result, scheduleValidThrough: lastDay } : result;
   if (lastDay && route && lastDay < today) {

@@ -59,8 +59,20 @@ describe('an agency whose file lists most routes only to a date', () => {
   });
   it('takes the earlier last day of two routes asked together', async () => {
     expect((await ask({ agency: 'YARTS', from_route: 'Merced', to_route: 'Sonora' }, 'transfer_waits')).scheduleValidThrough).toBe('2026-09-30');
-    expect((await ask({ agency: 'YARTS', routes: ['Merced', 'Sonora'] }, 'trip_time')).scheduleValidThrough).toBe('2026-09-30');
     expect((await ask({ agency: 'YARTS', from_route: 'Merced', to_route: 'Sonora', to_agency: 'Kingston Transit' }, 'transfer_waits')).scheduleValidThrough).toBe('2027-05-28');
+  });
+  it('keeps a running route\'s trips when it is compared with ended ones', async () => {
+    const both = await ask({ agency: 'YARTS', routes: ['Merced', 'Fresno', 'Sonora'] }, 'trip_time');
+    expect(both).toMatchObject({ everyMinutes: 60, scheduleValidThrough: '2027-05-28', routesPastLastDay: ['Fresno | 2026-09-26 | too long ago: give no figures for it', 'Sonora | 2026-09-30'] });
+    expect(both.figuresFrom).toContain('The figures for Merced are from the last full week');
+    expect(both).not.toHaveProperty('routeEnded');
+    expect(await ask({ agency: 'YARTS', routes: ['Fresno'] }, 'trip_time')).toHaveProperty('figuresHidden', true);
+  });
+  it('gives a ranking row the agency\'s own end-date sentence', async () => {
+    const row = { scheduleValidThrough: '2027-05-28', scheduleValidThroughNote: 'the schedule runs until May 28, 2027.' };
+    const { ranking } = await ask({}, 'rank_agencies', { ranking: [{ agency: 'YARTS', ...row }, { agency: 'Kingston Transit', ...row }] }) as { ranking: Array<typeof row> };
+    expect(ranking[0].scheduleValidThroughNote).toContain('but most of its routes ended Sep 30, 2026');
+    expect(ranking[1].scheduleValidThroughNote).toBe(row.scheduleValidThroughNote);
   });
   it('says "ends" before the date, and calls no route ended yet', async () => {
     on('2026-09-28');
