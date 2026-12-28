@@ -14,6 +14,7 @@
  * history-v2-upload.ts --replace-approved CIV-1850, is the only writer), plus <out>/{slug}-report.json and
  * <out>/{slug}-summary.md. Never writes R2.
  */
+import '../shared/count-reads.mjs';
 import { applyPublishFlags, assertPublishFlagsSet } from './publishFlags.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

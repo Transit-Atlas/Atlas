@@ -20,9 +20,9 @@ async function ask(routes: Record<string, number[]>, args: Record<string, unknow
     trips: names.flatMap((n, r) => routes[n].map(t => [r, 0, 1, [0, t, t, 1, t + 10, t + 10]] as Timetable['trips'][number])),
   };
   const data = await import('./atlasData');
-  const { memoryStore } = await import('../shared/mcpMemoryStore');
+  const { memoryStore, ordinaryDates } = await import('../shared/mcpMemoryStore');
   const { index, shards } = splitTimetable(timetable);
-  const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: lineFeatures as never } });
+  const base = memoryStore({ serviceDates: ordinaryDates('fixture', '20261213'), catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: lineFeatures as never } });
   const store: AtlasStore = { ...base, stops: async () => stops, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n].places };
   data.useStore(store);
   const { handlers } = await import('./tools');

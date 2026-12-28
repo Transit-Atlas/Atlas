@@ -1,10 +1,11 @@
-import { cleanHeadsign } from './cleanHeadsign';
+import { cleanHeadsign, withoutDirectionWord } from './cleanHeadsign';
 import { getRouteLabel } from './routeDisplay';
 import { routeDisplay, shouldHideNumericRouteShortName } from './routeDisplay';
 import { directionBranchFallback, isRedundantWithRouteName } from './headsignDisplay';
 import { headwayAbout, headwayAmount } from './headwayText';
 import { countOf } from './overflowText';
 import { feedPlaceName, nameCase } from './nameCase';
+import { lastStopDestination } from './lastStopDestination';
 import { stopMatchText } from './stopNameText';
 import { LOOPS_BACK_HERE_ROW_LABEL } from './noticeCopy/routeLabels';
 import { ROUTE_TYPE, VIRTUAL_LRT_MODE } from './rules/modes';
@@ -224,14 +225,21 @@ export function branchNamesStop(headsign: string | null | undefined, shortName: 
   return !!place && !!stopName.trim() && stopMatchText(place) === stopMatchText(stopName);
 }
 
+/** CIV-7795: a row's last stop as its destination, where its sign names no place: no bay and no side of the street (cards and Atlas Studio). */
+export const endStopPlace = (stopName: string): string => feedPlaceName(withoutDirectionWord(lastStopDestination(stopName)));
+
+/** CIV-7795: whether the headsign says where the row goes: something is left once it is cleaned, and it isn't the route's own name. */
+export function branchNamesPlace(headsign: string | null | undefined, shortName: string, longName: string | null): boolean {
+  return !!cleanedBranchHeadsign(headsign, shortName, longName) && !branchRepeatsRouteName(headsign, shortName, longName);
+}
+
 export function formatBranchLabel(
   headsign: string | null | undefined,
   shortName: string,
   longName: string,
   fallback = '',
 ): string {
-  const raw = cleanedBranchHeadsign(headsign, shortName, longName);
-  if (!raw || branchRepeatsRouteName(headsign, shortName, longName)) return withToPrefix(fallback);
+  if (!branchNamesPlace(headsign, shortName, longName)) return withToPrefix(fallback);
   return withToPrefix(branchPlaceName(headsign, shortName, longName));
 }
 
@@ -247,7 +255,15 @@ export function resolveBranchLabel(opts: {
   sectionBoundLabel?: string;
   /** CIV-4392 (#2233): the stop being read. A headsign naming this stop is a loop back here, not a destination. */
   stopName?: string;
+  /** CIV-7795: the stop the row ends at, its name where the headsign names no place. */
+  endStopName?: string;
+  /** CIV-7795: that stop is the one being read, and the row is a loop. */
+  loopsHere?: boolean;
 }): string {
+  if ((opts.loopsHere || opts.endStopName) && !branchNamesPlace(opts.headsign, opts.shortName, opts.longName)) {
+    const place = opts.endStopName ? endStopPlace(opts.endStopName) : '';
+    return opts.loopsHere || (opts.stopName && stopMatchText(place) === stopMatchText(opts.stopName)) ? LOOPS_BACK_HERE_ROW_LABEL : withToPrefix(place);
+  }
   const hasSection = !!opts.sectionBoundLabel;
   const fallback = opts.multipleDirections && opts.directionId != null && !hasSection
     ? directionBranchFallback(opts.directionId, opts.boundLabel)

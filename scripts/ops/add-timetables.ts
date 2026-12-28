@@ -17,6 +17,7 @@ import '../../pipeline/loadEnv.js';
 import { r2Put } from '../../pipeline/r2.js';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.js';
 import type { Timetable } from '../../shared/timetable.js';
+import type { TimetablePointer } from '../../shared/releaseTimetable.js';
 import { timetableKey, timetableProblems, timetableTimeProblems, type RouteFile } from './addTimetables.js';
 
 const args = process.argv.slice(2), at = args.indexOf('--dir'), write = args.includes('--write');
@@ -58,3 +59,5 @@ console.log(`${ready.length} of ${slugs.length} match the live route file. Keys:
 if (refused) { console.error('Nothing written: every agency has to match first.'); process.exit(1); }
 if (!write) console.log('Dry run: nothing written.');
 else for (const { key, body } of ready) { await r2Put(key, body); console.log(`wrote ${key}`); }
+// CIV-7775: a release reads its own timetables, so one that holds them doesn't see these.
+if (write && ready.length && (JSON.parse((await live('atlas/release.json')) ?? '{}') as TimetablePointer).agencyTimetables) console.log('The live release holds its own timetables: Atlas Studio reads these from the next release on.');

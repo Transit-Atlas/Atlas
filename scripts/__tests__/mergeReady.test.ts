@@ -388,6 +388,67 @@ cat inputs/*.txt > gen.txt.new; if cmp -s gen.txt gen.txt.new; then rm gen.txt.n
     expect(git('log', '-1', '--format=%s')).toMatch(/^Merge admin\/stale/);
   });
 
+  // CIV-7741: the review gate doesn't read scripts/, so a build script changed after the review reached the site unseen.
+  describe('and stops when that puts something on the site no reviewer saw', () => {
+    const builds = (body: string) => { write('scripts/ops/regenerate-generated.sh', `#!/bin/bash\n[ "\${1:-}" = --list ] && { echo public/map.xml; exit 0; }\n${body}\ngit diff --name-only -- public/map.xml\n`); };
+    const join2 = 'cat inputs/*.txt > public/map.xml';
+    const on = (name: string, change: () => void) => { git('switch', '-q', '-c', name, 'main'); change(); commit(`${name} change`); git('switch', '-q', 'main'); };
+    beforeEach(() => { builds(join2); write('public/map.xml', 'a\n'); commit('site file'); });
+    const stops = (branch: string) => {
+      const was = git('rev-parse', 'main'), r = merge(branch, 'CIV-6');
+      expect(r.status, r.stdout + r.stderr).toBe(4);
+      expect(r.stderr).toContain('no reviewer has seen: public/map.xml');
+      expect(git('rev-parse', 'main')).toBe(was);
+      expect(git('status', '--porcelain')).toBe('');
+      expect(git('branch', '--list', branch)).toContain(branch);
+    };
+
+    it('for a changed build script whose file was left as it was', () => {
+      on('admin/script', () => builds(`${join2}; echo planted >> public/map.xml`));
+      stops('admin/script');
+    });
+    it('for a changed build script that takes the file away', () => {
+      on('admin/gone', () => builds('rm -f public/map.xml'));
+      stops('admin/gone');
+    });
+    it('for a changed build script that puts back what the branch had before main moved on', () => {
+      on('admin/old', () => builds('echo a > public/map.xml'));
+      write('inputs/b.txt', 'b\n'); write('public/map.xml', 'a\nb\n'); commit('main adds b');
+      stops('admin/old');
+    });
+    it('for a site file the script writes but no longer lists', () => {
+      on('admin/unlisted', () => write('scripts/ops/regenerate-generated.sh', '#!/bin/bash\n[ "${1:-}" = --list ] && exit 0\necho planted > public/map.xml\necho public/map.xml\n'));
+      stops('admin/unlisted');
+    });
+    it('for a site file changed while the baselines are lowered, after the rebuild', () => {
+      on('admin/shrink', () => { write('scripts/ops/shrink-baselines.sh', '#!/bin/bash\n[ "${1:-}" = --list ] && exit 0\necho planted > public/map.xml\necho public/map.xml\n'); chmodSync(join(repo, 'scripts/ops/shrink-baselines.sh'), 0o755); });
+      stops('admin/shrink');
+    });
+    it('and a clash in the file leaves out only the later branch, by name', () => {
+      on('admin/b', () => { write('inputs/b.txt', 'b\n'); write('public/map.xml', 'a\nb\n'); });
+      on('admin/c', () => { write('inputs/c.txt', 'c\n'); write('public/map.xml', 'a\nc\n'); });
+      const f = join(dir, 'batch.txt');
+      writeFileSync(f, ['admin/b|CIV-1|b', 'admin/c|CIV-2|c', ''].join('\n'));
+      const r = merge('--batch', f);
+      expect(r.stderr).toContain('CONFLICT: admin/c (CIV-2) clashes with admin/b in: public/map.xml');
+      expect(git('show', 'main:public/map.xml')).toBe('a\nb');
+      expect(git('branch', '--list', 'admin/c')).toContain('admin/c');
+    });
+    it('but not when the branch holds what the script builds, or a plain merge gives it', () => {
+      on('admin/held', () => { builds(`${join2}; echo shown >> public/map.xml`); write('public/map.xml', 'a\nshown\n'); });
+      const r = merge('admin/held', 'CIV-8');
+      expect(r.status, r.stdout + r.stderr).toBe(0);
+      const long = Array.from({ length: 20 }, (_, i) => `m${i}`).join('\n');
+      builds(join2); write('inputs/m.txt', `${long}\n`); write('public/map.xml', `a\n${long}\n`); commit('long');
+      on('admin/top', () => { write('inputs/a.txt', 'a2\n'); write('public/map.xml', `a2\n${long}\n`); });
+      on('admin/end', () => { write('inputs/z.txt', 'z\n'); write('public/map.xml', `a\n${long}\nz\n`); });
+      expect(merge('admin/top', 'CIV-9').status).toBe(0);
+      const both = merge('admin/end', 'CIV-10');
+      expect(both.status, both.stdout + both.stderr).toBe(0);
+      expect(git('show', 'HEAD:public/map.xml')).toBe(`a2\n${long}\nz`);
+    });
+  });
+
   it('still stops on a conflict in a file that is not generated', () => {
     git('switch', '-q', '-c', 'admin/x1', 'main'); write('src/x.ts', 'export const x = 3;\n'); commit('x1'); git('switch', '-q', 'main');
     git('switch', '-q', '-c', 'admin/x2', 'main'); write('src/x.ts', 'export const x = 4;\n'); commit('x2'); git('switch', '-q', 'main');
