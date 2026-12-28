@@ -14,7 +14,7 @@ type Env = Record<string, string | undefined>;
 
 export const storeCompressed = (env: Env = process.env): boolean => env.ATLAS_STORE_COMPRESSED === '1';
 
-/** Files this large after compression go up plain, in parts: one long request breaks too often (r2PutFile). */
+/** Files this large after compression go up plain, as they always have. */
 const ONE_PIECE = 100 * 1024 * 1024;
 
 export function compressed(text: string | Buffer): Buffer {
@@ -29,10 +29,10 @@ export function storedBody(text: string | Buffer, env: Env = process.env): { Bod
 
 const md5 = (body: string | Buffer) => createHash('md5').update(body).digest('hex');
 
-/** The fingerprints R2 may hold for this text: plain, and compressed when the switch is on. */
-export function* storedFingerprints(text: string | Buffer, env: Env = process.env): Generator<string> {
+/** The fingerprints R2 may hold for this text: plain, or compressed, whatever the switch says now, so moving it sends nothing again. */
+export function* storedFingerprints(text: string | Buffer): Generator<string> {
   yield md5(text);
-  if (storeCompressed(env)) yield md5(compressed(text));
+  yield md5(compressed(text));
 }
 
 /** Uploads one JSON file to the public bucket. */

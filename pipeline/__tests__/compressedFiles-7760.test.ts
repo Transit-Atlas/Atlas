@@ -43,8 +43,8 @@ describe('CIV-7760: files stored compressed', () => {
     expect(md5(puts[0].body)).toBe(md5(puts[1].body));
   });
 
-  it('an unchanged file is left alone however it is stored, and a changed one is sent', async () => {
-    vi.stubEnv('ATLAS_STORE_COMPRESSED', '1');
+  it.each(['1', ''])('an unchanged file is left alone however it is stored, and a changed one is sent (switch %j)', async on => {
+    vi.stubEnv('ATLAS_STORE_COMPRESSED', on);
     const at = (key: string, etag: string) => ({ key, etag, size: 1, lastModified: new Date() });
     const sent: string[] = [];
     const skip = unchangedSkipper({ listTopLevel: async () => [at('plain', md5(text)), at('br', md5(compressed(text))), at('old', md5('{}'))], put: async key => { sent.push(key); } });
@@ -54,9 +54,7 @@ describe('CIV-7760: files stored compressed', () => {
 
   it('a broken upload finds its compressed files already up; a file read by byte range must be plain', () => {
     const inR2 = { size: compressed(text).length, etag: md5(compressed(text)) };
-    expect(uploadedAsBuilt(file, inR2, true)).toBe(false); // switch off
-    vi.stubEnv('ATLAS_STORE_COMPRESSED', '1');
-    expect(uploadedAsBuilt(file, inR2, true)).toBe(true);
+    expect(uploadedAsBuilt(file, inR2, true)).toBe(true); // the switch is off again: still not sent twice
     expect(uploadedAsBuilt(file, inR2)).toBe(false);
     expect(uploadedAsBuilt(file, { ...inR2, etag: md5('other') }, true)).toBe(false);
     expect(uploadedAsBuilt(file, { size: Buffer.byteLength(text), etag: md5(text) }, true)).toBe(true);
@@ -72,5 +70,8 @@ describe('CIV-7760: files stored compressed', () => {
     expect(await (await fetchHead('u', 1024, {}, get())).text()).toBe(text);
     expect(await (await fetchHead('u', 1024, {}, get('br'))).text()).toBe(text);
     expect(asked).toEqual(['bytes=0-1023', 'bytes=0-1023', null]);
+    // The same cut bytes with no word of the encoding.
+    const silent = (async (_url: string, init?: RequestInit) => new Response(init?.headers ? '\u0001\ufffdx' : text)) as typeof fetch;
+    expect(await (await fetchHead('u', 1024, {}, silent)).text()).toBe(text);
   });
 });

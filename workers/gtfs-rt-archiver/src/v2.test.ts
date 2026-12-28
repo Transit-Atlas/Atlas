@@ -1,3 +1,4 @@
+import { brotliCompressSync } from 'node:zlib';
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PACK_FIRST_MINUTE, packRun, recordRun, snapshotFor, writeSnapshot } from './v2';
@@ -181,8 +182,11 @@ describe('per-mode counts (CIV-4421)', () => {
     const reads: string[] = [];
     const { entity } = GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(fixturePositions());
     const routes = entity.flatMap(e => e.vehicle?.trip?.routeId ?? []);
+    // Stored compressed (CIV-7760): read wrong, the count by mode would be lost without a word.
+    const packed = brotliCompressSync(JSON.stringify({ routeModes: Object.fromEntries(routes.map(id => [id, 3])) }));
+    const file = { httpMetadata: { contentEncoding: 'br' }, arrayBuffer: async () => new Uint8Array(packed).buffer, text: async () => packed.toString('utf8') };
     // Every route is a bus in this map, so the split holds every on-trip vehicle with a route id.
-    const studio = { get: async (key: string) => { reads.push(key); return { text: async () => JSON.stringify({ routeModes: Object.fromEntries(routes.map(id => [id, 3])) }) }; } } as never;
+    const studio = { get: async (key: string) => { reads.push(key); return file; } } as never;
     const snap = await snapshotFor(feed, { BUCKET: bucket().BUCKET, STUDIO_BUCKET: studio }, FIXTURE_NOW);
     expect(snap.network!.byMode!['3']).toBeGreaterThan(0);
     expect(snap.network!.byMode!['3']).toBeLessThanOrEqual(snap.network!.onTrip);

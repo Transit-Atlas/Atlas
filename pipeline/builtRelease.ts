@@ -1,6 +1,7 @@
 /** CIV-7610: a release built and checked on this machine, waiting to be uploaded: where it is, and which files are already up. */
 import { readFileSync, statSync } from 'node:fs';
-import { storeCompressed, storedFingerprints } from './compressedFiles.js';
+import { createHash } from 'node:crypto';
+import { storedFingerprints } from './compressedFiles.js';
 
 /** build-pmtiles' folder. */
 export const BUILD_DIR = 'tmp/geojson-build';
@@ -18,7 +19,7 @@ export function uploadedAsBuilt(filePath: string, inR2: { size: number | null; e
   if (!inR2) return false;
   const sameSize = inR2.size === statSync(filePath).size;
   if (/^[0-9a-f]{32}-\d+$/.test(inR2.etag ?? '')) return sameSize;
-  if (!sameSize && !(json && storeCompressed())) return false;
-  for (const print of storedFingerprints(readFileSync(filePath), json ? process.env : {})) if (print === inR2.etag) return true;
+  if (!json) return sameSize && inR2.etag === createHash('md5').update(readFileSync(filePath)).digest('hex');
+  for (const print of storedFingerprints(readFileSync(filePath))) if (print === inR2.etag) return true;
   return false;
 }
