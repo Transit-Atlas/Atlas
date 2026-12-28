@@ -595,6 +595,7 @@ src/utils/__tests__/stripUtm.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts
 src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
+workers/__tests__/storageCounts-7876.test.ts
 workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/addressLimit.test.ts

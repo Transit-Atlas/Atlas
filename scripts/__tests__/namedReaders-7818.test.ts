@@ -4,6 +4,7 @@ import { endLine } from '../../shared/count-reads.mjs';
 import { jobReadsText } from '../ops/cloudJobData';
 import { jobReads, readerLines, readsInLog, type LoggedRun } from '../ops/namedReaders';
 import { atlasOps, quarters } from '../ops/r2-ops-check';
+import { workerRows, workerStorageQuery } from '../ops/workerStorage';
 
 const DAY = '2026-12-29', at = `${DAY}T10:00:00.1234567Z`;
 const said = (read: number, kinds: Record<string, number>, write = 0, list = 0) => endLine('made-up.ts', { read, write, list }, kinds)!;
@@ -48,6 +49,15 @@ describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => 
   it('sets them beside the requests to Atlas\'s own storage, not another project\'s', () => {
     const row = (bucket: string, action: string, requests: number, date = DAY) => ({ date, bucket, action, requests });
     expect(atlasOps([row('atlas', 'GetObject', 5), row('atlas-live', 'HeadObject', 3), row('atlas', 'PutObject', 40), row('atlas', 'ListObjects', 2), row('atlas-live', 'ListObjectsV2', 4), row('atlas', 'DeleteObject', 9), row('made-up', 'GetObject', 100), row('atlas', 'GetObject', 100, '2026-12-28')], DAY)).toEqual({ read: 8, write: 40, list: 6, listsIn: { atlas: 2, 'atlas-live': 4 } });
+  });
+
+  it('lists each Worker with what it counted of its own (CIV-7876)', () => {
+    // Cloudflare writes whole numbers as text.
+    const rows = workerRows({ data: [{ worker: 'made-up', runs: '40', n0: '900', n1: 60, n2: 0, n3: 5, n4: '7' }] });
+    const lines = readerLines({ jobs: rows, unread: 0, checks: 0 }, { read: 1_000, write: 7, list: 5, listsIn: {} }, DAY);
+    expect(lines).toContain('  960  Worker made-up, 40 runs: atlas 900, atlas-live 60; 7 writes, 5 lists');
+    expect(lines.find(l => l.includes('not named: '))).toMatch(/^  40  not named: visitors/);
+    expect(workerStorageQuery('2026-12-31')).toContain("timestamp >= toDateTime('2026-12-31 00:00:00') AND timestamp < toDateTime('2027-01-01 00:00:00')");
   });
 
   it('asks for a day\'s runs in quarters that cover it whole', () => {
