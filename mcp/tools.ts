@@ -50,7 +50,7 @@ import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { leftOutIn, unknownRegion, networkTotals } from './regionTotals';
 import { inputError } from '../shared/mcpInputError';
 import { historyShowsRange, readServiceSpan, routeServiceSpan, routeSpanHandlers } from './routeSpanTools';
-import { lineHours } from './lineHours';
+import { lastIsLater, lineHours } from './lineHours';
 import { sixtiethsToTenth } from '../shared/liveFormat';
 
 /** CIV-3508: a route as the map and cards label it (mcp/routeName.ts). */
@@ -413,7 +413,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       cardLinesNote: MCP_ANSWER_NOTES.cardLines,
       // CIV-6221: the note only where a clock time in the card lines, or a direction's last at its line stop, is one Atlas worked out.
       ...estimatedTimesField(!allNight && estimatedLinesShown(await data.routeEstimatedTimes(a, r.rows), linesByPeriod, directionSpans)),
-      ...(directionSpans.length ? { directionSpans: oneStopSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans } : {}),
+      ...(directionSpans.length ? { directionSpans: oneStopSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans + (lastIsLater(oneStopSpans, span?.last) ? MCP_ANSWER_NOTES.directionLastLater : '') } : {}),
       // CIV-6956: a route with no directions listed names them in service, and a route of the same name can carry its own (TTC 386 quotes the 86's).
       ...(oneStopSpans.some(d => d.shorterTripsFirst) ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirst }
         : (!directionSpans.length && fullFirsts?.shortBefore.length) || JSON.stringify(sameRoutes).includes('"shorterTripsFirst":') ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirstRow } : {}),

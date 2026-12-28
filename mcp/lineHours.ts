@@ -26,14 +26,20 @@ export async function lineHours(agency: { slug: string }, r: RouteRows, found: R
   const directionSpans = directionSpansFor(r, by.context, by.nameOf, await trips.routeStartsByHeadsign(slug, ids, day).catch(() => null), startsByDirection, fullFirsts, by.ownStops);
   const oneStopSpans = directionSpans.length ? await trips.spansAtOneStop(slug, ids, day, r.rows, directionSpans, by.nameOf, fullFirsts) : [];
   // Atlas-Internal#1653 (CIV-5380): the line's first is never later than a direction's own first (GO Barrie, Saturday), as it is given below (CIV-7070: DRT 901).
-  // Nor is its last earlier than one (Edmonton 002).
-  const given = data.withTimetableLast(data.withDirectionFirsts(data.withDirectionFirsts(await readServiceSpan(slug, found, day), directionSpans, fullFirsts?.line), startsGiven(oneStopSpans)), latestLastGiven(oneStopSpans));
+  // Nor does its last bus set off before a direction's last does: one timed further along is taken back to when that trip starts (LA Metro 81: 3:55 AM; REM A1: 1:26, not 1:44).
   const boardable = await trips.boardableTrips(slug, ids, day).catch(() => null);
+  const given = data.withTimetableLast(data.withDirectionFirsts(data.withDirectionFirsts(await readServiceSpan(slug, found, day), directionSpans, fullFirsts?.line), startsGiven(oneStopSpans)), boardable ? latestLastGiven(oneStopSpans) : null);
   // A last after midnight is said beside the rest of that night, which is the next day's timetable (NJ Transit 505, Sunday night: the weekday file's).
   const next = day === 'Saturday' ? 'Sunday' : 'Weekday', afterMidnight = (data.serviceClockMinutes(given?.last ?? '') ?? 0) >= MINUTES_PER_DAY;
   const nextDay = !boardable || !afterMidnight || next === day ? boardable?.boardable : (await trips.boardableTrips(slug, ids, next).catch(() => null))?.boardable ?? [];
   return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
 }
+
+/** Whether a direction gives a last, or a later trip from another stop, after the line's own last trip has set off. */
+export const lastIsLater = (spans: readonly DirectionSpan[], last: string | null | undefined): boolean => {
+  const line = last == null ? null : data.serviceClockMinutes(last), latest = latestLastGiven(spans);
+  return line != null && latest != null && latest > line;
+};
 
 /** What the lists keep of it: absent for a route that runs all night, which has no first or last trip. */
 export const hoursOf = (span: Span | null): Pick<RouteSummary, 'hours'> => {

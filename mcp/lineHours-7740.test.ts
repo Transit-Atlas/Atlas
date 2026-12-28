@@ -62,9 +62,17 @@ describe('a line\'s first and last are trips people can board', () => {
     const list = [trip(465.3), trip(470.5), trip(1300.5)];
     expect(withBoardableTrips(span(465.3, 1300.5), list, runs(list))).toEqual(span(465.3, 1300.5));
   });
-  it('true times don\'t change, nor a last read where the bus passes a named stop later (Edmonton 002)', () => {
-    const list = [trip(300), trip(1200, { leaves: [1200, 1219] })];
-    expect(withBoardableTrips(span(300, 1219), list, runs(list))).toEqual(span(300, 1219));
+  it('a time a bus leaves a stop further along is taken back to when a trip starts (REM A1 on Saturday: 1:26 AM, not 1:44; Edmonton 009)', () => {
+    const list = [trip(300, { leaves: [300, 312] }), trip(1200, { leaves: [1200, 1246] }), trip(1230)];
+    expect(withBoardableTrips(span(300, 1230), list, runs(list))).toEqual(span(300, 1230));
+    // Two are on their way then: the last to set off is the last, whichever of them the time was read from.
+    expect(withBoardableTrips(span(312, 1246), list, runs(list))).toEqual(span(300, 1230));
+  });
+  it('on Saturday night too, from the next day\'s timetable, never Friday night\'s bus', () => {
+    const list = [trip(80), trip(300), trip(1400)], next = [trip(86, { leaves: [86, 104] }), trip(330)];
+    expect(withBoardableTrips(span(300, 104 + 1440), list, runs(list), next).last).toBe('1:26 AM (after midnight)');
+    const real = [trip(231), trip(235)];
+    expect(withBoardableTrips(span(300, 235 + 1440), list, runs(list), real).last).toBe('3:55 AM (after midnight)');
   });
 });
 
@@ -140,6 +148,20 @@ describe('the lists and the route\'s own answer', () => {
     expect(own.service).toMatchObject({ first: '6:30 AM', last: '6:30 PM' });
     expect(made.hours).toMatchObject({ first: own.service.first, last: own.service.last, firstIsShort: MCP_ANSWER_NOTES.firstIsShort(3, '7 AM') });
     expect(own.service.firstIsShort).toBe(made.hours!.firstIsShort);
+  });
+  it('the line\'s last is when its last trip starts, and the answer says a direction timed further along is that (REM A1)', async () => {
+    // Most trips out start at A; the last out starts there too, but the only trips back start at C, so its last is timed at C.
+    use(timetable(trips, noRiders));
+    const plain = await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { directionSpansNote: string };
+    expect(plain.directionSpansNote).toBe(MCP_ANSWER_NOTES.directionSpans);
+    const back = [...[430, 490, 700].map(s => ({ dir: 1, visits: run('CBA', s) })), { dir: 1, visits: run('EDCBA', 1110) }];
+    use(timetable([...[420, 480, 1100].map(s => ({ dir: 0, visits: run('ABCDE', s) })), ...back]));
+    const own = await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { last: string }; directionSpans: Array<{ last: string }>; directionSpansNote: string };
+    expect(own.directionSpans.map(d => d.last)).toContain('6:50 PM');
+    expect(own.service.last).toBe('6:30 PM');
+    expect(own.directionSpansNote).toBe(MCP_ANSWER_NOTES.directionSpans + MCP_ANSWER_NOTES.directionLastLater);
+    const [made] = (new Map(await agencyFiles((await data.availableAgencies())[0] as never)).get(splitPaths.summary('x', 'Weekday')) as RouteSummary[]);
+    expect(made.hours!.last).toBe('6:30 PM');
   });
   it('on Sunday night, names no full bus from Sunday\'s own early morning (NJ Transit 505)', async () => {
     const sunday = (dir: number, path: string, start: number) => ({ dir, visits: run(path, start), days: 4 });
