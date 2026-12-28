@@ -18,8 +18,8 @@
   "feedUrl": "http://ycta.connexionz.net/rtt/public/resource/gtfs.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-250/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261207",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "20261221",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "McMinnville, Oregon",
     "Newberg, Oregon",
@@ -42,7 +42,7 @@
     "King City, Oregon",
     "Salem, Oregon"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -63,7 +63,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -73,13 +73,14 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "bb674c8864036eda",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "9693d3c278f14d11",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20260822",
   "lastTimetableKey": "59f593cc82e7fac0",
   "timetableChangedAt": "20260823",
-  "lastRawArchiveKey": "20271231-1448bc0ac88527c0",
-  "lastFeedContentKey": "1987931e78144220",
+  "lastRawArchiveKey": "20271231-d394ef7f66d53862",
+  "lastFeedContentKey": "bef591e2e43f5384",
   "lastProcessConfigKey": "bb70558055d28cda",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260822"
 }

@@ -15,9 +15,9 @@
     -79.42
   ],
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-simcoe.zip",
-  "lastFeedExpiry": "20271119",
-  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedExpiry": "20271222",
+  "lastFeedVersion": "1/20261223 22:00:00/20261224 00:00:00",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Collingwood, Ontario",
     "Bradford West Gwillimbury, Ontario",
@@ -37,10 +37,10 @@
     "Newmarket, Ontario",
     "Caledon, Ontario"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271119",
+  "expiredFeedCheckExpiry": "20271222",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -51,14 +51,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 16,
-      "feedExpiry": "20271119",
+      "feedExpiry": "20271222",
       "routeCount": 6,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -67,14 +67,15 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-simcoe.zip",
-  "lastPeekedExpiry": "20271119",
-  "lastServiceWeek": "b7f8dca7a55cdbf1",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261218",
-  "lastRawArchiveKey": "20271119-cf6fcbb579774e07",
-  "lastFeedContentKey": "cf8eb33bd020aca8",
-  "lastTimetableKey": "3e335b97c1532557",
-  "timetableChangedAt": "20261221",
+  "lastPeekedExpiry": "20271222",
+  "lastServiceWeek": "f013f0d7bd21b71e",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261223",
+  "lastRawArchiveKey": "20271222-ddef8a058887ec5c",
+  "lastFeedContentKey": "8768349a0fbf8b03",
+  "lastTimetableKey": "2d5e73ba86df1d80",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "1377abda999af55b",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261223"
 }

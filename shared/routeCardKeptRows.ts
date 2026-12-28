@@ -70,7 +70,7 @@ export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: Route
       if (shown.has(key)) continue;
       shown.add(key);
       const list = keptByDir.get(dirIdNum(g.dirId)) ?? [];
-      const kept = withSharedStopRows([keptRow(r, period, model.noRegularLabel)], period);
+      const kept = withSharedStopRows([r.setOff ? r : keptRow(r, period, model.noRegularLabel)], period);
       // CIV-6520: the card's word only; which lines the map hides as irregular (cardIrregularLines) is as it was.
       list.push(...(forMapLines ? kept : withoutSplitPathCounts(kept, period, model.noRegularLabel)));
       keptByDir.set(dirIdNum(g.dirId), list);

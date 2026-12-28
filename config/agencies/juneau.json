@@ -10,8 +10,8 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
   "lastFeedExpiry": "20270430",
-  "lastFeedVersion": "UTC: 02-Dec-2026 22:07",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "UTC: 21-Dec-2026 14:57",
+  "lastRefreshedAt": "2026-12-28",
   "region": "Alaska",
   "ntdId": "00391",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
@@ -21,7 +21,7 @@
     58.41,
     -134.38
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -45,7 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,13 +54,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
   "lastPeekedExpiry": "20270430",
-  "lastServiceWeek": "07350be9dcaa5356",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261202",
-  "lastRawArchiveKey": "20270425-4262e903208e9143",
-  "lastFeedContentKey": "c4428bd21a6fd041",
-  "lastTimetableKey": "d7a152978526067c",
-  "timetableChangedAt": "20261208",
+  "lastServiceWeek": "6e8b8b52982e357d",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261221",
+  "lastRawArchiveKey": "20270425-0feaf368d4e3ab3d",
+  "lastFeedContentKey": "31283191828ea095",
+  "lastTimetableKey": "40b6a89208f7bb53",
+  "timetableChangedAt": "20261228",
   "dataLicense": {
     "url": "https://juneaucapitaltransit.org/google-maps-and-transit-data/open-gtfs-developer-data/",
     "attribution": "none",
@@ -71,5 +71,6 @@
   "cities": [
     "Juneau, Alaska"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261005"
 }

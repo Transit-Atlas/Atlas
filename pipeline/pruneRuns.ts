@@ -4,7 +4,7 @@
  * deletes nothing.
  */
 import { r2DeleteKeys, r2Get, r2ListObjects, type R2ObjectInfo } from './r2.js';
-import { RELEASE_HISTORY_KEY, parseReleaseHistory } from '../shared/releaseHistory.js';
+import { RELEASE_HISTORY_KEY, releaseHistoryFromText } from '../shared/releaseHistory.js';
 import { planReleasePrune } from './releasePrune.js';
 import { releasePrefixOf } from './releaseGuard.js';
 import { MAX_RUNS_PER_PRUNE, RUN_PREFIX, assertDeletableRunKeys, planRunsPrune, runIdOfKey, type KeptRelease, type RunInfo, type RunOutcome, type RunsPrunePlan } from './runsPrune.js';
@@ -44,7 +44,7 @@ export async function pruneOldRuns(opts: { dryRun: boolean; maxRuns?: number; no
   const liveId = (JSON.parse(pointerText) as { releaseId?: string }).releaseId;
   if (!liveId) throw new Error('atlas/release.json has no releaseId; not pruning runs.');
   const historyText = await io.getText(RELEASE_HISTORY_KEY);
-  const history = historyText ? parseReleaseHistory(JSON.parse(historyText)) : [];
+  const history = releaseHistoryFromText(historyText);
 
   // The releases prune-releases keeps, read from their own manifests.
   const manifests = new Map<string, { generatedAt?: string; sourcePrefix?: string }>();

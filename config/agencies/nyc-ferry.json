@@ -24,8 +24,8 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-515/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-515/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261220",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "20261226",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Queens, New York",
     "Manhattan, New York",
@@ -46,7 +46,7 @@
     "Bayonne, New Jersey",
     "Union City, New Jersey"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -67,7 +67,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -77,13 +77,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-515/latest.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "cc18a9d65b1c5c60",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261127",
-  "lastRawArchiveKey": "20271231-bd5631f5571929d5",
-  "lastFeedContentKey": "34595a0015bcce95",
-  "lastTimetableKey": "10c174c2c6d2f0e4",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "e2235265d37efdc0",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20271231-b5e4e8743e14582d",
+  "lastFeedContentKey": "5dbde10a118bebec",
+  "lastTimetableKey": "7cdd37d1c0d96d20",
+  "timetableChangedAt": "20261228",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -96,5 +96,6 @@
     }
   },
   "lastProcessConfigKey": "06137124b37607a0",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226"
 }

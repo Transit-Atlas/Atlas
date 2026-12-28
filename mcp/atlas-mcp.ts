@@ -39,7 +39,7 @@ const splitDir = process.env.ATLAS_MCP_STORE?.startsWith('split:') ? process.env
 const { folderReader } = await import('./folderReader');
 const { splitStore } = await import('../shared/mcpSplitStore');
 const { useCurrentRelease } = await import('./currentRelease');
-const useCurrentData = async () => { if (!splitDir && !process.env.ATLAS_MCP_DATA_DIR) await useCurrentRelease(); };
+const useCurrentData = async () => { if (!splitDir && !process.env.ATLAS_MCP_DATA_DIR) await useCurrentRelease({ straight: true }); };
 if (splitDir) data.useStore(splitStore(folderReader(splitDir)));
 else if (process.env.ATLAS_MCP_DATA_DIR) data.useStore((await import('./diskStore')).diskStore());
 else await useCurrentData().catch(e => console.error(`${MCP_PRODUCT_NAME}: ${(e as Error).message}`));
