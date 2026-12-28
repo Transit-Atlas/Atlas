@@ -15,10 +15,20 @@ describe('publish-built-release config check (CIV-5946)', () => {
     ]);
     // The commit the refresh started from: CATA's config has no content key yet, Butler's records its old feed.
     const old: Record<string, string | null> = { 'cata-state-college': null, ttc: null, 'butler-county-rta': 'bbbb' };
-    expect(configMismatches(stamps, s => old[s] ?? null)).toEqual(['butler-county-rta', 'cata-state-college']);
+    const main = (s: string) => ({ 'cata-state-college': '326b7a22552d8838', 'butler-county-rta': 'aaaa' } as Record<string, string>)[s] ?? null;
+    expect(configMismatches(stamps, s => old[s] ?? null, main)).toEqual({ wrong: ['butler-county-rta', 'cata-state-college'], unrecorded: [] });
     // The refresh's config pull request (#2399).
     const refreshed: Record<string, string | null> = { 'cata-state-college': '326b7a22552d8838', ttc: null, 'butler-county-rta': 'aaaa' };
-    expect(configMismatches(stamps, s => refreshed[s] ?? null)).toEqual([]);
+    expect(configMismatches(stamps, s => refreshed[s] ?? null, main)).toEqual({ wrong: [], unrecorded: [] });
+  });
+
+  it('lets a feed no config records through by name, but never one that differs (CIV-7787)', () => {
+    // The December 21 rebuild named COTA's feed in its file; no refresh has recorded one since.
+    const cota = new Map([['cota', { feed: 'aaaa', runId: '50726284437' }]]);
+    expect(configMismatches(cota, () => null, () => null)).toEqual({ wrong: [], unrecorded: ['cota'] });
+    expect(configMismatches(cota, () => null, () => 'bbbb')).toEqual({ wrong: [], unrecorded: ['cota'] });
+    expect(configMismatches(cota, () => null, () => 'aaaa')).toEqual({ wrong: ['cota'], unrecorded: [] });
+    expect(configMismatches(cota, () => 'bbbb', () => null)).toEqual({ wrong: ['cota'], unrecorded: [] });
   });
 });
 

@@ -32,7 +32,7 @@ export interface ShortRecord {
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const hash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
-const hashOf = (record: AskRecord): string => hash(JSON.stringify(record));
+export const hashOf = (record: AskRecord): string => hash(JSON.stringify(record));
 export const shortFile = (item: string): string => join(recordsDir(), `${item}.diff.json`);
 export function readShort(item: string): ShortRecord | null {
   const file = shortFile(item);
@@ -54,10 +54,25 @@ const NOT_WORDS = /colou?r|fill|stroke|filter|class|style|key|slug|value|query|e
 const PLAIN_TAGS = new Set(['a', 'b', 'br', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'i', 'li', 'ol', 'p', 'section', 'small', 'span', 'strong', 'ul']);
 /** The only classes text put in may carry: a little room around it, or its size. Anything more could cover or push out what is there. */
 const SPACING = /^(?:[mp][trblxy]?-[1-6]|text-(?:xs|sm|base))$/;
-const NUMBER = /\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|dozen|half|quarter|double|twice)\b/i;
-/** The amounts a text gives: its numbers, written either way, and their units ("min" and "minutes" are one unit). */
-const digits = (s: string) => (s.match(/\d+|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|dozen|half|quarter|double|once|twice|sec|min|minute|hr|hour|hourly|day|daily|week|weekly|month|monthly|year|yearly|km|mi|mile|kilomet(?:er|re)|metre|meter)s?\b|%/gi) ?? [])
-  .map(w => w.toLowerCase().replace(/s$/, '').replace(/^minute$/, 'min').replace(/^hour$/, 'hr')).join();
+/** Words that give an amount or a time of day. Matched beside a digit too ("10min", "10PM"), never inside a longer word. */
+const AMOUNTS = 'zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen|half|halves|quarter|third|double|triple|twice|noon|midnight|[ap]\\.?m';
+/**
+ * CIV-7801: words that change what a text says is true, though it holds the same numbers: a unit, a day, a month, a direction, a limit
+ * ("under", "until") or a "no". "10 PM" for "10 AM" passed as wording. A word missing here still passes, so add one when it turns up.
+ */
+const FACTS = [
+  'sec|second|min|minute|hr|hour|hourly|day|daily|night|nightly|week|weekly|month|monthly|year|yearly|annual|km|kph|mph|mi|mile|kilomet(?:er|re)|met(?:er|re)|f(?:ee|oo)?t',
+  'weekday|weekend|holiday|today|tonight|tomorrow|yesterday|(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun|early|late|morning|midday|afternoon|evening|overnight|peak|spring|summer|fall|autumn|winter',
+  'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?',
+  'north|south|east|west|(?:north|south|east|west|in|out)bound|left|right',
+  'once|under|over|above|below|less|fewer|more|least|most|fewest|lower|higher|lowest|highest|shorter|longer|shortest|longest|faster|slower|better|worse|best|worst|minimum|maximum|min|max|up|down|before|after|until|till|since|from|to|between|within|outside|except|first|last|next|previous|earlier|later|earliest|latest|always|never|sometimes|usually|often|rarely|all|both|some|many|several|few|any|none|no|not|cannot|nor|without|n[\'’]t|average|median|mean|typical|total|about|exact|exactly|estimated|scheduled|actual',
+].join('|');
+const beside = (words: string) => `(?<![a-z])(?:${words})s?(?![a-z])`;
+const NUMBER = new RegExp(`\\d|${beside(AMOUNTS)}`, 'i');
+const FACT = new RegExp(`\\d+(?:[.,:]\\d+)*|%|[$€£<>≤≥]|n['’]t(?![a-z])|(?<=\\d ?)[smhk](?![a-z])|${beside(`${AMOUNTS}|${FACTS}`)}`, 'gi');
+/** The facts a text gives, in order: its numbers, written either way, their units ("min" and "minutes" are one unit), and the words above. */
+const facts = (s: string) => (s.match(FACT) ?? [])
+  .map(w => w.toLowerCase().replace(/[.’'](?=[a-z])/g, '').replace(/s$/, '').replace(/^minute$/, 'min').replace(/^hour$/, 'hr')).join();
 const isText = (n: ts.Node): n is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral | ts.TemplateHead | ts.TemplateMiddle | ts.TemplateTail | ts.JsxText =>
   ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n) || ts.isJsxText(n);
 const partsOf = (n: ts.Node, sf: ts.SourceFile) => n.getChildren(sf).filter(c => !ts.isJSDoc(c) && !(ts.isJsxText(c) && !c.text.trim()));
@@ -212,7 +227,7 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
     else if (x.text.trim() && !y.text.trim()) refuse(y, 'takes words off the screen');
     else if (!place || COLOUR.test(x.text + y.text) || (place === 'phrase' && ![sentence(x), sentence(y)].every(isSentence))) refuse(y, 'is text that code may read');
     else if (place === 'phrase' && ts.isStringLiteralLike(y) && elsewhere.textUsed(x.getText(a).slice(1, -1), y.getText(b).slice(1, -1))) refuse(y, 'is text that is also written elsewhere, so code may match it');
-    else if (digits(x.text) !== digits(y.text)) refuse(y, 'changes a number');
+    else if (facts(x.text) !== facts(y.text)) refuse(y, 'changes a number, a time or another fact');
     // Two answers swapped on a condition are both only words, but each then says the other's.
     else if (letters(x.text) !== letters(y.text) && said.has(letters(y.text))) refuse(y, 'is text that stood elsewhere in this file, so two may have been swapped');
     else shapes.add('wording');
@@ -226,7 +241,7 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
       const [had, has] = [x, y].map(n => (n as ts.ArrayLiteralExpression).elements.map(e => (e as ts.StringLiteralLike).text)), old = had.join('\n'), now = has.join('\n');
       if (NOT_WORDS.test(name) || COLOUR.test(old + now) || !elsewhere.listShown(name)) refuse(y, 'is a list that code may read, not only show');
       else if (had.some(n => !has.includes(n))) refuse(y, 'takes a name off the list');
-      else if (digits(old) !== digits(now)) refuse(y, 'changes a number');
+      else if (facts(old) !== facts(now)) refuse(y, 'changes a number, a time or another fact');
       else shapes.add('named list');
       return;
     }
@@ -353,6 +368,13 @@ export function pairProblems(first: AskRecord, short: ShortRecord, since: Since,
   // The second review's differences need outcomes just as the first's do.
   if (short.differences.length || !short.noDifferences) out.push(...recordProblems({ ...first, differences: short.differences, noDifferences: short.noDifferences }, first.patch, isOpen).filter(p => !out.includes(`the first review didn't pass: ${p}`)));
   return out;
+}
+
+/** CIV-7709: what a finished item's records lack when its branch is gone: each is set against itself, as nothing is left to compare with. */
+export function aloneProblems(first: AskRecord, short: ShortRecord | null, isOpen: (id: string) => boolean | null): { problems: string[]; short: ShortRecord | null } {
+  if (!short || short.first.commit !== first.commit || short.first.at !== first.at) return { problems: recordProblems(first, first.patch, isOpen), short: null };
+  const since = { patch: short.patch, lines: short.lines, refused: [], reaches: short.reaches.map(r => r.file), shapes: new Set([short.kind]) } as unknown as Since;
+  return { problems: pairProblems(first, short, since, isOpen), short };
 }
 
 /**

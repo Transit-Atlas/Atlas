@@ -36,7 +36,7 @@ function readEmbeddedData(slug: string | undefined, from?: Document): AreaPageDa
 }
 
 /** Dev server only: no prerendered HTML there, so the page's numbers are built from the area configs. */
-const loadDevData = (slug: string | undefined) => import('./areaPageDevData').then(m => m.devAreaPageData(slug));
+const loadDevData = import.meta.env.DEV ? (slug: string | undefined) => import('./areaPageDevData').then(m => m.devAreaPageData(slug)) : undefined;
 
 /** One metro area: its agencies side by side, with the numbers added up from the agency pages. */
 export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {

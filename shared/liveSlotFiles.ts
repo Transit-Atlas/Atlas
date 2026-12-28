@@ -101,7 +101,7 @@ export const seenInHour = async (store: Store, slug: string, hour: number): Prom
 /**
  * An agency's recordings of one UTC day with their sizes, for the checks that list them (the silent-feed alert, the daily watch,
  * the MCP's day counts): its folder's listing, and for the part in slot files the day's list, or each saved hour until that is
- * written. An hour not saved yet (the one under way, and up to 20 minutes of the one before) is left out: `recentSlots` reads those.
+ * written. An hour not saved yet (the one under way, and up to about 10 minutes of the one before) is left out: `recentSlots` reads those.
  */
 export async function recordedSlots(slug: string, day: string, list: (prefix: string) => Promise<RecordedSlot[]>, store: Store, days?: Map<string, Promise<Record<string, SeenSlot[]> | null>>): Promise<RecordedSlot[]> {
   const all24 = dayHours(day), hours = all24.filter(h => inSlotFiles(h) || inSlotFiles(h + HOUR_SEC - 1));

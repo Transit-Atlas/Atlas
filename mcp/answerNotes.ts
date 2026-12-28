@@ -341,6 +341,10 @@ export const MCP_ANSWER_NOTES = {
   // CIV-6292: a route out for a break; `status` is the website search's own words (stoppedRouteText).
   routeStopped: (agency: string, route: string, status: string) => `${agency}'s ${route}: ${status}. The agency's own schedule file shows it running again from that day, and Atlas has no figures for it until then: say it isn't running now and the day it's back, and give no figure. The file doesn't say why it stopped, so give no reason, and never say the route has ended or doesn't exist.`,
   routeMayBeMissing: (holidayWeek: string) => ` The week Atlas reads (${holidayWeek}) has a public holiday, so a route that runs on only one weekday may be missing.`,
+  /** CIV-7723 (Strategy, 2026-12-27): a route on no day of a holiday week may be back after it (Hamilton 42 on Saturdays), so its absence proves nothing. */
+  routeNotInHolidayWeek: (route: string, agency: string, holidayWeek: string) => `No route matching "${route}" runs at ${agency} in the week Atlas reads (${holidayWeek}), which has a public holiday. It may be out for the holidays, run only on a day the holiday took out, or not be in the schedule at all: Atlas can't tell which. Say only that Atlas has no figures for it in that week, and never say the route doesn't exist or has ended.`,
+  /** After it, where find_route lists every route the agency has that week. */
+  findRouteAllThatWeek: 'The routes listed are all the ones Atlas has for that week.',
   closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
@@ -668,6 +672,8 @@ export const MCP_ANSWER_NOTES = {
   tripsOutsidePeriods: (times: readonly string[], from: string, to: string) =>
     `Includes ${times.length} ${times.length === 1 ? 'trip' : 'trips'} leaving outside Atlas's periods (${from} to ${to} the next morning), at ${joinList([...times])}; stop and route figures read the periods only, so they count ${times.length} fewer.`,
   tripLeaves: 'Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.',
+  /** CIV-7717: a time of 0 minutes is one minute written at both stops, mostly neighbours, but also at stops 2.7 km apart (CAMBUS), not a trip that takes no time. */
+  tripSameMinute: 'A time of 0 minutes means the schedule gives both stops the same minute, so it doesn\'t say how long that trip takes: say that, and never say 0 minutes or work out a time.',
   tripTime: (TRIP_TIME_ONE_WAY: string) => `Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. ${TRIP_TIME_ONE_WAY}`,
   // CIV-5509 (#1711 E1, E2, E3): an empty trip_time, combined_frequency or service_amounts answer names the filter that emptied it.
   tripTimeNoRoute: (asked: readonly string[], serving: readonly string[], near: readonly string[]) => `No route ${joinList([...asked])} serves both stops; ${serving.length === 1 ? 'this one does' : 'these do'}: ${serving.join('; ')}.${near.length ? ` Atlas has no route named ${joinList([...asked])} here.${MCP_ANSWER_NOTES.closestNames(near)}` : ''}`,

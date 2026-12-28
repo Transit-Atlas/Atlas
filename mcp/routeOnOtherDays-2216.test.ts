@@ -18,7 +18,7 @@ describe('a route Atlas has only on other days (#2216)', () => {
   it('in a holiday week, says what Atlas has and why a route can be missing, never that it runs only then', async () => {
     data.useStore(storeOn('20261223'));
     expect(await note('Downtown', 'Weekday')).toBe('Atlas has no weekday figures for a route matching "Downtown" at Island Transit (Galveston); it has Saturday and Sunday figures: call again with one of those days. The week it reads (Dec 21–27) has a public holiday, so a route that runs on only one weekday can be missing. Never say it doesn\'t run on weekdays.');
-    expect(await note('305', 'Weekday')).toMatch(/on any day\..* The week Atlas reads \(Dec 21–27\) has a public holiday, so a route that runs on only one weekday may be missing\.$/);
+    expect(await note('305', 'Weekday')).toMatch(/^No route matching "305" runs at Island Transit \(Galveston\) in the week Atlas reads \(Dec 21–27\), which has a public holiday\./);
   });
 
   it('gives no holiday for a missing Saturday, or in an ordinary week', async () => {

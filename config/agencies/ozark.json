@@ -19,7 +19,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,21 +42,21 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270120-1cb57522a04a6a0e",
-  "lastFeedContentKey": "8f93b03df0dccec3",
+  "lastRawArchiveKey": "20270127-b6008daf14cc9d1b",
+  "lastFeedContentKey": "340d04647c7789d0",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261220",
+  "lastFeedStart": "20261227",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "a951f0a23460f047",
-  "feedObtainedAt": "20261221",
+  "feedObtainedAt": "20261228",
   "lastTimetableKey": "a1510b65657769ac",
   "timetableChangedAt": "20261211",
   "noFeedEndRolling": true,
@@ -75,5 +75,6 @@
     "Springdale, Arkansas",
     "Fayetteville, Arkansas"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20250101"
 }
