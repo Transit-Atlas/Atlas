@@ -5,8 +5,9 @@
  * neither (its usual file lost it and the other can't be built with it), both agencies keep their live files and the rest go out.
  */
 import { liveBaselinePointer } from '../releaseDiffBaseline.js';
-import { uploadedArtifactSuffixes } from '../runArtifacts.js';
-import { agencyFileKey } from '../../shared/agencyReuse.js';
+import { AGENCY_ARTIFACT_SUFFIXES } from '../runArtifacts.js';
+import { agencyFileKey, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
+import { readReleaseTimetable } from '../../shared/releaseTimetable.js';
 import { hidesRoute, readRouteCopy, setHidden, shownOncePairs, shownOnceVerdict, type RouteCopy, type ShownOnceAgency, type ShownOncePair, type ShownOnceVerdict } from '../shownOnce.js';
 
 /** CIV-7517: the agencies with a route shown once, and the file this run built each from (a run that writes nothing doesn't archive it). */
@@ -102,12 +103,17 @@ function linkedAgencies<A extends ShownOnceAgency>(agency: A, agencies: readonly
   return agencies.filter(a => slugs.has(a.slug));
 }
 
+/** The live release's timetable for an agency, read before the run: a release from before CIV-7775 holds none, and the shared copy it falls back to is replaced by the run. */
+export async function liveTimetable(slug: string, get: (key: string) => Promise<string | null>): Promise<string | null> {
+  const live = await liveBaselinePointer(get, () => {});
+  return live && readReleaseTimetable(live, slug, get, () => console.log(`  ${slug}: the live map has no timetable of its own, so the shared one is kept in case its files are put back`));
+}
+
 /** Copies an agency's files in the live release over the ones this run wrote. Nothing is written unless every file is there to copy. */
 export async function restoreLiveFiles(slug: string, savedTimetable: string | null, store: { get: (key: string) => Promise<string | null>; put: (key: string, body: string) => Promise<unknown> }): Promise<boolean> {
   const live = await liveBaselinePointer(store.get, () => {});
   if (!live) return false;
-  // The timetable isn't in the release's folder (mcp/releaseMcpFiles.ts reads the top-level one), so it is saved before the run.
-  const files = await Promise.all(uploadedArtifactSuffixes().map(async suffix => ({ suffix, body: suffix === '-timetable' ? savedTimetable : await store.get(agencyFileKey(live, slug, suffix)) })));
+  const files = await Promise.all(AGENCY_ARTIFACT_SUFFIXES.map(async suffix => ({ suffix, body: suffix === TIMETABLE_SUFFIX ? savedTimetable : await store.get(agencyFileKey(live, slug, suffix)) })));
   if (files.some(f => f.body == null)) return false;
   await Promise.all(files.map(f => store.put(`atlas/${slug}${f.suffix}.json`, f.body!)));
   return true;

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { restoreLiveFiles, settleShownOnce } from '../refresh/settleShownOnce';
+import { liveTimetable, restoreLiveFiles, settleShownOnce } from '../refresh/settleShownOnce';
 import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
 
 const agency = (slug: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../config/agencies/${slug}.json`), 'utf8')) as ShownOnceAgency;
@@ -116,14 +116,20 @@ describe('moving a shared route after a refresh', () => {
     expect((await settle([usual, other, third], '20261228', { fails: ['other'] })).keptLive).toEqual(['usual', 'other', 'third']);
   });
   it('copies the live release\'s files back, all or none', async () => {
-    const { uploadedArtifactSuffixes } = await import('../runArtifacts');
+    const { AGENCY_ARTIFACT_SUFFIXES } = await import('../runArtifacts');
     const files = new Map<string, string>([['atlas/release.json', JSON.stringify({ releaseId: 'release-bbbbbbbb', agencyPrefix: 'atlas/releases/release-bbbbbbbb/agencies', agencyReuse: { sacrt: 'release-aaaaaaaa' } })]]);
-    for (const s of uploadedArtifactSuffixes()) { files.set(`atlas/sacrt${s}.json`, `new${s}`); if (s !== '-timetable') files.set(`atlas/releases/release-aaaaaaaa/agencies/sacrt${s}.json`, `live${s}`); }
+    for (const s of AGENCY_ARTIFACT_SUFFIXES) { files.set(`atlas/sacrt${s}.json`, `new${s}`); if (s !== '-timetable') files.set(`atlas/releases/release-aaaaaaaa/agencies/sacrt${s}.json`, `live${s}`); }
     const store = { get: async (k: string) => files.get(k) ?? null, put: async (k: string, body: string) => { files.set(k, body); } };
     expect(await restoreLiveFiles('sacrt', null, store)).toBe(false);
     expect(files.get('atlas/sacrt.json')).toBe('new');
     expect(await restoreLiveFiles('sacrt', 'live-timetable', store)).toBe(true);
-    for (const s of uploadedArtifactSuffixes()) expect(files.get(`atlas/sacrt${s}.json`)).toBe(`live${s}`);
+    for (const s of AGENCY_ARTIFACT_SUFFIXES) expect(files.get(`atlas/sacrt${s}.json`)).toBe(`live${s}`);
+  });
+  it('keeps the live release\'s own timetable, not the shared one a failed update left, and the shared one where the release has none', async () => {
+    const files = new Map<string, string>([['atlas/release.json', JSON.stringify({ releaseId: 'release-bbbbbbbb', agencyPrefix: 'atlas/releases/release-bbbbbbbb/agencies' })],
+      ['atlas/sacrt-timetable.json', 'shared'], ['atlas/yolobus-timetable.json', 'shared'], ['atlas/releases/release-bbbbbbbb/agencies/sacrt-timetable.json', 'live']]);
+    const get = async (k: string) => files.get(k) ?? null;
+    expect([await liveTimetable('sacrt', get), await liveTimetable('yolobus', get), await liveTimetable('sacrt', async () => null)]).toEqual(['live', 'shared', null]);
   });
   it('stops the release only when those live files can\'t be put back', async () => {
     const r = await settle(pair(await zip('20270630', [['1', '06:07:00']]), await zip('20270630', SOME)), '20261228', { fails: ['other'], noLive: true });
