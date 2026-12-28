@@ -13,6 +13,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { fetchHead } from '../../shared/fetchHead';
 import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
 
 export interface BuiltStamp { feed?: string; runId?: string }
@@ -63,8 +64,8 @@ async function main(): Promise<void> {
   await Promise.all(Array.from({ length: 12 }, async (_, w) => {
     for (let i = w; i < slugs.length; i += 12) {
       try {
-        const res = await fetch(`${base}/${agencyFileKey(pointer, slugs[i])}`, { headers: { Range: 'bytes=0-1023' } });
-        if (res.ok || res.status === 206) stamps.set(slugs[i], builtStampOf(await res.text()));
+        const res = await fetchHead(`${base}/${agencyFileKey(pointer, slugs[i])}`, 1024);
+        if (res.ok || res.status === 206) stamps.set(slugs[i], builtStampOf((await res.text()).slice(0, 1024)));
         else failures.set(slugs[i], String(res.status));
       } catch (e) {
         failures.set(slugs[i], e instanceof Error ? e.message : String(e));
