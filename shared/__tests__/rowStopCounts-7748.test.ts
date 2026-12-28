@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rowHasNoOwnTrips, rowStopCounts } from '../ownDepartures';
+import { departuresInPeriodClockHours, tripsInPeriod } from '../routeRuns';
 
 const row = () => ({
   stopOrder: ['a', 'b', 'c', 'd', 'last'],
@@ -36,5 +37,19 @@ describe("CIV-7748: a row's own trips at its stops are counted once and give wha
     expect(rowHasNoOwnTrips({ stopOrder: ['a', 'b'] }, 'amPeak')).toBe(false);
     expect(rowHasNoOwnTrips(row(), 'evening')).toBe(true);
     expect(rowHasNoOwnTrips(row(), 'midday')).toBe(false);
+  });
+});
+
+describe("CIV-7748: a row's trips in a part of the day are counted once", () => {
+  it.each(['amPeak', 'midday', 'late', 'overnight', 'no such period'])('the same count as before in %s, asked once or twice', period => {
+    const byHour = { 5: 4, 7: 3, 12: 2, 23: 1, 24: 2, 26: 1, 28: 2 };
+    const before = departuresInPeriodClockHours([{ departuresByHour: byHour }], period);
+    expect([tripsInPeriod(byHour, period), tripsInPeriod(byHour, period)]).toEqual([before, before]);
+  });
+
+  it('keeps each list to itself, and counts none for a row without one', () => {
+    expect(tripsInPeriod({ 7: 3 }, 'amPeak')).toBe(3);
+    expect(tripsInPeriod({ 7: 5 }, 'amPeak')).toBe(5);
+    expect(tripsInPeriod(null, 'amPeak')).toBe(0);
   });
 });
