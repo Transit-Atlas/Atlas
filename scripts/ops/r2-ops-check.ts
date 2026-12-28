@@ -23,7 +23,7 @@
 import { CODE_REPO } from '../../shared/codeRepo.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
-import { jobReads, readerLines, type LoggedRun } from './namedReaders.ts';
+import { jobReads, readerLines, type LoggedRun, type Ops } from './namedReaders.ts';
 import { workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
@@ -173,8 +173,18 @@ async function dailyStored(account: string, from: string, to: string): Promise<S
 
 /** The account holds other projects' buckets too. */
 const isAtlas = (bucket: string): boolean => /^atlas(-|$)/.test(bucket);
-/** A day's reads of Atlas's own buckets. */
-export const atlasReads = (rows: readonly DayCount[], day: string): number => rows.reduce((n, r) => n + (r.date === day && isAtlas(r.bucket) && opClass(r.action) === 'B' ? r.requests : 0), 0);
+/** A day's reads, writes and listings of Atlas's own buckets. */
+export function atlasOps(rows: readonly DayCount[], day: string): Ops {
+  const ops: Ops = { read: 0, write: 0, list: 0, listsIn: {} };
+  for (const r of rows) {
+    const cls = r.date === day && isAtlas(r.bucket) ? opClass(r.action) : null;
+    if (cls !== 'A' && cls !== 'B') continue;
+    const op = cls === 'B' ? 'read' : r.action.startsWith('List') ? 'list' : 'write';
+    ops[op] += r.requests;
+    if (op === 'list') ops.listsIn[r.bucket] = (ops.listsIn[r.bucket] ?? 0) + r.requests;
+  }
+  return ops;
+}
 
 /** One line per bucket for the log: the day's writes and lists, its reads, and what it holds with the size a week before.
  * The log is public and the account holds other projects' buckets, so only Atlas's own are named. */
@@ -392,7 +402,7 @@ async function main(): Promise<void> {
   // CIV-7777: which files, so a job nobody thought of can be named. 24 questions, so hand runs only.
   if (dryRun) console.log(await readsByName(account, day).then(({ rows, cut }) => [`The ${MAIN_BUCKET} reads by name${cut.length ? `, less the least read files of hours ${cut.join(', ')}` : ''}:`, ...readNameLines(rows)].join('\n'), (e: unknown) => `Reads by name not split: ${e instanceof Error ? e.message : e}`));
   // CIV-7818: the reads each cloud job counted. Only for the log.
-  if (process.env.GITHUB_TOKEN) console.log(await runsDuring(day).then(runs => jobReads(runs, day, runLog)).then(got => readerLines(got, atlasReads(rows, day), day).join('\n'), (e: unknown) => `Readers not named: ${e instanceof Error ? e.message : e}`));
+  if (process.env.GITHUB_TOKEN) console.log(await runsDuring(day).then(runs => jobReads(runs, day, runLog)).then(got => readerLines(got, atlasOps(rows, day), day).join('\n'), (e: unknown) => `Readers not named: ${e instanceof Error ? e.message : e}`));
   // CIV-7781: the Workers' failures, by kind and hour: the day's, or a hand run's last 7 days. Only for the log, as the sizes are.
   const workersFrom = dryRun ? new Date(Date.parse(`${day}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : day;
   console.log(await workerRuns(graphql, account, workersFrom, day).then(got => workerErrorLines(got, workersFrom, day).join('\n'), (e: unknown) => `Worker failures not read: ${e instanceof Error ? e.message : e}`));

@@ -306,6 +306,8 @@ scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/__tests__/agencyPlace-7838.test.ts
+scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
+scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
@@ -633,3 +635,4 @@ pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
 mcp/hostedVersion-7862.test.ts
+scripts/__tests__/versionUnread-7868.test.ts

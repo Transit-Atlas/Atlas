@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Big agencies' routes are ready sooner**: Atlas counted the same buses again for every question a card asked, which slowed large agencies such as the TTC.
 - **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus. At a station a train calls at twice, the count is of its call toward the place on its sign.
 - **Atlas Studio stays on the map's week when a map update fails or is undone**: it could give one week's routes with another week's trips.
 - **Stop cards no longer count a line's trips twice at some stops**: Clinton's ferry to Mukilteo said "4 trips" from 11 PM to 1 AM where 2 boats leave, and 14 other agencies had a stop like it.
