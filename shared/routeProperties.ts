@@ -103,6 +103,8 @@ export interface RouteProperties {
    * agency whose settings turn that off (sharedLineNamesBranches: false); absent otherwise.
    */
   branchLetter?: false;
+  /** CIV-7708: the way this row's direction is signed on the buses that day; only at an agency whose settings read its signs (directionsFromSigns). */
+  signDirection?: 'Northbound' | 'Southbound' | 'Eastbound' | 'Westbound';
   agencyName?: string;
   headsign?: string | null;
   busSubType?: 'brt' | 'express' | 'coach' | 'local';
