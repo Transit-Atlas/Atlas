@@ -140,6 +140,8 @@ on:
 # everything was reviewed on until the date math is timezone independent.
 env:
   TZ: America/Toronto
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
 
 # Only the publish job joins atlas-data-release (below). Dry runs use read-only keys and write nothing, so
 # they run side by side: a workflow-level group kept one pending run and cancelled the rest (#1704).

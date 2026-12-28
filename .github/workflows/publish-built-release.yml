@@ -28,6 +28,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
+
 concurrency:
   group: atlas-data-release
   cancel-in-progress: false
