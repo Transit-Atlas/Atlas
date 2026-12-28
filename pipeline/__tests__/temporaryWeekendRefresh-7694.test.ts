@@ -3,10 +3,12 @@ import JSZip from 'jszip';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ files: new Map<string, string>(), feeds: new Map<string, Buffer>() }));
+// Real storage can't be reached whatever keys or settings this Mac or a cloud job has loaded.
+for (const key of ['MCP_LIVE_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_ACCOUNT_ID', 'R2_ARCHIVE_BUCKET_NAME', 'R2_BUCKET_NAME', 'R2_PUBLIC_URL', 'R2_SECRET_ACCESS_KEY', 'ATLAS_STORE_COMPRESSED']) vi.stubEnv(key, '');
 vi.mock('../r2.js', async original => {
   const put = async (key: string, body: string | Buffer) => { h.files.set(key, String(body)); return key; };
   return {
-    ...(await original<object>()), getR2Client: () => { throw new Error('no R2 in this test'); }, r2Put: put, r2PutFile: put, r2PutArchiveJson: put, r2PutArchive: async (key: string) => key,
+    ...(await original<object>()), getR2Client: () => { throw new Error('no R2 in this test'); }, r2Put: put, r2PutBytes: put, r2PutFile: put, r2PutArchiveJson: put, r2PutArchive: async (key: string) => key,
     r2Get: async (key: string) => h.files.get(key) ?? null, r2GetArchive: async (key: string) => h.files.get(key) ?? null, r2GetArchiveBuffer: async () => null,
     r2List: async () => [], r2ListObjects: async () => [], r2ListOneLevel: async () => ({ folders: [], objects: [] }), r2ListArchive: async () => [], r2ListArchiveObjects: async () => [], r2ListArchiveObjectsLive: async () => [], r2DeleteKeys: async () => 0,
   };
