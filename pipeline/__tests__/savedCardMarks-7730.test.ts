@@ -1,5 +1,7 @@
 // CIV-7730: the release saves the card's steady numbers and faded marks in the agency's file, and every reader uses them.
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { agencyDayFileName, joinAgencyDays, splitAgencyDays } from '../../shared/agencyDayFiles';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
@@ -123,6 +125,7 @@ describe('CIV-7730: a change that would leave overstated numbers on the cards fa
   it('fails only when the version was not raised', () => {
     expect(marksVerdict(['a row'], 1, 1)).toMatchObject({ fails: true, note: expect.stringContaining('a row') });
     expect(marksVerdict(['a row'], 1, 2)).toMatchObject({ fails: false, note: expect.stringContaining('a row') });
+    expect(marksVerdict(['a row'], 2, 1).fails).toBe(true);
     expect(marksVerdict([], 1, 1).fails).toBe(false);
     expect(marksVerdict(['a row'], null, 1).fails).toBe(false);
   });
@@ -130,6 +133,11 @@ describe('CIV-7730: a change that would leave overstated numbers on the cards fa
   it("reads each checkout's version, and none from one that saves no marks", () => {
     expect(marksVersionOf('.')).toBe(CARD_MARKS_VERSION);
     expect(marksVersionOf('pipeline')).toBeNull();
+    const dir = mkdtempSync(join(tmpdir(), 'marks-7730-'));
+    mkdirSync(join(dir, 'shared'));
+    writeFileSync(join(dir, 'shared/steadyCardRows.ts'), 'export const CARD_MARKS_VERSION: number = 1;');
+    expect(() => marksVersionOf(dir)).toThrow(/could not be read/);
+    rmSync(dir, { recursive: true });
   });
 
   it('the comparison stops with an error on it, and the run page still gets the summary', () => {
@@ -138,7 +146,7 @@ describe('CIV-7730: a change that would leave overstated numbers on the cards fa
   });
 
   it('audits that compare two versions of the code ignore saved marks', () => {
-    for (const file of ['scripts/audit/map-unmoved.ts', 'scripts/audit/card-compare.ts']) expect(readFileSync(file, 'utf8')).toContain('forgetSavedMarks(');
+    for (const file of ['scripts/audit/map-unmoved.ts', 'scripts/audit/card-compare.ts', 'scripts/audit/audit-card-text.ts']) expect(readFileSync(file, 'utf8')).toContain('forgetSavedMarks(');
     const features = saved();
     forgetSavedMarks(features);
     expect(features.some(f => 'cardMarksVersion' in f.properties)).toBe(false);

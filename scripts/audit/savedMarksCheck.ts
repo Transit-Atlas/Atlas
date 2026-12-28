@@ -20,8 +20,12 @@ type Steady = Partial<Record<PeriodKey, number>>;
 export function marksVersionOf(checkout: string): number | null {
   const file = resolve(checkout, 'shared/steadyCardRows.ts');
   if (!existsSync(file)) return null;
-  const found = /export const CARD_MARKS_VERSION = (\d+);/.exec(readFileSync(file, 'utf8'));
-  return found ? Number(found[1]) : null;
+  const code = readFileSync(file, 'utf8');
+  if (!code.includes('CARD_MARKS_VERSION')) return null;
+  const found = /export const CARD_MARKS_VERSION = (\d+);/.exec(code);
+  // Or a reworded line would read as "saves none" and pass everything.
+  if (!found) throw new Error(`${file}: CARD_MARKS_VERSION is there but its number could not be read.`);
+  return Number(found[1]);
 }
 
 /** The steady numbers this code removes or makes longer on one agency's base file, one line each. Changes the features it is given. */
@@ -44,6 +48,6 @@ export function marksVerdict(lines: readonly string[], base: number | null, chan
   if (base == null) return { note: 'Saved card numbers: the base saves none, so none can be out of date.', fails: false };
   if (!lines.length) return { note: 'Saved card numbers: none removed or made longer by this change\'s card code.', fails: false };
   const list = lines.map(l => `  - ${l}`).join('\n');
-  if (change !== base) return { note: `Saved card numbers: ${lines.length} removed or made longer, and CARD_MARKS_VERSION was changed (${base} to ${change}), so cards work them out again.\n${list}`, fails: false };
+  if (change > base) return { note: `Saved card numbers: ${lines.length} removed or made longer, and CARD_MARKS_VERSION was raised (${base} to ${change}), so cards work them out again.\n${list}`, fails: false };
   return { note: `**Failed:** saved card numbers: ${lines.length} removed or made longer by this change's card code. Cards would show the old numbers until the next refresh. Raise CARD_MARKS_VERSION in shared/steadyCardRows.ts.\n${list}`, fails: true };
 }
