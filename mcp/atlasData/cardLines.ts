@@ -140,7 +140,7 @@ export interface LastBuses {
    * What a line says where its wait doesn't fit when its buses leave: the trips that leave their first stop in that part of the day ("4 trips from 3:05 PM
    * to 4:10 PM"), or that none does, with those stops. `stops`: only trips that call at one of them, else the whole direction's. Null where a start isn't known.
    */
-  trips?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => { value: string; stops: string[]; /** Whether buses go on into the next part of the day, so none of these is a last one. */ runsOn?: true } | null;
+  trips?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => { value: string; stops: string[] } | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
   /** Those, for every direction whose line ended, as one sentence. */
@@ -196,10 +196,10 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
 const lastIn = (day: { last: number; untilMorning?: boolean } | null | undefined, period: PeriodKey): number | undefined =>
   day && Number.isFinite(day.last) && !(period === 'overnight' && day.untilMorning) ? day.last : undefined;
 
-/** Whether a direction's first and last in a part of the day are known as departures. A last that isn't matters only where service ends then: the Staten Island Ferry runs on past 6 AM. */
-function timesKnown(dirId: string | number, day: { unknown?: number[]; noLast?: number } | null | undefined, part: { start: number; end: number }, buses: LastBuses): boolean {
-  const inside = (t: number | undefined) => t != null && t > part.start && t < part.end;
-  return !day?.unknown?.some(inside) && (!inside(day?.noLast) || buses.trips?.(dirId, null, part)?.runsOn === true);
+/** Whether a direction's first and last in a part of the day are known as departures. */
+function timesKnown(day: { unknown?: number[]; noLast?: number; untilMorning?: boolean } | null | undefined, period: PeriodKey): boolean {
+  const part = PERIOD_MINUTES[period], inside = (t: number | undefined) => t != null && t > part.start && t < part.end;
+  return !day?.unknown?.some(inside) && !inside(day?.noLast == null ? undefined : lastIn({ last: day.noLast, untilMorning: day.untilMorning }, period));
 }
 
 /**
@@ -211,7 +211,7 @@ function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops
   if (!buses || !/every \d/.test(value)) return null;
   // A line never keeps its wait without its times (Strategy, 2026-12-27): it gives its trips, or stays as it is where the timetable doesn't say when they start.
   const asTrips = () => { const t = buses.trips?.(d.dirId, d.lines.length === 1 ? null : d.lineStops?.[i] ?? [], part); return t ? { ...t, noTimes: true as const } : null; };
-  if (whole && !timesKnown(d.dirId, day, part, buses)) return asTrips();
+  if (whole && !timesKnown(day, period)) return asTrips();
   const named = timesIn(value, part.start), found = named.length ? buses.leavingLine(d.dirId, d.lineStops?.[i] ?? [], named) : null;
   // With no time of its own, the line's hours are the direction's day, read at its own stops.
   const leaving = named.length ? found : whole ? buses.leaving(d.dirId, read?.lastStop) ?? buses.leaving(d.dirId, read?.firstStop) : null;
@@ -244,7 +244,7 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
   const move = (from: number, time: number) => { const to = Math.max(time, part.start); if (clockTime(from) !== clockTime(to)) moved.set(clockTime(from), Math.max(to, moved.get(clockTime(from)) ?? to)); };
   for (const d of cardDirectionsFor(r, period)) {
     const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses), whole = shared || d.lines.length === 1;
-    if (whole && !timesKnown(d.dirId, day, part, buses) && buses.trips?.(d.dirId, null, part)) { trips.add(d.dirId); continue; }
+    if (whole && !timesKnown(day, period) && buses.trips?.(d.dirId, null, part)) { trips.add(d.dirId); continue; }
     if (read && day) for (const [was, now] of [[read.last, day.last], [read.first, day.first]]) if (was > 0 && now > 0 && Number.isFinite(was) && Number.isFinite(now)) move(was, now);
     (shared ? d.lines.slice(0, 1) : d.lines).forEach((line, i) => {
       const l = lineLeaving(d, i, read, day, whole, period, buses);

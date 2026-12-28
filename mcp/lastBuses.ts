@@ -172,8 +172,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       if (!all?.length || (at && !at.length)) return null;
       const own = all.filter(t => !at || at.some(s => s!.has(t.trip))).flatMap(t => [0, MINUTES_PER_DAY].map(d => ({ ...t, start: t.start + d, end: t.end + d })));
       const starts = own.filter(t => t.start >= part.start && t.start < part.end).sort((x, y) => x.start - y.start), first = starts[0], end = starts.at(-1);
-      const runsOn = end && own.some(t => t.start >= part.end && t.start - end.start <= PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN);
-      if (first && end) return { value: MCP_ANSWER_NOTES.tripsLeave(starts.length, first.start, end.start), stops: [first.from, end.from].filter(s => s != null), ...(runsOn ? { runsOn: true } : {}) };
+      if (first && end) return { value: MCP_ANSWER_NOTES.tripsLeave(starts.length, first.start, end.start), stops: [first.from, end.from].filter(s => s != null) };
       const onTheWay = own.filter(t => t.start < part.start && t.end > part.start).map(t => t.end);
       return { value: MCP_ANSWER_NOTES.noTripsStart(vehicles, part.start, part.end, onTheWay.length ? Math.max(...onTheWay) : null), stops: [] };
     },

@@ -31,7 +31,7 @@ describe("a direction's last bus", () => {
   it('and keeps its wait where that last is only an arrival: it is where the day\'s count ends (the Staten Island Ferry, every 30 min all night)', () => {
     // A ride of 25 min: the last counted gets in at 4:52 AM and leaves at 4:27, 93 min before 6 AM.
     const leaving = { trips: Array.from({ length: 12 }, (_, i) => ({ there: 1732 - 31 * (i - 3), leaves: 1707 - 31 * (i - 3), from: 'Pier' })) };
-    const buses = { boarded: () => null, leaving: () => leaving, leavingLine: () => leaving, later: () => null, trips: () => ({ value: '8 trips from 2 AM to 5:30 AM', stops: ['Pier'], runsOn: true as const }), say: () => '' };
+    const buses = { boarded: () => null, leaving: () => leaving, leavingLine: () => leaving, later: () => null, trips: () => ({ value: '8 trips from 2 AM to 5:30 AM', stops: ['Pier'] }), say: () => '' };
     expect(cardPeriodFor({ rows: rows.cta9 }, 'overnight', undefined, id => id, buses as never).schedule).toBe('Every 31 min from 2 AM to 6 AM');
   });
   it('a night route that stops before 5 AM ends at its last bus (TTC 352 to Sunnybrook; made from CTA 9 without its 5 AM hour)', () => {
@@ -216,12 +216,9 @@ describe('the last bus people can board, and the later ones from other stops', (
       const silent = cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, { ...off, trips: () => null, boarded: (_d, at, l) => ({ last: l, stop: at }) });
       expect(silent.schedule).toBe(cardPeriodFor({ rows: rows.cta6 }, 'late').schedule);
     });
-    it('gives the trips where the last is only an arrival and service ends, not where buses go on into the next part of the day (VIA 214; the Staten Island Ferry)', async () => {
-      const buses = await ending(12, 20), said = (runsOn?: true) => cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, undefined, { ...buses, leaving: () => null, boarded: d => (Number(d) === dirId ? null : { last: 1464, stop: 'x' }), later: () => null, trips: () => ({ value: '2 trips from 11:58 PM to 12:58 AM', stops: [], ...(runsOn ? { runsOn } : {}) }) }).schedule;
-      expect(said()).toContain('2 trips from 11:58 PM to 12:58 AM');
-      expect(said(true)).toContain('Every 16 min from 11 PM to 2 AM');
-      expect(buses.trips!(dirId, null, { start: last - 80, end: last - 40 })?.runsOn).toBe(true);
-      expect(buses.trips!(dirId, null, { start: last - 80, end: last })).not.toHaveProperty('runsOn');
+    it('gives the trips where the last is only an arrival and service ends (VIA 214: to 12:58 AM, not 2 AM)', async () => {
+      const buses = await ending(12, 20);
+      expect(cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, undefined, { ...buses, leaving: () => null, boarded: d => (Number(d) === dirId ? null : { last: 1464, stop: 'x' }), later: () => null, trips: () => ({ value: '2 trips from 11:58 PM to 12:58 AM', stops: [] }) }).schedule).toContain('2 trips from 11:58 PM to 12:58 AM');
     });
     it('a list keeps a time the route\'s own line gives, so the two never disagree (Valley Metro SR51: 5:49 PM)', () => {
       const none = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '' };
