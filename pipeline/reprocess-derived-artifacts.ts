@@ -234,7 +234,7 @@ function shouldProcess(agency: Agency): boolean {
 const archiveListing = archiveLister(r2ListArchiveObjects);
 if (archiveListing.pinnedAt) console.log(`Archive listing pinned at ${archiveListing.pinnedAt} (ATLAS_ARCHIVE_LISTING)`);
 
-async function selectArchiveKey(agency: Agency): Promise<{ key: string; reason: string; uploaded?: string | null } | null> {
+async function selectArchiveKey(agency: Agency): Promise<{ key: string; reason: string; uploaded?: string | null; body?: Buffer } | null> {
   // CIV-4870: the pick itself is in archivePick.ts, written once (the read-only probe uses it too).
   const objects = await archiveListing.list(`gtfs/archive/${agency.slug}/`);
   const pick = await reprocessArchivePick(objects, agency, agencyTodayYmd(agency), r2GetArchiveBuffer);
@@ -288,7 +288,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     row.selection = selected?.reason ?? (pinned ? `expiredFeedPin ${agency.expiredFeedPin!.feedVersion} (#1036)` : 'local recovery input');
     const body = localPath
       ? readFileSync(localPath)
-      : pinned ?? await r2GetArchiveBuffer(sourceKey!);
+      : pinned ?? selected?.body ?? await r2GetArchiveBuffer(sourceKey!);
     if (!body) throw new Error(`could not read ${sourceKey ?? localPath}`);
     const timetables = row.timetables = [timetableUsed(agency.slug, sourceKey, body)];
 

@@ -86,7 +86,7 @@ async function newestArchiveCandidate(agency: Agency): Promise<Candidate | null>
   const pick = await reprocessArchivePick(objects, agency as ArchivePickAgency, agencyTodayYmd(agency as never), r2GetArchiveBuffer);
   if (pick && 'refuse' in pick) throw new Error(pick.refuse);
   if (!pick) return null;
-  const body = await r2GetArchiveBuffer(pick.key);
+  const body = pick.body ?? await r2GetArchiveBuffer(pick.key);
   if (!body) return null;
   return { key: pick.key, stem: pick.key.slice(prefix.length, -'.zip'.length), body, info: await readFeedInfo(body) };
 }
