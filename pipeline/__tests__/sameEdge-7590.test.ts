@@ -44,6 +44,17 @@ describe('a stop with the measuring stop\'s own times (CIV-7590)', () => {
     expect(dropBareEndTimes({ 93939: { same: ['evening'] } }, bareEndTimes, '25', 'Weekday')).toBeNull();
   });
 
+  it.each([
+    ['broome', '8', 'Weekday', 'evening', ['844']], // nobody can board the 9:15 PM bus
+    ['cta', '3', 'Saturday', 'late', ['2220']], // the 12:50 AM bus is Friday night's
+    ['cta', '119', 'Sunday', 'late', ['7549', '7550', '17233']],
+    ['septa', 'T5', 'Sunday', 'late', ['20949', '20950']],
+  ] as const)('keeps a bare wait where the time would be wrong: %s %s, %s %s', (slug, route, day, period, stops) => {
+    const { bareEndTimes } = JSON.parse(readFileSync(resolve(`config/agencies/${slug}.json`), 'utf8'));
+    const edges = Object.fromEntries([...stops, 'other'].map(stop => [stop, { same: [period] }]));
+    expect(dropBareEndTimes(edges, bareEndTimes, route, day)).toEqual({ other: { same: [period] } });
+  });
+
   it('is not marked where the same buses pass again after the last time (Muncie\'s Mall loop: "until 8:47 PM", with buses at 8:50 and 9:05)', () => {
     const trip = (...times: string[]) => times.map((departure_time, i) => ({ stop_id: ['elm', 'mall', 'elm', 'end'][i], stop_sequence: i + 1, departure_time }));
     const left = (...trips: ReturnType<typeof trip>[]) => {

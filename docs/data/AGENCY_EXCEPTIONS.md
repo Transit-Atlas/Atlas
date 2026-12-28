@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1319 config exceptions across 413 agencies (315 with reason, link and date); 177 in code.
+1344 config exceptions across 418 agencies (340 with reason, link and date); 177 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -46,7 +46,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End tail read apart | `endTailRows` | 1 | 1 | 1 | 1 | 0 |
 | Side stretch left out of the route figure | `quietTails` | 1 | 1 | 1 | 1 | 1 |
 | Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
-| Stop card line keeps its wait without an end time | `bareEndTimes` | 1 | 4 | 4 | 4 | 4 |
+| Stop card line keeps its wait without an end time | `bareEndTimes` | 11 | 29 | 29 | 29 | 29 |
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
 | Stops of patterns with too few trips to rate kept on the row | `unratedPatternStopRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -1603,6 +1603,31 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| brampton | route 511, day Weekday, period amPeak | The time would be 7:13 AM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| brampton | route 511, day Saturday, period amPeak | The time would be 7:02 AM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| brampton | route 511, day Saturday, period late | The time would be 11:50 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| broome | route 8, day Weekday, period evening | The time would be 9:15 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| cta | route 3, day Saturday, period late | The time would be 12:50 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 3, day Sunday, period late | The time would be 12:59 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 151, day Sunday, period late | The time would be 12:56 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 12, day Sunday, period late | The time would be 12:57 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 8, day Saturday, period late | The time would be 12:53 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 155, day Saturday, period late | The time would be 12:51 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 155, day Sunday, period late | The time would be 12:54 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 95, day Sunday, period late | The time would be 12:31 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 119, day Saturday, period late | The time would be 12:46 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 119, day Sunday, period late | The time would be 12:40 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 54, day Saturday, period late | The time would be 12:52 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 54, day Sunday, period late | The time would be 12:57 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| goldengate | route 101, day Weekday, period midday | The time would be 1:50 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| goldengate | route 101, day Weekday, period pmPeak | The time would be 4:40 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| nyct-bus-brooklyn | route Q55, day Sunday, period late | The time would be 1 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| nyct-bus-manhattan | route M7, day Sunday, period late | The time would be 12:59 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| part-nc | route 1, day Weekday, period evening | The time would be 9:34 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| part-nc | route 1, day Saturday, period evening | The time would be 9:34 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| regina | route 60, day Weekday, period late | The time would be 12:51 AM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| sdmts | route Blue, day Weekday, period evening | The time would be 8:58 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| septa | route T5, day Sunday, period late | The time would be 12:41 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
 | via | route 25, day Weekday, period evening | The line would end at 9:24 PM, but a later bus to the same place (9:54 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
 | via | route 32, day Weekday, period evening | The line would end at 9:33 PM, but a later bus to the same place (10:08 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
 | via | route 76, day Saturday, period evening | The line would end at 9:36 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |

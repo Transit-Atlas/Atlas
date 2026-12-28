@@ -6,10 +6,12 @@ import { boardsAt } from './stopEligibility.js';
 import { t2m } from './transit-utils.js';
 
 /**
- * CIV-7590 (Strategy, 2026-12-28): stop card lines that keep a bare wait, by name, because a later bus to the same place
- * is in no row of the data, so "until 9:24 PM" would name a last bus that isn't the last (VIA 25 to Downtown at 93939,
- * weekday evening: the last ones, signed "Downtown Only", have none). Agency-only (config/agencies/{slug}.json bareEndTimes), until stop cards are
- * built from every bus that leaves (CIV-7277 step 3.1).
+ * CIV-7590 (Strategy, 2026-12-28): stop card lines that keep a bare wait, by name, because the time they would give is wrong. Agency-only
+ * (config/agencies/{slug}.json bareEndTimes), each until its cause is fixed:
+ * - a later bus to the same place is in no row of the data (VIA 25 to Downtown at 93939, weekday evening, "until 9:24 PM": the last
+ *   ones, signed "Downtown Only", have none), until stop cards are built from every bus that leaves (CIV-7277 step 3.1);
+ * - the time is of a bus nobody can board (Broome 8 at 844), until CIV-7591;
+ * - the bus is the night before's, listed after midnight under the next date (CTA 3 at 2220, Saturday late), until CIV-7829.
  */
 export interface BareEndTimeRow {
   /** The route's short name, or its route id where it has none. */
