@@ -224,7 +224,7 @@ function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops
 
 /**
  * CIV-7718: a list's words with the times route_frequency gives: "every 30 min until 1:12 AM" is SeaBus's 1 AM sailing getting in. Only a time one of
- * the card's lines names, or a direction's first or last, changes. `trips`: the directions that give their trips instead (lineLeaving), so the list does too.
+ * the card's lines names, or a direction's first or last, changes. `trips`: the list gives the route's own lines instead, these directions their trips (lineLeaving).
  */
 export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses: LastBuses): { shown: string; trips?: ReadonlySet<string | number> } {
   const moved = new Map<string, number>(), part = PERIOD_MINUTES[period];
@@ -258,6 +258,9 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
     else moved.set(clockTime(time), leaves);
   }
   if (trips.size) return { shown, trips };
+  // Any other time before the part of the day (a change of pace: Staten Island's SIM3C, "then every 19 min from 7:34 PM") can't just go: the list gives the route's own lines.
+  const early = (shown.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? []).filter(t => moved.get(t) === part.start);
+  if (early.some(t => !new RegExp(`^every [\\d–]+ min from ${t}`).test(shown))) return { shown, trips };
   const to = (t: string) => (moved.has(t) ? clockTime(moved.get(t)!) : t);
   // "until 12:32 AM, then every 30 min", "At 6:57 AM, then every 15 min from 7:27 AM", and two directions' ends, "until 10:04–10:17 PM".
   const said = shown.replace(/(?:(\d{1,2}(?::\d{2})?)( [AP]M)?–)?(\d{1,2}(?::\d{2})?)( [AP]M)/g, (all, first: string | undefined, half: string | undefined, last: string, end: string) => {

@@ -273,6 +273,9 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(list(pace, t => (t === 454 ? 420 : null))).toEqual({ shown: 'every 31 min until 7 AM, then every 60 min' });
       // It leaves before the part of the day, or nothing says where it starts.
       expect(list('every 30 min from 6:25 AM', () => 350)).toEqual({ shown: 'every 30 min' });
+      // A change of pace that falls before the part of the day once the bus has left: the route's own lines, never two waits with no time between (SIM3C).
+      const change = listWordsLeaving('every 60 min, then every 19 min from 6:12 AM', { rows: rows.cta21Sunday }, 'amPeak', { ...none, leaving: () => ({ trips: [{ there: 372, leaves: 350, from: 'A' }] }) });
+      expect(change.trips?.size).toBe(0);
       expect(list('every 30 min from 7:25 AM', () => 'unknown').trips?.size).toBeGreaterThan(0);
       expect(list('every 12 min until 7:50 AM, then every 60 min', () => 350).trips?.size).toBeGreaterThan(0);
       expect(list('every 30 min from 7:25 AM', () => 'unknown', false)).toEqual({ shown: 'every 30 min from 7:25 AM' });
