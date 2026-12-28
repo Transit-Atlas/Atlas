@@ -43,7 +43,7 @@ else
   step timetable npx tsx scripts/live/live-gtfs-for-window.ts --agency "$AGENCY" --days "$DAYS" "${GTFS_EXTRA[@]}" --feeds-dir "$FEEDS_DIR" --archive "$ARCHIVE" --set-routes-aside 1 --report "$REVIEW/timetable-match.json" || exit 1
 fi
 rm -f "$DATA"/out/"$AGENCY"-*-obs.json
-LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1
+LIVE_SET_ASIDE_REPORT="$REVIEW/timetable-match.json" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1
 step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" --failed "$REVIEW/analyze-failed.txt" --match "$REVIEW/timetable-match.json" "${BUILD_EXTRA[@]}" || exit 1
 # The counts and sizes are the only output of build that is safe to print (no agency name).
 tail -n 1 "$REVIEW/build.log" | sed -E 's/^trip record [a-z0-9-]+:/trip record:/'

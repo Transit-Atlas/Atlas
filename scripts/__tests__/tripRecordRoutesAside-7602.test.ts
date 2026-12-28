@@ -8,11 +8,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FeedCoverage } from '../live/live-gtfs-feeds';
-import { dayMatch, serviceDateTripRoutes, setRoutesAside } from '../live/live-gtfs-for-window';
+import { dayMatch, failLastingMisses, serviceDateTripRoutes, setRoutesAside } from '../live/live-gtfs-for-window';
 import { tripRecordFailure } from '../live/tripRecordFailure';
 import { torontoServiceStart } from '../live/live-fetch-archive';
 import { failedInBody, quietFailuresBody, withReasons } from '../ops/tell-quiet-failures';
-import { buildTripRecords, type ObsFile } from '../../shared/liveTripRecord';
+import { buildTripRecords, setAsideByDate, setAsideWithoutTrips, type ObsFile } from '../../shared/liveTripRecord';
 
 const feed: FeedCoverage = { key: 'NOW', dir: '/x', version: 'NOW', start: '20261201', end: '20270131' };
 /** `n` trips on a route, `known` of them in the timetable. */
@@ -78,6 +78,32 @@ it("the day's file keeps the trips and names the route; other days' files don't 
   expect(out.get('2026-12-24')).not.toHaveProperty('routesSetAside');
 });
 
+it('a day whose set-aside trips are missing is caught before it is saved', () => {
+  const run = (date: string, route: string) => ({ schema: 2 as const, agency: 'x', route, runs: [], unmatched: [{ date, tripId: 'a', vehicleId: 'v', firstT: 1, lastT: 2 }] });
+  const aside = setAsideByDate({ days: [{ date: '2026-12-24' }, { date: '2026-12-25', routesSetAside: [{ route: '301' }] }] });
+  expect([...aside]).toEqual([['2026-12-25', ['301']]]);
+  const lost = buildTripRecords([run('2026-12-25', '7'), run('2026-12-26', '7')], undefined, undefined, aside).get('2026-12-25')!;
+  expect(setAsideWithoutTrips(lost)).toEqual(['301']);
+  const kept = buildTripRecords([run('2026-12-25', '301'), run('2026-12-26', '7')], undefined, undefined, aside).get('2026-12-25')!;
+  expect(setAsideWithoutTrips(kept)).toEqual([]);
+});
+
+describe('a route that fits its timetable on no day', () => {
+  const holiday = day(trips('301', 52, 0), trips('7', 140, 140)), normal = day(trips('301', 60, 60), trips('7', 150, 150));
+  const rows = (days: Map<string, string>[]) => {
+    const on = new Map(days.map((d, i) => [`2026-12-2${i + 4}`, d] as const)), known = new Set(days.flatMap(d => [...inTimetable(d)]));
+    return failLastingMisses([...on].map(([date, d]) => dayMatch(date, new Set(d.keys()), feed, new Map([['NOW', known]]), 0.9, d)), on, new Map([['NOW', known]]));
+  };
+  it('passes the one odd day beside a normal one', () => {
+    const [a, b] = rows([normal, holiday]);
+    expect(a.problem).toBeNull();
+    expect(b).toMatchObject({ problem: null, routesSetAside: [{ route: '301' }] });
+  });
+  it('fails every day when a second timetable never joined', () => {
+    for (const r of rows([holiday, holiday])) { expect(r.problem).toMatch(/301 fits the timetable on no day/); expect(r).not.toHaveProperty('routesSetAside'); }
+  });
+});
+
 describe('why an agency failed', () => {
   const bad = { date: '2026-12-25', feed: 'NOW', matched: 10, total: 192, share: 0.05, problem: 'below 90%', others: [] };
   it('the reason names the agency and the day; the public count names neither', () => {
@@ -108,6 +134,8 @@ it("only the trip record's own job sets routes aside, and never for the TTC, who
   const script = readFileSync('scripts/live/live-trip-record.sh', 'utf8');
   expect(script.split('\n').filter(l => l.includes('--set-routes-aside 1'))).toEqual([expect.stringContaining('--agency "$AGENCY"')]);
   expect(script).toContain('--match "$REVIEW/timetable-match.json"');
+  // The analysis keeps the set-aside trips only when it is told of them (a day with no rated run is outside its window).
+  expect(script).toMatch(/LIVE_SET_ASIDE_REPORT="\$REVIEW\/timetable-match\.json" LIVE_TRIP_RECORD=1 .*step analyse/);
   for (const f of ['.github/workflows/live-report-refresh.yml', 'scripts/studio/studio-report.sh', 'scripts/live/liveArchiveAnalysis.ts', 'scripts/live/liveTtcAnalysis.ts']) {
     expect(readFileSync(f, 'utf8'), f).not.toContain('set-routes-aside');
   }

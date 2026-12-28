@@ -19,7 +19,7 @@
  *    thousands of trip ids, so a wrong feed can still pass the share) fails the run after the report is written.
  *    A day with no positions at all is reported, not failed: the analysis leaves it out by itself.
  *    --set-routes-aside 1 (CIV-7602, the trip record only): a day below --min-share still passes when the miss is only on a few
- *    routes (setRoutesAside); the report names them.
+ *    routes that fit on another day of the window (setRoutesAside, failLastingMisses); the report names them.
  *
  * --agency <slug> (default ttc; CIV-1686): any other agency has no stored surface timetable, so step 2 uses the agency's
  * own static GTFS from the reprocess's archive (gtfs/archive/<slug>/, the zips the pipeline built the map from): newest
@@ -142,6 +142,32 @@ export function dayMatch(date: string, live: Set<string>, feed: FeedCoverage | n
   const problem = better ? `timetable ${better.feed} matches more of this day (${(better.share * 100).toFixed(1)}%) than the one chosen: wrong timetable for the date`
     : share < minShare ? `below ${(minShare * 100).toFixed(0)}%: the timetable does not match the live feed` : null;
   return { date, feed: feed.key, matched, total, share, problem, others };
+}
+
+/**
+ * CIV-7602: a route set aside must run service of its own on some days only. One that fits its timetable on no day of the window
+ * points to a wrong or missing timetable (a second timetable that never joined), so those days fail as before. `routesOn`: each
+ * date's trip ids with their routes.
+ */
+export function failLastingMisses(rows: readonly WindowDayMatch[], routesOn: ReadonlyMap<string, ReadonlyMap<string, string>>, timetables: ReadonlyMap<string, ReadonlySet<string>>): WindowDayMatch[] {
+  const fits = new Set<string>();
+  for (const r of rows) {
+    const known = r.feed ? timetables.get(r.feed) : undefined;
+    if (!known) continue;
+    const count = new Map<string, { matched: number; total: number }>();
+    for (const [id, route] of routesOn.get(r.date) ?? []) {
+      const c = count.get(route) ?? { matched: 0, total: 0 };
+      c.total++; if (known.has(id)) c.matched++;
+      count.set(route, c);
+    }
+    for (const [route, c] of count) if (c.matched * 2 >= c.total) fits.add(route);
+  }
+  return rows.map(r => {
+    const lasting = (r.routesSetAside ?? []).filter(a => !fits.has(a.route)).map(a => a.route);
+    if (!lasting.length) return r;
+    const { routesSetAside: _dropped, ...rest } = r;
+    return { ...rest, problem: `below the share, and ${lasting.join(', ')} fits the timetable on no day of the window: the timetable does not match the live feed` };
+  });
 }
 
 /** An archived zip of the agency's static GTFS (gtfs/archive/<slug>/<YYYYMMDD>-<hash>.zip). */
@@ -291,11 +317,13 @@ async function main() {
 function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage[], tripIds: Map<string, Set<string>>, minShare: number, report: string | undefined, clock?: WindowClock, routesAside = false): void {
   const files = readdirSync(archiveDir);
   const read = (f: string) => readFileSync(join(archiveDir, f), 'utf8');
-  const rows = dates.map(date => {
+  const routesOn = new Map<string, Map<string, string>>();
+  const rows = failLastingMisses(dates.map(date => {
     const feed = feedForDate(feeds, date);
     const live = serviceDateTripRoutes(files, read, date, clock);
+    routesOn.set(date, live);
     return dayMatch(date, new Set(live.keys()), feed, tripIds, minShare, routesAside ? live : undefined);
-  });
+  }), routesOn, tripIds);
   for (const r of rows) {
     const share = r.share == null ? (r.total ? 'no timetable' : 'no positions') : `${(r.share * 100).toFixed(1)}%`;
     const rest = r.others.map(o => `${o.feed} ${(o.share * 100).toFixed(1)}%`).join(', ');
