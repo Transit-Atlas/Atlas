@@ -613,4 +613,5 @@ scripts/__tests__/dryRunFiles-7328.test.ts
 scripts/__tests__/namedCardsCheck-7589.test.ts
 src/styles/__tests__/largerText-7578.test.ts
 scripts/__tests__/releaseCopy-7613.test.ts
+scripts/__tests__/releaseTimetables-7775.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts

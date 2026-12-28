@@ -1174,12 +1174,10 @@ jobs:
       - name: Build the Atlas Studio MCP files
         if: inputs.start_at != 'promote'
         timeout-minutes: 40
-        # CIV-3205: the timetables are this run's own: still on this machine (--held-files), or for start_at=publish under its folder in R2.
+        # CIV-7775: the timetables are the release's own, beside its route files.
         run: |
           df -h . # the build's tiles and agency files are still on the disk
-          held=(--held-files)
-          [ "$START_AT" != publish ] || held=()
-          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only --timetable-prefix "$RUN_PREFIX" ${held[@]+"${held[@]}"}
+          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}

@@ -1,6 +1,6 @@
 /**
- * CIV-7610: a rebuild's agency files stay on the machine that made them until every check before the upload has passed. The tile build and
- * the MCP files read them there; stage-run-artifacts.ts then sends them to the run's own folder, from where they are copied to
+ * CIV-7610: a rebuild's agency files stay on the machine that made them until every check before the upload has passed. The tile build reads
+ * them there; stage-run-artifacts.ts then sends them to the run's own folder, from where they are copied to
  * top-level once the release is public (runArtifacts.ts).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -47,11 +47,6 @@ export function readHeldRun(prefix: string | null | undefined, dir = HELD_RUN_DI
 }
 
 export const heldFilePath = (slug: string, suffix: string, dir = HELD_RUN_DIR): string => join(dir, slug, `${slug}${suffix}.json`);
-
-/** One held file, or null when it doesn't go up. One that should be here and isn't stops the run. */
-export function readHeldFile(run: HeldRun, slug: string, suffix: string, dir = HELD_RUN_DIR): string | null {
-  return run.slugs.includes(slug) && run.suffixes.includes(suffix) ? readFileSync(heldFilePath(slug, suffix, dir), 'utf8') : null;
-}
 
 export interface HeldRunStore {
   list(prefix: string): Promise<Array<{ key: string; size: number | null; etag?: string | null }>>;

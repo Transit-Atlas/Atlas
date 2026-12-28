@@ -11,9 +11,11 @@ import { resolve } from 'node:path';
 import { agencyStretches, type RouteLineFeature } from '../../pipeline/combinedStretches';
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, localCorridorsFile } from '../../shared/rules/paths';
 import type { Timetable } from '../../shared/timetable';
-import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { agencyFileKey } from '../../shared/agencyReuse';
+import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../../shared/releaseTimetable';
 
 const base = (process.env.VITE_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
+const getText = async (key: string): Promise<string | null> => { const r = await fetch(`${base}/${key}`); if (r.status === 404) return null; if (!r.ok) throw new Error(`${key}: HTTP ${r.status}`); return r.text(); };
 const get = async <T>(key: string): Promise<T> => {
   const res = await fetch(`${base}/${key}`);
   if (!res.ok) throw new Error(`${key}: HTTP ${res.status}`);
@@ -22,9 +24,11 @@ const get = async <T>(key: string): Promise<T> => {
 
 const slugs = process.argv.slice(2);
 if (!slugs.length) throw new Error('Usage: npx tsx scripts/corridors/build-local-stretches.ts <slug> [<slug>...]');
-const release = await get<AgencyFilePointer>(RELEASE_POINTER_KEY);
+const release = await get<TimetablePointer>(RELEASE_POINTER_KEY);
 for (const slug of slugs) {
-  const timetable = await get<Timetable>(`atlas/${slug}-timetable.json`);
+  const text = await readReleaseTimetable(release, slug, getText, s => console.warn(sharedTimetableLine(release.releaseId, [s])));
+  if (text == null) throw new Error(`${slug}: no timetable.`);
+  const timetable = JSON.parse(text) as Timetable;
   const routes = await get<{ features: RouteLineFeature[] }>(agencyFileKey(release, slug));
   const collection = agencyStretches(timetable, routes.features);
   const file = resolve('public/data', localCorridorsFile(slug));
