@@ -245,11 +245,11 @@ if (!listProblem) {
     pruneProblem = `Pruning old releases failed: ${err instanceof Error ? err.message : err}`;
   }
 }
-if (listProblem || pruneProblem) {
-  const said = listProblem ? `${listProblem}. No old release was deleted, and none will be until the list names the live one.` : pruneProblem;
+const cleanupNeedsLook = (said: string) => {
   console.error(`::error title=Release published, clean-up needs a look::${said.replace(/\s+/g, ' ')}`);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Release published, clean-up needs a look\n\n${said}\n`);
-}
+};
+if (listProblem || pruneProblem) cleanupNeedsLook(listProblem ? `${listProblem}. No old release was deleted, and none will be until the list names the live one.` : pruneProblem);
 // Old rebuild folders, atlas/runs/<run id>/ (CIV-6066): listed, then deleted, after every release, within
 // the limits in runsPrune.ts. Imported here, not at the top: publish-built-release runs this file on an
 // older commit's tree, which may not have the module.
@@ -266,7 +266,8 @@ try {
   const [{ pruneSearchIndex }, { r2ListOneLevel }] = await Promise.all([import('./searchPrune.js'), import('./r2.js')]);
   await pruneSearchIndex({ dryRun: Boolean(listProblem || pruneProblem) || process.argv.includes('--prune-dry-run') }, { getText: r2Get, listObjects: r2ListObjects, listLevel: r2ListOneLevel, deleteKeys: r2DeleteKeys });
 } catch (err) {
-  console.warn(`::warning::Release published, but unused search files were not cleaned up: ${err instanceof Error ? err.message : err}`);
+  // An error, not a warning: it can mean a file a release needs is gone.
+  cleanupNeedsLook(`Cleaning up unused search files failed: ${err instanceof Error ? err.message : err}`);
 }
 // A published manifest must not be publishable again from a later run.
 fs.rmSync(manifestPath);
