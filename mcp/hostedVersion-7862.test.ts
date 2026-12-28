@@ -28,7 +28,7 @@ describe("the daily deploy reads the live MCP's version (CIV-7862)", () => {
     expect(src('./deploy-version.ts')).toContain("console.log(hosted ? deployVersion(code, hosted) : '')");
     expect(src('./deploy-version.ts')).toContain('await readMcpHealth(() => hostedVersion(');
     const yml = src('../.github/workflows/vercel-daily-deploy.yml');
-    expect(yml).toContain('version=(--var "MCP_VERSION:$mcp_version"); [ -n "$mcp_version" ] || { version=(--keep-vars); echo "version_unread=true" >> "$GITHUB_OUTPUT"; }');
+    expect(yml).toMatch(/version=\(--var "MCP_VERSION:\$mcp_version"\)\n\s+if \[ -z "\$mcp_version" \]; then\n\s+version=\(--keep-vars\)\n\s+echo "version_unread=true" >> "\$GITHUB_OUTPUT"\n\s+fi\n/);
     expect(yml).toMatch(/wrangler@[\d.]+ deploy -c wrangler\.jsonc --var "BUILD_SHA:\$BUILD_SHA" --var "CODE_HASH:\$code_hash" "\$\{version\[@\]\}"/);
     expect(yml).toMatch(/- name: Deploy the MCP Worker\n {8}id: mcpdeploy\n/);
     const fails = yml.indexOf("steps.mcpdeploy.outputs.version_unread == 'true' }}");
