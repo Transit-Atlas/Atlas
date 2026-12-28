@@ -7,10 +7,10 @@ import { mcpCodeHash } from './versionCheck';
 const code = mcpCodeHash();
 if (!code) { console.error('deploy-version: no MCP code hash (not a git checkout?)'); process.exit(1); }
 let unreachable: string[] = [];
-// Asked again as the publish does (CIV-4641): the deploy ends red without it, and a waiting release only publishes after a green one.
+// Asked again as the publish does (CIV-4641).
 const hosted = (await readMcpHealth(() => hostedVersion(unreachable = []))) as HostedVersion | null;
 if (!hosted) {
   console.error(`::warning::deploy-version: the hosted MCP health check could not be read (${unreachable.join('; ')}), so the Worker keeps the number it has (CIV-7862).`);
 }
-// Nothing when it's unread, which the deploy fails on at its end: the hosted number may be ahead of the repo's, and going back would give one number to two builds.
+// Nothing when it's unread, which the deploy's failure issue names: the hosted number may be ahead of the repo's, and going back would give one number to two builds.
 console.log(hosted ? deployVersion(code, hosted) : '');

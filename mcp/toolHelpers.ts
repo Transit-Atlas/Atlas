@@ -5,7 +5,8 @@
 import { hasEstimatedClockTime, timeRange } from '../shared/timeText';
 import type { RouteEstimates } from '../shared/routeEstimatedMinutes';
 import * as data from './atlasData';
-import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
+import { agencyTodayIso, isNow, todayIso } from './nowClock';
+import { figuresAreTodays, morningSay, nowOf, outToday, todaySay, type About, type NowService } from './todayService';
 import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';
@@ -366,13 +367,20 @@ export const windowNote = (w: { start: number; label: string; periods: string[] 
 const FIRST_PERIOD_START = PERIOD_MINUTES[PERIOD_KEYS[0]].start;
 const EARLY_WINDOW_NOTE = ' Before 6 AM a day type holds two mornings: an hour or time marked "(after midnight)" is the night after this day\'s evening, early the next calendar morning, as the service day runs, and the 5 AM hour is this day\'s own first hour. Say which morning each figure is.';
 
-/** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */
-export async function nowAt(a: { slug: string; name: string }): Promise<NowInfo> { return agencyNow(a, await data.timeZoneOf(a.slug)); }
-/** What "now" used, for the answer, plus a no-service note when nothing is scheduled in this period. */
-export const nowBlock = (n: NowInfo, noService = false) => ({
-  now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, holidays: n.holidays },
-  ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
-});
+/** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone, and what its date runs (CIV-7507). */
+export async function nowAt(a: { slug: string; name: string; region?: string | null }): Promise<NowService> { return nowOf(a); }
+/**
+ * What "now" used, for the answer: first what today's date runs where it isn't the ordinary day (CIV-7507), then the clock, plus a
+ * no-service note when nothing is scheduled in this period. `shown` is the day type the answer's figures are for.
+ */
+export const nowBlock = (n: NowService, shown: DayType, noService = false, about: About = {}) => {
+  const own = todaySay(n, shown, about), today = [own, morningSay(n, about)].filter(Boolean).join(' '), todays = figuresAreTodays(n.service) && !(about.routeIds && outToday(n.service, about.routeIds));
+  return {
+    ...(today ? { today } : {}),
+    now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, ...(own ? {} : { date: MCP_ANSWER_NOTES.dateOrdinary(n.service.date, n.service.own) }) },
+    ...(noService && todays ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
+  };
+};
 /**
  * CIV-7155: what a route near a place has in a part of the day. "no service" only where Atlas has its hours that day, or the route never runs then;
  * else its hours and its schedule would disagree. CIV-7293: a route not in the day's list with none on the date read repeats its hours' words.
@@ -385,13 +393,13 @@ export const nearSchedule = (r: { service?: unknown; weekdayService?: unknown },
   return !shown && typeof hours === 'string' && hours !== MCP_ANSWER_NOTES.nearNoServiceThatDay(day, null) ? hours : 'no service';
 };
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
-export async function periodOrNow(a: { slug: string; name: string }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowInfo | null }> {
+export async function periodOrNow(a: { slug: string; name: string; region?: string | null }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowService | null }> {
   if (!isNow(p)) return { key: needPeriod(p, true), dayType: data.parseDay(d), now: null };
   const now = await nowAt(a);
   return { key: now.period, dayType: d != null ? data.parseDay(d) : now.day, now };
 }
 /** A time window that may start "now": the hour from the agency's current time, on the service day's clock (1:30 AM after a weekday is 25:30). */
-export async function windowOrNow(a: { slug: string; name: string }, args: Args): Promise<{ w: ReturnType<typeof window>; now: NowInfo | null }> {
+export async function windowOrNow(a: { slug: string; name: string; region?: string | null }, args: Args): Promise<{ w: ReturnType<typeof window>; now: NowService | null }> {
   if (!isNow(args.from_time) && !isNow(args.to_time)) return { w: window(args), now: null };
   const now = await nowAt(a);
   const start = now.minutes, end = now.minutes + 60;

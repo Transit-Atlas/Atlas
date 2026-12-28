@@ -287,6 +287,7 @@ scripts/__tests__/shrinkBaselines-6660.test.ts
 scripts/__tests__/siteCompare-6008.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
+scripts/__tests__/storageCounts-7876.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
@@ -307,6 +308,8 @@ scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/__tests__/agencyPlace-7838.test.ts
+scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
+scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
@@ -634,3 +637,4 @@ pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
 mcp/hostedVersion-7862.test.ts
+scripts/__tests__/versionUnread-7868.test.ts
