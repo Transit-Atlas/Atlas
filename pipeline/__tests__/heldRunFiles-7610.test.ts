@@ -12,7 +12,7 @@ const all = async (tasks: Array<() => Promise<void>>) => { for (const t of tasks
 
 describe("a rebuild's agency files wait on its machine (CIV-7610)", () => {
   let dir: string;
-  const run = { prefix: 'atlas/runs/9', slugs: ['ttc', 'yrt'], suffixes: ['', '-stops'] };
+  const run = { prefix: 'atlas/runs/9', slugs: ['ttc', 'yrt'], suffixes: ['', '-stops'], madeAt: '2026-12-28T06:00:00.000Z' };
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'held-'));
     // grt was refused: its files are here, but not in the list.
@@ -48,6 +48,7 @@ describe("a rebuild's agency files wait on its machine (CIV-7610)", () => {
     const again = store(s.files);
     expect(await sendHeldRun(run, again, all, dir)).toEqual({ sent: 1, there: 3 });
     expect(again.puts).toEqual(['atlas/runs/9/yrt-stops.json', 'atlas/runs/9/complete']);
+    expect(JSON.parse(s.files['atlas/runs/9/complete'])).toEqual({ files: 4, madeAt: run.madeAt });
     expect(Object.keys(s.files).some(k => k.includes('grt'))).toBe(false);
   });
 
@@ -66,10 +67,10 @@ describe("a rebuild's agency files wait on its machine (CIV-7610)", () => {
 describe('a refresh leaves out files the store already has, by their bytes (CIV-7610)', () => {
   const at = (h: number) => new Date(Date.UTC(2026, 11, 28, h));
   const file = (key: string, body: string, h: number, etag = md5(body)) => ({ key, lastModified: at(h), size: body.length, etag });
-  const skipper = (top: ReturnType<typeof file>[], runs: ReturnType<typeof file>[] = [], fails = false) => {
+  const skipper = (top: ReturnType<typeof file>[], fails = false) => {
     const puts: string[] = [], warned: string[] = [];
     let lists = 0;
-    const s = unchangedSkipper({ listTopLevel: async () => { lists++; if (fails) throw new Error('403'); return top; }, listRuns: async () => runs, put: async key => { puts.push(key); } }, l => warned.push(l));
+    const s = unchangedSkipper({ listTopLevel: async () => { lists++; if (fails) throw new Error('403'); return top; }, put: async key => { puts.push(key); } }, l => warned.push(l));
     return { s, puts, warned, lists: () => lists };
   };
 
@@ -82,19 +83,17 @@ describe('a refresh leaves out files the store already has, by their bytes (CIV-
   });
 
   it('sends everything when the stored files cannot be listed', async () => {
-    const t = skipper([file('atlas/a.json', 'same', 1)], [], true);
+    const t = skipper([file('atlas/a.json', 'same', 1)], true);
     await t.s.put('atlas/a.json', 'same');
     expect(t.puts).toEqual(['atlas/a.json']);
     expect(t.warned[0]).toContain('every file is sent');
   });
 
-  it("sends a matching file while a rebuild's newer copy still waits, or that copy would later replace it", async () => {
-    const waiting = skipper([file('atlas/a.json', 'same', 1)], [file('atlas/runs/9/a.json', 'other', 2)]);
-    await waiting.s.put('atlas/a.json', 'same');
-    expect(waiting.puts).toEqual(['atlas/a.json']);
-    const copied = skipper([file('atlas/a.json', 'same', 3)], [file('atlas/runs/9/a.json', 'same', 2)]);
-    await copied.s.put('atlas/a.json', 'same');
-    expect(copied.puts).toEqual([]);
+  it('sends a matching file older than the last rebuild, which may still be finished and replace it', async () => {
+    const t = skipper([file('atlas/a.json', 'same', 1), file('atlas/rebuild-made.json', '{}', 2), file('atlas/b.json', 'same', 3)]);
+    await t.s.put('atlas/a.json', 'same');
+    await t.s.put('atlas/b.json', 'same');
+    expect(t.puts).toEqual(['atlas/a.json']);
   });
 
   it('goes back to sending a file after writing it', async () => {

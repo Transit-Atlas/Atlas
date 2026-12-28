@@ -158,6 +158,15 @@ jobs:
           RELEASE_ID: ${{ inputs.release_id }}
         run: npx tsx scripts/ops/check-built-release-config.ts "$RELEASE_ID"
 
+      # CIV-7610: once this release is live its missing agency files can no longer be sent, so a rebuild without them isn't published.
+      - name: Check a rebuild's own agency files are all up
+        if: steps.live.outputs.already != 'true'
+        run: |
+          prefix="$(node -p "require('$RUNNER_TEMP/built/manifest.json').sourcePrefix ?? ''")"
+          # A release built before the check existed has no such script.
+          if [ -z "$prefix" ] || [ ! -f pipeline/stage-run-artifacts.ts ]; then echo "Nothing to check."; exit 0; fi
+          npx tsx pipeline/stage-run-artifacts.ts --run-prefix "$prefix" --check || { echo "::error::Run this again with upload_run_id: the run whose upload broke off."; exit 1; }
+
       - name: Publish the built release
         if: steps.live.outputs.already != 'true'
         env:

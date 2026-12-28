@@ -71,7 +71,7 @@ import { feedPeriodStart, rawArchiveKeyDigest, recordedFeedExpiry, stampReproces
 import { timetableContentKey } from './feedPeek.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { runWithConcurrency } from './utils.js';
-import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
+import { uploadedArtifactSuffixes, parseRunPrefixArg, REBUILD_MADE_KEY } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
 import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
 import { peekFeedDates, zipFileDate, feedWeekdayServicesWithoutTrips } from './feedDates.js';
@@ -574,7 +574,12 @@ async function main(): Promise<void> {
     try {
       const written = rows.filter(row => row.status === 'processed');
       await runWithConcurrency(written.map(row => () => publishRow(row, bySlug.get(row.slug)!, index.agencies)), concurrency);
-      if (holdUploads) writeHeldRun({ prefix: runPrefix!, slugs: written.map(row => row.slug), suffixes: [...uploadedArtifactSuffixes()] }, outputDir);
+      if (holdUploads) {
+        const madeAt = new Date().toISOString();
+        // The one thing sent before the checks: without it a refresh could leave out a file that finishing this run later would replace.
+        await r2Put(REBUILD_MADE_KEY, JSON.stringify({ run: runPrefix, madeAt }));
+        writeHeldRun({ prefix: runPrefix!, slugs: written.map(row => row.slug), suffixes: [...uploadedArtifactSuffixes()], madeAt }, outputDir);
+      }
     } finally {
       // Also after a failed upload: the agencies published before it already serve the new feed.
       if (qualityUpdates) console.log(`\nRecorded a fresh quality rating for ${qualityUpdates} agencies (commit config/agencies).`);

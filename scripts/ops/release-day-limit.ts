@@ -31,19 +31,30 @@ async function complete(id: string): Promise<boolean> {
   return !sourcePrefix || await r2Get(runFilesCompleteKey(sourcePrefix)) != null;
 }
 
-/** The runs whose built release GitHub still keeps, saved since `since`, newest first. */
+async function github<T>(path: string): Promise<T> {
+  const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+  const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY ?? 'Transit-Atlas/Atlas'}/actions/${path}`, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'atlas-pipeline', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`GitHub's list of saved files: HTTP ${res.status}.`);
+  return await res.json() as T;
+}
+
+/** The data runs since `since` whose built release GitHub still keeps, newest first. Asked run by run: the list of every saved file is too long. */
 async function saved(since: Date): Promise<Array<{ runId: string; savedAt: Date }>> {
-  const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN, found: Array<{ runId: string; savedAt: Date }> = [];
-  for (let page = 1; page <= 20; page++) {
-    const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY ?? 'Transit-Atlas/Atlas'}/actions/artifacts?per_page=100&page=${page}`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'atlas-pipeline', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, signal: AbortSignal.timeout(20_000),
-    });
-    if (!res.ok) throw new Error(`GitHub's list of saved files: HTTP ${res.status}.`);
-    const { artifacts } = await res.json() as { artifacts: Array<{ name: string; expired: boolean; created_at: string }> };
-    for (const a of artifacts) if (!a.expired && /^built-release-\d+$/.test(a.name)) found.push({ runId: a.name.slice('built-release-'.length), savedAt: new Date(a.created_at) });
-    if (artifacts.length < 100 || new Date(artifacts.at(-1)!.created_at) < since) break;
+  const found: Array<{ runId: string; savedAt: Date }> = [];
+  // A run starts hours before it builds its release, so runs from the day before are asked too.
+  const from = new Date(since.getTime() - 86_400_000).toISOString().slice(0, 19);
+  for (const workflow of ['refresh-feeds.yml', 'rebuild-release.yml']) {
+    const { total_count, workflow_runs: runs } = await github<{ total_count: number; workflow_runs: Array<{ id: number; conclusion: string | null }> }>(`workflows/${workflow}/runs?branch=main&created=${encodeURIComponent(`>=${from}Z`)}&per_page=100`);
+    if (total_count > runs.length) throw new Error(`${workflow} ran ${total_count} times since ${from}; only ${runs.length} can be checked for saved files.`);
+    for (const { id, conclusion } of runs) {
+      if (conclusion === 'success' || conclusion == null) continue;
+      const { artifacts } = await github<{ artifacts: Array<{ expired: boolean; created_at: string }> }>(`runs/${id}/artifacts?name=built-release-${id}`);
+      for (const a of artifacts) if (!a.expired) found.push({ runId: String(id), savedAt: new Date(a.created_at) });
+    }
   }
-  return found;
+  return found.sort((a, b) => b.savedAt.getTime() - a.savedAt.getTime());
 }
 
 let reason = dayLimitReason({ releaseIds, now: new Date(), weeklyRefresh, wrongService });

@@ -1,7 +1,7 @@
 /** Refresh of one agency: fetch, gate, write artifacts and metadata (CIV-4131, split out of refresh.ts). */
 import { pipelineRunDateYmd } from '../pipelineTimeZone.js';
 import '../loadEnv.js';
-import { r2Put, r2ListObjects, r2ListOneLevel, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
+import { r2Put, r2ListOneLevel, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
@@ -32,7 +32,7 @@ import { tryArchiveHeldFeed, tryArchiveUnchangedFeed } from '../archiveIfMissing
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
-import { agencyUploadList, RUN_ARTIFACT_ROOT } from '../runArtifacts.js';
+import { agencyUploadList } from '../runArtifacts.js';
 import { unchangedSkipper } from '../unchangedUploads.js';
 import { endedLiveCopy, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
 import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive, refreshLiveListed } from './state.js';
@@ -49,7 +49,6 @@ import { STRETCHES_SUFFIX } from '../../shared/rules/paths.js';
 /** CIV-7610: this run's agency files, sent as each agency finishes unless the stored one already has the same bytes. */
 export const agencyFileUploads = unchangedSkipper({
   listTopLevel: async () => (await r2ListOneLevel('atlas/')).objects,
-  listRuns: () => r2ListObjects(`${RUN_ARTIFACT_ROOT}/`),
   put: (key, body) => r2Put(key, body),
 });
 

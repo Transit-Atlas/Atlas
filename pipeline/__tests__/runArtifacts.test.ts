@@ -42,6 +42,8 @@ describe('staged agencies', () => {
 });
 
 describe('promote', () => {
+  /** Made at hour 1. */
+  const MARK = JSON.stringify({ files: 2, madeAt: '2026-12-27T01:00:00.000Z' });
   /** `hours`: when a file was written; 1 for one not named. */
   const store = (files: Record<string, string>, hours: Record<string, number> = {}) => {
     const puts: Record<string, string> = {};
@@ -58,7 +60,7 @@ describe('promote', () => {
 
   it('copies exactly the staged files to their top-level keys and nothing else', async () => {
     const s = store({
-      'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/ttc-stops.json': 'S', 'atlas/runs/9/complete': '2',
+      'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/ttc-stops.json': 'S', 'atlas/runs/9/complete': MARK,
       'atlas/runs/9/nested/x.json': 'N',
       'atlas/runs/8/ttc.json': 'old run',
       'atlas/ttc.json': 'published',
@@ -68,17 +70,22 @@ describe('promote', () => {
     expect(result).toEqual({ promoted: 2, skipped: ['atlas/runs/9/nested/x.json'], newer: [] });
   });
 
+  it('leaves a refreshed file whose rebuild was made before it but went up after it (CIV-7610)', async () => {
+    const s = store({ 'atlas/runs/9/complete': MARK, 'atlas/runs/9/ttc.json': 'T', 'atlas/ttc.json': 'refreshed since' }, { 'atlas/ttc.json': 4, 'atlas/runs/9/ttc.json': 30, 'atlas/runs/9/complete': 30 });
+    expect(await promoteRunArtifacts('atlas/runs/9', s, runAll)).toEqual({ promoted: 0, skipped: [], newer: ['atlas/ttc.json'] });
+  });
+
   it('replaces an older top-level file, and leaves one a refresh wrote after the rebuild (CIV-7610)', async () => {
     const s = store(
-      { 'atlas/runs/9/complete': '2', 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/go.json': 'G', 'atlas/ttc.json': 'refreshed since', 'atlas/go.json': 'last release' },
-      { 'atlas/runs/9/ttc.json': 5, 'atlas/runs/9/go.json': 5, 'atlas/ttc.json': 9, 'atlas/go.json': 2 },
+      { 'atlas/runs/9/complete': MARK, 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/go.json': 'G', 'atlas/ttc.json': 'refreshed since', 'atlas/go.json': 'last release' },
+      { 'atlas/runs/9/ttc.json': 5, 'atlas/runs/9/go.json': 5, 'atlas/ttc.json': 9, 'atlas/go.json': 0 },
     );
     expect(await promoteRunArtifacts('atlas/runs/9', s, runAll)).toEqual({ promoted: 1, skipped: [], newer: ['atlas/ttc.json'] });
     expect(s.puts).toEqual({ 'atlas/go.json': 'G' });
   });
 
   it('finishes a copy that broke off halfway: the files already copied stay, the rest go (CIV-7610)', async () => {
-    const files: Record<string, string> = { 'atlas/runs/9/complete': '2', 'atlas/runs/9/go.json': 'G', 'atlas/runs/9/ttc.json': 'T', 'atlas/go.json': 'old', 'atlas/ttc.json': 'old' };
+    const files: Record<string, string> = { 'atlas/runs/9/complete': MARK, 'atlas/runs/9/go.json': 'G', 'atlas/runs/9/ttc.json': 'T', 'atlas/go.json': 'old', 'atlas/ttc.json': 'old' };
     const hours: Record<string, number> = { 'atlas/runs/9/go.json': 5, 'atlas/runs/9/ttc.json': 5 };
     const first = store(files, hours);
     first.put = async (key, body) => { if (key === 'atlas/ttc.json') throw new Error('R2 down'); files[key] = body; hours[key] = 6; };
@@ -102,8 +109,9 @@ describe('promote', () => {
   });
 
   it('fails when a staged file disappears, rather than skipping it', async () => {
-    const s = store({ 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/complete': '1' });
-    s.get = async () => null;
+    const s = store({ 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/complete': MARK });
+    const get = s.get;
+    s.get = async key => (key.endsWith('/ttc.json') ? null : get(key));
     await expect(promoteRunArtifacts('atlas/runs/9', s, runAll)).rejects.toThrow(/vanished/);
   });
 });

@@ -1266,10 +1266,11 @@ jobs:
         with:
           config-ref: ${{ steps.reprocess-pr.outputs.pull-request-head-sha }}
 
-      # CIV-7610: a run that stops before the upload has sent nothing, so its agency files are saved for start_at=pmtiles instead of another reprocess.
+      # CIV-7610: a run that stops before the upload hasn't sent its agency files, so they are saved for start_at=pmtiles instead of another reprocess.
+        # Not when an agency failed: that run is stopped on purpose, and picking it up would publish without them.
       - name: Pack the agency files of a run that stopped before its upload
         id: held
-        if: ${{ always() && inputs.start_at == 'reprocess' && (steps.upload.outcome == '' || steps.upload.outcome == 'skipped') && hashFiles('tmp/derived-reprocess/held-run.json') != '' }}
+        if: ${{ always() && inputs.start_at == 'reprocess' && steps.reprocess-check.outcome == 'success' && steps.reprocess-check.outputs.fatal == '' && (steps.upload.outcome == '' || steps.upload.outcome == 'skipped') && hashFiles('tmp/derived-reprocess/held-run.json') != '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/rebuild-files"
           node .github/scripts/held-run-list.mjs > "$RUNNER_TEMP/rebuild-files.txt"

@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { uploadedAsBuilt } from './builtRelease.js';
-import { runFilesCompleteKey } from './runArtifacts.js';
+import { runFilesCompleteKey, type RunFilesMark } from './runArtifacts.js';
 
 /** The reprocess's folder: each agency's files in <slug>/<slug><suffix>.json. */
 export const HELD_RUN_DIR = 'tmp/derived-reprocess';
@@ -19,6 +19,8 @@ export interface HeldRun {
   slugs: string[];
   /** The files each has that go up (the timetable only when its upload is on). */
   suffixes: string[];
+  /** When they were made (RunFilesMark). */
+  madeAt: string;
 }
 
 export function writeHeldRun(run: HeldRun, dir = HELD_RUN_DIR): void {
@@ -53,6 +55,6 @@ export async function sendHeldRun(run: HeldRun, store: HeldRunStore, runAll: (ta
   const files = run.slugs.flatMap(slug => run.suffixes.map(suffix => ({ key: `${run.prefix}/${slug}${suffix}.json`, path: heldFilePath(slug, suffix, dir) })));
   const missing = files.filter(f => !uploadedAsBuilt(f.path, inR2.get(f.key)));
   await runAll(missing.map(f => () => store.putFile(f.key, f.path)));
-  await store.put(runFilesCompleteKey(run.prefix), String(files.length));
+  await store.put(runFilesCompleteKey(run.prefix), JSON.stringify({ files: files.length, madeAt: run.madeAt } satisfies RunFilesMark));
   return { sent: missing.length, there: files.length - missing.length };
 }

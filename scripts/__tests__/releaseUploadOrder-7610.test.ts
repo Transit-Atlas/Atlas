@@ -57,7 +57,7 @@ it("a rebuild's own agency files go up after the release, and a run that stops b
   expect(steps[at('Reprocess every agency')].run).toContain('--write --hold-uploads --run-prefix');
   expect(send).toBeGreaterThan(at('Upload the Atlas Studio MCP files'));
   expect(send).toBeLessThan(at('Publish the verified data release'));
-  expect(steps[at('Pack the agency files of a run that stopped before its upload')].if).toContain("always() && inputs.start_at == 'reprocess' && (steps.upload.outcome == '' || steps.upload.outcome == 'skipped')");
+  expect(steps[at('Pack the agency files of a run that stopped before its upload')].if).toContain("always() && inputs.start_at == 'reprocess' && steps.reprocess-check.outcome == 'success' && steps.reprocess-check.outputs.fatal == '' && (steps.upload.outcome == '' || steps.upload.outcome == 'skipped')");
   // Nothing on the way there may send an agency file.
   for (const s of steps.slice(0, send)) expect(s.run ?? '', s.name).not.toMatch(/--write (?!--hold-uploads)|stage-run-artifacts\.ts(?!.*--check)/);
   // A run that failed after building its tiles starts again from them, not from History.
@@ -66,7 +66,7 @@ it("a rebuild's own agency files go up after the release, and a run that stops b
 
 it('publish-built-release checks the uploaded tiles before it publishes, since a refresh that failed that check is finished there', () => {
   const yml = read('.github/workflows/publish-built-release.yml');
-  const at = ['name: Finish the upload', 'run: npm run verify-pmtiles-coverage', 'name: Publish the built release'].map(s => yml.indexOf(s));
+  const at = ['name: Finish the upload', 'run: npm run verify-pmtiles-coverage', "name: Check a rebuild's own agency files are all up", 'name: Publish the built release'].map(s => yml.indexOf(s));
   expect(at.every(i => i > 0)).toBe(true);
   expect([...at].sort((a, b) => a - b)).toEqual(at);
 });
