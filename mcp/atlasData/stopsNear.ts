@@ -675,6 +675,9 @@ export async function agencyPlacesOf(slug: string): Promise<Array<[number, numbe
   return thinPlacePoints(placePoints((stops ?? []).map(s => [s.lat, s.lon] as const), (features ?? []) as Array<{ geometry?: { type?: string; coordinates?: unknown } | null }>));
 }
 
+/** The most agencies whose places are made from their files when each one is a paid read. */
+const PLACES_FROM_FILES_MAX = 25;
+
 /**
  * Each agency's place points by slug: the split release's ready-made file, or, for a store with route files and no such
  * file (tests, opt-in disk folders), made from them. A split release built before the file has none, so every agency
@@ -682,6 +685,8 @@ export async function agencyPlacesOf(slug: string): Promise<Array<[number, numbe
  */
 async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[number, number]>>> {
   if (store.agencyPlaces) return (await store.agencyPlaces()) ?? {};
+  // CIV-7818: a script's own copy of the release reader without agencyPlaces opened every agency's files, 651 paid reads a run.
+  if (slugs.length > PLACES_FROM_FILES_MAX && !store.freeReads) throw new Error(`This store has no agencyPlaces, so it would open the stops of all ${slugs.length} agencies. Pass agencyPlaces through from the release's store (shared/mcpSplitStore.ts).`);
   const out: Record<string, Array<[number, number]>> = {};
   for (const slug of slugs) {
     const points = await agencyPlacesOf(slug);

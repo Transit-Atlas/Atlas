@@ -141,6 +141,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     return features.get(slug)!;
   };
   const store: AtlasStore & { allHistory(): Promise<McpHistoryAgency[] | null> } = {
+    freeReads: true,
     async catalog() {
       catalog ??= (JSON.parse(readFileSync(join(ATLAS_ROOT, 'public/data/catalog-public.json'), 'utf8')) as { agencies: McpAgency[] }).agencies.filter(a => agencyShows(a.slug, 'map', 'public'));
       return catalog;
