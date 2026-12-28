@@ -194,5 +194,5 @@ describe('refuse-uploaded-rerun.sh', () => {
 // list's reader, and an older commit's clean-up would delete a release the list lacks.
 it.each(['publish-built-release.yml', 'publish-pending-release.yml'])('%s publishes with today\'s clean-up and the list it deletes by', file => {
   const line = read(`.github/workflows/${file}`).split('\n').find(l => l.includes('"$FIX_SHA" --'))!;
-  for (const f of ['pipeline/publish-data-release.ts', 'pipeline/pruneReleases.ts', 'pipeline/releasePrune.ts', 'shared/releaseHistory.ts']) expect(line).toContain(` ${f} `);
+  for (const f of ['pipeline/publish-data-release.ts', 'pipeline/pruneReleases.ts', 'pipeline/releasePrune.ts', 'shared/releaseHistory.ts', 'shared/count-reads.mjs']) expect(`${line} `).toContain(` ${f} `);
 });

@@ -5,6 +5,7 @@
  * files built from the release's own route files (public on the map), with the same build the release uses, read on top
  * of the hosted split. The hosted Worker and the release build never import this file (its guard test).
  */
+import '../shared/count-reads.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { setPriority } from 'node:os';
