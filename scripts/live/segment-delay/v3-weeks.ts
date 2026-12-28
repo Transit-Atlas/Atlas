@@ -122,7 +122,7 @@ const trendFigures = (days: readonly string[], band: TimeBand | 'all') => {
   return { late: m.late, bunching: m.bunching, delivered: m.delivered && { share: m.delivered.share, seen: m.delivered.seen, notSeen: m.delivered.notSeen }, extraWait: m.extraWait };
 };
 const trendV3 = trendWeekSplit(reachedDates, healthV3, new Set(feedSorted.map(serviceDateOf))).map(w => ({
-  week: w.week, dates: w.dates, healthyDates: w.healthy,
+  week: w.week, ...(w.unproven && { unproven: w.unproven }), dates: w.dates, healthyDates: w.healthy,
   bands: Object.fromEntries(BANDS.map(band => [band, trendFigures(w.healthy, band)])),
 }));
 

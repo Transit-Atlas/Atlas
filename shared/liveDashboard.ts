@@ -100,7 +100,7 @@ export interface WeekMetrics {
 }
 /** CIV-5237: one week of the trend: its main figures for the whole day and each time of day. */
 export type TrendFigures = Pick<WeekMetrics, 'late' | 'bunching' | 'extraWait'> & { delivered: { share: number; seen: number; notSeen: number } | null };
-export interface LiveTrendWeek { /** CIV-6241: the Monday of its calendar week; absent in entries saved before it, which could start on any day. */ week?: string; dates: string[]; healthyDates: string[]; bands: Partial<Record<LiveFigureBand, TrendFigures>> }
+export interface LiveTrendWeek { /** CIV-6241: the Monday of its calendar week; absent in entries saved before it, which could start on any day. */ week?: string; /** CIV-7855: only in a run's own weeks, never saved: the run has no earlier date for the route, so it may not have been recorded all week. */ unproven?: true; dates: string[]; healthyDates: string[]; bands: Partial<Record<LiveFigureBand, TrendFigures>> }
 /** A trend with every week's figures passed through `f` (the gap-trust filters, CIV-5237). */
 const mapTrend = (t: LiveTrendWeek[] | undefined, f: (x: TrendFigures) => TrendFigures) => t?.map(w => ({ ...w, bands: Object.fromEntries(Object.entries(w.bands).map(([b, x]) => [b, x && f(x)])) }));
 /**
@@ -118,11 +118,15 @@ function calendarWeeks(trend: readonly LiveTrendWeek[]): Array<LiveTrendWeek & {
 }
 /**
  * CIV-5237: the published trend with this run's weeks added: one entry per calendar week (CIV-6241), newest first, at most
- * LIVE_TREND_MAX_WEEKS. A week this run also reached gets its new figures.
+ * LIVE_TREND_MAX_WEEKS. A week this run also reached gets its new figures, unless it has no good day to take them from (CIV-7855). An
+ * unproven week counts only when the published trend has that week or an earlier one: the route was already being recorded then.
  */
 export function mergeTrend(published: readonly LiveTrendWeek[] | undefined, fresh: readonly LiveTrendWeek[] | undefined): LiveTrendWeek[] | undefined {
   const byWeek = new Map<string, LiveTrendWeek>();
-  for (const w of calendarWeeks([...(published ?? []), ...(fresh ?? [])])) byWeek.set(w.week, w);
+  for (const { unproven, ...w } of calendarWeeks([...(published ?? []), ...(fresh ?? [])])) {
+    if (unproven && ![...byWeek.keys()].some(saved => saved <= w.week)) continue;
+    if (w.healthyDates.length || !byWeek.get(w.week)?.healthyDates.length) byWeek.set(w.week, w);
+  }
   return byWeek.size ? [...byWeek].sort(([a], [b]) => b.localeCompare(a)).slice(0, LIVE_TREND_MAX_WEEKS).map(([, w]) => w) : undefined;
 }
 /** The trend a published route file holds; a route held back by hand carries it beside its reason (CIV-6241). */
