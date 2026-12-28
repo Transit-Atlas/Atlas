@@ -46,7 +46,7 @@ describe('a stop card row with 1 or 2 buses gives its trips, not a wait (CIV-759
   });
   it('a bus with no time at a stop on the card may be a third, so the row keeps its number (Glendale Beeline 3 at Harvard & Louise)', () => {
     const at = (trip: string) => row('the-rapid 33', ['8441'], 'Weekday', 'pmPeak', 'Central Station', [], { stopUntimedBuses: { 8441: { pmPeak: [trip] } } });
-    expect(at('another')).toBe('every 30 min until 4:42 PM');
+    expect(at('another')).toBe('every 30 min until 4:42 PM, then every 77 min');
     expect(at(`t${SAVED['the-rapid 33|Central Station'][8441].pmPeak[0]}`)).toBe('2 trips from 5–7 PM');
   });
   it('Pace 411 at 411v0005 keeps its number: 3 buses to the garage, which has no line, are counted here though they only let people off (CIV-7277)', () => {
