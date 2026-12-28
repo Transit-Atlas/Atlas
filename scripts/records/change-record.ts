@@ -10,6 +10,7 @@
  * Needs public/data/index.json (the agency list; the publish step has it). Whether an agency's feed changed is read from the
  * two releases' agency files (builtFrom.feed, CIV-5570), never from config: a file built before that stamp reads as unknown.
  */
+import '../../shared/count-reads.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { publicBucketGetter, readLiveSummary } from '../../pipeline/releaseDiffBaseline.js';
