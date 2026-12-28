@@ -1,0 +1,109 @@
+/**
+ * CIV-7740: the lists by hours of service give a route's first and last trips as its own answer does, both are ones people can board,
+ * and one that runs only part of the route says so. Made-up trips in the shapes of the item's examples.
+ */
+import { describe, expect, it } from 'vitest';
+import { partRouteTrips, splitTimetable, type Timetable } from '../shared/timetable';
+import { memoryStore } from '../shared/mcpMemoryStore';
+import { splitPaths } from '../shared/mcpSplitStore';
+import type { RouteSummary } from '../shared/mcpStore';
+import * as data from './atlasData';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { withBoardableTrips } from './atlasData/boardableSpan';
+import { serviceClock } from './atlasData/serviceSpan';
+import { agencyFiles } from './splitBuild';
+import { handlers } from './tools';
+import { boardableTrips, type BoardableTrip } from './tripData';
+
+const trip = (start: number, more: Partial<BoardableTrip> = {}): BoardableTrip => ({ start, leaves: [start], stops: 20, part: false, ...more });
+const runs = (list: readonly BoardableTrip[], ride = 25): Array<[number, number]> => list.map(t => [t.start, t.start + ride]);
+const span = (first: number, last: number) => ({ first: serviceClock(first), last: serviceClock(last), breaks: [] });
+
+describe('a line\'s first and last are trips people can board', () => {
+  it('a last that is only an arrival is the last trip\'s start (TTC 507 on weekends: 10:05 PM, not 10:20)', () => {
+    const list = [trip(300), trip(1315), trip(1325)];
+    expect(withBoardableTrips(span(300, 1340), list, runs(list)).last).toBe('10:05 PM');
+  });
+  it('and so is one that takes no riders (Windsor 1C on Saturday: 7:24 PM, not 8:36)', () => {
+    const list = [trip(360), trip(1164)];
+    expect(withBoardableTrips(span(360, 1236), list, [...runs(list), [1236, 1241]]).last).toBe('7:24 PM');
+  });
+  it('a first before anyone can board is the first trip they can (NYC Q5: 3:25 AM, not 12:20)', () => {
+    const list = [trip(205), trip(400), trip(1200)];
+    expect(withBoardableTrips(span(20, 1200), list, [...runs(list), [20, 50]]).first).toBe('3:25 AM');
+  });
+  it('a time no trip is running at is another weekday\'s bus and stays (Kenosha\'s school trips: 4:02 PM)', () => {
+    const list = [trip(477), trip(902)];
+    expect(withBoardableTrips(span(477, 962), list, runs(list)).last).toBe('4:02 PM');
+  });
+  it('a bus the file writes just after midnight stays the last of the night (CTA 169: 3:40 AM)', () => {
+    const list = [trip(154), trip(220), trip(507), trip(1310)];
+    expect(withBoardableTrips(span(507, 220 + 1440), list, runs(list)).last).toBe('3:40 AM (after midnight)');
+  });
+  it('true times don\'t change, nor a last read where the bus passes a named stop later (Edmonton 002)', () => {
+    const list = [trip(300), trip(1200, { leaves: [1200, 1219] })];
+    expect(withBoardableTrips(span(300, 1219), list, runs(list))).toEqual(span(300, 1219));
+  });
+});
+
+describe('a first or last that runs only part of the route says so', () => {
+  const list = [trip(310, { stops: 10, part: true }), trip(345), trip(1200), trip(1230, { stops: 8, part: true })];
+  it('with its stops and the nearest bus that runs all of it (DRT 224: 5:10 AM, 10 stops)', () => {
+    expect(withBoardableTrips(span(310, 1230), list, runs(list))).toMatchObject({ firstIsShort: MCP_ANSWER_NOTES.firstIsShort(10, '5:45 AM'), lastIsShort: MCP_ANSWER_NOTES.lastIsShort(8, '8 PM') });
+  });
+  it('not where a full bus leaves at that minute too', () => {
+    const both = [...list, trip(310), trip(1230)];
+    const said = withBoardableTrips(span(310, 1230), both, runs(both));
+    expect(said).not.toHaveProperty('firstIsShort');
+    expect(said).not.toHaveProperty('lastIsShort');
+  });
+  it('and a listed shorter trip that isn\'t before the first is left off', () => {
+    const listed = { ...span(345, 1200), shorterTripsFirst: [{ leaves: '5:10 AM', stops: 10 }, { leaves: '6 AM', stops: 10 }] };
+    expect(withBoardableTrips(listed, list, runs(list)).shorterTripsFirst).toEqual([{ leaves: '5:10 AM', stops: 10 }]);
+  });
+});
+
+const places = ['A', 'B', 'C', 'D', 'E', 'X'];
+const run = (path: string, start: number): Array<[string, number]> => [...path].map((p, i) => [p, start + i * 10]);
+const timetable = (trips: Array<{ dir: number; visits: Array<[string, number]>; route?: number }>, noPickup: number[] = []): Timetable => ({
+  v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['10', 'R'], ['11', 'R']], headsigns: [], noPickup,
+  trips: trips.map(t => [t.route ?? 0, -1, 1, t.visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(t => t.dir),
+}) as Timetable;
+
+describe('the short-trip test', () => {
+  const of = (extra: string) => partRouteTrips(splitTimetable(timetable([{ dir: 0, visits: run('ABCDE', 400) }, { dir: 0, visits: run('ABCDE', 460) }, { dir: 0, visits: run(extra, 380) }])).index, ['10'], 'Weekday');
+  it('is a short turn of its direction\'s longest trip, never a branch or one nearly as long', () => {
+    expect([...of('BCD')!]).toEqual([2]);
+    expect(of('BCX')!.size).toBe(0);
+    expect(of('ABCD')!.size).toBe(0);
+  });
+});
+
+describe('the lists and the route\'s own answer', () => {
+  // Out and back all day; the first two buses back start partway, before any other, and the last trip out takes no riders.
+  const trips = [...[420, 480, 1100].map(s => ({ dir: 0, visits: run('ABCDE', s) })), { dir: 1, visits: run('CBA', 390) }, { dir: 1, visits: run('CBA', 400) }, ...[430, 490, 1110].map(s => ({ dir: 1, visits: run('EDCBA', s) })), { dir: 0, visits: run('AB', 1200) }];
+  const use = (t: Timetable) => {
+    const { index, shards } = splitTimetable(t);
+    const row = (directionId: number, first: number, last: number, stopOrder: string[]) => ({ geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { routeId: '10', routeShortName: 'R', routeLongName: 'Main', routeType: 3, day: 'Weekday', directionId, headway: 60, headsign: `Way ${directionId}`, headwayByPeriod: { midday: 60 }, stopOrder, tripStartFirst: first, tripStartLast: last, fullTripFirst: first, fullTripLast: last, departuresByHour: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 7, 1])) } });
+    data.useStore({
+      ...memoryStore({ catalog: [{ slug: 'x', name: 'X Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { x: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } } as never, files: { x: [row(0, 420, 1200, [...'ABCDE']), row(1, 430, 1110, [...'EDCBA'])] } as never, index: [], stopped: {} }),
+      timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places,
+      stops: async () => places.map(id => ({ id, name: `Stop ${id}`, lon: 0, lat: 0, routeIds: ['10'] })) as never,
+    });
+  };
+  const noRiders = [8, 0, 8, 1];
+  it('give one first and one last, and the list says which are short', async () => {
+    use(timetable(trips, noRiders));
+    const own = await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { first: string; last: string; firstIsShort?: string } };
+    const [made] = (new Map(await agencyFiles((await data.availableAgencies())[0] as never)).get(splitPaths.summary('x', 'Weekday')) as RouteSummary[]);
+    expect(own.service).toMatchObject({ first: '6:30 AM', last: '6:30 PM' });
+    expect(made.hours).toMatchObject({ first: own.service.first, last: own.service.last, firstIsShort: MCP_ANSWER_NOTES.firstIsShort(3, '7 AM') });
+    expect(own.service.firstIsShort).toBe(made.hours!.firstIsShort);
+  });
+  it('reads nothing where the file puts some of the day\'s trips under another ID of the route (Champaign 120)', async () => {
+    use(timetable([...trips, { dir: 0, visits: run('ABCDE', 1300), route: 1 }], noRiders));
+    expect(await boardableTrips('x', ['10'], 'Weekday')).toBeNull();
+    use(timetable(trips, noRiders));
+    expect((await boardableTrips('x', ['10'], 'Weekday'))!.boardable).toHaveLength(8);
+  });
+});

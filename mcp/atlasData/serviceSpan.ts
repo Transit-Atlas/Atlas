@@ -62,19 +62,19 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
 }
 
 /** What a span says of short buses: those before its first full-route bus, or that its first is one itself (CIV-6970). */
-interface ShortFirstFields { shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string }
+interface ShortFirstFields { shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string; lastIsShort?: string }
 
 /** CIV-6783: the shorter buses before a first full-route bus, as every tool names them. */
 export const shorterTrips = (list: ReadonlyArray<{ start: number; stops: number }> | undefined): { shorterTripsFirst?: ShorterTrip[] } =>
   list?.length ? { shorterTripsFirst: list.map(t => ({ leaves: serviceClock(t.start), stops: t.stops })) } : {};
 /** CIV-6783: a span's shorter buses for a tool that lists first and last on the row itself. */
 export const shorterTripsOf = (span: ShortFirstFields | null | undefined): ShortFirstFields => ({
-  ...(span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {}), ...(span?.firstIsShort ? { firstIsShort: span.firstIsShort } : {}),
+  ...(span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {}), ...(span?.firstIsShort ? { firstIsShort: span.firstIsShort } : {}), ...(span?.lastIsShort ? { lastIsShort: span.lastIsShort } : {}),
 });
-export const withoutShorterTrips = <S extends { first: string | null } & ShortFirstFields>(span: S | null): Omit<S, keyof ShortFirstFields> | null => {
-  if (!span) return null;
-  const { shorterTripsFirst: _shorter, firstIsShort: _short, ...rest } = span;
-  return rest;
+/** A line's span beside its directions': the shorter trips are listed there, and a short first a direction already says isn't said twice. */
+export const withoutListedTrips = <S extends { first: string | null } & ShortFirstFields>(span: S, directions: ReadonlyArray<{ firstIsShort?: string }>): Omit<S, 'shorterTripsFirst'> => {
+  const { shorterTripsFirst: _shorter, firstIsShort, ...rest } = span;
+  return { ...rest, ...(firstIsShort && !directions.some(d => d.firstIsShort === firstIsShort) ? { firstIsShort } : {}) } as Omit<S, 'shorterTripsFirst'>;
 };
 
 /** CIV-6956: a span that starts at a later first bus: a break that began before it is no longer one. */
