@@ -84,11 +84,6 @@ on:
         description: 'Dry run only (CIV-3176). Space-separated agency slugs whose Studio buses-needed build in the reprocess is made to fail, to check the map files still go ahead. Empty: none.'
         required: false
         type: string
-      timetables:
-        description: 'Publish only (CIV-3205, CIV-5095). Upload each agency''s timetable file (about 0.9 GB in all), for the hosted MCP''s trip tools. On by default (Ryan, 2026-12-11); off skips it for this run.'
-        required: false
-        default: true
-        type: boolean
       resume_run_id:
         description: 'Publish only. The run id of the earlier run to resume (its saved stamps, agency files and release manifest are used). Required for every start_at after reprocess.'
         required: false
@@ -286,8 +281,6 @@ jobs:
           npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
           echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
-      # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
-      # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
       # CIV-7773: the live release's agency files, which the comparisons below read, come from a copy earlier dry runs left; whatever
       # it lacks is read from storage. A failure here, or a base too old to have it, leaves every read to storage as before.
       - name: Serve the release files earlier dry runs kept
@@ -306,6 +299,8 @@ jobs:
           for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/data-server.txt"; exit 1
 
+      # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
+      # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
       - name: Check the timezone
         run: |
           date
@@ -581,8 +576,10 @@ jobs:
         continue-on-error: true
         run: |
           [ -d "$RUNNER_TEMP/release-files" ] || exit 0
-          bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
-          file=$(find "$RUNNER_TEMP/release-files/lists" -name '*.json' | sort | head -1)
+          # Few, since nearly nothing is read again once a copy is whole (CIV-7818).
+          CLOUD_JOB_SHARE_FROM=5 bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
+          # The biggest folder's list also goes up by name, for cloud jobs.
+          file=$(find "$RUNNER_TEMP/release-files/lists" -name '*.json' -size +0 -exec ls -S {} + | head -1)
           [ -z "$file" ] || { echo "list=$(basename "$file" .json)"; echo "listfile=$file"; } >> "$GITHUB_OUTPUT"
       # Both sides read the same files, so the later one's copy takes the earlier one's place.
       - name: Share them with later dry runs
@@ -593,6 +590,15 @@ jobs:
           name: dry-run-release-files
           path: ${{ runner.temp }}/release-files.tar.zst
           compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - name: Share every folder's list with later dry runs
+        if: always() && steps.kept-files.outputs.listfile != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dry-run-release-files-lists
+          path: ${{ runner.temp }}/release-files/lists/*.json
           overwrite: true
           retention-days: 7
       - name: Share the list of them with later runs
@@ -783,8 +789,6 @@ jobs:
       # The release is built from there, and the top-level files change only in the promote step,
       # after the release is public. A resumed run keeps the run id that reprocessed.
       RUN_PREFIX: atlas/runs/${{ inputs.resume_run_id || github.run_id }}
-      # CIV-3205, CIV-5095: the timetable files go up unless the run sets timetables off (pipeline/runArtifacts.ts timetableUploadOn).
-      ATLAS_TIMETABLE_UPLOAD: ${{ inputs.timetables == false && '0' || '1' }}
     steps:
       - name: Check the inputs
         env:
@@ -1238,12 +1242,10 @@ jobs:
       - name: Build the Atlas Studio MCP files
         if: inputs.start_at != 'promote'
         timeout-minutes: 40
-        # CIV-3205: the timetables are this run's own: still on this machine (--held-files), or for start_at=publish under its folder in R2.
+        # CIV-7775: the timetables are the release's own, beside its route files.
         run: |
           df -h . # the build's tiles and agency files are still on the disk
-          held=(--held-files)
-          [ "$START_AT" != publish ] || held=()
-          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only --timetable-prefix "$RUN_PREFIX" ${held[@]+"${held[@]}"}
+          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}

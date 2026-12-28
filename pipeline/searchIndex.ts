@@ -245,7 +245,7 @@ export function readReleaseAgencies(releaseAgencyDir: string): SearchAgencyInput
   const out: SearchAgencyInput[] = [];
   for (const file of fs.readdirSync(releaseAgencyDir).sort()) {
     const m = /^(.+)\.json$/.exec(file);
-    if (!m || /-(stops|corridors|sections|stop-edges|stretches)$/.test(m[1]) || AGENCY_DAY_SUFFIXES.some(s => m[1].endsWith(s))) continue;
+    if (!m || /-(stops|corridors|sections|stop-edges|stretches|timetable)$/.test(m[1]) || AGENCY_DAY_SUFFIXES.some(s => m[1].endsWith(s))) continue;
     const slug = m[1];
     const stopsPath = path.join(releaseAgencyDir, `${slug}-stops.json`);
     out.push({

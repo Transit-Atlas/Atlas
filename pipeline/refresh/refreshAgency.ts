@@ -10,12 +10,12 @@ import { lastOrdinaryWeek, serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { noteAgencyIds } from '../leftOutAgencyIds.js';
+import { builtFeedNamed, mapHasOtherFeed, noteFeedChange } from '../feedRecord.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, timetableContentKey, zipContentKey } from '../feedPeek.js';
 import { refusalSettingsKey } from '../feedExpiryCheck.js';
 import { todayUtcIsoDate } from '../utils.js';
-import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog, formatOverrideResolvedLog, reconcileExcludeRouteShortNames, routeShortNamesInGtfsZip, upstreamFeedChanged } from '../overrideAudit.js';
+import { formatOverrideUserFacingClearedLog, formatOverrideResolvedLog, reconcileExcludeRouteShortNames, routeShortNamesInGtfsZip } from '../overrideAudit.js';
 import { configNames } from '../agencyIdentity.js';
-import { readFeedReviewHistory, reviewStatusForNewFeed } from '../feedReview.js';
 import { compareStopSnapshots, formatStopAuditLog, type AuditedStop } from '../stopAudit.js';
 import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, feedServiceEnd, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, isRollingFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
@@ -139,7 +139,9 @@ export async function refreshAgency(
   // CIV-7321: agency ids the config leaves out or doesn't name are reported when they appear or gain routes. Report only.
   // A copy Atlas kept is an older file, so it isn't compared.
   if (selectedCandidate.kind !== 'kept-copy') {
-    for (const change of await noteAgencyIds(agency, buf)) agencyIdNotes.push({ slug: agency.slug, ...change });
+    // CIV-7788: in place of its earlier ones: a step that starts again (mapHasOtherFeed) finds the same changes twice.
+    const changes = (await noteAgencyIds(agency, buf)).map(change => ({ slug: agency.slug, ...change }));
+    if (changes.length) agencyIdNotes.splice(0, Infinity, ...agencyIdNotes.filter(note => note.slug !== agency.slug), ...changes);
   }
 
   // #1144: a timetable that hasn't started waits while the current one still runs. The zip is
@@ -266,17 +268,20 @@ export async function refreshAgency(
     // skip-if-unchanged preserve an artifact that the PMTiles builder cannot
     // safely consume.
     let artifactNeedsReprocess = false;
+    let builtFeed: string | null = null;
     try {
       const artifact = await r2Get(`atlas/${agency.slug}.json`);
       if (!artifact) {
         artifactNeedsReprocess = true;
       } else {
-        const parsed = JSON.parse(artifact) as { atlasSchemaVersion?: number };
+        const parsed = JSON.parse(artifact) as { atlasSchemaVersion?: number; builtFrom?: unknown };
         artifactNeedsReprocess = parsed.atlasSchemaVersion !== ROUTE_ARTIFACT_SCHEMA_VERSION;
+        builtFeed = builtFeedNamed(parsed);
       }
     } catch {
       artifactNeedsReprocess = true;
     }
+    if (mapHasOtherFeed(agency, builtFeed, feedContentKey, writeLog)) return refreshAgency(agency, manualBaseFareOverride, logger, nightServiceCollector);
     if (!artifactNeedsReprocess) {
       await tryArchiveUnchangedFeed(agency.slug, buf, peekedExpiry, peekedVersion, writeLog);
       // The feed is unchanged, but the expiry rule may not be (CIV-443): record what it gives now.
@@ -296,13 +301,7 @@ export async function refreshAgency(
 
   // A drop-guard refusal must leave the agency's metadata exactly as it was.
   const agencyBeforeRebuild = structuredClone(agency);
-  const clearedOverrideNote = clearOverrideUserFacingOnFeedChange(agency, peekedExpiry, peekedVersion, contentsChanged);
-  const feedChanged = upstreamFeedChanged(agency, peekedExpiry, peekedVersion, contentsChanged);
-  if (feedChanged) {
-    agency.feedReviewStatus = reviewStatusForNewFeed(readFeedReviewHistory().agencies[agency.slug] ?? [], agency.reviewFeedVersion, peekedVersion);
-    // CIV-828: the hand-set version is for one file; a different file retires it.
-    if (agency.reviewFeedVersion && agency.reviewFeedVersion !== peekedVersion) delete agency.reviewFeedVersion;
-  }
+  const clearedOverrideNote = noteFeedChange(agency, peekedExpiry, peekedVersion, contentsChanged);
   if (clearedOverrideNote) {
     writeLog(`\n  ${formatOverrideUserFacingClearedLog(agency.slug)}\n  `);
   }
@@ -464,7 +463,7 @@ export async function refreshAgency(
   } catch { /* first audit run for this agency */ }
   if (previousStops) writeLog(`  ${formatStopAuditLog(agency.slug, compareStopSnapshots(previousStops, currentStops))}\n`);
 
-  // CIV-5043: the one upload list, shared with process-gtfs (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
+  // CIV-5043: the one upload list, shared with process-gtfs (CIV-3205).
   const uploads = agencyUploadList(agency.slug, {
     // CIV-6050: with the lines out for a holiday or a break, so a later file without them is held.
     '': withCarriedService(geojson, carriedServiceOf(await readRefreshLive(agency.slug), next, service)), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
