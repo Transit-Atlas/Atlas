@@ -38,9 +38,10 @@ import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
 import { agencyFileKey, agencyHolder, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { BUILD_DIR, BUILT_RELEASE_FILE, RELEASE_AGENCIES_DIR } from '../pipeline/builtRelease.js';
+import { readHeldFile, readHeldRun } from '../pipeline/heldRunFiles.js';
 import { cutList } from './listCut.js';
 
-assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--live-release': 'flag', '--build-only': 'flag', '--upload-built': 'flag', '--count-writes': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--held-files': 'flag', '--live-release': 'flag', '--build-only': 'flag', '--upload-built': 'flag', '--count-writes': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -52,6 +53,8 @@ const liveRelease = args.includes('--live-release');
 const buildOnly = args.includes('--build-only'), uploadBuilt = args.includes('--upload-built');
 if ((buildOnly && (uploadBuilt || dryRun)) || (liveRelease && (buildOnly || uploadBuilt))) throw new Error('--build-only and --upload-built go alone, and never with --live-release.');
 if (timetablePrefix && !/^atlas\/runs\/[A-Za-z0-9_-]+$/.test(timetablePrefix)) throw new Error(`--timetable-prefix must be atlas/runs/<run id>, got ${timetablePrefix}.`);
+// CIV-7610: a rebuild's timetables are still on this machine: they go up after its release has passed every check.
+const heldRun = args.includes('--held-files') ? readHeldRun(timetablePrefix) : null;
 const work = resolve('tmp/mcp-release');
 const routes = join(work, 'routes');
 const out = join(work, 'out');
@@ -136,7 +139,7 @@ async function buildFiles(): Promise<void> {
       if (body == null) { missing.push(slug); return; }
       writeFileSync(join(routes, `${slug}.json`), body);
       // CIV-3205: the timetable this run staged (--timetable-prefix, the run prefix), else the published one; none is fine.
-      const tt = (timetablePrefix ? await r2Get(`${timetablePrefix}/${slug}-timetable.json`) : null) ?? await r2Get(`atlas/${slug}-timetable.json`);
+      const tt = (heldRun ? readHeldFile(heldRun, slug, '-timetable') : timetablePrefix ? await r2Get(`${timetablePrefix}/${slug}-timetable.json`) : null) ?? await r2Get(`atlas/${slug}-timetable.json`);
       if (tt != null) { writeFileSync(join(routes, `${slug}-timetable.json`), tt); timetables++; }
       // CIV-5390: the stop-edges file the app reads beside the agency file; without it stop_frequency read each row's trips
       // at its measuring stop (YRT 85 at Rutherford GO Platform 5, Evening: "5 trips" where 2 leave).

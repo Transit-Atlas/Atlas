@@ -140,6 +140,7 @@ jobs:
         if: env.MODE == 'write'
         env:
           WRONG_SERVICE: ${{ inputs.wrong_service }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AGENCIES_INPUT: ${{ inputs.agencies }}
           STARTED_BY: ${{ github.actor }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -150,7 +151,8 @@ jobs:
           args=()
           # Only the weekly refresh refresh-monday.yml starts, with GitHub's own token, goes whatever went out before it. A full
           # refresh a person starts counts like any other release.
-          if [ -z "${AGENCIES_INPUT// /}" ] && [ "$STARTED_BY" = "github-actions[bot]" ]; then args+=(--weekly-refresh); fi
+          if [ -z "${AGENCIES_INPUT// /}" ] && [ "$STARTED_BY" = "github-actions[bot]" ]; then args+=(--weekly-refresh);
+          elif [ -z "${AGENCIES_INPUT// /}" ]; then args+=(--full-run); fi
           [ -z "$WRONG_SERVICE" ] || args+=(--wrong-service "$WRONG_SERVICE")
           npm run release-day-limit -- "${args[@]}"
 

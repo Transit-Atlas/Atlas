@@ -64,6 +64,9 @@ export function parseRunPrefixArg(argv: readonly string[], flag: string): string
   return prefix;
 }
 
+/** CIV-7610: written last, once every agency file of the run is up: how many there are. */
+export const runFilesCompleteKey = (prefix: string): string => `${prefix}/complete`;
+
 /** The agencies a run staged: those whose route file is under the prefix (keys from one listing). */
 export function stagedAgencySlugs(keys: readonly string[], prefix: string, slugs: readonly string[]): Set<string> {
   const present = new Set(keys);
@@ -101,7 +104,10 @@ export async function promoteRunArtifacts(
   store: PromoteStore,
   runAll: (tasks: Array<() => Promise<void>>) => Promise<void>,
 ): Promise<{ promoted: number; skipped: string[]; newer: string[] }> {
-  const staged = await store.list(`${prefix}/`);
+  const listed = await store.list(`${prefix}/`);
+  // Without the mark some files never went up, and the missing ones would keep last time's copy without a word (CIV-7610).
+  if (!listed.some(f => f.key === runFilesCompleteKey(prefix))) throw new Error(`The agency files under ${prefix}/ never all went up; nothing was copied.`);
+  const staged = listed.filter(f => f.key !== runFilesCompleteKey(prefix));
   const writtenAt = new Map((await store.listTopLevel()).map(f => [f.key, f.lastModified]));
   const newer: string[] = [];
   const skipped: string[] = [];

@@ -386,7 +386,7 @@ export async function r2ListOneLevel(prefix: string): Promise<{ folders: string[
   do {
     const page = await withR2Retries(() => getR2Client().send(new ListObjectsV2Command({ Bucket: publicBucketName(), Prefix: prefix, Delimiter: '/', ContinuationToken: token })));
     for (const { Prefix } of page.CommonPrefixes ?? []) if (Prefix) folders.push(Prefix.slice(prefix.length, -1));
-    for (const { Key, LastModified, Size } of page.Contents ?? []) if (Key) objects.push({ key: Key, lastModified: LastModified ?? null, size: Size ?? null });
+    for (const { Key, LastModified, Size, ETag } of page.Contents ?? []) if (Key) objects.push({ key: Key, lastModified: LastModified ?? null, size: Size ?? null, etag: ETag?.replace(/"/g, '') ?? null });
     token = page.IsTruncated ? page.NextContinuationToken : undefined;
   } while (token);
   return { folders, objects };

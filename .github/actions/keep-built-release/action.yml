@@ -1,6 +1,6 @@
 name: Keep a built release whose upload broke off
 description: >-
-  CIV-7610: saves the checked release still on this machine (tiles, agency files, search files, MCP files), so publish-built-release.yml
+  CIV-7610: saves the checked release still on this machine (tiles, agency files, search files, MCP files, and a rebuild's own agency files), so publish-built-release.yml
   can send only the files that never went up. Every file in it is one the release makes public. Kept 3 days, but of no use once a newer release is live.
 inputs:
   config-ref:
@@ -16,9 +16,14 @@ runs:
         CONFIG_REF: ${{ inputs.config-ref }}
       run: |
         mkdir -p "$RUNNER_TEMP/built-release"
+        # A rebuild's own agency files (none for a refresh, which has sent its already).
+        mkdir -p tmp/derived-reprocess
+        node .github/scripts/held-run-list.mjs > "$RUNNER_TEMP/held.txt"
+        [ -s "$RUNNER_TEMP/held.txt" ] || { rm -rf tmp/derived-reprocess; mkdir tmp/derived-reprocess; echo tmp/derived-reprocess > "$RUNNER_TEMP/held.txt"; }
         tar --zstd -cf "$RUNNER_TEMP/built-release/built-release.tar.zst" \
           tmp/geojson-build/built-release.json tmp/geojson-build/atlas.pmtiles tmp/geojson-build/overview-routes.pmtiles \
-          tmp/geojson-build/release-agencies tmp/mcp-release/built.json tmp/mcp-release/out
+          tmp/geojson-build/release-agencies tmp/mcp-release/built.json tmp/mcp-release/out \
+          -T "$RUNNER_TEMP/held.txt"
         id="$(node -p "require('./tmp/geojson-build/built-release.json').manifest.releaseId")"
         echo "::error::$id is not published: its upload or the check after it didn't finish. Until it is, the live site shows newer History beside the older map. Finish it with publish-built-release.yml: release_id=$id, upload_run_id=$GITHUB_RUN_ID and config_ref=${CONFIG_REF:-the commit holding the agency configs it wrote ($(git rev-parse HEAD) if it changed none)}. It sends only the files that are missing. Do it before the next release goes live: after that it is refused."
     - name: Save it

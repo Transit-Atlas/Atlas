@@ -105,7 +105,7 @@ jobs:
           [[ "$RELEASE_ID" =~ ^release-[a-z0-9]+$ ]] || { echo "Bad release id: $RELEASE_ID"; exit 1; }
           mkdir -p "$RUNNER_TEMP/built"
           if [ -n "$UPLOAD_RUN_ID" ]; then
-            tar --zstd -xf "$RUNNER_TEMP/built-release/built-release.tar.zst" -C "$RUNNER_TEMP/built" tmp/geojson-build tmp/mcp-release
+            tar --zstd -xf "$RUNNER_TEMP/built-release/built-release.tar.zst" -C "$RUNNER_TEMP/built" tmp/geojson-build tmp/mcp-release tmp/derived-reprocess
             node -e "const m = require('$RUNNER_TEMP/built/tmp/geojson-build/built-release.json').manifest; if (m.releaseId !== process.env.RELEASE_ID) { console.error('That run built ' + m.releaseId); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', JSON.stringify(m, null, 2));"
           else
             npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/releases/$RELEASE_ID/manifest.json'); if (!t) { console.error('No manifest for $RELEASE_ID'); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', t); })"
@@ -139,6 +139,12 @@ jobs:
           cp -R "$RUNNER_TEMP/built/tmp/mcp-release/." tmp/mcp-release/
           npm run build-pmtiles -- --upload-built
           npx tsx mcp/releaseMcpFiles.ts --upload-built
+          # A rebuild's own agency files, for the copy to top-level below.
+          if [ -f "$RUNNER_TEMP/built/tmp/derived-reprocess/held-run.json" ]; then
+            mkdir -p tmp/derived-reprocess
+            cp -R "$RUNNER_TEMP/built/tmp/derived-reprocess/." tmp/derived-reprocess/
+            npx tsx pipeline/stage-run-artifacts.ts --run-prefix "$(node -p "require('$RUNNER_TEMP/built/manifest.json').sourcePrefix")"
+          fi
 
       # CIV-7610: a refresh whose check of the uploaded tiles failed ends up here too, so the check is made again before publishing.
       - name: Verify PMTiles coverage

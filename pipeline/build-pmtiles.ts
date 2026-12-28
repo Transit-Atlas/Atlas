@@ -6,6 +6,7 @@ import { LOADED_ENV_FILE } from './loadEnv.js';
 import { IMMUTABLE_CACHE_CONTROL, r2Get, r2List, r2ListObjects, r2Put, r2PutFile, r2PublicUrl } from './r2';
 import { BUILD_DIR, BUILT_RELEASE_FILE, RELEASE_AGENCIES_DIR, uploadedAsBuilt } from './builtRelease.js';
 import { parseRunPrefixArg, stagedAgencySlugs } from './runArtifacts.js';
+import { HELD_RUN_DIR, readHeldRun } from './heldRunFiles.js';
 import { getAgencyArtifactUrls } from '../shared/config.js';
 import { runWithConcurrency } from './utils.js';
 import { runStopClustering } from './stopClustering.js';
@@ -141,6 +142,8 @@ interface AgencyReadContext {
   staged: Set<string>;
   sourcePrefix: string | null | undefined;
   localPreviewDir: string | null;
+  /** CIV-7610: the rebuild's agency files are still on this machine, not under sourcePrefix. */
+  heldFiles: boolean;
   releaseId: string;
   releaseAgencyDir: string;
   routesByAgency: Feature[][];
@@ -150,7 +153,7 @@ interface AgencyReadContext {
 
 /** CIV-6457: one agency's files: copied into the release (stamped) and its route and stop features kept in its own slot. */
 async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyReadContext): Promise<void> {
-  const { staged, sourcePrefix, localPreviewDir, releaseId, releaseAgencyDir, routesByAgency, stopsByAgency, failedRouteFetches } = ctx;
+  const { staged, sourcePrefix, heldFiles, releaseId, releaseAgencyDir, routesByAgency, stopsByAgency, failedRouteFetches } = ctx;
   const slug = agency.slug;
   // Some valid feeds do not publish feed_end_date, so refresh records an empty
   // lastFeedExpiry even though it has published the agency artifacts. Use the
@@ -169,6 +172,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
   const sectionsUrl = isStaged ? stagedUrl('-sections') : arts.sectionsUrl;
   const stopEdgesUrl = isStaged ? stagedUrl('-stop-edges') : arts.stopEdgesUrl;
   const stretchesUrl = isStaged ? stagedUrl(STRETCHES_SUFFIX) : arts.stretchesUrl;
+  const localPreviewDir = isStaged && heldFiles ? path.resolve(HELD_RUN_DIR) : ctx.localPreviewDir;
   const missingStaged = (fileUrl: string) => { if (isStaged) failedRouteFetches.push(`${slug}: ${fileUrl} (staged)`); };
   console.log(`Processing agency: ${slug}...`);
 
@@ -544,7 +548,7 @@ async function uploadBuiltRelease(): Promise<void> {
 }
 
 async function main() {
-  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value', '--allow': 'value', '--allow-drop': 'flag', '--build-only': 'flag', '--upload-built': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
+  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value', '--held-files': 'flag', '--allow': 'value', '--allow-drop': 'flag', '--build-only': 'flag', '--upload-built': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
   if (process.argv.includes('--upload-built')) return uploadBuiltRelease();
   const dryRun = process.argv.includes('--dry-run');
   const allowStaleData = process.argv.includes('--allow-stale-data');
@@ -563,13 +567,15 @@ async function main() {
   // agencies are read from there, and a staged file that cannot be read fails the build: falling
   // back to the top-level copy would ship the last release's data under this release's stamp.
   const sourcePrefix = parseRunPrefixArg(process.argv.slice(2), '--source-prefix');
-  const staged = sourcePrefix
+  // CIV-7610: with --held-files they are still in the reprocess's folder, sent only after this build's checks.
+  const heldFiles = process.argv.includes('--held-files');
+  const staged = heldFiles ? new Set(readHeldRun(sourcePrefix).slugs) : sourcePrefix
     ? stagedAgencySlugs(await r2List(`${sourcePrefix}/`), sourcePrefix, agencies.map(agency => agency.slug))
     : new Set<string>();
-  if (sourcePrefix) console.log(`Reading ${staged.size} agencies from ${sourcePrefix}/; the others from their published files.`);
+  if (sourcePrefix) console.log(`Reading ${staged.size} agencies from ${heldFiles ? HELD_RUN_DIR : sourcePrefix}/; the others from their published files.`);
 
   const { tmpDir, releaseAgencyDir } = prepareBuildDirs();
-  const { allRoutes, allStops } = await collectAgencyFeatures(agencies, { staged, sourcePrefix, localPreviewDir, releaseId, releaseAgencyDir });
+  const { allRoutes, allStops } = await collectAgencyFeatures(agencies, { staged, sourcePrefix, localPreviewDir, heldFiles, releaseId, releaseAgencyDir });
   const { pmtilesPath, overviewRoutesPm, overviewPmtilesPath } = await buildTileArchives(tmpDir, allRoutes, allStops, releaseId);
   verifyLocalCoverage(onlySlugs, pmtilesPath, releaseAgencyDir);
 

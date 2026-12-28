@@ -58,7 +58,7 @@ describe('promote', () => {
 
   it('copies exactly the staged files to their top-level keys and nothing else', async () => {
     const s = store({
-      'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/ttc-stops.json': 'S',
+      'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/ttc-stops.json': 'S', 'atlas/runs/9/complete': '2',
       'atlas/runs/9/nested/x.json': 'N',
       'atlas/runs/8/ttc.json': 'old run',
       'atlas/ttc.json': 'published',
@@ -70,7 +70,7 @@ describe('promote', () => {
 
   it('replaces an older top-level file, and leaves one a refresh wrote after the rebuild (CIV-7610)', async () => {
     const s = store(
-      { 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/go.json': 'G', 'atlas/ttc.json': 'refreshed since', 'atlas/go.json': 'last release' },
+      { 'atlas/runs/9/complete': '2', 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/go.json': 'G', 'atlas/ttc.json': 'refreshed since', 'atlas/go.json': 'last release' },
       { 'atlas/runs/9/ttc.json': 5, 'atlas/runs/9/go.json': 5, 'atlas/ttc.json': 9, 'atlas/go.json': 2 },
     );
     expect(await promoteRunArtifacts('atlas/runs/9', s, runAll)).toEqual({ promoted: 1, skipped: [], newer: ['atlas/ttc.json'] });
@@ -78,7 +78,7 @@ describe('promote', () => {
   });
 
   it('finishes a copy that broke off halfway: the files already copied stay, the rest go (CIV-7610)', async () => {
-    const files: Record<string, string> = { 'atlas/runs/9/go.json': 'G', 'atlas/runs/9/ttc.json': 'T', 'atlas/go.json': 'old', 'atlas/ttc.json': 'old' };
+    const files: Record<string, string> = { 'atlas/runs/9/complete': '2', 'atlas/runs/9/go.json': 'G', 'atlas/runs/9/ttc.json': 'T', 'atlas/go.json': 'old', 'atlas/ttc.json': 'old' };
     const hours: Record<string, number> = { 'atlas/runs/9/go.json': 5, 'atlas/runs/9/ttc.json': 5 };
     const first = store(files, hours);
     first.put = async (key, body) => { if (key === 'atlas/ttc.json') throw new Error('R2 down'); files[key] = body; hours[key] = 6; };
@@ -95,8 +95,14 @@ describe('promote', () => {
     expect(promotedKey('atlas/runs/9/readme.txt', 'atlas/runs/9')).toBeNull();
   });
 
+  it('copies nothing when some of the files never went up (CIV-7610)', async () => {
+    const s = store({ 'atlas/runs/9/ttc.json': 'T', 'atlas/ttc.json': 'old' });
+    await expect(promoteRunArtifacts('atlas/runs/9', s, runAll)).rejects.toThrow('never all went up');
+    expect(s.puts).toEqual({});
+  });
+
   it('fails when a staged file disappears, rather than skipping it', async () => {
-    const s = store({ 'atlas/runs/9/ttc.json': 'T' });
+    const s = store({ 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/complete': '1' });
     s.get = async () => null;
     await expect(promoteRunArtifacts('atlas/runs/9', s, runAll)).rejects.toThrow(/vanished/);
   });
@@ -113,16 +119,20 @@ describe('the rebuild writes stay off top-level until the release is public', ()
 
   it('the publish job stages, builds from the stage, and promotes only after publishing', () => {
     const yml = read('.github/workflows/rebuild-release.yml');
-    const stage = yml.indexOf('--write --run-prefix "$RUN_PREFIX"');
-    const build = yml.indexOf('--allow-stale-data --source-prefix "$RUN_PREFIX"');
+    const stage = yml.indexOf('--write --hold-uploads --run-prefix "$RUN_PREFIX"');
+    const build = yml.indexOf('--allow-stale-data --source-prefix "$RUN_PREFIX" --held-files');
+    const send = yml.indexOf('pipeline/stage-run-artifacts.ts --run-prefix "$RUN_PREFIX" ||');
     const publish = yml.indexOf('npm run publish-data-release');
     const promote = yml.indexOf('promote-run-artifacts.ts --run-prefix "$RUN_PREFIX"');
     expect(stage).toBeGreaterThan(0);
     expect(build).toBeGreaterThan(stage);
-    expect(publish).toBeGreaterThan(build);
+    // CIV-7610: held on the machine until the release is up.
+    expect(send).toBeGreaterThan(yml.indexOf('releaseMcpFiles.ts --upload-built'));
+    expect(publish).toBeGreaterThan(send);
+    expect(send).toBeGreaterThan(build);
     expect(promote).toBeGreaterThan(publish);
     // No other top-level agency write in the publish job.
-    expect(yml).not.toMatch(/reprocess-sharded\.sh --write (?!--run-prefix)/);
+    expect(yml).not.toMatch(/reprocess-sharded\.sh --write (?!--hold-uploads --run-prefix)/);
   });
 });
 

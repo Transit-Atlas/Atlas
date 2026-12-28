@@ -10,7 +10,7 @@ const root = join(import.meta.dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const RUNS = [
   { file: 'refresh-feeds.yml', upload: 'Upload the release (not public yet)', publish: 'Publish verified data release', build: ['Refresh agency feeds', 'Rebuild PMTiles vector tiles', 'Rebuild history config', 'Build the Atlas Studio MCP files'] },
-  { file: 'rebuild-release.yml', upload: 'Upload the PMTiles release (not public yet)', publish: 'Publish the verified data release', build: ['Reprocess every agency and stage the artifacts in R2', 'Build the PMTiles release', 'Rebuild history config', 'Build the Atlas Studio MCP files'] },
+  { file: 'rebuild-release.yml', upload: 'Upload the PMTiles release (not public yet)', publish: 'Publish the verified data release', build: ['Reprocess every agency', 'Build the PMTiles release', 'Rebuild history config', 'Build the Atlas Studio MCP files'] },
 ];
 
 describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
@@ -33,7 +33,8 @@ describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
 
   it('finishes a broken upload once by itself, then keeps the files for publish-built-release', () => {
     for (const name of [upload, 'Upload the Atlas Studio MCP files']) expect(steps[named(name)].match(/--upload-built/g), name).toHaveLength(2);
-    expect(steps[named("Keep the built release when its upload didn't finish")]).toContain("if: ${{ always() && steps.upload.outcome != '' && steps.upload.outcome != 'skipped' && steps.upload-mcp.outcome != 'success' }}");
+    const unfinished = file === 'refresh-feeds.yml' ? "steps.upload-mcp.outcome != 'success'" : "(steps.upload-mcp.outcome != 'success' || steps.upload-files.outcome != 'success')";
+    expect(steps[named("Keep the built release when its upload didn't finish")]).toContain(`if: \${{ always() && steps.upload.outcome != '' && steps.upload.outcome != 'skipped' && ${unfinished} }}`);
     // Two tries and the wait between them fit in the step's own limit, so a hang in the first leaves time for the second.
     for (const name of [upload, 'Upload the Atlas Studio MCP files']) {
       expect(steps[named(name)].match(/timeout -k 30s 18m np/g), name).toHaveLength(2);
@@ -46,6 +47,21 @@ describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
     expect(named('Check no release went out today')).toBeLessThan(named(build[0]));
     expect(read('.github/scripts/refuse-uploaded-rerun.sh')).toContain(`"${upload}"`);
   });
+});
+
+it("a rebuild's own agency files go up after the release, and a run that stops before that saves them", () => {
+  type Step = { id?: string; name?: string; run?: string; if?: string };
+  const wf = load(read('.github/workflows/rebuild-release.yml')) as { on: { workflow_dispatch: { inputs: { start_at: { options: string[] } } } }; jobs: { publish: { steps: Step[] } } };
+  const steps = wf.jobs.publish.steps, at = (name: string) => { const i = steps.findIndex(s => s.name === name); expect(i, name).toBeGreaterThan(0); return i; };
+  const send = at("Upload the run's agency files");
+  expect(steps[at('Reprocess every agency')].run).toContain('--write --hold-uploads --run-prefix');
+  expect(send).toBeGreaterThan(at('Upload the Atlas Studio MCP files'));
+  expect(send).toBeLessThan(at('Publish the verified data release'));
+  expect(steps[at('Pack the agency files of a run that stopped before its upload')].if).toContain("always() && inputs.start_at == 'reprocess' && (steps.upload.outcome == '' || steps.upload.outcome == 'skipped')");
+  // Nothing on the way there may send an agency file.
+  for (const s of steps.slice(0, send)) expect(s.run ?? '', s.name).not.toMatch(/--write (?!--hold-uploads)|stage-run-artifacts\.ts(?!.*--check)/);
+  // A run that failed after building its tiles starts again from them, not from History.
+  expect(wf.on.workflow_dispatch.inputs.start_at.options).toEqual(['reprocess', 'pmtiles', 'publish', 'promote']);
 });
 
 it('publish-built-release checks the uploaded tiles before it publishes, since a refresh that failed that check is finished there', () => {
@@ -129,8 +145,8 @@ describe("the daily limit in refresh-feeds.yml", () => {
 
   it('lets only the weekly refresh our own job starts go every time', () => {
     expect(passes({ STARTED_BY: 'github-actions[bot]' })).toBe(`${plain} --weekly-refresh`);
-    expect(passes({ STARTED_BY: 'someone' })).toBe(plain);
-    expect(passes({ STARTED_BY: 'someone', WRONG_SERVICE: 'CIV-7604' })).toBe(`${plain} --wrong-service CIV-7604`);
+    expect(passes({ STARTED_BY: 'someone' })).toBe(`${plain} --full-run`);
+    expect(passes({ STARTED_BY: 'someone', WRONG_SERVICE: 'CIV-7604' })).toBe(`${plain} --full-run --wrong-service CIV-7604`);
     // The daily feed check starts its refreshes with the same token, and names agencies.
     expect(passes({ STARTED_BY: 'github-actions[bot]', AGENCIES_INPUT: 'ttc yrt' })).toBe(plain);
     expect(step).toContain('STARTED_BY: ${{ github.actor }}');
