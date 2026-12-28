@@ -22,6 +22,7 @@ import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
 import { WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
 import { nextFeedRefreshRun } from '../../shared/feedRefresh.ts';
+import { parseReleaseHistory } from '../../shared/releaseHistory.ts';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.ts';
 import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index.ts';
 import { CODE_REPO, ISSUES_REPO } from '../agents/lib/github.ts';
@@ -224,8 +225,8 @@ async function readMissingRecords(now: number): Promise<string[] | string> {
 }
 
 /** CIV-7815: the live release when the public list of releases doesn't name it. The clean-up deletes by that list, so it stops until it does. */
-export function liveNotListed(liveId: string | undefined, history: readonly PublishedRelease[]): string | null {
-  return liveId && !history.some(r => r.releaseId === liveId) ? `The list of past releases (atlas/release-history.json) doesn't name the live release ${liveId}, so old releases aren't being cleaned up; the next publish adds it` : null;
+export function liveNotListed(liveId: string | undefined, history: unknown): string | null {
+  return liveId && !parseReleaseHistory(history).some(r => r.releaseId === liveId) ? `The list of past releases (atlas/release-history.json) doesn't name the live release ${liveId}, so old releases aren't being cleaned up. The next publish adds it, unless the file is damaged` : null;
 }
 
 /** The same, read from the public files; null when either can't be read, which readMissingRecords already says for the list. */
@@ -234,9 +235,11 @@ async function readLiveNotListed(): Promise<string | null> {
     const [live, history] = await Promise.all(['release.json', 'release-history.json'].map(async name => {
       const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/${name}`, timed());
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+      return res.text();
     }));
-    return liveNotListed((live as { releaseId?: string }).releaseId, history as PublishedRelease[]);
+    let list: unknown;
+    try { list = JSON.parse(history); } catch { /* a damaged list names nothing */ }
+    return liveNotListed((JSON.parse(live) as { releaseId?: string }).releaseId, list);
   } catch {
     return null;
   }

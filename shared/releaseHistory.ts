@@ -25,9 +25,10 @@ export function parseReleaseHistory(value: unknown): ReleaseHistoryEntry[] {
  */
 export function releaseHistoryFromText(text: string | null): ReleaseHistoryEntry[] {
   if (text === null) return [];
-  const value = JSON.parse(text) as unknown;
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { /* the same as a file that isn't a list */ }
   const entries = parseReleaseHistory(value);
-  if (!Array.isArray(value) || entries.length !== value.length) throw new Error(`${RELEASE_HISTORY_KEY} holds something other than releases`);
+  if (!Array.isArray(value) || entries.length !== value.length) throw new Error(`${RELEASE_HISTORY_KEY} holds something other than releases, so it has to be mended by hand`);
   return entries;
 }
 

@@ -85,6 +85,7 @@ describe('release change records (CIV-6026)', () => {
   it('flags a live release the public list does not name (CIV-7815)', () => {
     expect(liveNotListed('r5', history)).toContain("doesn't name the live release r5");
     expect(liveNotListed('r4', history)).toBeNull();
+    expect(liveNotListed('r4', { releases: [] })).toContain('unless the file is damaged');
     expect(liveNotListed(undefined, history)).toBeNull();
   });
   it('says so in the report, and flags the records token when it is not set', () => {

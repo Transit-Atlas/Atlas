@@ -252,7 +252,7 @@ if (!listProblem) {
   }
 }
 if (listProblem || pruneProblem) {
-  const said = listProblem ? `${listProblem}. No old release was deleted; the next publish adds ${manifest.releaseId} to the list.` : pruneProblem;
+  const said = listProblem ? `${listProblem}. No old release was deleted, and none will be until the list names the live one.` : pruneProblem;
   console.error(`::error title=Release published, clean-up needs a look::${said.replace(/\s+/g, ' ')}`);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Release published, clean-up needs a look\n\n${said}\n`);
 }
