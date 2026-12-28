@@ -3,7 +3,8 @@
  * twenty times reads a file from storage once. Every read is billed, and Studio's scripts made about 73,000 on December 28.
  *
  * The daily deploy rewrites a live release's files at the same addresses, so a copy belongs to one build of the release (the
- * manifest's build time, which goes up last): a rebuild starts an empty copy. Without a build time nothing is kept. A Mac only:
+ * manifest's build time, which goes up last): a rebuild starts an empty copy. Without a build time nothing is kept, nor in a build's
+ * first minutes, when Cloudflare can still hand out the file from before it. A Mac only:
  * the hosted Worker never imports this, and a cloud job reads as before. `ATLAS_RELEASE_FILES=off` reads everything from storage.
  */
 import { createHash } from 'node:crypto';
@@ -13,6 +14,8 @@ import { join } from 'node:path';
 
 /** Disk left free: with less, nothing more is kept. */
 const KEEP_FREE = 20e9;
+/** Nothing is kept until a build is this old: Cloudflare hands out a file for up to 5 minutes after it was replaced. */
+const SETTLED_MS = 15 * 60_000;
 /** A build's copy unused this long is dropped. */
 const UNUSED_MS = 2 * 24 * 60 * 60_000;
 const ROOT = join(homedir(), 'Library/Caches/atlas-mcp-files');
@@ -22,7 +25,7 @@ const sha1 = (text: string) => createHash('sha1').update(text).digest('hex');
 export function keptOnMac(base: string, builtAt: string | undefined, get: typeof fetch, { root = ROOT, isMac = process.platform === 'darwin' && !process.env.CI, off = process.env.ATLAS_RELEASE_FILES === 'off', now = Date.now(), room = () => { const { bavail, bsize } = statfsSync(root); return bavail * bsize; } }: {
   root?: string; isMac?: boolean; off?: boolean; now?: number; room?(): number;
 } = {}): typeof fetch {
-  if (!isMac || off || !builtAt) return get;
+  if (!isMac || off || !builtAt || !(now - Date.parse(builtAt) > SETTLED_MS)) return get;
   const name = sha1(`${base} ${builtAt}`), folder = join(root, name);
   try {
     mkdirSync(folder, { recursive: true });

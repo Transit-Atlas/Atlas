@@ -6,6 +6,7 @@
  *
  *   npx tsx scripts/ci/compare-live-dirs.ts <reused dir> <full dir>
  */
+import '../ops/count-reads.mjs';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { liveIndexPath } from '../../mcp/liveData';

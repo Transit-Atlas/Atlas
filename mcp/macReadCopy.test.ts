@@ -21,7 +21,8 @@ function storage(body = 'abcdef', status = 200) {
   }) as typeof fetch;
   return { get, asked };
 }
-const open = (get: typeof fetch, builtAt: string | undefined = 'one', more = {}) => keptOnMac(BASE, builtAt, get, { root, isMac: true, off: false, room: () => 1e12, ...more });
+const ONE = '2020-01-01T10:00:00Z', TWO = '2020-01-02T10:00:00Z';
+const open = (get: typeof fetch, builtAt: string | undefined = ONE, more = {}) => keptOnMac(BASE, builtAt, get, { root, isMac: true, off: false, room: () => 1e12, ...more });
 
 describe('the copy of Studio files on this Mac (CIV-7818)', () => {
   it('reads a file, and each part of one, from storage once however often scripts start', async () => {
@@ -37,7 +38,7 @@ describe('the copy of Studio files on this Mac (CIV-7818)', () => {
 
   it('starts again when the daily rebuild rewrites the release, so no old file is given', async () => {
     await (await open(storage('old').get)(`${BASE}/a.json`)).text();
-    expect(await (await open(storage('new').get, 'two')(`${BASE}/a.json`)).text()).toBe('new');
+    expect(await (await open(storage('new').get, TWO)(`${BASE}/a.json`)).text()).toBe('new');
   });
 
   it('remembers a file that is not there, and never a failure', async () => {
@@ -49,14 +50,15 @@ describe('the copy of Studio files on this Mac (CIV-7818)', () => {
 
   it('keeps nothing off a Mac, when switched off, without a build time, or with little disk left', () => {
     const { get } = storage();
-    for (const reader of [open(get, 'one', { isMac: false }), open(get, 'one', { off: true }), keptOnMac(BASE, undefined, get, { root, isMac: true, off: false }), open(get, 'one', { room: () => 1e9 })]) expect(reader).toBe(get);
+    for (const reader of [open(get, ONE, { isMac: false }), open(get, ONE, { off: true }), keptOnMac(BASE, undefined, get, { root, isMac: true, off: false }), open(get, ONE, { room: () => 1e9 }), open(get, 'not a time'),
+      open(get, ONE, { now: Date.parse(ONE) + 5 * 60_000 }) /* a build's first minutes, when the file from before it can still be handed out */]) expect(reader).toBe(get);
   });
 
   it('drops a copy nothing has used for two days', () => {
     const { get } = storage(), now = Date.now();
-    open(get, 'old', { now: now - 3 * DAY });
-    open(get, 'yesterday', { now: now - DAY });
-    open(get, 'today', { now });
+    open(get, '2020-01-03T10:00:00Z', { now: now - 3 * DAY });
+    open(get, TWO, { now: now - DAY });
+    open(get, ONE, { now });
     expect(readdirSync(root)).toHaveLength(2);
   });
 

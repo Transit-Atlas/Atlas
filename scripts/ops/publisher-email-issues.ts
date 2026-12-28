@@ -8,6 +8,7 @@
  *
  * Needs GITHUB_TOKEN and GITHUB_REPOSITORY (set in Actions). --dry-run prints what it would do.
  */
+import './count-reads.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { agencySort, type GateFlag, type GateReport } from '../../pipeline/releaseDiff.js';

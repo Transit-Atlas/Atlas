@@ -15,6 +15,7 @@
  * or when it is newer than the public release (a forward move goes through publish-data-release).
  * Every agency in the public catalog (public/data/index.json) must still have its file in the target.
  */
+import '../scripts/ops/count-reads.mjs';
 import fs from 'fs';
 import './loadEnv.js';
 import { R2_PUBLIC_URL } from '../shared/config.js';

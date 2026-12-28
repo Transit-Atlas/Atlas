@@ -4,6 +4,7 @@
  * total. A chat's own cloud job (run-heavy.sh --cloud) says it in one line of its own (cloudJobData.ts). What is left has no name yet:
  * the hosted Workers, visitors, scripts and test browsers on the Mac, a job that was killed, and an earlier try of one run again.
  */
+import { basename } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { CHAT_JOB_READS } from './cloudJobData.ts';
 
@@ -42,18 +43,21 @@ export function readsInLog(text: string, day: string): Omit<JobReads, 'job' | 'r
 export const jobLogs = (zip: Uint8Array): string => Object.values(unzipSync(zip, { filter: f => !f.name.includes('/') && f.name.endsWith('.txt') })).map(b => strFromU8(b)).join('\n');
 
 /** The day's reads by job, most first. `log` gives a run's zip; one that can't be read is counted, never passed over in silence. */
-export async function jobReads(runs: readonly LoggedRun[], day: string, log: (id: number) => Promise<Uint8Array>, atOnce = 8): Promise<{ jobs: JobReads[]; unread: number; checks: number }> {
+export async function jobReads(runs: readonly LoggedRun[], day: string, log: (id: number) => Promise<Uint8Array>, { atOnce = 8, forMs = 4 * 60_000 } = {}): Promise<{ jobs: JobReads[]; unread: number; checks: number }> {
   // The timed jobs first, then the chats' longest: should GitHub's limit stop it, what is missing is small.
   const took = (r: LoggedRun) => Date.parse(r.updated_at) - Date.parse(r.created_at);
   const todo = runs.filter(r => !isCodeCheck(r)).sort((a, b) => Number(isChatJob(a)) - Number(isChatJob(b)) || took(b) - took(a)), by = new Map<string, JobReads>();
+  // It stops well inside the check's own time, so the rest of the check always runs.
+  const until = Date.now() + forMs;
   let unread = 0, next = 0;
   await Promise.all(Array.from({ length: atOnce }, async () => {
     while (next < todo.length) {
       const run = todo[next++];
+      if (Date.now() > until) { unread++; continue; }
       let got: ReturnType<typeof readsInLog>;
       try { got = readsInLog(jobLogs(await log(run.id)), day); } catch { unread++; continue; }
       if (!got) continue;
-      const name = isChatJob(run) ? "The chats' own cloud jobs" : run.name, job = by.get(name) ?? { job: name, runs: 0, read: 0, write: 0, list: 0, kinds: {} };
+      const name = isChatJob(run) ? "The chats' own cloud jobs" : basename(run.path), job = by.get(name) ?? { job: name, runs: 0, read: 0, write: 0, list: 0, kinds: {} };
       job.runs++; job.read += got.read; job.write += got.write; job.list += got.list;
       for (const [k, n] of Object.entries(got.kinds)) job.kinds[k] = (job.kinds[k] ?? 0) + n;
       by.set(name, job);

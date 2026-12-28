@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { billed, endLine, fromCopy, kindOf, readers, stepShell } from '../ops/count-reads.mjs';
@@ -64,6 +64,29 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
     const files = execFileSync('git', ['ls-files', '.github/scripts', 'pipeline', 'scripts', 'mcp', 'local-api', 'shared'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|mts|mjs)$/.test(f) && !/__tests__|\.test\.|\.d\.ts$/.test(f));
     expect(files.filter(f => uncounted(f, readFileSync(f, 'utf8'))), "Add `import '…/scripts/ops/count-reads.mjs';` to these").toEqual([]);
     expect(uncounted('scripts/made-up.ts', 'await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release.json`)')).toBe(true); // a new one is caught
+  });
+
+  // The dev server's own files aren't run by themselves; scripts/devReleaseFiles.ts counts for them.
+  it('is loaded by a script that reads storage through another file', () => {
+    const files = execFileSync('git', ['ls-files', '.github/scripts', 'pipeline', 'scripts', 'mcp', 'local-api', 'shared', 'api', 'workers', 'src'], { encoding: 'utf8' }).split('\n').filter(f => /\.(tsx?|mts|m?js)$/.test(f) && !/__tests__|\.test\.|\.d\.ts$/.test(f));
+    const code = new Map(files.map(f => [f, readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')]));
+    const fileOf = (from: string, to: string) => { const b = posix.join(posix.dirname(from), to); return [b, b.replace(/\.js$/, '.ts'), `${b}.ts`, `${b}.tsx`, `${b}.mjs`, `${b}/index.ts`].find(f => code.has(f)); };
+    const linked = (re: RegExp) => new Map([...code].map(([f, s]) => [f, [...s.matchAll(re)].map(m => fileOf(f, m[1])).filter(d => d !== undefined)]));
+    const atStart = linked(/(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?['"](\.[^'"]+)['"]/g), later = linked(/import\(\s*['"](\.[^'"]+)['"]/g);
+    const names = /get(?:Agency|Release)\w*Url\(|R2_PUBLIC_URL|data\.transitatlas\.fyi|r2\.dev/, asks = /\bfetch\(|fetchFile|getText\(|\bPMTiles\(|client-s3/;
+    // What a file loads at its start, then each part it loads only when needed, which may bring the counter with it.
+    const uncountedIn = (f: string, seen = new Set<string>()): boolean => {
+      if (seen.has(f)) return false;
+      seen.add(f);
+      const all = new Set([f]);
+      for (const x of all) for (const d of atStart.get(x) ?? []) all.add(d);
+      if (all.has('scripts/ops/count-reads.mjs')) return false;
+      // The two files that define the address don't make a script a reader.
+      if ([...all].some(x => asks.test(code.get(x)!)) && [...all].some(x => !/^shared\/(config|rules\/paths)\.ts$/.test(x) && names.test(code.get(x)!))) return true;
+      return [...all].some(x => later.get(x)!.some(d => uncountedIn(d, seen)));
+    };
+    const missed = files.filter(f => /^(\.github|pipeline|scripts|mcp|local-api)\//.test(f) && /process\.argv|\bcliArg\(/.test(code.get(f)!) && uncountedIn(f));
+    expect(missed, "Add `import '…/scripts/ops/count-reads.mjs';` to these").toEqual([]);
   });
 
   it('never reaches a hosted Worker, where a module may not start anything', async () => {

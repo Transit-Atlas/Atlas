@@ -8,6 +8,7 @@
  *
  * Env: the read-only R2 keys, ISSUES_TOKEN.
  */
+import './count-reads.mjs';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 import { checkNamedCards, lastRead, lastReadLines, NAMED_LISTS, type NamedCardsResult, type NamedList } from '../audit/namedCardRows';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction, type OpenIssue } from './oneIssue.ts';

@@ -18,6 +18,7 @@
  *   npx tsx scripts/audit/detect-route-branches.ts            # all agencies with a feedUrl
  *   npx tsx scripts/audit/detect-route-branches.ts grtc yrt    # specific slugs
  */
+import '../ops/count-reads.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
 import { parseGtfsZip } from '../../pipeline/parseGtfs.js';

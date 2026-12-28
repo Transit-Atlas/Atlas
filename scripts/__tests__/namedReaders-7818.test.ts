@@ -8,6 +8,7 @@ import { atlasReads, quarters } from '../ops/r2-ops-check';
 const DAY = '2026-12-29', at = `${DAY}T10:00:00.1234567Z`;
 const said = (read: number, kinds: Record<string, number>, write = 0, list = 0) => endLine('made-up.ts', { read, write, list }, kinds)!;
 const run = (id: number, name: string, path = '.github/workflows/made-up.yml', head_branch = 'main'): LoggedRun => ({ id, name, path, head_branch, created_at: at, updated_at: at });
+const file = (name: string) => `.github/workflows/${name}.yml`;
 
 describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => {
   it('reads the line a script ends with, on that day only', () => {
@@ -19,13 +20,15 @@ describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => 
   it('adds up each job\'s runs, counts a log once, and says which it could not read or did not look at', async () => {
     const zip = (line: string) => zipSync({ '0_job.txt': strToU8(`${at} ${line}\n`), 'job/5_step.txt': strToU8(`${at} ${line}\n`) });
     const logs: Record<number, Uint8Array> = { 1: zip(said(100, { 'map tiles': 100 })), 2: zip(said(50, { 'map tiles': 50 })), 3: zip(said(400, { History: 400 }, 7)), 4: zip('nothing') }, asked: number[] = [];
-    const runs = [run(1, 'Small'), run(2, 'Small'), run(3, 'Big'), run(4, 'Quiet'), run(5, 'Lost'), run(6, 'Checks', '.github/workflows/worker-check-tag.yml', 'wcheck/made-up-1')];
+    const runs = [run(1, 'Small, one title', file('small')), run(2, 'Small, another title', file('small')), run(3, 'Big', file('big')), run(4, 'Quiet'), run(5, 'Lost'), run(6, 'Checks', '.github/workflows/worker-check-tag.yml', 'wcheck/made-up-1')];
     const got = await jobReads(runs, DAY, async id => { asked.push(id); if (!logs[id]) throw new Error('410'); return logs[id]; });
-    expect(got).toMatchObject({ jobs: [{ job: 'Big', runs: 1, read: 400, write: 7 }, { job: 'Small', runs: 2, read: 150 }], unread: 1, checks: 1 });
+    expect(got).toMatchObject({ jobs: [{ job: 'big.yml', runs: 1, read: 400, write: 7 }, { job: 'small.yml', runs: 2, read: 150 }], unread: 1, checks: 1 });
     expect(asked).not.toContain(6);
+    // Out of time: the rest are said to be unread, and the check goes on.
+    expect(await jobReads(runs, DAY, async () => logs[1], { forMs: -1 })).toMatchObject({ jobs: [], unread: 5 });
     const lines = readerLines(got, 1_000, DAY);
     expect(lines[0]).toContain('550 of 1,000 reads (55%)');
-    expect(lines).toContain('  400  Big, 1 run: History 400; 7 writes, 0 lists');
+    expect(lines).toContain('  400  big.yml, 1 run: History 400; 7 writes, 0 lists');
     // A read nobody counted shows up as not named.
     expect(lines.some(l => l.startsWith('  450  not named'))).toBe(true);
     expect(lines.join('\n')).toMatch(/1 run's log could not be read/);

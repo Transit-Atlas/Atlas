@@ -11,6 +11,7 @@
  * Merges (MERGED_AREAS) fold neighbouring official areas into the region people mean, with an
  * optional note shown on the page. A one-agency area earns a page only if it is in large-metros.json.
  */
+import '../ops/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { countryForRegion } from '../../shared/regionCountry';
 import { hasMiddayService } from '../../shared/agencyPages';
