@@ -123,9 +123,9 @@ export interface LastBuses {
   /**
    * The last departure people can board, given the last time the rows hold at a stop, which can be an arrival (Calgary 9, 1:43 AM): at that stop,
    * or, where every trip ends there (Loudoun County 351), at the direction's first stop. Null where the timetable gives neither.
-   * `night`: a last after 2 AM, followed to the night's end (Infinity where buses go on past 6 AM).
+   * `night`: a last after 2 AM, followed to the night's end (Infinity where buses go on past 6 AM). For the overnight part, the day's own file's.
    */
-  boarded: (dirId: string | number, stop: string, last: number) => { last: number; stop: string; night?: true } | null;
+  boarded: (dirId: string | number, stop: string, last: number, period?: PeriodKey) => { last: number; stop: string; night?: true } | null;
   /** Where nobody can board that way at a stop: the trips that call there, each with when it leaves the first stop people can board it at. Null where people can, or where the timetable doesn't say. */
   leaving: (dirId: string | number, stop: string | undefined) => Leaving | null;
   /**
@@ -186,8 +186,8 @@ function lineDay(d: CardLinesDirection & { dirId: string | number }, rows: Route
 }
 
 /** A direction's day with its last the last bus people can board at the stop it is read at, never a last trip's arrival there, and its first likewise. */
-function boardedDay<D extends { first: number; last: number; firstStop?: string; lastStop?: string; untilMorning?: boolean }>(dirId: string | number, read: D | null | undefined, buses?: LastBuses): (D & { unknown?: number[]; noLast?: number; arrives?: number }) | null | undefined {
-  const boarded = read && buses && read.lastStop != null && Number.isFinite(read.last) ? buses.boarded(dirId, read.lastStop, read.last) : undefined;
+function boardedDay<D extends { first: number; last: number; firstStop?: string; lastStop?: string; untilMorning?: boolean }>(dirId: string | number, read: D | null | undefined, buses: LastBuses | undefined, period: PeriodKey): (D & { unknown?: number[]; noLast?: number; arrives?: number }) | null | undefined {
+  const boarded = read && buses && read.lastStop != null && Number.isFinite(read.last) ? buses.boarded(dirId, read.lastStop, read.last, period) : undefined;
   const leaving = read && read.first > 0 ? buses?.leaving(dirId, read.firstStop) : null, first = leaving ? leavingFor(leaving, read!.first) : null;
   const day = read && leaving ? { ...read, first: first?.at ?? 0, firstStop: first?.stop } : read;
   const ended = day && boarded !== undefined ? { ...day, last: boarded?.last ?? Infinity, lastStop: boarded?.stop, untilMorning: day.untilMorning && !boarded?.night } : day;
@@ -255,7 +255,7 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
   // A first bus that leaves before the part of the day starts: the line runs from its start, which no list says. A last after it ends runs to its end (CTA 151 on Sunday: 2 AM, not 2:13).
   const move = (from: number, time: number) => { const to = Math.min(Math.max(time, part.start), part.end); if (clockTime(from) !== clockTime(to)) moved.set(clockTime(from), Math.max(to, moved.get(clockTime(from)) ?? to)); };
   for (const d of cardDirectionsFor(r, period)) {
-    const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses), whole = shared || d.lines.length === 1;
+    const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses, period), whole = shared || d.lines.length === 1;
     if (whole && !timesKnown(day, period) && buses.trips?.(d.dirId, null, part)) { trips.add(d.dirId); continue; }
     if (read && day) for (const [was, now] of [[read.last, day.last], [read.first, day.first]]) if (was > 0 && now > 0 && Number.isFinite(was) && Number.isFinite(now)) move(was, now);
     d.lines.filter((_, i) => !shared || i === 0).forEach((line, i) => {
@@ -300,7 +300,7 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
  * direction's day isn't known.
  */
 export function serviceEndsIn(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses?: LastBuses): { start: [number, number]; end: [number, number] } | null {
-  const part = PERIOD_MINUTES[period], days = cardDirectionsFor(r, period).map(d => boardedDay(d.dirId, lineDay(d, r.rows).day, buses));
+  const part = PERIOD_MINUTES[period], days = cardDirectionsFor(r, period).map(d => boardedDay(d.dirId, lineDay(d, r.rows).day, buses, period));
   if (!days.length || days.some(d => d == null)) return null;
   const starts = days.map(d => (d!.first > part.start && d!.first < part.end ? d!.first : part.start));
   const ends = days.map(d => (d!.last > part.start && d!.last < part.end ? d!.last : part.end));
@@ -334,7 +334,7 @@ export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: str
   const parts = dirs.flatMap(d => {
     const { shared, day: read } = lineDay(d, rows);
     // An end is the last bus people can board at its stop, never a last trip's arrival there.
-    const day = boardedDay(d.dirId, read, buses);
+    const day = boardedDay(d.dirId, read, buses, period);
     // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;
