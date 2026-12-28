@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { processAgencyFeeds } from '../agencyFeeds';
 import { annotateRowEstimated } from '../estimatedEdges';
+import { dropBareEndTimes } from '../bareEndTimes';
 import { stopPeriodEdges } from '../stopDeparturesToward';
 import { ownEdgesAtStop } from '../stretchPeriods';
 import { nearPeriodEdge, rowOwnEdgeAtStop, rowOwnEdgeTextAtStop } from '../../shared/stopEdgeWords';
@@ -32,6 +33,15 @@ describe('a stop with the measuring stop\'s own times (CIV-7590)', () => {
     expect(measuring.evening).toEqual({ until: at(21, 23), every: 60 });
     expect(saved).toEqual({ here: { same: ['evening'] } });
     expect(text('here')).toBe(periodEdgeText({ until: at(21, 23), every: 60 }));
+  });
+
+  it('keeps its bare wait where an agency names it, for that route, day and part of the day only (VIA 25 at 93939, last bus 9:54)', () => {
+    const { bareEndTimes } = JSON.parse(readFileSync(resolve('config/agencies/via.json'), 'utf8'));
+    const left = (route: string, day: string) => dropBareEndTimes({ 93939: { same: ['evening', 'late'] }, other: { same: ['evening'] } }, bareEndTimes, route, day);
+    expect(left('25', 'Weekday')).toEqual({ 93939: { same: ['late'] }, other: { same: ['evening'] } });
+    expect(left('25', 'Saturday')?.[93939]).toEqual({ same: ['evening', 'late'] });
+    expect(left('32', 'Weekday')?.[93939]).toEqual({ same: ['evening', 'late'] });
+    expect(dropBareEndTimes({ 93939: { same: ['evening'] } }, bareEndTimes, '25', 'Weekday')).toBeNull();
   });
 
   it('is not marked where its last bus is one minute later: it saves and shows its own', () => {

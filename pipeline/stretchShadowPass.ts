@@ -4,6 +4,7 @@
  * flags, then annotates shared stretches. Moved verbatim; the pass takes what it reads from the caller's scope through
  * one context object.
  */
+import { dropBareEndTimes } from './bareEndTimes.js';
 import type { GtfsData } from '../types/gtfs.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { TIER_MAXES } from '../shared/rules/frequency.js';
@@ -201,7 +202,8 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         p.rowMeasuringStopEdge = measuringEdges;
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
         const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, onlySomePaths.get(feature));
-        if (edges) p.stopPeriodEdges = edges;
+        const kept = edges && dropBareEndTimes(edges, options?.bareEndTimes, slot.shortName, slot.day);
+        if (kept) p.stopPeriodEdges = kept;
         // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
         const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], pk => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk));
         if (Object.keys(substitute).length > 0) p.rowSubstituteEdge = substitute;

@@ -76,6 +76,52 @@
   "lastFeedContentKey": "6b0336141168ee33",
   "lastTimetableKey": "327dbddbb8656c18",
   "timetableChangedAt": "20261221",
+  "bareEndTimes": [
+    {
+      "routeShortName": "25",
+      "day": "Weekday",
+      "period": "evening",
+      "stopIds": [
+        "93939"
+      ],
+      "reason": "The line would end at 9:49 PM, but a later bus to the same place (9:54 PM) is in no row of the data, so the card can't show it.",
+      "issue": "CIV-7590",
+      "date": "2026-12-28"
+    },
+    {
+      "routeShortName": "32",
+      "day": "Weekday",
+      "period": "evening",
+      "stopIds": [
+        "61949"
+      ],
+      "reason": "The line would end at 9:33 PM, but a later bus to the same place (10:08 PM) is in no row of the data, so the card can't show it.",
+      "issue": "CIV-7590",
+      "date": "2026-12-28"
+    },
+    {
+      "routeShortName": "76",
+      "day": "Saturday",
+      "period": "evening",
+      "stopIds": [
+        "83883"
+      ],
+      "reason": "The line would end at 9:36 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it.",
+      "issue": "CIV-7590",
+      "date": "2026-12-28"
+    },
+    {
+      "routeShortName": "5",
+      "day": "Sunday",
+      "period": "evening",
+      "stopIds": [
+        "79157"
+      ],
+      "reason": "The line would end at 9:21 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it.",
+      "issue": "CIV-7590",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "2b5732b92be67ebe",
   "historyWaiting": "holiday"
 }

@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1316 config exceptions across 413 agencies (312 with reason, link and date); 177 in code.
+1323 config exceptions across 415 agencies (319 with reason, link and date); 177 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -46,6 +46,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End tail read apart | `endTailRows` | 1 | 1 | 1 | 1 | 0 |
 | Side stretch left out of the route figure | `quietTails` | 1 | 1 | 1 | 1 | 1 |
 | Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
+| Stop card line keeps its wait without an end time | `bareEndTimes` | 4 | 7 | 7 | 7 | 7 |
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
 | Stops of patterns with too few trips to rate kept on the row | `unratedPatternStopRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -1597,6 +1598,18 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | mta-bus-company | routeShortName QM20 | QM20's express buses leave Queens in the AM peak and reach Manhattan after 10, so its midday read every 15 from AM-peak buses; it counts midday buses by when t… | CIV-4465 | 2026-12-08 |
+
+## Stop card line keeps its wait without an end time (`bareEndTimes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| cttransit | routeShortName 255, day Weekday, period pmPeak | The line would end at 5:51 PM, but a later bus to the same place (6:59 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| ladot | routeShortName El Sereno/City Terrace, day Saturday, period evening | The line would end at 9:22 PM, but a later bus to the same place (9:41 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| muncie | routeShortName 32963025, day Weekday, period evening | The line would end at 8:47 PM, but a later bus to the same place (8:50 and 9:05 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| via | routeShortName 25, day Weekday, period evening | The line would end at 9:49 PM, but a later bus to the same place (9:54 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| via | routeShortName 32, day Weekday, period evening | The line would end at 9:33 PM, but a later bus to the same place (10:08 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| via | routeShortName 76, day Saturday, period evening | The line would end at 9:36 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| via | routeShortName 5, day Sunday, period evening | The line would end at 9:21 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
 
 ## Branch lines under a no-number trunk (`branchLinesUnderNoNumberTrunk`)
 

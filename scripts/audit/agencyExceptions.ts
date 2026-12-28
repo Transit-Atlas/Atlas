@@ -53,6 +53,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   endTailRows: 'End tail read apart',
   quietTails: 'Side stretch left out of the route figure',
   firstStopPeriods: 'Part of the day counted by first-stop departure',
+  bareEndTimes: 'Stop card line keeps its wait without an end time',
   branchLinesUnderNoNumberTrunk: 'Branch lines under a no-number trunk',
   sharedLineNamesBranches: 'Shared stretch names its branches',
   unratedTieMoreTrips: 'Unrated tie goes to more trips',

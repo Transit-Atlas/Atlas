@@ -59,6 +59,22 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "a2f8a5082f54631f",
   "timetableChangedAt": "20261127",
+  "bareEndTimes": [
+    {
+      "routeShortName": "32963025",
+      "day": "Weekday",
+      "period": "evening",
+      "stopIds": [
+        "77656334",
+        "77656335",
+        "77656336",
+        "77656352"
+      ],
+      "reason": "The line would end at 8:47 PM, but a later bus to the same place (8:50 and 9:05 PM) is in no row of the data, so the card can't show it.",
+      "issue": "CIV-7590",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "6de0ca785a31f602",
   "cities": [
     "Muncie, Indiana"
