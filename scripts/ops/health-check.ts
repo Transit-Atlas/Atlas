@@ -246,10 +246,10 @@ export function recordLine(missing: readonly string[] | string): string {
 
 // ---------- The site's saved data files (CIV-7839) ----------
 
-/** A release this new may still be waiting for its agency pages to reach main: the publish and its pull request come after the build. */
+/** A release published this recently may still be waiting for its agency pages' pull request to reach main. */
 export const PAGES_GRACE_MS = 6 * 3_600_000;
-/** The daily deploy's job that fetches the History list for the site builds (its `name:` in vercel-daily-deploy.yml). */
-export const HISTORY_LIST_JOB = 'Fetch the list of agencies with History';
+/** The file the daily deploy hands to the site builds (vercel-daily-deploy.yml, the history-list job). */
+export const HISTORY_LIST_ARTIFACT = 'history-agencies';
 
 /** What health-data.ts read from storage, or why it couldn't. */
 export function loadHealthData(path = process.env.HEALTH_DATA): HealthData {
@@ -270,11 +270,13 @@ export function unreadProblems(data: HealthData): string[] {
 }
 
 /** The agency pages' saved numbers against the live release, as CI's check did until CI lost its reading of storage. */
-export function pagesBehind(savedReleaseId: string | undefined, releaseText: string, now: number): string | null {
+export function pagesBehind(savedReleaseId: string | undefined, releaseText: string, now: number, publishedAt?: string): string | null {
   const live = JSON.parse(releaseText) as PublishedRelease;
   const result = agencyPagesFreshness(savedReleaseId, live.releaseId);
   if (result.status === 'current') return null;
-  if (live.generatedAt && now - Date.parse(live.generatedAt) < PAGES_GRACE_MS) return null;
+  // When it went live, not when it was built: a release can wait days for its publish.
+  const since = publishedAt ?? live.generatedAt;
+  if (since && now - Date.parse(since) < PAGES_GRACE_MS) return null;
   return result.message.replace(/\.$/, '');
 }
 
@@ -289,11 +291,16 @@ export function historyListBehind(saved: readonly string[], published: readonly 
   const parts = [missing.length ? `missing ${missing.join(', ')}` : '', extra.length ? `still naming ${extra.join(', ')}` : ''].filter(Boolean).join('; ');
   return fetched === null
     ? `The saved list of agencies with History is out of date (${parts}), and whether the last deploy fetched the published one couldn't be read`
-    : `The site's list of agencies with History is out of date (${parts}): the last deploy couldn't fetch the published one ("${HISTORY_LIST_JOB}"). The next deploy tries again`;
+    : `The site's list of agencies with History is out of date (${parts}): the last deploy couldn't fetch the published one (the history-list job). The next deploy tries again`;
 }
 
-/** Whether the latest deploy that finished fetching the History list got it; null when that can't be read. */
-async function readHistoryListFetched(): Promise<boolean | null> {
+/** The latest deploy that fetches the list: not a check-only run, which fetches nothing, nor one that has only just started. */
+export function lastListRun(runs: ReadonlyArray<{ id: number; display_title?: string; created_at: string }>, now: number): number | null {
+  return runs.find(r => !r.display_title?.includes('check only') && now - Date.parse(r.created_at) > 15 * 60_000)?.id ?? null;
+}
+
+/** Whether the latest deploy fetched the History list, by the file it handed to the builds; null when that can't be read. */
+async function readHistoryListFetched(now: number): Promise<boolean | null> {
   const token = process.env.GITHUB_TOKEN;
   if (!token) return null;
   const get = async <T>(path: string): Promise<T> => {
@@ -302,28 +309,33 @@ async function readHistoryListFetched(): Promise<boolean | null> {
     return await res.json() as T;
   };
   try {
-    const { workflow_runs: runs } = await get<{ workflow_runs: Array<{ id: number }> }>(`workflows/${DAILY_DEPLOY_FILE}/runs?branch=main&per_page=5`);
-    for (const { id } of runs) {
-      const { jobs } = await get<{ jobs: Array<{ name: string; conclusion: string | null }> }>(`runs/${id}/jobs?per_page=100`);
-      const job = jobs.find(j => j.name === HISTORY_LIST_JOB);
-      if (job?.conclusion === 'success' || job?.conclusion === 'failure') return job.conclusion === 'success';
-    }
-  } catch { /* said as not known */ }
-  return null;
+    const { workflow_runs: runs } = await get<{ workflow_runs: Parameters<typeof lastListRun>[0] }>(`workflows/${DAILY_DEPLOY_FILE}/runs?branch=main&per_page=10`);
+    const id = lastListRun(runs, now);
+    if (id === null) return null;
+    return (await get<{ total_count: number }>(`runs/${id}/artifacts?name=${HISTORY_LIST_ARTIFACT}`)).total_count > 0;
+  } catch { return null; }
+}
+
+/** A saved or stored file that can't be read as it should be is a problem of its own, and never ends the health check. */
+export async function orProblem(what: string, check: () => string | null | Promise<string | null>): Promise<string[]> {
+  try {
+    const problem = await check();
+    return problem ? [problem] : [];
+  } catch (error) {
+    return [`Not checked: ${what} (${error instanceof Error ? error.message : error})`];
+  }
 }
 
 async function readDataFileProblems(data: HealthData, now: number): Promise<string[]> {
-  const problems = unreadProblems(data);
   const saved = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
-  if (data.release.text !== undefined) {
-    const p = pagesBehind(saved<{ releaseId?: string }>('shared/data/agency-pages.json').releaseId, data.release.text, now);
-    if (p) problems.push(p);
-  }
-  if (data.historyAgencies.text !== undefined) {
-    const p = historyListBehind(saved<{ slugs: string[] }>('shared/data/history-agencies.json').slugs, (JSON.parse(data.historyAgencies.text) as { slugs: string[] }).slugs, await readHistoryListFetched());
-    if (p) problems.push(p);
-  }
-  return problems;
+  const { release, releasePublishedAt, historyAgencies } = data;
+  return [
+    ...unreadProblems(data),
+    ...(release.text === undefined ? [] : await orProblem('the agency pages against the live release',
+      () => pagesBehind(saved<{ releaseId?: string }>('shared/data/agency-pages.json').releaseId, release.text!, now, releasePublishedAt))),
+    ...(historyAgencies.text === undefined ? [] : await orProblem('the saved list of agencies with History',
+      async () => historyListBehind(saved<{ slugs: string[] }>('shared/data/history-agencies.json').slugs, (JSON.parse(historyAgencies.text!) as { slugs: string[] }).slugs, await readHistoryListFetched(now)))),
+  ];
 }
 
 // ---------- 4. Scheduled starts that never happened ----------

@@ -37,8 +37,8 @@ export function publishedHistoryOptions(rows: ReadonlyArray<{ routes?: ReadonlyA
 }
 
 /** The published history-config.json: from storage where its keys are set (never in a site build), else from the public address. */
-async function publishedHistory(): Promise<string> {
-  if (process.env.R2_ACCESS_KEY_ID) {
+async function publishedHistory(build: boolean): Promise<string> {
+  if (!build && process.env.R2_ACCESS_KEY_ID) {
     const { r2Get } = await import('../../pipeline/r2.js'); // here, because Vercel's build has no pipeline folder
     const text = await r2Get('atlas/history-config.json');
     if (text === null) throw new Error("history-config.json isn't in storage");
@@ -71,9 +71,10 @@ async function main() {
     console.log('History agencies: the list the daily deploy fetched');
     return;
   }
+  if (build && process.env.ATLAS_HISTORY_LIST) console.log("::warning::The daily deploy's list of agencies with History isn't here, so this build looks for its own");
   let rows: Parameters<typeof buildHistoryAgencyList>[0];
   try {
-    rows = JSON.parse(file ? readFileSync(resolve(file), 'utf8') : await publishedHistory());
+    rows = JSON.parse(file ? readFileSync(resolve(file), 'utf8') : await publishedHistory(build));
   } catch (err) {
     if (!build) throw err;
     console.warn(`History agencies: kept the committed list (${(err as Error).message})`);

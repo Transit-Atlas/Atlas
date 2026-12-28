@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { handedOverList } from '../build/build-history-agency-list';
-import { historyListBehind, HISTORY_LIST_JOB, loadHealthData, PAGES_GRACE_MS, pagesBehind, unreadProblems } from '../ops/health-check';
+import { historyListBehind, HISTORY_LIST_ARTIFACT, lastListRun, loadHealthData, orProblem, PAGES_GRACE_MS, pagesBehind, unreadProblems } from '../ops/health-check';
 import { readHealthData } from '../ops/health-data';
 
 // CIV-7839: the public address refuses GitHub's machines, so three daily checks saw nothing and said little about it.
@@ -16,7 +16,8 @@ describe('the daily checks that went blind when a read was refused (CIV-7839)', 
       if (key === 'atlas/release.json') return '{"releaseId":"release-a"}';
       if (key === 'atlas/release-history.json') return null;
       throw new Error('Access Denied');
-    });
+    }, async () => { throw new Error('Access Denied'); });
+    expect(data.releasePublishedAt).toBeUndefined();
     expect(data.release.text).toBe('{"releaseId":"release-a"}');
     expect(unreadProblems(data)).toEqual([
       "Not checked: the list of past releases couldn't be read from storage (atlas/release-history.json isn't there)",
@@ -30,6 +31,8 @@ describe('the daily checks that went blind when a read was refused (CIV-7839)', 
     const live = (age: number) => JSON.stringify({ releaseId: 'release-b', generatedAt: new Date(NOW - age).toISOString() });
     expect(pagesBehind('release-a', live(PAGES_GRACE_MS), NOW)).toContain('are from release-a, but the site serves release-b');
     expect(pagesBehind('release-a', live(PAGES_GRACE_MS - 1), NOW)).toBeNull();
+    // A release built days ago and published an hour ago isn't late yet.
+    expect(pagesBehind('release-a', live(9 * PAGES_GRACE_MS), NOW, new Date(NOW - 3_600_000).toISOString())).toBeNull();
     expect(pagesBehind('release-b', live(PAGES_GRACE_MS), NOW)).toBeNull();
     expect(pagesBehind(undefined, live(PAGES_GRACE_MS), NOW)).toContain('no releaseId');
   });
@@ -39,6 +42,17 @@ describe('the daily checks that went blind when a read was refused (CIV-7839)', 
     expect(historyListBehind(['a'], ['a', 'c'], null)).toContain("couldn't be read");
     expect(historyListBehind(['a'], ['a', 'c'], true)).toBeNull();
     expect(historyListBehind(['a', 'b'], ['b', 'a'], false)).toBeNull();
+  });
+
+  it('a damaged file is a problem and never ends the health check', async () => {
+    expect(await orProblem('the pages', () => pagesBehind('release-a', '<html>', NOW))).toEqual([expect.stringMatching(/^Not checked: the pages \(/)]);
+    expect(await orProblem('the pages', () => null)).toEqual([]);
+  });
+
+  it('looks at the last deploy that fetches the list, not a check-only run or one just started', () => {
+    const run = (id: number, title: string, minutes: number) => ({ id, display_title: `Site: ${title}`, created_at: new Date(NOW - minutes * 60_000).toISOString() });
+    expect(lastListRun([run(4, 'daily deploy', 2), run(3, 'recorder check only', 30), run(2, 'deploy between mornings', 75), run(1, 'daily deploy', 900)], NOW)).toBe(2);
+    expect(lastListRun([], NOW)).toBeNull();
   });
 
   it('a build takes only a real list from the deploy', () => {
@@ -59,7 +73,8 @@ describe('the daily checks that went blind when a read was refused (CIV-7839)', 
     for (const file of ['cloudflare-site-test.yml', 'ci.yml']) expect(workflow(file)).not.toMatch(/secrets\.R2_/);
     const deploy = workflow('vercel-daily-deploy.yml');
     const job = deploy.slice(deploy.indexOf('\n  history-list:'), deploy.indexOf('\n  cloudflare-site:'));
-    expect(job).toContain(`name: ${HISTORY_LIST_JOB}\n`);
+    expect(job).toContain(`name: ${HISTORY_LIST_ARTIFACT}\n`);
+    expect(workflow('cloudflare-site-test.yml')).toContain(`name: ${HISTORY_LIST_ARTIFACT}\n`);
     expect(job).toContain('secrets.R2_RO_ACCESS_KEY_ID');
     expect(job).not.toContain('secrets.R2_ACCESS_KEY_ID');
     expect(deploy.match(/needs: \[deploy, history-list\]/g)).toHaveLength(3);

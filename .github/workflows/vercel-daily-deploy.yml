@@ -318,10 +318,9 @@ jobs:
   # file, because the public address refuses GitHub's machines and a build gets no keys. A failure leaves the run green: the builds
   # then use the saved list, and the daily health check says so when that list is out of date.
   history-list:
-    name: Fetch the list of agencies with History
     if: ${{ !inputs.check_only }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -331,13 +330,16 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      # A step that runs out of time fails, which continue-on-error lets by; the job's own limit is never reached.
       - run: npm ci
+        timeout-minutes: 5
       - name: Make the list from the published History file
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        timeout-minutes: 3
         run: npm run build:history-agencies
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
