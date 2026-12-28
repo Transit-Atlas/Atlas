@@ -28,10 +28,15 @@ export function runsInPeriod(entry: Pick<NearbyRuleEntry, 'headway' | 'limited' 
   return entry.headway != null || entry.limited === true || entry.noRegular === true;
 }
 
-/** Whether one of a row's trips leaves a stop in the period, by the row's own count there and its trips that run alone. */
+/**
+ * Whether one of a row's trips can be boarded at a stop in the period, by the row's own count there and its trips that run alone. A row
+ * with no counts by stop (Burlington 48) has only those trips to go by: they list every stop but the one each trip ends at.
+ */
 function rowLeavesInPeriod(row: ShapeProperties, stopId: string, period: PeriodKey): boolean {
   if (row.stopLoneDepartures?.[stopId]?.some(m => isHourInPeriod(Math.floor(m / 60), period))) return true;
   if (noRowBusesLeave(row, stopId)) return false;
+  if (row.stopOwnDepartures == null && row.stopLoneDepartures != null) return false;
+  if (row.stopOrder?.at(-1) === stopId && row.stopOrder[0] !== stopId) return false;
   const own = row.stopOwnDepartures?.[stopId];
   return own ? (own[period] ?? 0) > 0 : hasTripInPeriod([row], period);
 }

@@ -42,6 +42,17 @@ describe('Near you and a route with a trip or two (CIV-7749)', () => {
     expect(nearYou([point('HERE', ['1']), row('1', ends), row('1', oneTrip({ directionId: 1, headsign: 'Uptown' }))])).toEqual(['1']);
     expect(nearYou([point('HERE', ['1']), row('1', oneTrip({ stopOwnDepartures: {}, stopLoneDepartures: { HERE: [725] } }))])).toEqual(['1']);
   });
+  it('goes by the trips that run alone where the row has no counts by stop (Burlington 48)', () => {
+    const alone = (stopLoneDepartures: Props, over: Props = {}) => row('48', oneTrip({ stopOwnDepartures: undefined, stopOrder: [], stopLoneDepartures, ...over }));
+    expect(nearYou([point('HERE', ['48']), alone({ HERE: [870] })])).toEqual(['48']);
+    expect(nearYou([point('HERE', ['48']), alone({ START: [870] })])).toEqual([]);
+    expect(nearYou([point('HERE', ['48']), alone({ HERE: [485] })])).toEqual([]);
+  });
+  it('leaves it out at the last stop of a row with nothing by stop', () => {
+    const bare = (stopOrder: string[]) => row('1', oneTrip({ stopOwnDepartures: undefined, stopOrder }));
+    expect(nearYou([point('HERE', ['1']), bare(['START', 'HERE'])])).toEqual([]);
+    expect(nearYou([point('HERE', ['1']), bare(['HERE', 'END'])])).toEqual(['1']);
+  });
   it('changes no route that has a wait or was "Irregular" before', () => {
     const stops = [{ stopId: 'HERE', distanceMeters: 10 }];
     for (const reading of [{ headway: 10 }, { headway: null, noRegular: true }]) expect(nearbyReading(reading, [], stops, 'midday')).toBe(reading);
