@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { billed, fromCopy, kindOf, readers } from '../ops/count-reads.mjs';
 
 const ACCOUNT = 'acct.r2.cloudflarestorage.com';
@@ -15,7 +16,8 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
     expect(billed('GET', `atlas.${ACCOUNT}`, '/?list-type=2&prefix=atlas%2F')).toMatchObject({ bucket: 'atlas', op: 'list' });
     expect(billed('GET', ACCOUNT, '/atlas?list-type=2')).toMatchObject({ bucket: 'atlas', op: 'list' });
     expect(billed('PUT', `atlas.${ACCOUNT}`, '/atlas/x.json')).toMatchObject({ op: 'write' });
-    expect(billed('GET', 'data.transitatlas.fyi', '/atlas/releases/r1/atlas.pmtiles')).toEqual({ bucket: 'public address', op: 'read', kind: 'map tiles' });
+    // Main and beta, from the file that defines both.
+    for (const url of [DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL]) expect(billed('GET', new URL(url).host, '/atlas/releases/r1/atlas.pmtiles')).toEqual({ bucket: 'public address', op: 'read', kind: 'map tiles' });
   });
 
   it('leaves out what is free or not ours', () => {

@@ -11,7 +11,11 @@ import { subscribe } from 'node:diagnostics_channel';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const STORAGE = '.r2.cloudflarestorage.com', PUBLIC = 'data.transitatlas.fyi';
+const STORAGE = '.r2.cloudflarestorage.com';
+/** Our storage's public addresses, main and beta, read out of the one file that defines them: this loads before any script, so it imports nothing of ours. */
+const PUBLIC = (() => {
+  try { return [...readFileSync(new URL('../../shared/rules/paths.ts', import.meta.url), 'utf8').matchAll(/^export const DEFAULT_(BETA_)?R2_PUBLIC_URL = 'https:\/\/([^'/]+)'/gm)].map(m => m[2]); } catch { return []; }
+})();
 /** A killed script loses at most this much of its count. */
 const SAVE_MS = 20_000;
 const logFile = () => process.env.ATLAS_READS_LOG || '/tmp/atlas-reads.jsonl';
@@ -30,7 +34,7 @@ export function kindOf(key) {
 /** One request as storage bills it: { bucket, op: 'read' | 'write' | 'list', kind }, or null when it isn't ours or is free. */
 export function billed(method, host, path) {
   const name = String(host ?? '').replace(/:\d+$/, ''), url = new URL(path || '/', 'https://x'), key = url.pathname.slice(1);
-  if (name === PUBLIC) return method === 'GET' || method === 'HEAD' ? { bucket: 'public address', op: 'read', kind: kindOf(key) } : null;
+  if (PUBLIC.includes(name)) return method === 'GET' || method === 'HEAD' ? { bucket: 'public address', op: 'read', kind: kindOf(key) } : null;
   if (!name.endsWith(STORAGE)) return null;
   // <bucket>.<account>.r2… or <account>.r2…/<bucket>/<key>.
   const before = name.slice(0, -STORAGE.length).split('.'), inHost = before.length > 1;
