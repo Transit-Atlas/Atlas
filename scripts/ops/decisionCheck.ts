@@ -15,8 +15,8 @@ export interface CheckItem {
   description: string;
   /** Titles of the items it links to (related, blocked by, duplicate of, parent). */
   linkedTitles: string[];
-  /** The comment that asks the question, when there is one (questionComment). */
-  question?: Comment | null;
+  /** The question and what was said after it (whatIsAsked). */
+  asked?: Asked;
 }
 
 /** Settled sources only: a past decision, a topic rule or Ryan's recorded answer. Docs, titles and notes don't settle. */
@@ -31,16 +31,21 @@ const askedIn = (text: string): string | null => /([^.?!\n:]{8,300})\?/.exec(tex
 /** What to search: the title (without its CIV lead or a "Decide:" kind of prefix), the question asked, each option (up to its upside), each linked title. */
 export function checkQueries(item: CheckItem): string[] {
   const clean = (s: string) => s.replace(/^(?:CIV-\d+:\s*)?(?:(?:Decide|Decision|Question|Ask Ryan|For Ryan)[:\s-]+)?/i, '').replace(/[*_`#>]/g, '').trim();
-  const asked = item.question ? askedIn(item.question.body) : null;
-  const options = `${item.description}\n${item.question?.body ?? ''}`.split('\n').map(l => l.match(OPTION_RE)?.[1]).filter((o): o is string => !!o).map(o => clean(o.split(/\b(?:Upside|Downside)s?:/i)[0]).slice(0, 160));
-  return [...new Set([clean(item.title), ...(asked ? [asked] : []), ...options, ...item.linkedTitles.map(clean)].filter(q => q.length >= 8))];
+  const question = item.asked?.question?.body ?? '';
+  const asked = [question, ...(item.asked?.notes ?? []).map(n => n.body)].map(askedIn).filter(q => q !== null);
+  const options = `${item.description}\n${question}`.split('\n').map(l => l.match(OPTION_RE)?.[1]).filter((o): o is string => !!o).map(o => clean(o.split(/\b(?:Upside|Downside)s?:/i)[0]).slice(0, 160));
+  return [...new Set([clean(item.title), ...asked, ...options, ...item.linkedTitles.map(clean)].filter(q => q.length >= 8))];
 }
+
+/** Whether a saved answer is only the question being asked now, or a note on it: that settles nothing. */
+const isThisQuestion = (c: Chunk, item: CheckItem): boolean => c.kind === 'linear' && c.text.startsWith(`- ${item.identifier} (`)
+  && [item.asked?.question, ...(item.asked?.notes ?? [])].some(said => said && c.text.includes(said.body.replace(/\s+/g, ' ').trim().slice(0, 120)));
 
 /** Every query's settled hits, one per place (its best score), strongest first (an earlier answer on this same item counts too). */
 export function settledHits(chunks: readonly Chunk[], item: CheckItem, limit = 6): Hit[] {
   const best = new Map<string, Hit>();
   // Only these are searched, so a doc or a note that shares the words can't push a settled answer off the list.
-  const settled = chunks.filter(c => SETTLED_KINDS.has(c.kind));
+  const settled = chunks.filter(c => SETTLED_KINDS.has(c.kind) && !isThisQuestion(c, item));
   for (const q of checkQueries(item)) {
     for (const h of search(settled, q, 20)) {
       const key = `${h.file}:${h.line}`;
@@ -70,9 +75,26 @@ export const POSTED_MARK = '**Past-decision check (CIV-5841, find-rule)**';
 
 export interface Comment { body: string; createdAt: string }
 
-/** The comment that holds the question: the newest one that isn't itself a posted check. */
-export function questionComment(comments: readonly Comment[]): Comment | null {
-  return comments.filter(c => !c.body.trimStart().startsWith(POSTED_MARK)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+/** A comment without the check or whole printed block someone posted in it; empty when it held nothing else. */
+const withoutCheck = (body: string): string => body.split(POSTED_MARK)[0].replace(/^\s*=====[\s\S]*$/, '').trim();
+
+const OPTION_LINE = /^\s*(?:[-*]\s+)?(?:\*\*)?1[.)]\s/m;
+const FOR_RYAN = /^[*_\s]*For Ryan to look at/i;
+const asks = (body: string): boolean => FOR_RYAN.test(body) || (OPTION_LINE.test(body) && body.includes('?'));
+
+export interface Asked {
+  /** The newest "For Ryan to look at" comment, else the newest with numbered options and a question; null when there is neither. */
+  question: Comment | null;
+  /** What was said after it, newest first: a note is often newer than the question it is about. With no question, only the newest. */
+  notes: Comment[];
+}
+
+/** The question on an item, and the notes that came after it. */
+export function whatIsAsked(comments: readonly Comment[]): Asked {
+  const said = comments.map(c => ({ ...c, body: withoutCheck(c.body) })).filter(c => c.body).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const named = said.findIndex(c => FOR_RYAN.test(c.body));
+  const at = named >= 0 ? named : said.findIndex(c => asks(c.body));
+  return at < 0 ? { question: null, notes: said.slice(0, 1) } : { question: said[at], notes: said.slice(0, at) };
 }
 
 /** An item in the queue, with what Questions needs to pick and show it. */
@@ -81,6 +103,7 @@ export interface QueueItem extends CheckItem {
   priority: number;
   createdAt: string;
   labels: string[];
+  asked: Asked;
 }
 
 const PRIORITY = ['No priority', 'Urgent', 'High', 'Medium', 'Low'];
@@ -89,19 +112,39 @@ const PRIORITY = ['No priority', 'Urgent', 'High', 'Medium', 'Low'];
 export const inQueueOrder = (items: readonly QueueItem[]): QueueItem[] =>
   [...items].sort((a, b) => (a.priority || 9) - (b.priority || 9) || a.createdAt.localeCompare(b.createdAt));
 
-/** One question with its check, as one text, so neither prints without the other. */
+const at = (c: Comment): string => `${c.createdAt.slice(0, 16).replace('T', ' ')} UTC`;
+const cut = (text: string, length: number): string => text.length > length ? `${text.slice(0, length)}… (the rest is on the item)` : text;
+
+/** One question with its check, as one text. The check comes first, so output cut short never leaves a question without one. */
 export function questionBlock(item: QueueItem, hits: Hit[]): string {
   const chats = item.labels.filter(l => l.startsWith('Chat: ')).join(', ') || 'no Chat label';
-  const said = item.question ? `THE QUESTION (newest comment, ${item.question.createdAt.slice(0, 16).replace('T', ' ')} UTC)\n${item.question.body.trim()}` : 'THE QUESTION: no comment holds one. The description is on the item.';
-  return `===== ${item.identifier} · ${PRIORITY[item.priority] ?? PRIORITY[0]} · ${chats} · ${item.title}\n\n${said}\n\n${checkComment(item, hits)}\n`;
+  const { question, notes } = item.asked;
+  const parts = [`===== ${item.identifier} · ${PRIORITY[item.priority] ?? PRIORITY[0]} · ${chats} · ${item.title}`, checkComment(item, hits)];
+  if (question) parts.push(`THE QUESTION (${at(question)})\n${question.body}`);
+  else parts.push(`NO COMMENT ASKS A QUESTION. The description:\n${cut(item.description.trim() || '(empty)', 1500)}`);
+  for (const n of notes) parts.push(`${question ? 'SAID SINCE' : 'NEWEST COMMENT'} (${at(n)})\n${asks(n.body) ? n.body : cut(n.body, 600)}`);
+  return `${parts.join('\n\n')}\n`;
+}
+
+/** The most a run prints: a chat's window cuts a longer output in the middle (at 30,000 characters). */
+export const MAX_PRINTED = 24_000;
+
+/** The blocks that fit, and the items left for a second run. */
+export function printable(blocks: readonly { id: string; text: string }[]): string {
+  let used = 0;
+  const shown = blocks.filter((b, i) => (used += b.text.length + 1) <= MAX_PRINTED || i === 0);
+  const left = blocks.slice(shown.length).map(b => b.id);
+  const end = left.length ? `===== ${left.length} more, not shown because the output would be cut. Run: npm run -s decision-check -- ${left.join(' ')}` : `===== End: ${blocks.length} shown.`;
+  return [...shown.map(b => b.text), end].join('\n');
 }
 
 /** What a run reads, handed in so a test can fail each part. */
 export interface QueueSources {
   /** The items, from Linear. */
   items: () => Promise<QueueItem[]>;
-  /** Brings the copy of Ryan's answers up to date: null, or why it couldn't. */
+  /** Bring the copy of Ryan's answers and the decision log up to date: null, or why it couldn't. */
   refreshAnswers: () => Promise<string | null>;
+  refreshLog: () => Promise<string | null>;
   chunks: () => Chunk[];
 }
 
@@ -109,14 +152,14 @@ export interface QueueSources {
  * Every question with its check, in the order to ask them; or why there are none to show. A question is never shown
  * unchecked: if Linear, Ryan's answers or the decision log can't be read, none is (Strategy, 2026-12-27).
  */
-export async function checkedQuestions(sources: QueueSources): Promise<{ blocks: string[] } | { refused: string }> {
+export async function checkedQuestions(sources: QueueSources): Promise<{ blocks: { id: string; text: string }[] } | { refused: string }> {
   try {
-    const [items, stale] = await Promise.all([sources.items(), sources.refreshAnswers()]);
-    if (stale) return { refused: stale };
+    const [items, answers, log] = await Promise.all([sources.items(), sources.refreshAnswers(), sources.refreshLog()]);
+    if (answers ?? log) return { refused: (answers ?? log)! };
     const settled = sources.chunks().filter(c => SETTLED_KINDS.has(c.kind));
     const missing = [...SETTLED_KINDS].filter(kind => !settled.some(c => c.kind === kind));
     if (missing.length) return { refused: `nothing was found to search for: ${missing.map(k => KIND_NAME[k]).join(', ')}` };
-    return { blocks: inQueueOrder(items).map(item => questionBlock(item, settledHits(settled, item))) };
+    return { blocks: inQueueOrder(items).map(item => ({ id: item.identifier, text: questionBlock(item, settledHits(settled, item)) })) };
   } catch (e) {
     return { refused: e instanceof Error ? e.message : String(e) };
   }

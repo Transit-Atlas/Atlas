@@ -1,15 +1,19 @@
 /**
  * CIV-5841: how a question gets to Ryan. `npm run -s decision-check -- --waiting` prints Questions' queue: every CIV item in
- * Waiting on Ryan, in the order to ask, each with its newest comment (the question) and the settled rules, decisions and past
+ * Waiting on Ryan, in the order to ask, each with the question, what was said since, and the settled rules, decisions and past
  * answers that match it (decisionCheck.ts). `npm run -s decision-check -- CIV-1234 [CIV-…]` does the same for the items named,
  * for a chat that asks Ryan in its own window. Every run checks again. If the check can't run it says why and prints no question.
  *
  * Reads Linear with find-rule's read-only key (keychain service atlas-find-rule-linear; never printed). Posts nothing.
  */
+import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { atlasInternalDir } from '../lib/atlasInternal';
 import { loadChunks } from './findRule';
+import { reason } from './findRuleFresh';
 import { keychainKey, LINEAR_API, refreshLinearAnswers } from './findRuleLinear';
-import { type Comment, checkedQuestions, questionComment, type QueueItem } from './decisionCheck';
+import { type Comment, checkedQuestions, printable, type QueueItem, whatIsAsked } from './decisionCheck';
 
 const args = process.argv.slice(2);
 const waiting = args.includes('--waiting');
@@ -33,7 +37,7 @@ async function linear<T>(query: string): Promise<T> {
 
 const toItem = (r: Raw): QueueItem => ({
   identifier: r.identifier, title: r.title, description: r.description ?? '', priority: r.priority, createdAt: r.createdAt,
-  labels: r.labels.nodes.map(l => l.name), question: questionComment(r.comments.nodes),
+  labels: r.labels.nodes.map(l => l.name), asked: whatIsAsked(r.comments.nodes),
   linkedTitles: [...(r.parent ? [r.parent.title] : []), ...r.relations.nodes.map(n => n.relatedIssue.title), ...r.inverseRelations.nodes.map(n => n.issue.title)],
 });
 
@@ -52,9 +56,22 @@ async function items(): Promise<QueueItem[]> {
   return [...found.values()].map(toItem);
 }
 
-const answer = await checkedQuestions({ items, refreshAnswers: () => refreshLinearAnswers({ maxAgeMs: 0 }), chunks: () => loadChunks(resolve(import.meta.dirname, '../..')) });
+/** Brings the Atlas-Internal clone, which holds the decision log, up to GitHub's main. */
+async function refreshLog(): Promise<string | null> {
+  const dir = atlasInternalDir();
+  const git = async (...a: string[]) => (await promisify(execFile)('git', ['-C', dir, ...a], { timeout: 60_000 })).stdout.trim();
+  try {
+    await git('fetch', '-q', 'origin', 'main');
+    if (await git('rev-list', '--count', 'HEAD..origin/main') !== '0') await git('merge', '-q', '--ff-only', 'origin/main');
+    return null;
+  } catch (e) {
+    return `the decision log in ${dir} could not be brought up to date: ${reason(e)}`;
+  }
+}
+
+const answer = await checkedQuestions({ items, refreshAnswers: () => refreshLinearAnswers({ maxAgeMs: 0 }), refreshLog, chunks: () => loadChunks(resolve(import.meta.dirname, '../..')) });
 if ('refused' in answer) {
   console.log(`NO QUESTIONS SHOWN: the past-decision check could not run (${answer.refused}). Ask Ryan nothing until it does.`);
   process.exit(2);
 }
-console.log(answer.blocks.length ? answer.blocks.join('\n') : 'No CIV item is Waiting on Ryan.');
+console.log(answer.blocks.length ? printable(answer.blocks) : 'No CIV item is Waiting on Ryan.');

@@ -37,7 +37,9 @@ async function fetchComments(key: string, since: string, fetchImpl: typeof fetch
   for (let page = 0; page < PAGES; page++) {
     const res = await fetchImpl(LINEAR_API, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: QUERY, variables: { after, since } }) });
     if (!res.ok) throw new Error(`Linear answered ${res.status}`);
-    const json = await res.json() as { data?: { comments: { nodes: LinearComment[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } };
+    const json = await res.json() as { errors?: { message: string }[]; data?: { comments: { nodes: LinearComment[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } };
+    // A partly answered query would drop the answers it left out from the copy.
+    if (json.errors?.length) throw new Error(`Linear answered in part: ${json.errors[0].message}`);
     const c = json.data?.comments;
     if (!c) throw new Error('Linear gave no comments');
     out.push(...c.nodes);
