@@ -9,7 +9,7 @@ vi.mock('../r2.js', () => ({
   r2Get: async (key: string) => bucket.get(key) ?? null,
   r2ListOneLevel: async (prefix: string) => {
     const under = [...bucket.keys()].filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length));
-    return { folders: [...new Set(under.filter(k => k.includes('/')).map(k => k.split('/')[0]))], objects: [] };
+    return { folders: [...new Set(under.filter(k => k.includes('/')).map(k => k.split('/')[0]))], objects: under.filter(k => !k.includes('/')).map(k => ({ key: prefix + k })) };
   },
   r2ListObjects: async (prefix: string) => [...bucket.keys()].filter(k => { listed.push(prefix); return k.startsWith(prefix); }).map(key => ({ key, size: bucket.get(key)!.length })),
   r2DeleteKeys: async (keys: string[]) => { for (const k of keys) bucket.delete(k); return keys.length; },
@@ -78,6 +78,14 @@ describe('old-release clean-up with reused files', () => {
     listed.length = 0;
     await pruneOldReleases({ dryRun: false });
     expect([...new Set(listed)].sort()).toEqual([`atlas/releases/${id(1)}/`, `atlas/releases/${id(2)}/`]);
+  });
+
+  it('counts no folder as a release that has only a marker in it, so the ways back are three real ones', async () => {
+    for (const n of [1, 2, 3, 4]) publish(n, ['ttc'], {});
+    for (const k of [...bucket.keys()]) if (k.startsWith(`atlas/releases/${id(3)}/`)) bucket.delete(k);
+    bucket.set(`atlas/releases/${id(3)}/`, '');
+    await pruneOldReleases({ dryRun: false });
+    expect([1, 2, 4].map(n => packs(n).length)).toEqual([3, 3, 3]);
   });
 
   it('deletes no agency file while a newer release that is still going up has no manifest yet', async () => {
