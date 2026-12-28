@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
+- **Big agencies' routes are ready sooner**: Atlas counted the same buses again for every question a card asked, which slowed large agencies such as the TTC.
+- **Asked about buses "right now" on a holiday, Atlas Studio says what the agency's timetable runs that day**: it gave the ordinary weekday, so Kingston and Ann Arbor, with no buses on December 25, read as running as usual.
 - **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus. At a station a train calls at twice, the count is of its call toward the place on its sign.
 - **Stop cards no longer count a line's trips twice at some stops**: Clinton's ferry to Mukilteo said "4 trips" from 11 PM to 1 AM where 2 boats leave, and 14 other agencies had a stop like it.
 - **Pointing at an hour in a route card’s chart far more often gives one answer whichever part of the day is open**: a line with no figure for that hour kept the open part’s wait, so Mountain Metro 37 read “every 40 min” on Sunday at 8 PM, when no bus runs.

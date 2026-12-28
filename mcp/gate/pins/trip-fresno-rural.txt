@@ -12,6 +12,7 @@ ok: true
  "scheduleRead": "Monday",
  "scheduleValidThrough": "2026-12-31",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "today": "Atlas has not read which service Fresno County Rural Transit Agency (FCRTA) runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "routes": [
   {
    "route": "Orange Cove Transit",

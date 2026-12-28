@@ -215,6 +215,9 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     for (const file of [false, true]) wayTrips.set(`${file}|${dirId}`, await tripsOfWay(dirId, file));
     for (const { stop } of readStops.filter(o => o.dirId === dirId)) calling.set(`${dirId}|${stop}`, new Set([...firstCallsAt(index, await visitsAt(stop) ?? [], day, ids).filter(c => c.direction === dirId), ...(nightOf(dirId)?.tonight ? firstCallsAt(index, await visitsAt(stop) ?? [], next, ids).filter(c => nightOf(dirId)!.tonight!.has(c.trip)) : [])].map(c => c.trip)));
   }));
+  /** The trips of a direction that start after a time, with this night's from the next day's file where it holds them. */
+  const goingOn = (night: ReturnType<typeof nightOf> | null, own: NonNullable<typeof trips>, after: number, keep: (t: NonNullable<typeof trips>[number]) => boolean = () => true) => (!night ? busesAfter(own, after)
+    : { buses: [...own.map(t => ({ ...t, at: t.start })), ...tomorrow!.filter(t => night.tonight!.has(t.trip) && keep(t)).map(t => ({ ...t, at: t.start + MINUTES_PER_DAY }))].filter(t => t.at > after), allNight: false });
   return {
     leaveTimes: (dirId, stops, part) => {
       const inPart = (at: readonly number[] | undefined) => at?.flatMap(t => [t, t + MINUTES_PER_DAY]).filter(t => t >= part.start && t < part.end).map(Math.floor).sort((x, y) => x - y);
@@ -250,16 +253,22 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       // It gets in then, but the rows don't say where it starts (Duluth 404).
       return own.some(s => s.gets.some(t => sameMinute(t, time))) ? 'unknown' : null;
     },
-    later: (dirId, stop, after) => {
+    later: (dirId, stop, after, period) => {
       const here = stop == null ? undefined : boardedAt.get(stop);
       if (!here) return null;
-      const way = trips.filter(t => t.direction === Number(dirId)), night = nightOf(Number(dirId));
+      // From 2 to 6 AM the line is read from the day's own file, so the buses after it are too (TTC 336 on Saturday: 4:55 AM, then 5:07 and 5:22).
+      const way = trips.filter(t => t.direction === Number(dirId)), night = period === 'overnight' ? null : nightOf(Number(dirId));
       if (night && !night.tonight) return null;
-      const elsewhere = way.filter(t => !here.has(t.trip));
-      const rest = night ? [...elsewhere.map(t => ({ ...t, at: t.start })), ...tomorrow!.filter(t => night.tonight!.has(t.trip) && !here.has(t.trip)).map(t => ({ ...t, at: t.start + MINUTES_PER_DAY }))].filter(t => t.at > after) : busesAfter(elsewhere, after).buses;
+      const rest = goingOn(night, way.filter(t => !here.has(t.trip)), after, t => !here.has(t.trip)).buses;
       // Read from every bus that way: NYC's Bx24 runs all night, and its 4:55 AM from other stops was given as the last, with one from here at 5:36.
       if (!rest.length || (!night && busesAfter(way, after).allNight)) return null;
       return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)) };
+    },
+    runsTo: (dirId, last, period) => {
+      const night = period === 'overnight' ? null : nightOf(Number(dirId));
+      if (night && !night.tonight) return last;
+      const { buses, allNight } = goingOn(night, trips.filter(t => t.direction === Number(dirId)), last);
+      return allNight ? Infinity : Math.max(last, ...buses.map(t => t.at));
     },
     goesOn: (dirId, stop, from, most) => leavesAt.get(`${ofFile(from)}|${dirId}|${stop}`)?.reduce((at, t) => (t > at && t - at <= most ? t : at), from) ?? null,
     nameOf: stop => stopNames.get(stop) ?? null,
@@ -268,5 +277,5 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
 }
 
 /** CIV-7718: the last buses a list row's words need, for the ready-made summaries. */
-export const listLastBuses = (a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows' | 'mode'>, day: DayType): Promise<LastBuses | undefined> =>
-  lastBusesOf(a, r, day, r.rows.map(row => String(row.routeId)), vehiclesWordForLabels([r.mode]), true).catch(() => undefined);
+export const listLastBuses = (a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows' | 'mode'>, day: DayType, routeIds: Iterable<string> = r.rows.map(row => String(row.routeId))): Promise<LastBuses | undefined> =>
+  lastBusesOf(a, r, day, routeIds, vehiclesWordForLabels([r.mode]), true).catch(() => undefined);

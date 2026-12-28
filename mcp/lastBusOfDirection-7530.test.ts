@@ -6,13 +6,16 @@ import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { busesEachWay, cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf } from './atlasData/cardLines';
+import { busesEachWay, cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf, serviceEndsIn } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
 import { listFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
 
 const rows = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/last-bus-7530.json'), 'utf8')) as Record<string, RouteRows['rows']>;
 const line = (route: string, period: 'amPeak' | 'pmPeak' | 'evening' | 'late' | 'overnight') => cardPeriodFor({ rows: rows[route] }, period, undefined, id => id);
+
+/** The most lines one direction of the card has. */
+const cardDirectionsOf = (r: RouteRows['rows'], period: 'pmPeak') => Math.max(...cardPeriodFor({ rows: r }, period).cardLines.map(d => d.lines.length));
 
 describe("a direction's last bus", () => {
   it('CTA 28 weekday evening: buses run past 11 PM, though the branch from Union Station ends at 7:02', () => {
@@ -125,6 +128,21 @@ describe('the last bus people can board, and the later ones from other stops', (
     const buses = await busesOf([at(1210, 6), at(last, 2), ...[100, 130, 160, 190, 220, 250, 280, 310, 340, 370, 400].map(t => at(t, 2)), at(100, 4), at(600, 4)], 'Saturday');
     expect(buses.boarded(dirId, stop, last, 'late')?.last).toBe(100 + 1440);
     expect(buses.boarded(dirId, stop, last, 'overnight')?.last).toBe(Infinity);
+  });
+  it('from 2 to 6 AM names the later buses from other stops from the day\'s own file too (TTC 336 on Saturday: to 4:55 AM, then 5:07 and 5:22 from elsewhere)', async () => {
+    const at = (t: number, days: number) => ['Far End', t - 10, t, undefined, { days }] as Made[number], garage = (t: number) => ['Garage', t, null, undefined, { days: 2 }] as Made[number];
+    const buses = await busesOf([at(1210, 6), at(last, 2), ...[130, 190, 250, 295].map(t => at(t, 2)), garage(307), garage(322), at(100, 4), at(600, 4)], 'Saturday'), end = 295 + 1440;
+    expect(buses.boarded(dirId, stop, last, 'overnight')?.last).toBe(end);
+    expect(buses.later(dirId, stop, end, 'overnight')).toEqual({ towards: ['Garage'], last: 322 + 1440 });
+    expect(buses.runsTo!(dirId, end, 'overnight')).toBe(322 + 1440);
+    // The night after, from the next day's file, has none.
+    expect(buses.later(dirId, stop, 1540, 'late')).toBeNull();
+  });
+  it('ends a list where the direction\'s last bus leaves, where each branch has its own line and none names an end (SEPTA 57 on Sunday night: not at one stop\'s 3:32 AM)', () => {
+    const branched = cardDirectionsOf(rows.cta28, 'pmPeak'), ends = (runsTo?: number) => serviceEndsIn({ rows: rows.cta28 }, 'pmPeak', { boarded: (_d: unknown, at: string) => ({ last: 1000, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '', ...(runsTo ? { runsTo: () => runsTo } : {}) } as never)?.end;
+    expect(branched).toBeGreaterThan(1);
+    expect(ends()?.[0]).toBe(1000);
+    expect(ends(Infinity)?.[0]).not.toBe(1000);
   });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {

@@ -8,6 +8,9 @@
  *    that takes a trip-by-trip comparison with the agency's own file.
  * Any difference is listed and that agency is refused.
  */
+import { createHash } from 'node:crypto';
+import { r2Get } from '../../pipeline/r2.js';
+import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.js';
 import type { Timetable } from '../../shared/timetable.js';
 import { DAY_BIT } from '../../shared/timetable.js';
 
@@ -114,4 +117,25 @@ export function timetableProblems(live: RouteFile, built: RouteFile, timetable: 
 export function timetableKey(slug: string): string {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new Error(`Not an agency slug: ${JSON.stringify(slug)}`);
   return `atlas/${slug}-timetable.json`;
+}
+
+/**
+ * A live file's text, or null only where there is no such file; anything else that goes wrong is thrown. From storage itself where
+ * the storage keys are set: Cloudflare answers GitHub's machines 403 at the public address (CIV-7817).
+ */
+export async function readLive(key: string): Promise<string | null> {
+  if (process.env.R2_ACCESS_KEY_ID) return r2Get(key);
+  const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/${key}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${key}: ${res.status}`);
+  return res.text();
+}
+
+const sha256 = (text: string | Buffer): string => createHash('sha256').update(text).digest('hex');
+
+/** After a write: whether what is saved for the agency is its source file. */
+export async function readBack(slug: string, source: Buffer): Promise<{ ok: boolean; line: string }> {
+  const saved = await readLive(timetableKey(slug)), want = sha256(source);
+  if (saved !== null && sha256(saved) === want) return { ok: true, line: `${slug}: the saved file is the source file.` };
+  return { ok: false, line: `${slug}: the saved file is not the source file (${saved === null ? 'there is none' : `got ${sha256(saved).slice(0, 16)}`}, want ${want.slice(0, 16)}).` };
 }

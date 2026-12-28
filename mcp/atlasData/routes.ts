@@ -29,6 +29,7 @@ import type { LastBuses } from './cardLines';
 import { figureMeets, partMeets } from './listWaits';
 import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shorterTripsOf, shownMeets, startsOrEndsPartway } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, nightOnPartOfRoute, runsThroughNight } from './night';
+import { withJoinedRouteIds } from './joinedRouteIds';
 import { daySummaries, loaded, store, summaries } from './state';
 
 type Feature = McpFeature;
@@ -185,7 +186,7 @@ export async function routeList(agency: CatalogAgency, day: DayType): Promise<Ro
     const ready = await summaries.get(id)!;
     if (ready) return ready;
   }
-  if (!daySummaries.has(id)) daySummaries.set(id, (await routesOn(agency, day)).map(r => summarize(r, agency.slug)));
+  if (!daySummaries.has(id)) daySummaries.set(id, withJoinedRouteIds((await routesOn(agency, day)).map(r => summarize(r, agency.slug)), await store.timetableIndex?.(agency.slug), day));
   return daySummaries.get(id)!;
 }
 

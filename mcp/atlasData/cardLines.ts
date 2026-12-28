@@ -125,7 +125,7 @@ export interface LastBuses {
    * or, where every trip ends there (Loudoun County 351), at the direction's first stop. Null where the timetable gives neither.
    * `night`: a last after 2 AM, followed to the night's end (Infinity where buses go on past 6 AM). For the overnight part, the day's own file's.
    */
-  boarded: (dirId: string | number, stop: string, last: number, period?: PeriodKey) => { last: number; stop: string; night?: true } | null;
+  boarded: (dirId: string | number, stop: string, last: number, period?: PeriodKey) => { last: number; stop: string; night?: true; overnight?: { last: number } } | null;
   /** Where nobody can board that way at a stop: the trips that call there, each with when it leaves the first stop people can board it at. Null where people can, or where the timetable doesn't say. */
   leaving: (dirId: string | number, stop: string | undefined) => Leaving | null;
   /**
@@ -144,7 +144,9 @@ export interface LastBuses {
   /** For a list: when the buses that way leave in that part of the day, at the first of those stops people can board at; with no stops, when each leaves its first stop. Null where it isn't known. */
   leaveTimes?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => number[] | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
-  later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
+/** When the direction's last bus from any of its stops leaves, at or after this one; Infinity where they run on into the morning. */
+  runsTo?: (dirId: string | number, last: number, period: PeriodKey) => number;
+  later: (dirId: string | number, stop: string | undefined, after: number, period?: PeriodKey) => { towards: string[]; last: number } | null;
   /** The last bus people can board that way at a stop, following from a time with no wait longer than `most`. Null where the stop's times aren't read. */
   goesOn?: (dirId: string | number, stop: string | undefined, from: number, most: number) => number | null;
   /** A stop's name, also one the route's rows don't list (LADOT 423's 6 AM trip starts at one). */
@@ -300,7 +302,11 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
  * direction's day isn't known.
  */
 export function serviceEndsIn(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses?: LastBuses): { start: [number, number]; end: [number, number] } | null {
-  const part = PERIOD_MINUTES[period], days = cardDirectionsFor(r, period).map(d => boardedDay(d.dirId, lineDay(d, r.rows).day, buses, period));
+  const part = PERIOD_MINUTES[period], days = cardDirectionsFor(r, period).map(d => {
+    const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses, period);
+    // Where a direction gives a line for each branch, no line names its end, so it ends at its last bus from any stop (SEPTA 57 on Sunday night: 3:32 AM at one stop, and buses all night).
+    return day && !shared && d.lines.length > 1 && Number.isFinite(day.last) && buses?.runsTo ? { ...day, last: buses.runsTo(d.dirId, day.last, period) } : day;
+  });
   if (!days.length || days.some(d => d == null)) return null;
   const starts = days.map(d => (d!.first > part.start && d!.first < part.end ? d!.first : part.start));
   const ends = days.map(d => (d!.last > part.start && d!.last < part.end ? d!.last : part.end));
@@ -340,7 +346,9 @@ export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: str
     const whole = shared || d.lines.length === 1;
     const within = (m: number | undefined, otherwise: number) => clockTime(whole && m != null && m > part.start && m < part.end ? m : otherwise);
     // The card's words can name that arrival too: SeaBus read "every 30 min until 1:12 AM", when its 1 AM sailing gets in.
-    const arrival = read && day && day.last < read.last && Number.isFinite(read.last) ? `until ${clockTime(read.last)}` : null;
+    // So can the night before's last: a weekend file holds it (LIRR 12 on Sunday: 1:29 AM is Saturday night's, and Sunday's is 1:23).
+    const before = period === 'overnight' || !read?.lastStop ? undefined : buses?.boarded(d.dirId, read.lastStop, read.last)?.overnight?.last;
+    const arrival = read && day ? [read.last, before].filter((t): t is number => t != null && Number.isFinite(t) && t > day.last).map(t => `until ${clockTime(t)}`) : [];
     const own = leaves.set(d.dirId, { values: new Map(), stops: [] }).get(d.dirId)!;
     const given = asTrips?.has(d.dirId) ? buses?.trips?.(d.dirId, null, part) : null;
     if (given) return [{ where: d.direction ?? d.lines[0].label, alone: '', text: `${given.value[0].toUpperCase()}${given.value.slice(1)}` }];
@@ -349,9 +357,9 @@ export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: str
       if (left) { own.moved = true; own.values.set(i, left.value); own.stops.push(...left.stops); if (left.noTimes) (own.trips ??= new Set()).add(i); }
       const line = left ? { ...given, value: left.value } : given;
       if (left?.noTimes) return { where: whereOf(d, line), alone: d.lines.length === 1 ? '' : shared ? `${line.label}: ` : null, text: `${left.value[0].toUpperCase()}${left.value.slice(1)}` };
-      const ended = arrival && whole && line.value.endsWith(arrival) ? { ...line, value: `${line.value.slice(0, -arrival.length)}until ${clockTime(day!.last)}` } : line;
+      const arrives = whole ? arrival.find(a => line.value.endsWith(a)) : undefined, ended = arrives ? { ...line, value: `${line.value.slice(0, -arrives.length)}until ${clockTime(day!.last)}` } : line;
       // A slower end whose only buses can't be boarded there isn't said (Barrie 8A, Saturday evening: "every 35 min until 8:42 PM, then every 60", when 8:42 is the last).
-      const slower = arrival && whole ? / until (\d{1,2}(?::\d{2})? [AP]M), then every (?:\d+–)?(\d+) min$/.exec(ended.value) : null, wait = Number(slower?.[2]);
+      const slower = arrival.length && whole ? / until (\d{1,2}(?::\d{2})? [AP]M), then every (?:\d+–)?(\d+) min$/.exec(ended.value) : null, wait = Number(slower?.[2]);
       const l = slower && day!.last - timesIn(slower[1], part.start)[0] < wait - nearMissGrace(wait) ? { ...ended, value: `${ended.value.slice(0, slower.index)} until ${clockTime(day!.last)}` } : ended;
       if (l !== line) own.values.set(i, l.value);
       const bus = firstBusNamed(l.value);
@@ -362,7 +370,7 @@ export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: str
       const end = within((period === 'overnight' && day?.untilMorning) || named.some(t => day != null && t > day.last) ? undefined : day?.last, part.end);
       const text = headwayScheduleLine(l.value, start, end, bus != null && day != null && day.surelyFirst && clockTime(day.first) === bus);
       const said = (t: string, at: number) => t !== clockTime(at) && text.includes(t);
-      if (whole && day && day.last > part.start && day.last < part.end && text.includes(clockTime(day.last))) { const more = buses?.later(d.dirId, day.lastStop, day.last); if (more) later.set(d.dirId, more); }
+      if (whole && day && day.last > part.start && day.last < part.end && text.includes(clockTime(day.last))) { const more = buses?.later(d.dirId, day.lastStop, day.last, period); if (more) later.set(d.dirId, more); }
       const at = [...(said(start, part.start) ? [day?.firstStop] : []), ...(said(end, part.end) ? [day?.lastStop] : [])];
       if (at[0] && at.every(stop => stop === at[0])) stops.set(d.dirId, at[0]);
       return {

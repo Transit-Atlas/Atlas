@@ -2,6 +2,7 @@ import { API_PATH, APEX_SITE_URL, DEFAULT_R2_PUBLIC_URL, SITE_TEST_DATA_PATH, SI
 import vercelJson from '../../../vercel.json';
 import type { ReadData } from '../../../shared/request';
 import { runApi } from './api';
+import { withStorageCounts, type StorageCountsEnv } from '../../storageCounts';
 import { ASK_VERSION_HEADER, HASHED_FILE, HASHED_FILE_CACHE, HSTS, NOINDEX_HEADER, NOINDEX_VALUE, REDIRECT_CACHE, VERSION_HEADER, httpsAddress, withCharset } from './vercelDefaults';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
@@ -16,7 +17,8 @@ import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercel
  * address (APEX_SITE_URL) answers a 308 to the same path on SITE_URL, as Vercel's domain setting does today.
  * CIV-7223: an http request gets a 308 to the same address on https before anything else, as on Vercel.
  */
-interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string; CF_VERSION_METADATA?: { id: string } }
+/** WORKER_NAME: which of the three copies this is, for its storage count (CIV-7876). */
+interface Env extends StorageCountsEnv { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string; WORKER_NAME?: string; CF_VERSION_METADATA?: { id: string } }
 const config = vercelJson as VercelConfig;
 
 const NOINDEX = { [NOINDEX_HEADER]: NOINDEX_VALUE };
@@ -100,7 +102,7 @@ function sayVersion(response: Response, request: Request, env: Env): Response {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return sayVersion(await answer(request, env), request, env);
+    return sayVersion(await withStorageCounts(env, env.WORKER_NAME ?? 'atlas-site', own => answer(request, own)), request, env);
   },
 };
 
