@@ -7,10 +7,10 @@ const r2 = vi.hoisted(() => ({ files: new Map<string, string>(), archive: new Ma
 vi.mock('../r2.js', async original => {
   const put = async (key: string, body: string | Buffer) => { r2.files.set(key, String(body)); return key; };
   return {
-    ...(await original<object>()), r2Put: put, r2PutFile: put, r2PutArchiveJson: put,
+    ...(await original<object>()), r2Put: put, r2PutBytes: put, r2PutFile: put, r2PutArchiveJson: put,
     r2PutArchive: async (key: string, body: Buffer) => { r2.archive.set(key, body); return key; },
     r2Get: async (key: string) => r2.files.get(key) ?? null, r2GetArchive: async (key: string) => r2.files.get(key) ?? null, r2GetArchiveBuffer: async (key: string) => r2.archive.get(key) ?? null,
-    r2List: async () => [], r2ListObjects: async () => [], r2ListArchive: async () => [], r2ListArchiveObjects: async () => [], r2DeleteKeys: async () => 0,
+    r2List: async () => [], r2ListObjects: async () => [], r2ListOneLevel: async () => ({ folders: [], objects: [] }), r2ListArchive: async () => [], r2ListArchiveObjects: async () => [], r2DeleteKeys: async () => 0,
   };
 });
 vi.mock('../feedPeek.js', async original => ({ ...(await original<object>()), downloadFeed: async () => { if (!r2.feed) throw new Error('HTTP 503'); return r2.feed; } }));
