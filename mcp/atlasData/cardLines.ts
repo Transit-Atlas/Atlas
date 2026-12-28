@@ -146,7 +146,7 @@ export interface LastBuses {
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
 /** When the direction's last bus from any of its stops leaves, at or after this one; Infinity where they run on into the morning. */
   runsTo?: (dirId: string | number, last: number, period: PeriodKey) => number;
-  later: (dirId: string | number, stop: string | null | undefined, after: number, period?: PeriodKey) => { towards: string[]; last: number } | null;
+  later: (dirId: string | number, stop: string | null | undefined, after: number, period?: PeriodKey) => { towards: string[]; last: number; /** When the first of them leaves. */ next?: number } | null;
   /** The last bus people can board that way at a stop, following from a time with no wait longer than `most`. Null where the stop's times aren't read. */
   goesOn?: (dirId: string | number, stop: string | undefined, from: number, most: number) => number | null;
   /** A stop's name, also one the route's rows don't list (LADOT 423's 6 AM trip starts at one). */
@@ -326,8 +326,8 @@ export function busesEachWay(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buse
 /** The ways whose lines give trips or "Irregular", never a wait, and whose last bus in the part of the day leaves after this time (Winnipeg 74, weekday late: two trips to the university, the last at 12:01 AM). */
 export function tripWaysAfter(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses: LastBuses, after: number): Array<{ towards: string[]; last: number }> {
   return cardDirectionsFor(r, period).filter(d => d.lines.every(l => !/^every /i.test(l.value))).flatMap(d => {
-    const way = (buses.leaveTimes?.(d.dirId, null, PERIOD_MINUTES[period]) ?? []).some(t => t > after + 1) ? buses.later(d.dirId, null, after, period) : null;
-    return way ? [way] : [];
+    const way = buses.later(d.dirId, null, after, period);
+    return way && (way.next ?? way.last) < PERIOD_MINUTES[period].end ? [{ towards: way.towards, last: way.last }] : [];
   });
 }
 

@@ -401,7 +401,8 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
     // Two shared stretches with no direction named read "Shared stretch: ...; Shared stretch: ..." (NJ Transit 159).
     const lines = cardPeriodFor(r, period, undefined, undefined, { ...buses!, later: () => null }, words.trips).schedule?.replace(/^Shared stretch: ([^;]*); Shared stretch: ([^;]*)$/, 'One way: $1; the other way: $2') ?? null;
     const leaves = busesEachWay(r, period, buses!, words.trips);
-    if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: lines, ...(leaves ? { leaves } : {}) };
+    const more = lines ? tripWaysAfter(r, period, buses!, Math.max(PERIOD_MINUTES[period].start, ...timesIn(lines, PERIOD_MINUTES[period].start))) : [];
+    if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: more.length ? `${lines}. ${buses!.say(more)}` : lines, ...(leaves ? { leaves } : {}) };
   }
   const line = cardPeriodFor(r, period, undefined, undefined, buses), ownLine = line.schedule?.replace(line.others ?? '', '') ?? null;
   const evenWays = !!ownLine?.split('; ').every(l => /(?:^|: )Every [\d–]+ min from [^,]+ to [^,]+$/.test(l));

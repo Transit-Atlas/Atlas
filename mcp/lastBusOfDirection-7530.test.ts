@@ -133,7 +133,7 @@ describe('the last bus people can board, and the later ones from other stops', (
     const at = (t: number, days: number) => ['Far End', t - 10, t, undefined, { days }] as Made[number], garage = (t: number) => ['Garage', t, null, undefined, { days: 2 }] as Made[number];
     const buses = await busesOf([at(1210, 6), at(last, 2), ...[130, 190, 250, 295].map(t => at(t, 2)), garage(307), garage(322), at(100, 4), at(600, 4)], 'Saturday'), end = 295 + 1440;
     expect(buses.boarded(dirId, stop, last, 'overnight')?.last).toBe(end);
-    expect(buses.later(dirId, stop, end, 'overnight')).toEqual({ towards: ['Garage'], last: 322 + 1440 });
+    expect(buses.later(dirId, stop, end, 'overnight')).toEqual({ towards: ['Garage'], last: 322 + 1440, next: 307 + 1440 });
     expect(buses.runsTo!(dirId, end, 'overnight')).toBe(322 + 1440);
     // The night after, from the next day's file, has none.
     expect(buses.later(dirId, stop, 1540, 'late')).toBeNull();
@@ -155,7 +155,7 @@ describe('the last bus people can board, and the later ones from other stops', (
   it('gives a list the last bus of a way that only has a few trips, once it leaves after the list\'s own end (Winnipeg 74, weekday late: to 11:26 PM, and a trip the other way at 12:01 AM)', () => {
     // CTA 21 on Sunday: every 20 min until 11:41 PM, and one trip the other way at 12:14 AM.
     const asked: unknown[] = [], far = { towards: ['Polo Park'], last: 1441 }, r = { rows: rows.cta21Sunday, key: '21', name: '21', shortName: '21', longName: null, mode: 'bus' } as unknown as RouteRows;
-    const buses = (last: number) => ({ boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, leaveTimes: () => [1400, last], later: (d: unknown, at: unknown) => { if (at !== null) return null; asked.push(Number(d)); return { ...far, last }; },
+    const buses = (last: number) => ({ boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: (d: unknown, at: unknown, after: number) => { if (at !== null || last <= after) return null; asked.push(Number(d)); return { ...far, last }; },
       say: (w: Array<{ towards: string[]; last: number }>) => MCP_ANSWER_NOTES.laterFromOtherStops('buses', w) }) as never;
     expect(tripWaysAfter(r, 'late', buses(1454), 1421)).toEqual([{ towards: ['Polo Park'], last: 1454 }]);
     expect(asked).toHaveLength(1);

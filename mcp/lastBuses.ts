@@ -263,7 +263,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       const rest = goingOn(night, way.filter(t => !here.has(t.trip)), after, t => !here.has(t.trip)).buses;
       // Read from every bus that way: NYC's Bx24 runs all night, and its 4:55 AM from other stops was given as the last, with one from here at 5:36.
       if (!rest.length || (!night && busesAfter(way, after).allNight)) return null;
-      return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)) };
+      return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)), next: Math.min(...rest.map(t => t.at)) };
     },
     runsTo: (dirId, last, period) => {
       const night = period === 'overnight' ? null : nightOf(Number(dirId));
