@@ -29,7 +29,7 @@ describe('the Cloudflare bill against its budget (CIV-7596)', () => {
   });
 
   it('has a looser limit for the month under way, then the free operations from January 18', () => {
-    expect(limitsFor('2026-12-18')).toMatchObject({ A: 3_000_000, B: 16_000_000 });
+    expect(limitsFor('2026-12-18')).toMatchObject({ A: 2_000_000, B: 16_000_000 });
     expect(limitsFor('2027-01-18')).toMatchObject({ A: 1_000_000, B: 10_000_000 });
     expect(limitsFor('2027-06-18')).toMatchObject({ A: 1_000_000, B: 10_000_000 });
     expect(monthBill(limitsFor('2027-01-18'))).toBeLessThan(10);
@@ -51,8 +51,8 @@ describe('the Cloudflare bill against its budget (CIV-7596)', () => {
     const p = pace('2026-12-25');
     expect(p).toMatchObject({ day: 8, days: 31, soFar: { A: 1_356_898, B: 7_215_464 }, overIn: ['A', 'B'], over: true });
     expect(p.bill).toBeCloseTo(40.08, 2);
-    expect(budgetLine(p)).toContain('day 8 of 31: $11.28 so far, and $40.08 before tax if the days left run like the last 3. Writes and lists (Class A) 1,356,898 so far');
-    expect(budgetLine(p)).toContain("OVER the month's limit of 3,000,000");
+    expect(budgetLine(p)).toContain('day 8 of 31: $11.28 so far, and $40.08 before tax if the days left run like the last 3 (2026-12-23 to 2026-12-25; one busy day among them keeps this high until it drops out). Writes and lists (Class A) 1,356,898 so far');
+    expect(budgetLine(p)).toContain("OVER the month's limit of 2,000,000");
     expect(p.causes.map(c => [c.bucket, c.cls])).toEqual([['atlas', 'A'], ['atlas-live', 'B']]);
   });
 
