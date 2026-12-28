@@ -16,8 +16,9 @@
  */
 import { createHash } from 'node:crypto';
 import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
-import { keySec, LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
+import { keySec, LIVE_V2_BUCKET, snapshotsPerDay } from '../../shared/liveArchiveDay';
 import { dayHours, HOUR_SEC, LIVE_PACK_PREFIX, livePackKey, unpackFrames } from '../../shared/liveArchivePack';
+import { DAY_RECORD_PREFIX, dayRecordKey, type DayRecord } from '../../shared/liveDayRecord';
 import { dayListKey, inSlotFiles, readSlotFile, SLOT_FILE_FOLDER, throughSlotFiles } from '../../shared/liveSlotFiles';
 import { LIVE_V2_PREFIX, liveSlotKey } from '../../shared/liveSlots';
 import { livePaceSec } from '../../shared/rules/live';
@@ -37,16 +38,6 @@ export interface DayTotals {
   /** Hours with recordings and no pack that can be read. */ unpacked: number;
   /** Recordings a pack lacked, added from their own copy. */ added: number;
 }
-/** What a day's record holds for each agency whose file was checked; a day is done when none is `failed`. */
-export interface DayRecord {
-  files: Record<string, { bytes: number; md5: string; snapshots: number; /** Hours (their start) whose pack was damaged, made from the recordings still there: look before deleting those. */ damagedPacks?: number[] }>;
-  failed: number;
-  /** Agencies with recordings that day and no pack, so no file. */ noFile: string[];
-}
-
-/** A folder of its own, under no delete rule (LIVE_RAW_PREFIXES). A day with a failure is kept under another name, so the listing alone says which days are done. */
-export const DAY_RECORD_PREFIX = 'day-files-checked/';
-export const dayRecordKey = (day: string, done: boolean): string => `${DAY_RECORD_PREFIX}${day}${done ? '' : '.unfinished'}.json`;
 
 /** The last pack of a day is written a few minutes after midnight UTC; an hour leaves room. */
 const SETTLED_SEC = HOUR_SEC;
@@ -186,6 +177,12 @@ async function save(slug: string, day: string, file: Buffer, store: DayFileStore
   throw new Error('storage gave back other bytes');
 }
 
+/** The minutes recorded, counted as the count of recorded days does from a listing (CIV-7845). */
+const minutesOf = (slug: string, recorded: Recorded): { minutes?: number; first?: number } => {
+  const slots = [...recorded.keys()];
+  return slots.length ? { minutes: [...snapshotsPerDay(slots.map(s => liveSlotKey(slug, s)), []).values()][0], first: slots.reduce((a, b) => Math.min(a, b)) } : {};
+};
+
 /** Makes one day's files, and its record. One agency that fails stops no other; the day is gone through again by the next run. */
 export async function makeDay(day: string, packedSlugs: readonly string[], store: DayFileStore, opts: { write: boolean; level?: number }): Promise<DayTotals> {
   const total: DayTotals = { files: 0, snapshots: 0, before: 0, after: 0, failed: 0, unpacked: 0, added: 0 }, inFiles = await slotFileRecordings(day, store);
@@ -196,11 +193,12 @@ export async function makeDay(day: string, packedSlugs: readonly string[], store
     if (record.files[slug]) continue; // made and checked by an earlier run
     const damagedPacks: number[] = [];
     try {
-      const { file, snapshots, packedBefore } = await makeDayFile(slug, day, hourReader(slug, store, await recordings(slug, day, store, inFiles, own.includes(slug)), total, inFiles.bad, damagedPacks), opts.level);
+      const recorded = await recordings(slug, day, store, inFiles, own.includes(slug));
+      const { file, snapshots, packedBefore } = await makeDayFile(slug, day, hourReader(slug, store, recorded, total, inFiles.bad, damagedPacks), opts.level);
       if (!snapshots) continue; // nothing was recorded that day: no file
       if (opts.write) {
         const stored = await save(slug, day, file, store);
-        record.files[slug] = { bytes: stored.length, md5: md5(stored), snapshots, ...(damagedPacks.length ? { damagedPacks: damagedPacks.sort((a, b) => a - b) } : {}) };
+        record.files[slug] = { bytes: stored.length, md5: md5(stored), snapshots, ...minutesOf(slug, recorded), ...(damagedPacks.length ? { damagedPacks: damagedPacks.sort((a, b) => a - b) } : {}) };
       }
       total.files++;
       total.snapshots += snapshots; total.before += packedBefore; total.after += file.length;

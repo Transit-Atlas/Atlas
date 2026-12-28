@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
-import { mapArchiveDay, v2DayKeys, type ArchiveDayStore } from '../../shared/liveArchiveDay';
+import { keySec, mapArchiveDay, snapshotsPerDay, v2DayKeys, type ArchiveDayStore } from '../../shared/liveArchiveDay';
 import { buildHourPack, dayHours, livePackKey, packFrames, unpackFrames } from '../../shared/liveArchivePack';
 import { slotFile, slotFileKey } from '../../shared/liveSlotFiles';
 import { liveSlotKey } from '../../shared/liveSlots';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { LIVE_RAW_PREFIXES, livePaceSec } from '../../shared/rules/live';
-import { DAY_RECORD_PREFIX, dayRecordKey, daysToMake, makeDay, packGaps, type DayFileStore, type DayRecord } from '../live/live-day-files';
+import { daysToMake, makeDay, packGaps, type DayFileStore } from '../live/live-day-files';
+import { DAY_RECORD_PREFIX, dayRecordKey, type DayRecord } from '../../shared/liveDayRecord';
 import { LIVE_DAY_PREFIX, liveDayKey, openDayFile } from '../live/liveDayFile';
 
 const DAY = '2026-11-20', SLUG = 'ttc', PACE = livePaceSec(SLUG), START = dayHours(DAY)[0];
@@ -59,6 +60,14 @@ describe('one file for a finished day of Live recordings (CIV-7824)', () => {
     expect(one.rest.results.length).toBeGreaterThan(1000);
     expect(b.reads).toEqual([liveDayKey(SLUG, DAY)]);
     expect(one.gets).toMatchObject({ dayFiles: 1, packs: 0, singles: 0 });
+  });
+
+  it('writes down the minutes recorded, as a listing of the recordings counts them (CIV-7845)', async () => {
+    const b = await bucket();
+    await makeDay(DAY, [SLUG], b.store, WRITE);
+    const keys = [...b.files.keys()].filter(k => k.startsWith(`live/${SLUG}/${DAY}/`)), { minutes, first } = recordOf(b.files, DAY).files[SLUG];
+    expect(minutes).toBe(snapshotsPerDay(keys, []).get(DAY));
+    expect(first).toBe(Math.min(...keys.map(keySec)));
   });
 
   it('holds exactly the text the recorder stored', async () => {
