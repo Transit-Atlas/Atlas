@@ -171,11 +171,12 @@ describe('the last bus people can board, and the later ones from other stops', (
   describe('at a stop where nobody can board', () => {
     const order = rows.cta6.find(r => Number(r.directionId ?? 0) === dirId && r.stopOrder?.includes(stop))!.stopOrder as string[];
     /** Trips every `by` minutes that end at the row's stop, `ride` minutes after they leave the direction's `at`th stop. */
-    const ending = async (ride: number, by: number, at = 0, before = false, more: { turnsBack?: number; edgeStop?: string } = {}) => {
+    const ending = async (ride: number, by: number, at = 0, before = false, more: { turnsBack?: number; edgeStop?: string; otherWay?: true } = {}) => {
       const starts = Array.from({ length: 9 }, (_, i) => last - ride - i * by);
       const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[at], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [...starts, 0].map(() => dirId),
         trips: [...starts.map(s => [0, 0, 1, [...(before ? [0, s - 9, s - 9] : []), 1, s, s, 2, s + ride, s + ride]]), ...(more.turnsBack ? [[0, 0, 1, [1, more.turnsBack, more.turnsBack, 0, more.turnsBack + 5, more.turnsBack + 5]]] : [])] as Timetable['trips'] };
       if (!more.turnsBack) t.tripDirections!.pop();
+      if (more.otherWay) t.tripDirections![starts.length] = 1 - dirId;
       const read = more.edgeStop ? rows.cta6.map(row => (Number(row.directionId ?? 0) === dirId ? { ...row, rowPeriodEdgeStop: more.edgeStop } : row)) as RouteRows['rows'] : rows.cta6;
       const { index, shards } = splitTimetable(t);
       data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
@@ -213,6 +214,9 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(buses.goesOn!(dirId, order[0], last - 52, 20)).toBe(last - 12);
       expect(buses.goesOn!(dirId, order[0], last - 52, 19)).toBe(last - 52);
       expect(buses.goesOn!(dirId, 'elsewhere', last - 52, 20)).toBeNull();
+      // One going on the same way counts; one going the other way doesn't.
+      expect((await ending(12, 20, 0, false, { turnsBack: last + 8 })).goesOn!(dirId, order[0], last - 52, 20)).toBe(last + 8);
+      expect((await ending(12, 20, 0, false, { turnsBack: last + 8, otherWay: true })).goesOn!(dirId, order[0], last - 52, 20)).toBe(last - 12);
       expect(say('every 20 min until 12:50 AM')).toContain('to 1:18 AM');
       expect(say('every 20 min until 12:50 AM', { ...buses, goesOn: () => last - 52 })).toContain('to 12:38 AM');
       expect(say('every 20 min until 12:50 AM', { ...buses, goesOn: () => 1570, boarded: (_d, at) => ({ last: Infinity, stop: at }) })).toContain('to 2 AM');
