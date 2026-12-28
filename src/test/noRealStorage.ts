@@ -15,10 +15,12 @@ export const STORAGE_KEYS = [
   'R2_LIVE_READ_ACCESS_KEY_ID', 'R2_LIVE_READ_SECRET_ACCESS_KEY', 'R2_INVENTORY_ACCESS_KEY_ID', 'R2_INVENTORY_SECRET_ACCESS_KEY',
   'R2_ADMIN_READ_ACCESS_KEY_ID', 'R2_ADMIN_READ_SECRET_ACCESS_KEY',
   'ATLAS_MCP_R2_READ_ACCOUNT_ID', 'ATLAS_MCP_R2_READ_KEY_ID', 'ATLAS_MCP_R2_READ_SECRET',
+  // Cloudflare's own API can change storage too (scripts/ops/live-lifecycle.ts).
+  'CLOUDFLARE_API_TOKEN',
 ] as const;
 for (const key of STORAGE_KEYS) process.env[key] = '';
 
-const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|amazonaws\.com)$/i;
+const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)$/i;
 interface Guard { refused: string[] }
 type GuardedConnect = typeof net.Socket.prototype.connect & { guard?: Guard };
 

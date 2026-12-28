@@ -46,7 +46,8 @@ describe('no test reaches real storage (CIV-7888)', () => {
     await expect(fetch(`https://${HOST}/x`)).rejects.toThrow();
     await expect(new Promise((_, no) => https.get(`https://${HOST}/x`).on('error', no))).rejects.toThrow(/real storage/);
     await expect(new Promise((_, no) => net.connect(443, HOST).on('error', no))).rejects.toThrow(/real storage/);
-    expect(takeRefused()).toEqual([HOST, HOST, HOST]);
+    await expect(fetch('https://api.cloudflare.com/client/v4/made-up')).rejects.toThrow();
+    expect(takeRefused()).toEqual([HOST, HOST, HOST, 'api.cloudflare.com']);
     const server = net.createServer(s => s.end('ok')); await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
     const said = await new Promise<string>((yes, no) => net.connect((server.address() as net.AddressInfo).port, '127.0.0.1').on('data', d => yes(String(d))).on('error', no));
     server.close();
@@ -55,7 +56,7 @@ describe('no test reaches real storage (CIV-7888)', () => {
 
   it('blanks every storage key the code names', () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.name === 'node_modules' || e.name === '__tests__' ? [] : e.isDirectory() ? files(join(dir, e.name)) : /\.(ts|mjs|mts)$/.test(e.name) && !/\.test\./.test(e.name) ? [join(dir, e.name)] : []);
-    const named = new Set(['pipeline', 'scripts', 'mcp', 'shared', 'local-api', 'workers', 'api'].flatMap(files).flatMap(f => readFileSync(f, 'utf8').match(/\b(?:[A-Z]+_)*R2_(?:[A-Z]+_)*(?:KEY_ID|ACCOUNT_ID|SECRET(?:_ACCESS_KEY)?)\b/g) ?? []));
+    const named = new Set(['pipeline', 'scripts', 'mcp', 'shared', 'local-api', 'workers', 'api'].flatMap(files).flatMap(f => readFileSync(f, 'utf8').match(/\b(?:[A-Z]+_)*R2_(?:[A-Z]+_)*(?:KEY_ID|ACCOUNT_ID|SECRET(?:_ACCESS_KEY)?)\b|\bCLOUDFLARE_(?:[A-Z0-9]+_)*TOKEN\b/g) ?? []));
     expect([...named].filter(k => !(STORAGE_KEYS as readonly string[]).includes(k))).toEqual([]);
     expect(named.size).toBeGreaterThan(8);
   });
