@@ -43,8 +43,8 @@ interface Artifact { name: string; size_in_bytes: number; expired: boolean; crea
 const repo = process.env.GH_TOKEN ? process.env.GITHUB_REPOSITORY : undefined;
 /** CIV-7773: dry runs keep the few files they read under a name of their own, so they fetch no other job's. */
 const filesName = process.env.KEPT_FILES_NAME || SHARED_FILES;
-/** Every dry run of a release reads the same files, so its newest few copies hold them all, and a rebuild needs the disk. */
-const mostParts = process.env.KEPT_FILES_NAME ? 3 : Infinity;
+/** Later copies hold only the files that changed (CIV-6370), so a dry run needs older ones too; eight still leave a rebuild its disk. */
+const mostParts = process.env.KEPT_FILES_NAME ? 8 : Infinity;
 /** What earlier jobs left under a name, newest first: this repo's own cloud jobs and dry runs only, never a fork's. */
 async function leftBefore(name: string, timeout: number): Promise<Artifact[]> {
   if (!repo) return [];
