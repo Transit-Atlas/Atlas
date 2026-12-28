@@ -45,9 +45,9 @@ export function placeStopsAtParent<G extends Pick<GtfsData, 'stops' | 'stopTimes
   const stops = gtfs.stops.map(s => {
     // A boarding area's parent is a platform, which always has a location.
     const parent = named.has(s.stop_id) ? byId.get(s.parent_station?.trim() ?? '') : undefined;
-    if (!placeOf(parent)) return s;
+    if (!parent || !placeOf(parent) || isNoLocationStop(parent)) return s;
     placed.push(s.stop_id);
-    return { ...s, stop_lat: parent!.stop_lat, stop_lon: parent!.stop_lon };
+    return { ...s, stop_lat: parent.stop_lat, stop_lon: parent.stop_lon };
   });
   return { gtfs: placed.length ? { ...gtfs, stops } : gtfs, placed };
 }

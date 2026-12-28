@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { stopPointsOf } from '../../shared/agencyPlace';
 import { stopPlace } from '../../shared/stopPlace';
 import { stopsJsonPoints } from '../agencyIdentity';
+import { placeStopsAtParent } from '../noLocationStops';
 import { stopTileFeatures } from '../stopTileFeatures';
 import { resolve } from 'node:path';
 import { zipDir } from './fixtureZip';
@@ -48,6 +49,14 @@ describe('a stop with no location', () => {
     expect(features).toHaveLength(Object.keys(stops).length - 1);
     expect(JSON.stringify(features)).not.toContain('null,null');
     expect(said).toEqual([expect.stringContaining('ttc: 1 stop(s) with no location left off the map: 1759')]);
+  });
+
+  it('is not placed at a parent that sits at 0,0', () => {
+    const stop = (stop_id: string, stop_lat: string, stop_lon: string, parent_station = '') => ({ stop_id, stop_name: stop_id, stop_lat, stop_lon, parent_station });
+    const feed = { stops: [stop('zero', '0', '0'), stop('real', '43', '-79'), stop('a', '', '', 'zero'), stop('b', '', '', 'real')], stopTimes: [{ stop_id: 'a' }, { stop_id: 'b' }] } as never;
+    const { gtfs, placed } = placeStopsAtParent(feed);
+    expect(placed).toEqual(['b']);
+    expect((gtfs as { stops: Array<{ stop_lat: string }> }).stops.map(s => s.stop_lat)).toEqual(['0', '43', '', '43']);
   });
 
   it('is left out of the older stops files and the search list too', () => {
