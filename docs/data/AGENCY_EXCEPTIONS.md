@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1321 config exceptions across 415 agencies (317 with reason, link and date); 177 in code.
+1320 config exceptions across 414 agencies (316 with reason, link and date); 177 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -46,7 +46,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End tail read apart | `endTailRows` | 1 | 1 | 1 | 1 | 0 |
 | Side stretch left out of the route figure | `quietTails` | 1 | 1 | 1 | 1 | 1 |
 | Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
-| Stop card line keeps its wait without an end time | `bareEndTimes` | 2 | 5 | 5 | 5 | 5 |
+| Stop card line keeps its wait without an end time | `bareEndTimes` | 1 | 4 | 4 | 4 | 4 |
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
 | Stops of patterns with too few trips to rate kept on the row | `unratedPatternStopRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -1603,7 +1603,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| muncie | route 32963025, day Weekday, period evening | The loop passes these stops twice and only the first pass is saved, so the line would end at 8:47 PM though buses still leave at 8:50 and 9:05 PM. | CIV-7590 | 2026-12-28 |
 | via | route 25, day Weekday, period evening | The line would end at 9:49 PM, but a later bus to the same place (9:54 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
 | via | route 32, day Weekday, period evening | The line would end at 9:33 PM, but a later bus to the same place (10:08 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
 | via | route 76, day Saturday, period evening | The line would end at 9:36 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |

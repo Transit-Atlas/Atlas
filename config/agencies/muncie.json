@@ -59,22 +59,6 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "a2f8a5082f54631f",
   "timetableChangedAt": "20261127",
-  "bareEndTimes": [
-    {
-      "route": "32963025",
-      "day": "Weekday",
-      "period": "evening",
-      "stopIds": [
-        "77656334",
-        "77656335",
-        "77656336",
-        "77656352"
-      ],
-      "reason": "The loop passes these stops twice and only the first pass is saved, so the line would end at 8:47 PM though buses still leave at 8:50 and 9:05 PM.",
-      "issue": "CIV-7590",
-      "date": "2026-12-28"
-    }
-  ],
   "lastProcessConfigKey": "6de0ca785a31f602",
   "cities": [
     "Muncie, Indiana"

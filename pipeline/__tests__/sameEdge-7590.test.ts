@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { processAgencyFeeds } from '../agencyFeeds';
 import { annotateRowEstimated } from '../estimatedEdges';
-import { dropBareEndTimes } from '../bareEndTimes';
+import { dropBareEndTimes, dropMarksBeforeLaterPass, laterPasses } from '../bareEndTimes';
 import { stopPeriodEdges } from '../stopDeparturesToward';
 import { ownEdgesAtStop } from '../stretchPeriods';
 import { nearPeriodEdge, rowOwnEdgeAtStop, rowOwnEdgeTextAtStop } from '../../shared/stopEdgeWords';
@@ -42,6 +42,20 @@ describe('a stop with the measuring stop\'s own times (CIV-7590)', () => {
     expect(left('25', 'Saturday')?.[93939]).toEqual({ same: ['evening', 'late'] });
     expect(left('32', 'Weekday')?.[93939]).toEqual({ same: ['evening', 'late'] });
     expect(dropBareEndTimes({ 93939: { same: ['evening'] } }, bareEndTimes, '25', 'Weekday')).toBeNull();
+  });
+
+  it('is not marked where the same buses pass again after the last time (Muncie\'s Mall loop: "until 8:47 PM", with buses at 8:50 and 9:05)', () => {
+    const trip = (...times: string[]) => times.map((departure_time, i) => ({ stop_id: ['elm', 'mall', 'elm', 'end'][i], stop_sequence: i + 1, departure_time }));
+    const left = (...trips: ReturnType<typeof trip>[]) => {
+      const edges = { elm: { same: ['evening' as const] } };
+      dropMarksBeforeLaterPass(edges, { evening: { until: at(20, 47), every: 15 } }, laterPasses(trips, new Map()));
+      return edges;
+    };
+    expect(left(trip('20:47:38', '20:55:00', '21:05:15', '21:10:00'))).toEqual({});
+    // Its second pass is before the last first pass, after the part of the day, or the end of the trip: the time stands.
+    expect(left(trip('20:15:00', '20:20:00', '20:35:00', '20:40:00'))).toEqual({ elm: { same: ['evening'] } });
+    expect(left(trip('20:47:38', '22:55:00', '23:05:00', '23:10:00'))).toEqual({ elm: { same: ['evening'] } });
+    expect(left(trip('20:47:38', '20:55:00', '21:05:15'))).toEqual({ elm: { same: ['evening'] } });
   });
 
   it('is not marked where its last bus is one minute later: it saves and shows its own', () => {

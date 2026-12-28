@@ -4,7 +4,7 @@
  * flags, then annotates shared stretches. Moved verbatim; the pass takes what it reads from the caller's scope through
  * one context object.
  */
-import { dropBareEndTimes } from './bareEndTimes.js';
+import { dropBareEndTimes, dropMarksBeforeLaterPass, laterPasses } from './bareEndTimes.js';
 import type { GtfsData } from '../types/gtfs.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { TIER_MAXES } from '../shared/rules/frequency.js';
@@ -38,6 +38,7 @@ import { ownDeparturesInPeriod } from '../shared/ownDepartures.js';
 import { directionStretches } from './stretchDirections.js';
 import { originRowWithoutNight } from './convergingOrigins.js';
 import type { ProcessOptions } from './process-core.js';
+import type { StopDepIndex } from './stopDepartureIndex.js';
 
 /** What the pass reads from processGtfs's scope (read-only except headlineBeforeRiderWait, which it fills, and the rows). */
 export interface StretchShadowContext {
@@ -74,6 +75,7 @@ export interface StretchShadowContext {
   featureShapeId: Map<GeoJsonFeature, string>;
   sharedPatternsOf: (poolKey: string) => SharedStretchPattern[];
   childToParent: Map<string, string>;
+  stopTimesByTripId: StopDepIndex['stopTimesByTripId'];
   /** CIV-3943: a row's own stops before its absorbed patterns' stops joined its stop values; the stretch stamp reads these. */
   ownCoverageStopsOf: Map<GeoJsonFeature, string[]>;
 }
@@ -93,7 +95,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
     stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign, branchIndex,
     firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
     partialWeekdayFeatures, rowNightStops, rowRunsAtNight, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
-    sharedPatternsOf, childToParent, ownCoverageStopsOf, estimatedDeps,
+    sharedPatternsOf, childToParent, stopTimesByTripId, ownCoverageStopsOf, estimatedDeps,
   } = ctx;
   // Frequency focus step 3, shadow only: the stretch selector's values beside today's, for the
   // report. Nothing reads them, and tiles leave them out. Routes with no direction_id in the feed
@@ -202,6 +204,10 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         p.rowMeasuringStopEdge = measuringEdges;
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
         const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, onlySomePaths.get(feature));
+        if (edges && Object.values(edges).some(e => e.same)) {
+          const trips = branchIndex().tripsByHsKey.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${headsign}`) ?? [];
+          dropMarksBeforeLaterPass(edges, measuringEdges, laterPasses(trips.map(id => stopTimesByTripId.get(id)), childToParent));
+        }
         const kept = edges && dropBareEndTimes(edges, options?.bareEndTimes, String(p.routeShortName || p.routeId), slot.day);
         if (kept) p.stopPeriodEdges = kept;
         // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
