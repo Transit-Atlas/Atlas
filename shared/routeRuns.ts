@@ -50,6 +50,16 @@ export function departuresInPeriodClockHours(rows: ReadonlyArray<{ departuresByH
 }
 
 /**
+ * CIV-7749: whether a route has a trip in a period, for a list that has no wait for it: the trips Atlas Studio counts there, or, on a row with no
+ * hours of its own, a trip that runs alone on its pattern (stopLoneDepartures). Overnight and on-demand routes keep their own rules.
+ */
+export function hasTripInPeriod(rows: ReadonlyArray<Parameters<typeof routeRuns>[0][number] & { stopLoneDepartures?: Record<string, number[]> | null; bookingRequired?: boolean }>, period: string): boolean {
+  if (period === 'overnight' || rows.some(row => row.bookingRequired)) return false;
+  if (departuresInPeriodClockHours(rows, period, routeRuns(rows, undefined, 'all')?.last) > 0) return true;
+  return rows.some(row => !Object.keys(row.departuresByHour ?? {}).length && Object.values(row.stopLoneDepartures ?? {}).flat().some(m => isHourInPeriod(Math.floor(m / 60), period)));
+}
+
+/**
  * CIV-6987: a row's own trips in a period, wherever the card reads the row. At the map's stop the row carries its stretch's hours, and its own
  * are kept beside them (ownDeparturesByHour, readCardAtMapStop).
  */

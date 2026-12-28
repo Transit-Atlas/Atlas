@@ -7,7 +7,7 @@ import { routeReading } from '../../shared/routeReading';
 import { partWeekListIrregular } from '../../shared/partWeekRows';
 import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
 import { listRangeOptions, routeListNoRegularService } from '../../shared/effectiveHeadway';
-import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
+import { departuresInPeriodClockHours, hasTripInPeriod, routeRuns } from '../../shared/routeRuns';
 import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
@@ -158,7 +158,9 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const trips = departuresInPeriodClockHours(r.rows as Array<{ departuresByHour?: Record<string, number> | null }>, period, lastBoarding);
   // CIV-6761: a part-week row can read "Irregular" from its flag alone. The trip count and the timetable's own words (how many trips
   // leave, the first at when) say more, so they come first and the list's word is used only without them.
-  const flagOnly = text === IRREGULAR_PERIOD_SHORT_LABEL && partWeekListIrregular(r.rows, period) && !routeListNoRegularService(r.rows, period);
+  // CIV-7749: so can a route with a trip or two in the period, for having a trip at all.
+  const flagOnly = text === IRREGULAR_PERIOD_SHORT_LABEL && !routeListNoRegularService(r.rows, period)
+    && (partWeekListIrregular(r.rows, period) || (filter.headway == null && !filter.limited && hasTripInPeriod(r.rows, period)));
   const shown = flagOnly ? null : text;
   // #2204 (CIV-4253): a period that holds both the night's last trips and the next morning's first (Overnight 2–6 AM) says
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all
