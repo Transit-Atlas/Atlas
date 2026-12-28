@@ -5,9 +5,9 @@
   "commonName": "UCAT",
   "websiteUrl": "https://ulstercountyny.gov/ucat/bus-schedules",
   "dataLicense": {
-    "url": "none",
+    "url": "https://ucat.ulstercountyny.gov/about-ucat/developer-data/",
     "attribution": "none",
-    "checkedOn": "2026-12-10"
+    "checkedOn": "2026-12-28"
   },
   "region": "New York",
   "ntdId": "20178",
@@ -15,7 +15,7 @@
     41.928,
     -74.0057
   ],
-  "feedUrl": "https://files.mobilitydatabase.org/mdb-526/latest.zip",
+  "feedUrl": "https://data.peaktransit.com/staticgtfs/72/gtfs.zip",
   "headsignFromLastStop": true,
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -89,6 +89,5 @@
     "Woodstock, New York"
   ],
   "historyWaiting": "holiday",
-  "lastServiceStart": "20230428",
-  "listingEndedOn": "20261231"
+  "lastServiceStart": "20230428"
 }

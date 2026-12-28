@@ -46,10 +46,10 @@ export function failingNow(steps: readonly StepOutcome[], before: readonly strin
   return steps.filter(s => s.outcome === 'failure' || s.outcome === 'cancelled' || (s.outcome === 'skipped' && before.includes(s.name))).map(s => s.name);
 }
 
-/** What the private issue lists: the failed steps, then their reasons. The hidden line splits on " | ", so a reason can't hold one. */
+/** What the private issue lists: the failed steps, then their reasons. The hidden line splits on " | ", so a reason can't hold one, nor a ">": every way of ending the comment (-->, --!>) needs it. */
 export function withReasons(failed: readonly string[], reasons: string): string[] {
   if (!failed.length) return [];
-  return [...failed, ...new Set(reasons.split('\n').map(l => l.replace(/\||-->/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
+  return [...failed, ...new Set(reasons.split('\n').map(l => l.replace(/[|>]|--+!?/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
 }
 
 export function quietFailuresBody(workflow: string, failed: readonly string[], runUrl: string): string {

@@ -6,6 +6,14 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Stop cards say when a route's last bus leaves, or its first one does, at stops that left it out**: Oakville 11 at Devon and Adair read every 60 minutes until 11 PM, though its last bus is at 9:23 PM.
+- **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus. At a station a train calls at twice, the count is of its call toward the place on its sign.
+- **Pointing at an hour in a route card’s chart far more often gives one answer whichever part of the day is open**: a line with no figure for that hour kept the open part’s wait, so Mountain Metro 37 read “every 40 min” on Sunday at 8 PM, when no bus runs.
+- **A route card keeps one height while you point at its chart**: an hour with longer words made the card grow, then shrink again at the next hour.
+- **A route card’s note on when a route runs no longer contradicts the card**: it could say there are no trips after midnight above a row running until 12:14 AM, or leave out hours when buses set off.
+- **A direction that read only “Irregular” beside one with a frequency now gives its own**: NJ Transit 133 southbound on weekday afternoons read no number.
+- **Route cards list a direction whose buses set off but never pass the stop the card counts at**: MBTA 9 to City Point had no line on weekday mornings with 20 buses. Buses that all end early are named for their own last stop.
+- **Route cards open faster on busy routes**: a card read the whole day for its chart up front, and now does it when you first point at an hour.
+- **Atlas Studio gives first and last buses from the right night**: some were the night before's, so Chicago's 12 on Saturday read 1:22 AM when its last bus leaves at 1:18, and Metro-North's Harlem Line “started” at 12:01 AM with the night before's train.
 - **Atlas Studio stays on the map's week when a map update fails or is undone**: it could give one week's routes with another week's trips.
 - **Stop cards no longer count a line's trips twice at some stops**: Clinton's ferry to Mukilteo said "4 trips" from 11 PM to 1 AM where 2 boats leave, and 14 other agencies had a stop like it.
 - **On a slow connection, a big agency's routes no longer count as failed while they are still downloading**: the page gave up on them after 20 seconds, tried once more, then stopped.

@@ -43,6 +43,7 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/diskStore.ts': 'ATLAS_MCP_DATA_DIR, an opt-in test folder',
   'mcp/packFolder.ts': 'CIV-6370: the release build\'s own split folder, packed before upload (and the gate\'s), not a reader',
   'mcp/macAgencies.ts': 'CIV-5875: split files built on the Mac from the current release\'s own route files (tmp/mac-mcp), only for agencies the hosted split lacks',
+  'mcp/macReadCopy.ts': 'CIV-7818: scripts only, a copy of what they read from the live build of the release; the server and Studio\'s pages read straight from the cloud (checked below)',
   'mcp/releaseLivePrivate.ts': 'runs in the cloud job (studio-live-refresh / mcp-live)',
   'mcp/releaseMcpFiles.ts': 'runs in the cloud rebuild',
   'mcp/splitRelease.ts': 'runs in the cloud rebuild',
@@ -68,6 +69,13 @@ describe('Live and MCP readers read the cloud, never this Mac (CIV-2914)', () =>
   it('no reader names a Mac path or the local Live API', () => {
     const found = files.filter(f => !(f in MAC_PATH_ALLOWED) && MAC_PATH.test(readFileSync(f, 'utf8')));
     expect(found).toEqual([]);
+  });
+
+  it('the MCP server and Studio read straight from the cloud, never the copy scripts keep (Ryan, 2026-11-21, CIV-2014)', () => {
+    const calls = files.filter(f => /^(mcp|local-api|shared)\//.test(f) && f !== 'mcp/currentRelease.ts').flatMap(f => readFileSync(f, 'utf8').match(/useCurrentRelease\([^)]*\)/g) ?? []);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.filter(c => !c.includes('straight: true'))).toEqual([]);
+    expect(files.filter(f => f !== 'mcp/currentRelease.ts' && /macReadCopy['"]/.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 
   it('no reader imports the filesystem, except the listed opt-in folders and key files', () => {

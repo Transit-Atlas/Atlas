@@ -6,6 +6,7 @@
  * live (atlas/release.json) always comes from storage, so a new release shows as soon as it does without this. Only `vite`'s
  * own dev server on the public data uses it: no build, preview, www or beta page does.
  */
+import '../shared/count-reads.mjs';
 import { createHash } from 'node:crypto';
 import { closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';

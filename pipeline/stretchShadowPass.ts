@@ -17,6 +17,8 @@ import type { SharedStretchPattern } from './sharedStretch.js';
 import { OVERSTATED_HEADLINE_MARGIN } from './routeGrading.js';
 import { applyBranchReadCorrections, correctionsFor } from './branchReadCorrections.js';
 import { endTailKeys } from './endTailRows.js';
+import { stretchWithNoRow } from './stretchWithNoRow.js';
+import { readsOwnLateStart } from './lateStartStops.js';
 import { withQuietTails } from './quietTails.js';
 import { mainStretchRuleFor } from './mainStretchByVisits.js';
 import { endSectionKeys, endSectionTrips } from './endSectionRows.js';
@@ -181,7 +183,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       return ids ? { ids, span, frequencyTrip: id => frequencyTemplateTripIds.has(id) } : null;
     }, stopId => (gtfs.stops ?? []).find(s => s.stop_id === stopId)?.stop_name, process.env.ATLAS_PIECE_NAMING_LOG === '1'
       ? info => console.log('PIECENAME\t' + JSON.stringify({ agency: options?.slug, ...info }))
-      : undefined, endTailKeys(options?.endTailRows), endSectionKeys(options?.endSectionRows), endSectionTrips(options?.endSectionRows), nextMorningAt);
+      : undefined, endTailKeys(options?.endTailRows), endSectionKeys(options?.endSectionRows), endSectionTrips(options?.endSectionRows), nextMorningAt, stretchWithNoRow(options?.slug));
     // CIV-3745 (#2078): a main or tail row's own late start or early end read at its measuring stop (shared/measuringStop.ts),
     // by the same rule as rowPeriodEdge (which reads the row's last stop), for the stop card and the MCP's stop_frequency. KCM 7
     // toward Downtown, weekday PM peak: 9 of its 32 buses end before the last stop, which read "every 11 min until 5:51 PM, then
@@ -203,7 +205,8 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         const measuringEdges = ownEdgesAtStop(own);
         p.rowMeasuringStopEdge = measuringEdges;
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
-        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, onlySomePaths.get(feature));
+        const rowTripsIn = (pk: PeriodKey) => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk);
+        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, stopId => onlySomePaths.get(feature)?.(stopId) === true || readsOwnLateStart(options?.slug, slot.shortName, slot.dirId, slot.day, stopId), p.stretchRole === 'tail' ? rowTripsIn : undefined);
         if (edges && Object.values(edges).some(e => e.same)) {
           const trips = branchIndex().tripsByHsKey.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${headsign}`) ?? [];
           dropMarksBeforeLaterPass(edges, measuringEdges, laterPasses(trips.map(id => stopTimesByTripId.get(id)), childToParent));
@@ -211,7 +214,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         const kept = edges && dropBareEndTimes(edges, options?.bareEndTimes, String(p.routeShortName || p.routeId), slot.day);
         if (kept) p.stopPeriodEdges = kept;
         // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
-        const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], pk => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk));
+        const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], rowTripsIn);
         if (Object.keys(substitute).length > 0) p.rowSubstituteEdge = substitute;
       }
       // CIV-7588: the stops where a slowdown those words name is not what the line's own buses do.

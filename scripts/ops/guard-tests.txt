@@ -45,6 +45,7 @@ mcp/liveGaps-1594.test.ts
 mcp/liveWeekdaysDays-5492.test.ts
 mcp/localCallLog.test.ts
 mcp/macAgencies.test.ts
+mcp/macReadCopy.test.ts
 mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
@@ -177,6 +178,7 @@ scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/cloudCount-7308.test.ts
 scripts/__tests__/cloudJob-6880.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
+scripts/__tests__/countReads-7818.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
 scripts/__tests__/dailyCloudflareSite-6010.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
@@ -303,10 +305,12 @@ scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
+scripts/audit/__tests__/agencyPlace-7838.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
+scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts
 scripts/records/changeRecordWorkflow.test.ts
 scripts/records/weeklyRollupIssues-2277.test.ts
@@ -628,3 +632,4 @@ scripts/__tests__/devReleaseFiles-7770.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
+mcp/hostedVersion-7862.test.ts
