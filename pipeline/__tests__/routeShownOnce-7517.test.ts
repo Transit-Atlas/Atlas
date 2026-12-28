@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { readFeedTables } from '../feedDates';
 import { publishedRouteNumber } from '../publishedRouteNumber';
 import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce } from '../refresh/settleShownOnce';
-import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
+import { evaluateAgency, lostLines, type ArtifactSummary } from '../releaseDiff';
+import { hidesRoute, readRouteCopy, shownElsewhere, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
 
 const agency = (slug: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../config/agencies/${slug}.json`), 'utf8')) as ShownOnceAgency;
 
@@ -163,6 +164,39 @@ describe('moving a shared route after a refresh', () => {
     const agencies = pair(await zip('20270102', ALL), await zip('20270630', SOME), { usual: ['9'], other: ['7', '138'] });
     await settle(agencies, '20270104');
     expect(agencies.map(a => a.excludeRouteShortNames)).toEqual([['9', '138'], ['7']]);
+  });
+});
+
+describe('the release gate, for a route moved to the other agency (CIV-7883)', () => {
+  const lines = ['40', '41', '42', '43', '138'];
+  const summary = (names: string[]): ArtifactSummary => ({
+    counts: { stops: 900, stopPoints: 900, routes: names.length, lines: names.length }, modes: ['Bus'], contentHash: names.join(), routeSignatures: names.map(l => `${l}|0,0|1,1`),
+    lineRouteIds: Object.fromEntries(names.map(l => [l, [`r${l}`]])), weekdayHeadways: {}, weekdayTiers: {}, weekdayDirectionHeadway: {}, centroid: null,
+  });
+  const agencies = (hidden: { yolobus?: string[]; sacrt?: string[] }) => [
+    { slug: 'yolobus', shownUnder: { 138: 'sacrt' }, ...(hidden.yolobus ? { excludeRouteShortNames: hidden.yolobus } : {}) },
+    { slug: 'sacrt', ...(hidden.sacrt ? { excludeRouteShortNames: hidden.sacrt } : {}) },
+  ];
+  const gate = (slug: string, hidden: Parameters<typeof agencies>[0], next: string[]) =>
+    evaluateAgency({ slug, live: summary(lines), next: summary(next), service: { shownElsewhere: shownElsewhere(slug, agencies(hidden)) }, allowMissingLive: true }, [], '20270103')
+      .filter(f => f.flag === 'line-lost').map(f => [f.level, f.message]);
+  const without = (...gone: string[]) => lines.filter(l => !gone.includes(l));
+
+  it('passes Yolobus without its 138 while Sacramento RT shows it, and lists it', () => {
+    expect(gate('yolobus', { yolobus: ['138'] }, without('138'))).toEqual([['yellow', expect.stringContaining('138 left out here on purpose, shown under sacrt')]]);
+  });
+  it('passes Sacramento RT without it once Yolobus shows it', () => {
+    expect(gate('sacrt', { sacrt: ['138'] }, without('138'))).toEqual([['yellow', expect.stringContaining('shown under yolobus')]]);
+  });
+  it('legitimate: still holds any other lost line, beside the 138 too', () => {
+    expect(gate('yolobus', { yolobus: ['138'] }, without('138', '42'))).toEqual(expect.arrayContaining([['red', expect.stringContaining('42 not in the feed')]]));
+    expect(gate('yolobus', { yolobus: ['138', '42'] }, without('42')).map(f => f[0])).toEqual(['red']);
+  });
+  it('legitimate: still holds the 138 when neither agency would show it, or its own agency lost it while meant to show it', () => {
+    for (const hidden of [{ yolobus: ['138'], sacrt: ['138'] }, {}]) expect(gate('yolobus', hidden, without('138')).map(f => f[0])).toEqual(['red']);
+  });
+  it('is not looked for later as a line out for a holiday', () => {
+    expect(lostLines(summary(lines), summary(without('138')), { shownElsewhere: { 138: 'sacrt' } })).toEqual([{ line: '138', text: expect.any(String), pass: 'shown-elsewhere' }]);
   });
 });
 

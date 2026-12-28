@@ -29,6 +29,7 @@ import {
   writeGateReport,
   type GateCandidate,
 } from './releaseDiff.js';
+import { shownElsewhere, type ShownOnceAgency } from './shownOnce.js';
 import { releaseFileExists, type ReleaseManifest } from './releaseGuard.js';
 import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
 import { agencyFileKey, agencyPrefixFor } from '../shared/agencyReuse.js';
@@ -106,6 +107,7 @@ export async function runReleaseGate({ manifest, currentRelease, indexAgencies, 
         ?? configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
       pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
       usualAfterEnd: usualAfterEndBySlug.get(slug) ?? null,
+      shownElsewhere: shownElsewhere(slug, indexAgencies as unknown as ShownOnceAgency[]),
     },
     // CIV-3282: another agency's stops under this slug are held (wrong-place).
     home: homeOf(indexAgencies.find(a => a.slug === slug)),

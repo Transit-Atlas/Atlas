@@ -37,6 +37,7 @@ import { agencyUploadList } from '../runArtifacts.js';
 import { unchangedSkipper } from '../unchangedUploads.js';
 import { endedLiveCopy, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
 import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive, refreshLiveListed } from './state.js';
+import { shownElsewhere } from '../shownOnce.js';
 import { shownOnceZips } from './settleShownOnce.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
@@ -374,7 +375,7 @@ export async function refreshAgency(
   const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
-  const service: ServiceWindow = { start: feedStart, end: serviceEnd, ...(usualAfterEnd ? { usualAfterEnd: serviceEnd } : {}), calendarEnd: keptCalendarExpiry, feedInfoEnd: feedExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(buf, expiryToday) };
+  const service: ServiceWindow = { start: feedStart, end: serviceEnd, ...(usualAfterEnd ? { usualAfterEnd: serviceEnd } : {}), calendarEnd: keptCalendarExpiry, feedInfoEnd: feedExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, shownElsewhere: shownElsewhere(agency.slug, gateRegistry), contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(buf, expiryToday) };
   let agencyFlags = await evaluateRun({
     candidates: [{
       slug: agency.slug,
