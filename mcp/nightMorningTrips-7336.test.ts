@@ -92,6 +92,10 @@ describe('night_service and the first buses of the morning (CIV-7336)', () => {
     const f = periodFigure({ rows: [{ ...base[0], departuresByHour: { 5: 2, 12: 2, 26: 1, 27: 1, 28: 2 }, departureSpan: { first: 300, last: 1464 }, tripStartLast: 1464, fullTripLast: 1464 }] } as never, 'overnight', null, undefined, null, null, 1440 + 189);
     expect(f.meaning).toBe('The last trip leaves at 3:09 AM (after midnight), and these 4 are morning trips, from the 4 AM hour');
     expect(f.shown).toContain('some trips (4)');
+    // A bus from before 2 AM counted in the 2 AM hour isn't in the count either (SEPTA T4 on weekdays: 5 beside "these 4").
+    const t4 = periodFigure({ rows: [{ ...base[0], departuresByHour: { 5: 4, 12: 2, 26: 1 }, departureSpan: { first: 300, last: 1440 + 298 }, tripStartLast: 1440 + 298, fullTripLast: 1440 + 298 }] } as never, 'overnight', null, undefined, null, null, 1440 + 91);
+    expect(t4.meaning).toMatch(/leaves at 1:31 AM \(after midnight\), and these 4 are morning trips/);
+    expect(t4.shown).toContain('some trips (4)');
   });
   it('does not call a route morning-only when its last bus leaves after 2 AM (TCAT 17: 2:30 AM)', () => {
     const f = real({ 5: 1, 12: 2 }, 26 * 60 + 30);

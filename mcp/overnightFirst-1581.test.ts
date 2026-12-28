@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { exactFirstMinutes, periodFigure } from './atlasData/figures';
+import { exactFirstMinutes, startsOfDay, periodFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
 
 const base = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/go-lw-weekday-1513.json'), 'utf8')) as RouteRows['rows'];
@@ -33,6 +33,14 @@ describe("Overnight's words name the timetable's first trip (#1581)", () => {
     expect(exactFirstMinutes({ first: '4:30 AM' })).toBe(270);
     expect(exactFirstMinutes({ first: 'during the 5 AM hour' })).toBeNull();
     expect(exactFirstMinutes(null)).toBeNull();
+  });
+
+  it('leaves out the night before\'s buses, which service.first leaves out (NJ Transit 139 on Sunday: 2:07 AM, and the day\'s first at 3:39; CIV-7752)', () => {
+    expect(startsOfDay([65, 127, 219.5, 240, 1545], { first: '3:39 AM' })).toEqual([65, 219.5, 240, 1545]);
+    // A shorter trip the answer lists before its first is the morning's (Fresno 26).
+    expect(startsOfDay([355, 370], { first: '6:10 AM', shorterTripsFirst: [{ leaves: '5:55 AM', stops: 9 }] })).toEqual([355, 370]);
+    expect(startsOfDay([127, 219], { first: 'during the 3 AM hour' })).toEqual([127, 219]);
+    expect(startsOfDay([127, 219], null)).toEqual([127, 219]);
   });
 
   it('route_frequency passes service.first to the Overnight figure', () => {
