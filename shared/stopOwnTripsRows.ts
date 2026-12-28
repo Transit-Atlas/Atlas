@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { stretchRowWithoutOwnTrips } from './ownDepartures';
-import { ownOvernightTripsAt } from './stopOvernightOwn';
+import { ownOvernightTripsAt, readsNightCounts } from './stopOvernightOwn';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 
 /** The stop card's own-trips tests for one row at a stop and its siblings (moved from stopRoutes for its size cap). */
@@ -50,7 +50,7 @@ export function keptByOwnTripsAtStop(p: ShapeProperties, period: PeriodKey, sibl
  * 18241, weekday, listed State & Washington ("every 33 min", none go there then), never the 7 buses to Columbus & Randolph.
  */
 export function variantOwnTripsRow(p: ShapeProperties, period: TimePeriod, siblingIds: Set<string>): boolean {
-  if (period === 'overnight') return [...siblingIds].some(id => ownOvernightTripsAt(p, period, id) && !noRowBusesLeave(p, id));
+  if (period === 'overnight') return readsNightCounts(p, period) && [...siblingIds].some(id => ownOvernightTripsAt(p, period, id) && !noRowBusesLeave(p, id));
   return period !== 'all' && p.stretchRole === 'variant'
     && !fewOwnTripsAtStop(p, period, siblingIds) && keptByOwnTripsAtStop(p, period as PeriodKey, siblingIds);
 }

@@ -4,6 +4,9 @@ import { stopRowKeptAsMain } from './stopCardsKeptAsMain';
 /** The night's buses as saved: the first's and last's minutes and how many (stopNightDepartures). */
 export const nightEdgeAt = (p: ShapeProperties, stopId: string): readonly [number, number, number] | undefined => p.stopNightDepartures?.[stopId] || undefined;
 
+/** Whether the row's file says which night its 2 to 6 AM buses belong to; a file without that reads the night as before (CIV-7567). */
+export const readsNightCounts = (p: ShapeProperties, period: TimePeriod): boolean => period === 'overnight' && p.nightsCounted === true;
+
 /**
  * CIV-7567: how many of the row's own overnight buses are at the stop on the day whose night they belong to, where its counts there read otherwise
  * (stopNightDepartures); null where that isn't known; undefined where its counts stand, as for a line kept by name.

@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LeavingHoursByStop } from '../../../shared/leavingHours';
+import { stopRoutePeriodBit } from '../../../shared/stopRoutePeriods';
 import { buildStopRoutes, stopRoutePeriodBits } from '../../../shared/stopRoutes';
 
-const build = (file: string, slug: string, route: string, stops: string[], period: 'overnight' | 'late', day: 'Weekday' | 'Saturday' | 'Sunday' = 'Weekday', hours?: LeavingHoursByStop) => {
+const build = (file: string, slug: string, route: string, stops: string[], period: 'overnight' | 'late', day: 'Weekday' | 'Saturday' | 'Sunday' = 'Weekday', hours?: LeavingHoursByStop, change?: (row: Record<string, any>) => void) => {
   const { features, leaving } = JSON.parse(readFileSync(resolve(__dirname, 'fixtures', file), 'utf8')) as { features: GeoJSON.Feature[]; leaving?: LeavingHoursByStop };
   const saved = hours ?? leaving;
+  if (change) for (const f of features) change(f.properties!);
   const points = features.map(f => f.properties as { stopId?: string; parentStation?: string; routeIds?: string[]; routePeriodBits?: number[] }).filter(p => p.stopId != null);
   const ids = new Set(features.map(f => f.properties as { stopId?: string; routeId?: string }).filter(p => p.stopId == null).map(p => p.routeId!));
   return buildStopRoutes({
@@ -17,6 +19,8 @@ const build = (file: string, slug: string, route: string, stops: string[], perio
     layers: { [slug]: { type: 'FeatureCollection', features } as GeoJSON.FeatureCollection }, day, period, ...(saved ? { leavingByAgency: { [slug]: { hours: saved, stationOf: (id: string) => points.find(p => p.stopId === id)?.parentStation } } } : {}),
   }).filter(r => r.shortName === route).flatMap(r => (r.noNumber ? [['the route', r.noNumber.text.replace(/\u2060/g, '').replace(/\u00a0/g, ' ')]] : r.branches.map(b => [b.headsign, b.rowHeadway ?? b.tripsText?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ') ?? null])));
 };
+
+const SEPTA_63_BEFORE = [['Overbrook Rail Station', 35], ['Lankenau Medical Center', 35], ['Lankenau Medical Center via Produce Market', 35]];
 
 describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () => {
   it('OC Transpo 75 at Dominion has no overnight row for any destination', () => {
@@ -91,5 +95,27 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
   // Its trains from 5:14 AM count as Friday night's, and the weekday card has none to Utica Av, so the line stays by name (Strategy, 2026-12-27).
   it('the subway\'s 4 at Woodlawn, Saturday, keeps its line to Crown Hts-Utica Av', () => {
     expect(build('nyct-subway-4-401-saturday-7567.json', 'nyct-subway', '4', ['401', '401N', '401S'], 'overnight', 'Saturday')).toEqual([['New Lots Av', 20], ['Crown Hts-Utica Av', '1 trip from 5–6 AM']]);
+  });
+  // A file built before the night counts, or last week's put back, can't say which night a bus belongs to, so its cards read as they did then:
+  // on SEPTA's live file 314 lines went though a bus ran that night (Strategy2, 2026-12-28).
+  it.each([
+    ['septa-63-24439-sunday-7567.json', 'septa', '63', ['24439'], 'Sunday', SEPTA_63_BEFORE],
+    ['cta-77-9225-saturday-7567.json', 'cta', '77', ['9225'], 'Saturday', [['St. Joseph Hospital', 31]]],
+    ['cta-4-18241-weekday-7567.json', 'cta', '4', ['18241'], 'Weekday', [['State & Washington', 33]]],
+  ] as const)('%s without the night counts reads as before them', (file, slug, route, stops, day, rows) => {
+    const before = (p: Record<string, any>) => { delete p.nightsCounted; delete p.stopNightDepartures; };
+    expect(build(file, slug, route, [...stops], 'overnight', day, undefined, before)).toEqual(rows);
+  });
+  // The stop's own list has no trips from 2 to 6 AM and its row reads none, so main's card was blank there; that night's three buses, on Monday's
+  // list, add no line (Strategy, 2026-12-27: a blank stays blank).
+  it('a stop whose card was blank stays blank, though that night has buses on the next day\'s list', () => {
+    const blank = (p: Record<string, any>) => {
+      if (p.routePeriodBits) p.routePeriodBits = p.routePeriodBits.map((b: number) => b & ~stopRoutePeriodBit('Sunday', 'overnight'));
+      else { delete p.directionFilterHeadwayByPeriod; p.stopPeriodEdges = { 17592: { overnight: [0, 0, 0] } }; }
+    };
+    const before = (p: Record<string, any>) => { blank(p); delete p.nightsCounted; delete p.stopNightDepartures; };
+    const card = (change: (p: Record<string, any>) => void) => build('cta-62-17592-sunday-7567.json', 'cta', '62', ['17592'], 'overnight', 'Sunday', undefined, change);
+    expect(card(before)).toEqual([]);
+    expect(card(blank)).toEqual([]);
   });
 });

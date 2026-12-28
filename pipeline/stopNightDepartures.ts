@@ -30,7 +30,7 @@ export interface StopNightContext {
 }
 
 /**
- * Writes stopNightDepartures on each row: its overnight buses at a stop ([first, last, how many], in minutes of the service day), only where the
+ * Writes stopNightDepartures on each row, and nightsCounted, so the card knows a stop without one was counted: its overnight buses at a stop ([first, last, how many], in minutes of the service day), only where the
  * night's aren't the day's own list's, or the row's own count has none (CTA 77 to Belmont & Halsted at 9225, Saturday: two on its list are Friday
  * night's, and Saturday night has five or more). null: not known, or an hour holds two mornings' buses, so the card keeps the row and one listed in place of another gives no number. Every other stop reads its own count as before. A row's buses are never moved to a night
  * whose card lists the route at the stop but not that destination, or no card would show them; with no row there, the route's own line counts them.
@@ -48,6 +48,7 @@ export function stampStopNightDepartures({ at, stops: listedStops }: SignNights,
   const canMove = (shortName: string, sign: string, nightBefore: DayType | undefined, stopId: string) =>
     !!nightBefore && (rows.has(rowAt(sign, nightBefore, stopId)) || !routes.has(rowAt(shortName, nightBefore, stopId)));
   for (const [feature, { shortName, dirId, day }] of slots) {
+    feature.properties.nightsCounted = true;
     const headsign = headsignOf(feature), dayIndex = DAY_TYPES.indexOf(day as DayType), nightBefore = NIGHT_BEFORE[day as DayType];
     if (!headsign || dayIndex < 0) continue;
     const absorbed = absorbedShapesOf.get(feature);

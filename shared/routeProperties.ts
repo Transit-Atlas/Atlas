@@ -187,6 +187,11 @@ export interface RouteProperties {
    * how many, or 0. Only where they aren't the day's own list's (pipeline/stopNightDepartures.ts). null: not known, or an hour of a Saturday or Sunday holds two mornings' buses; the row stays, without a number of its own. Read by the stop card's rows only.
    */
   stopNightDepartures?: Record<string, readonly [number, number, number] | 0 | null>;
+  /**
+   * CIV-7567: the build counted this row's 2 to 6 AM buses by night, so a stop missing from stopNightDepartures has the day's own count. Without it
+   * (a file built before, or one put back) the stop card reads the night as it did before: SEPTA 63 lost lines at stops where buses leave.
+   */
+  nightsCounted?: true;
   /** #2121: the row's own period values at each stop, from the same trips; read only where stopOwnDepartures kept a row. */
   stopOwnPeriodHeadways?: Record<string, Partial<Record<PeriodKey, number>>>;
   stopPositions?: number[];

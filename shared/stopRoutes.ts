@@ -7,7 +7,7 @@ import { noNumberRowLabel } from './noticeCopy';
 import { routeCardSharedStretchEdge } from './routeCardRows';
 import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './stretchCard';
 import { overnightRowNumber } from './routeCardRowValue';
-import { nightEdgeAt, nightTripsAt, ownOvernightTripsAt } from './stopOvernightOwn';
+import { nightEdgeAt, nightTripsAt, ownOvernightTripsAt, readsNightCounts } from './stopOvernightOwn';
 import { agencyNames } from './agencyName';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
@@ -68,7 +68,7 @@ export function headlineStandIn(p: Pick<ShapeProperties, 'headway' | 'headlineNo
  * and it has no figure there. Older data (Sonoma County 20 at Santa Rosa Transit Mall, late and overnight) passes the
  * route's own service check, so the row read the stop's all-day "every 60" in periods it doesn't run at all.
  */
-export function noTripsAtStopInPeriod(p: ShapeProperties, stopId: string, period: TimePeriod, ownNight = true): boolean {
+export function noTripsAtStopInPeriod(p: ShapeProperties, stopId: string, period: TimePeriod, ownNight = period !== 'overnight' || readsNightCounts(p, period)): boolean {
   if (period === 'all' || (ownNight && stopRowKeptAsMain(p, period, stopId))) return false;
   const night = ownNight ? nightTripsAt(p, period, stopId) : undefined;
   if (night !== undefined) return night === 0;
@@ -163,7 +163,7 @@ function inPlaceWords(p: ShapeProperties, stopId: string, siblingIds: ReadonlySe
  * day's list, so nightTripsAt is read first: SEPTA 63 to Overbrook Rail Station at 24439, Sunday, has four from 4:22 AM.
  */
 function noOwnTripsHere(p: ShapeProperties, period: TimePeriod, siblingIds: ReadonlySet<string>): boolean {
-  if (period === 'all') return false;
+  if (period === 'all' || (period === 'overnight' && !readsNightCounts(p, period))) return false;
   const here = [...siblingIds].filter(id => p.stopHeadways?.[id] != null || p.stopBranchDepartures?.[id] != null);
   return here.length > 0 && here.every(id => !stopRowKeptAsMain(p, period, id) && (nightTripsAt(p, period, id) !== undefined ? nightTripsAt(p, period, id) : ownTripsAtStop(p, id, period as PeriodKey) ?? branchTripsAtStop(p, id, period as PeriodKey) ?? p.stopPeriodEdges?.[id]?.[period as PeriodKey]?.[2]) === 0);
 }
@@ -409,8 +409,9 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const skip = stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds, ownTripsVariant });
       // CIV-7567: not where its lone trips are at one of a station's bays and its count on the station's own record, which holds them already:
       // together they'd count twice (GCRTA 28-28A at Stokes Windermere, Saturday overnight: 5 lone trips of its 7, "12 trips"). The lone trips read as before.
-      const loneElsewhere = period === 'overnight' && !!lone.get(loneKey(slug, p)) && ![...siblingIds].some(id => ownOvernightTripsAt(p, period, id) && p.stopLoneDepartures?.[id]?.length);
-      if ((skip === 'no-own-service' || (skip === 'no-regular-service' && period === 'overnight')) && !late.has(f) && !loneElsewhere && variantOwnTripsRow(p, period, siblingIds)) { late.add(f); ownTripsVariants.add(f); queue.push(f); continue; }
+      const nights = readsNightCounts(p, period);
+      const loneElsewhere = nights && !!lone.get(loneKey(slug, p)) && ![...siblingIds].some(id => ownOvernightTripsAt(p, period, id) && p.stopLoneDepartures?.[id]?.length);
+      if ((skip === 'no-own-service' || (skip === 'no-regular-service' && nights)) && !late.has(f) && !loneElsewhere && variantOwnTripsRow(p, period, siblingIds)) { late.add(f); ownTripsVariants.add(f); queue.push(f); continue; }
       if (skip != null) continue;
       const ownAtStop = stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips }) === 'ownless-row';
       if (ownAtStop && !late.has(f)) { late.add(f); queue.push(f); continue; }
@@ -466,7 +467,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // Overnight on night-verdict data reads the route card's row instead (CIV-1764).
       // A row kept for its line alone (keepLine) that can name no trips either goes by the same rule: at a stop none of its buses come
       // to in the period it only said "Irregular" (Chapel Hill FCX westbound at 8552246, weekday AM peak; CIV-3861).
-      const inPlace = ownTripsVariant && period === 'overnight';
+      const inPlace = ownTripsVariant && nights;
       // CIV-7567: one listed in place of another gives the count of its own buses, in the hours the route's leave where those are all its own.
       const tripsText = period === 'all' ? undefined : inPlace ? inPlaceWords(p, matchingStopId, siblingIds, [...(lone.get(loneKey(slug, p))?.minutes ?? [])], leavingByAgency?.[slug]) : noNumberWords(p, matchingStopId, period, siblingIds, [...(lone.get(loneKey(slug, p))?.minutes ?? [])]);
       const namesTrips = tripsText !== noNumberRowLabel({ nightView: false });
@@ -499,7 +500,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       if (sameSign) entry.branches.delete(branchKey);
       // CIV-1764: Overnight reads the route card's Overnight row (the night verdict) where the data carries it, as the card does.
       // CIV-6506: kept only for its own overnight buses, it reads its trips, never the direction's verdict (ownOvernightTripsAt).
-      const ownOnly = (ownTripsVariant || (stopHw == null && !periodText && !keepLine)) && ownOvernightTripsAt(p, period, matchingStopId);
+      const ownOnly = (inPlace || (stopHw == null && !periodText && !keepLine)) && ownOvernightTripsAt(p, period, matchingStopId);
       const overnight = period === 'overnight' && !ownOnly && p.directionFilterHeadwayByPeriod !== undefined ? routeOvernight(slug, fc, p) : null;
       // Prefer stop-specific headway over feature headway; keep the best (lowest) when deduping.
       const service = buildRouteStopMetric(p, matchingStopId, sharedIndexBySlug.get(slug));
