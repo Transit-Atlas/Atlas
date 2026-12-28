@@ -24,7 +24,7 @@ import { execFileSync, spawnSync } from 'child_process';
 import path from 'path';
 import { PMTiles } from 'pmtiles';
 import './loadEnv.js';
-import { r2DeleteKeys, r2Get, r2ListObjects, r2Put } from './r2.js';
+import { r2DeleteKeys, r2Get, r2ListObjects, r2ListOneLevel, r2Put } from './r2.js';
 import { pruneOldReleases } from './pruneReleases.js';
 import { pruneSearchIndex } from './searchPrune.js';
 import { RELEASE_HISTORY_KEY, appendReleaseHistory, markWentBackPast, releaseHistoryFromText } from '../shared/releaseHistory.js';
@@ -269,7 +269,7 @@ try {
 // the first real delete has been reviewed. Runs after the release prune, so it keeps exactly what the
 // remaining releases name.
 try {
-  await pruneSearchIndex({ dryRun: !process.argv.includes('--prune-search') }, { getText: r2Get, listObjects: r2ListObjects, deleteKeys: r2DeleteKeys });
+  await pruneSearchIndex({ dryRun: !process.argv.includes('--prune-search') }, { getText: r2Get, listObjects: r2ListObjects, listLevel: r2ListOneLevel, deleteKeys: r2DeleteKeys });
 } catch (err) {
   console.warn(`Release published, but the search prune failed: ${err instanceof Error ? err.message : err}`);
 }
