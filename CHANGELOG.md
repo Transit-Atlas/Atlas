@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A large agency's routes appear about 2 seconds sooner**: every visit repeated a check of the TTC's route cards that the weekly map update had already done; its answers now come with the agency's file.
 - **Atlas Studio says “usually every X” only where most waits are close to X**: a stop with waits from 4 to 44 minutes read “usually every 24”. It now gives the number of trips and the shortest and longest wait.
 - **Atlas Studio no longer says a route isn't in the schedule when it may only be off for the holidays**: Hamilton 42, a Saturday route, read as gone “on any day” in the week its December 26 trips were cancelled.
 - **Atlas Studio counts every bus between two neighbouring stops**: it left out those timed at both stops in the same minute, so TransLink 618 had “too few trips” on Saturday middays where a bus runs every 30 min.
