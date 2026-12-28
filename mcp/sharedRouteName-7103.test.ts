@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { memoryStore } from '../shared/mcpMemoryStore';
+import { memoryStore, ordinaryDates } from '../shared/mcpMemoryStore';
 import { exactRouteMatches } from './atlasData/routes';
 import { routeIdsNamed } from './tripData';
 
@@ -19,7 +19,7 @@ let ask: (tool: string, args: Record<string, unknown>) => Promise<Answer>;
 
 beforeAll(async () => {
   const data = await import('./atlasData');
-  data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: [
+  data.useStore(memoryStore({ serviceDates: ordinaryDates('fixture', '20261212'), catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: [
     ...lines('r-504', '504', 'King'), ...lines('r-504', '504', 'King', 'Saturday'), ...lines('r-304', '304', 'King'),
     ...lines('LibAmes', 'Liberty', 'to Ames'), ...lines('Liberty', '', 'Liberty'),
     ...lines('61', '61', 'Richmond Hill'), ...lines('RH', 'RH', 'Richmond Hill'), ...lines('40', '40', 'Hamilton / Richmond Hill', 'Saturday'),
