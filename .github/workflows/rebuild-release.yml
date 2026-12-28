@@ -279,8 +279,6 @@ jobs:
           npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
           echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
-      # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
-      # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
       # CIV-7773: the live release's agency files, which the comparisons below read, come from a copy earlier dry runs left; whatever
       # it lacks is read from storage. A failure here, or a base too old to have it, leaves every read to storage as before.
       - name: Serve the release files earlier dry runs kept
@@ -299,6 +297,8 @@ jobs:
           for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/data-server.txt"; exit 1
 
+      # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
+      # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
       - name: Check the timezone
         run: |
           date
@@ -574,8 +574,10 @@ jobs:
         continue-on-error: true
         run: |
           [ -d "$RUNNER_TEMP/release-files" ] || exit 0
-          bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
-          file=$(find "$RUNNER_TEMP/release-files/lists" -name '*.json' | sort | head -1)
+          # Few, since nearly nothing is read again once a copy is whole (CIV-7818).
+          CLOUD_JOB_SHARE_FROM=5 bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
+          # The biggest folder's list also goes up by name, for cloud jobs.
+          file=$(find "$RUNNER_TEMP/release-files/lists" -name '*.json' -size +0 -exec ls -S {} + | head -1)
           [ -z "$file" ] || { echo "list=$(basename "$file" .json)"; echo "listfile=$file"; } >> "$GITHUB_OUTPUT"
       # Both sides read the same files, so the later one's copy takes the earlier one's place.
       - name: Share them with later dry runs
@@ -586,6 +588,15 @@ jobs:
           name: dry-run-release-files
           path: ${{ runner.temp }}/release-files.tar.zst
           compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - name: Share every folder's list with later dry runs
+        if: always() && steps.kept-files.outputs.listfile != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dry-run-release-files-lists
+          path: ${{ runner.temp }}/release-files/lists/*.json
           overwrite: true
           retention-days: 7
       - name: Share the list of them with later runs
