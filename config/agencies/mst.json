@@ -15,10 +15,10 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-56/latest.zip",
   "lastFeedExpiry": "20270226",
-  "lastFeedVersion": "202604v08",
+  "lastFeedVersion": "202604v21",
   "region": "California",
   "ntdId": "90062",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Salinas, California",
     "Monterey, California",
@@ -49,10 +49,10 @@
     "San Ardo, California",
     "San Lucas, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270227",
+  "expiredFeedCheckExpiry": "20270226",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "healthy",
@@ -71,7 +71,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -79,15 +79,16 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-56/latest.zip",
-  "lastPeekedExpiry": "20270227",
+  "lastPeekedExpiry": "20270226",
   "lastServiceWeek": "caa34222fed29fa1",
-  "feedObtainedAt": "20261221",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20261207",
-  "lastRawArchiveKey": "20270227-1901305574b60f41",
-  "lastFeedContentKey": "bcf5cda81ad5e626",
+  "lastRawArchiveKey": "20270226-df9ce9f6dd86bf80",
+  "lastFeedContentKey": "1f5e2b37e867d715",
   "lastTimetableKey": "3f8ab3e850090bf5",
   "timetableChangedAt": "20261208",
   "lastProcessConfigKey": "ada8258404cf1416",
   "nextResumeDate": "20270111",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261205"
 }

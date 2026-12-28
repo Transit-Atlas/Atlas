@@ -27,7 +27,7 @@
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-754/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Terrebonne, Quebec",
     "Mascouche, Quebec",
@@ -45,7 +45,7 @@
     "Saint-Léonard, Quebec",
     "Mercier–Hochelaga-Maisonneuve, Quebec"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -65,18 +65,18 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 113,
+      "featureCount": 106,
       "feedExpiry": "20270613",
-      "routeCount": 37,
+      "routeCount": 33,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastPeekedExpiry": "20270613",
-  "lastServiceWeek": "69c1370d634c3acb",
+  "lastServiceWeek": "54460825e59420bc",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261203",
   "lastTimetableKey": "4d7979a1a76762cc",
@@ -84,5 +84,7 @@
   "lastRawArchiveKey": "20270613-49f4f80209e4e9bd",
   "lastFeedContentKey": "e9b33d5d2432344d",
   "lastProcessConfigKey": "5c5eca04207eb1b9",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261203",
+  "nextResumeDate": "20270104"
 }

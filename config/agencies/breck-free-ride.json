@@ -12,8 +12,8 @@
   ],
   "feedUrl": "https://mybreckfreeride.com/gtfs",
   "lastFeedExpiry": "20270404",
-  "lastFeedVersion": "124-UWM Winter 26/27.1,111-Winter 26/27.4,103-Winter 26/27.4",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedVersion": "124-UWM Winter 26/27.1,103-Winter 26/27 NYE,111-Winter 26/27.4,103-Winter 26/27.4,103-Winter 26/27.4",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Breckenridge, Colorado"
   ],
@@ -35,10 +35,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270404",
@@ -49,12 +48,18 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mybreckfreeride.com/gtfs",
   "lastPeekedExpiry": "20270404",
-  "lastServiceWeek": "c78869e3662ad861",
-  "feedObtainedAt": "20261214",
+  "lastServiceWeek": "09df9441a38e522d",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20260531",
-  "lastRawArchiveKey": "20270404-55125e9b3e12e915",
-  "lastFeedContentKey": "4d3720627b8a9fb9",
-  "lastTimetableKey": "a34061b9e7149771",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "31745cce67e519cc"
+  "lastRawArchiveKey": "20270404-db86afc4762894c5",
+  "lastFeedContentKey": "c65c82eb90dcf2db",
+  "lastTimetableKey": "5b3fdb868ca33256",
+  "timetableChangedAt": "20261228",
+  "lastProcessConfigKey": "31745cce67e519cc",
+  "otherAgencyIdRoutes": {
+    "111": 3,
+    "124": 1
+  },
+  "lastServiceStart": "20260601",
+  "historyWaiting": "holiday"
 }
