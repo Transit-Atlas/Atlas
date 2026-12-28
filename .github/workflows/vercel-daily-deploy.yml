@@ -174,7 +174,8 @@ jobs:
           mcp_version="$(cd ../.. && npx tsx mcp/deploy-version.ts)"
           echo "MCP version: ${mcp_version:-the one it has}"
           # CIV-7862: nothing printed means the live number couldn't be read, so the Worker keeps the one it has: the repo's could be lower.
-          version=(--var "MCP_VERSION:$mcp_version")
+          # CIV-7868: with its number goes the code it was given to, so code that went out under a kept number gets its own next time.
+          version=(--var "MCP_VERSION:$mcp_version" --var "MCP_VERSION_CODE:$code_hash")
           if [ -z "$mcp_version" ]; then
             version=(--keep-vars)
             echo "version_unread=true" >> "$GITHUB_OUTPUT"
@@ -279,17 +280,9 @@ jobs:
           CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
 
-      # CIV-7862: with the live number unread, changed MCP code went out under an old number, and 45 passing deploys only warned.
-      # The Worker still deploys (a broken one must be replaceable), and the run then fails here, so the step below reports it.
-      - name: Fail when the live MCP's version couldn't be read
-        if: ${{ !cancelled() && steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread == 'true' }}
-        run: |
-          echo "::error::The MCP deployed under the version number it already had, because that number couldn't be read and raised. If its code changed, two builds share a number."
-          exit 1
-
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
       # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.
-      # The MCP answer gate has its own issue above. No AI. The beta hook and the on-demand publish are allowed to fail
+      # The MCP answer gate has its own issue above. No AI. The beta hook, the on-demand publish and the MCP's version read are allowed to fail
       # without failing the deploy (continue-on-error), so their own outcomes are judged here, as the MCP files reporter
       # judges its step: a job status of success alone would close the issue over their failure.
       - name: Report a failed daily deploy
@@ -301,6 +294,8 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           BETA_OUTCOME: ${{ steps.beta.outcome }}
           ONDEMAND_OUTCOME: ${{ steps.ondemand.outcome }}
+          # CIV-7868: opens the issue but leaves the run green, so a waiting map release still goes out after it.
+          VERSION_UNREAD: ${{ steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUNS_TOKEN: ${{ github.token }}
         run: |
@@ -310,6 +305,8 @@ jobs:
           if [ "$BETA_OUTCOME" = "failure" ]; then soft_failed="${soft_failed}- Call the atlas-beta Deploy Hook (production, main; never fails the run)
           "; fi
           if [ "$ONDEMAND_OUTCOME" = "failure" ]; then soft_failed="${soft_failed}- Publish the on-demand zones' beta release
+          "; fi
+          if [ "$VERSION_UNREAD" = "true" ]; then soft_failed="${soft_failed}- Read the live MCP's version: it deployed under the number it had, and the next deploy that reads it gives the code its own
           "; fi
           if [ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "The daily deploy passed: $RUN_URL"
@@ -322,7 +319,7 @@ jobs:
           elif [ -n "$soft_failed" ]; then
             failed="$soft_failed"
           fi
-          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%Y-%m-%d %H:%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
+          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%Y-%m-%d %H:%M')" "${failed:-(the step list was not read; see the run)}" "$RUN_URL")
           if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
 
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
