@@ -76,6 +76,8 @@ jobs:
       AGENCIES_INPUT: ${{ inputs.agencies }}
       DAYS_INPUT: ${{ inputs.days }}
       BACKFILL: ${{ inputs.backfill && '1' || '0' }}
+      # Which agency failed and why, for the private issue only: this file is never printed or uploaded (CIV-7602).
+      TRIP_RECORD_REASONS: /tmp/trip-record-reasons.txt
     steps:
       - name: Check the keys
         run: |
@@ -116,6 +118,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEPS: |
             ${{ steps.record.outcome }} Record the trips
+          REASONS_FILE: ${{ env.TRIP_RECORD_REASONS }}
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Live trip record, other agencies"
 
       - name: Fail when the trips were not recorded

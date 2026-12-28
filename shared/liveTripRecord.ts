@@ -26,6 +26,8 @@ export interface TripRecordDay {
   trips: TripRecordTrip[];
   /** Vehicles seen on a trip number the timetable does not have. */
   unmatched: TripRecordUnmatched[];
+  /** CIV-7602: routes whose trips mostly aren't in the day's timetable, so they are in `unmatched`, without lateness. Absent when there are none. */
+  routesSetAside?: string[];
 }
 
 export const tripRecordKey = (agency: string, date: string) => `${LIVE_TRIP_RECORD_PREFIX}${agency}/${date}.json.gz`;
@@ -45,8 +47,8 @@ export function completeDates(obs: readonly ObsFile[], through?: string, from?: 
   return dates.slice(0, -1);
 }
 
-/** One file's content per complete service date, in a fixed order so a rerun builds the same bytes. */
-export function buildTripRecords(obs: readonly ObsFile[], through?: string, from?: string): Map<string, TripRecordDay> {
+/** One file's content per complete service date, in a fixed order so a rerun builds the same bytes. `setAside`: each date's routes left out of the timetable check. */
+export function buildTripRecords(obs: readonly ObsFile[], through?: string, from?: string, setAside?: ReadonlyMap<string, readonly string[]>): Map<string, TripRecordDay> {
   const out = new Map<string, TripRecordDay>();
   const agency = obs[0]?.agency;
   if (!agency) return out;
@@ -58,7 +60,8 @@ export function buildTripRecords(obs: readonly ObsFile[], through?: string, from
     }
     trips.sort((a, b) => byText(a.route, b.route) || byText(a.tripId, b.tripId) || byText(a.vehicleId ?? '', b.vehicleId ?? '') || (a.stops[0]?.[1] ?? 0) - (b.stops[0]?.[1] ?? 0));
     unmatched.sort((a, b) => byText(a.route, b.route) || byText(a.tripId, b.tripId) || byText(a.vehicleId, b.vehicleId) || a.firstT - b.firstT);
-    out.set(date, { schema: 1, agency, date, trips, unmatched });
+    const aside = setAside?.get(date);
+    out.set(date, { schema: 1, agency, date, trips, unmatched, ...(aside?.length ? { routesSetAside: [...aside].sort(byText) } : {}) });
   }
   return out;
 }

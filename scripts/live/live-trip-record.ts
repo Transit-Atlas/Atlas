@@ -1,7 +1,7 @@
 /**
  * CIV-5823: the lasting trip record (shared/liveTripRecord.ts): one gzipped file per agency per complete service date.
  *
- *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> --failed <analyze-failed.txt> [--through <date>] [--fetch <fetch report>]
+ *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> --failed <analyze-failed.txt> [--through <date>] [--fetch <fetch report>] [--match <timetable report>]
  *           Reads <obs dir>/<agency>-<route>-obs.json (live-analyze.sh with LIVE_TRIP_RECORD=1), writes <dir>/trips/<agency>/<date>.json.gz
  *           for each complete date whose key is not in R2 yet (read-only keys; with none, every date), and prints counts and sizes.
  *           A saved day is never written again, so it builds nothing when any route's analysis failed (--failed, live-analyze.sh's
@@ -21,6 +21,7 @@ import { liveArchiveClient } from '../../shared/liveArchive';
 import { LIVE_ARCHIVE_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { localDate, localHour, serviceDateAtLocal } from '../../shared/liveAgencyConfig';
 import { loadLiveAgencyConfig } from './live-agency-config';
+import type { WindowDayMatch } from './live-gtfs-for-window';
 import { r2ReadClient } from '../../shared/r2ReadClient';
 
 const notFound = (e: unknown) => { const x = e as { name?: string; $metadata?: { httpStatusCode?: number } }; return x.name === 'NotFound' || x.name === 'NoSuchKey' || x.$metadata?.httpStatusCode === 404; };
@@ -52,10 +53,10 @@ const failedRoutes = (path: string) => [...new Set(readFileSync(path, 'utf8').sp
 
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 
-export async function build(agency: string, obsDir: string, outDir: string, through: string | undefined, sink: Pick<TripRecordSink, 'exists'> | null, from?: string) {
+export async function build(agency: string, obsDir: string, outDir: string, through: string | undefined, sink: Pick<TripRecordSink, 'exists'> | null, from?: string, setAside?: ReadonlyMap<string, readonly string[]>) {
   const files = readdirSync(obsDir).filter(f => f.startsWith(`${agency}-`) && f.endsWith('-obs.json')).sort();
   const obs = files.map(f => JSON.parse(readFileSync(join(obsDir, f), 'utf8')) as ObsFile).filter(o => o.schema === 2 && o.agency === agency);
-  const records = buildTripRecords(obs, through, from);
+  const records = buildTripRecords(obs, through, from, setAside);
   const finished = lastFinishedDate(agency, Date.now());
   let made = 0, bytes = 0, existing = 0;
   for (const [date, day] of records) {
@@ -115,8 +116,10 @@ async function main() {
     if (args.through && !/^\d{4}-\d{2}-\d{2}$/.test(args.through)) throw new Error('--through must be YYYY-MM-DD');
     // --fetch <fetch.json>: the days the fetch read, so nothing before the first of them is saved.
     const from = args.fetch ? (JSON.parse(readFileSync(resolve(args.fetch), 'utf8')) as { days: { day: string }[] }).days.map(d => d.day).sort()[0] : undefined;
+    // --match <timetable-match.json> (live-gtfs-for-window.ts --report): each day's routes set aside, which its file then names.
+    const setAside = args.match ? new Map((JSON.parse(readFileSync(resolve(args.match), 'utf8')) as { days: WindowDayMatch[] }).days.map(d => [d.date, (d.routesSetAside ?? []).map(r => r.route)] as const)) : undefined;
     const client = liveArchiveClient();
-    await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null, from);
+    await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null, from, setAside);
   } else if (mode === 'upload') {
     if (!args.from) throw new Error('upload needs --from <dir>');
     await upload(args.slug, args.from);
