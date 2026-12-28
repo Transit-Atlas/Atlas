@@ -29,12 +29,17 @@ type Figure = Pick<PeriodFigure, 'period' | 'shown' | 'leaves'>;
 export function figureMeets(f: Figure, every: number): boolean {
   if (shownMeets(f.shown, every)) return true;
   const part = PERIOD_MINUTES[PERIOD_KEYS.find(k => PERIOD_LABELS[k] === f.period)!];
-  return !!f.leaves?.length && f.leaves.every(({ at }) => at.length >= FEWEST_BUSES && [part.start, ...at, part.end].every((t, i, all) => i === 0 || t - all[i - 1] <= every));
+  const ways = f.leaves?.filter(({ at }) => at.length) ?? [];
+  return ways.length > 0 && ways.every(({ at }) => at.length >= FEWEST_BUSES && [part.start, ...at, part.end].every((t, i, all) => i === 0 || t - all[i - 1] <= every));
 }
 
 /**
- * CIV-7718: whether a list's route meets `every` for part of a part of the day, by its buses: some way, more than half of them run in one stretch within it
- * (Maryland's 30 on weekday evenings has only 4 of 8, so its "every 28 min" is no such stretch). Null where the list's own words are the route's, so they decide.
+ * CIV-7718 (Strategy, 2026-12-28): "A route meets a frequency for part of the period only when, each way it runs then, more than half its buses leave in one
+ * stretch within the limit. That stretch must have at least 3 buses, and as many as the limit takes." STO 55 on weekday mornings comes every 13 min one way,
+ * and has 4 buses the other, up to 64 min apart. Null where the list's own words are the route's, so they decide.
  */
-export const partMeets = (f: Figure, every: number): boolean | null =>
-  f.leaves ? f.leaves.some(({ at }) => { const run = longestRun(at, every); return run >= FEWEST_BUSES && run > at.length / 2; }) : null;
+export function partMeets(f: Figure, every: number): boolean | null {
+  if (!f.leaves) return null;
+  const ways = f.leaves.filter(({ at }) => at.length);
+  return ways.length > 0 && ways.every(({ at }) => { const run = longestRun(at, every); return run >= FEWEST_BUSES && run > at.length / 2; });
+}

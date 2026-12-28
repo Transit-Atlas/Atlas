@@ -39,10 +39,17 @@ describe('a list tests the waits between buses, whether a line gives a wait or t
     for (const n of [15, 20]) expect(groupsOf('evening', f, n)).toEqual({ ...none, slower: 1 });
     expect(groupsOf('evening', f, 30)).toEqual({ ...none, part: 1 });
   });
-  it('Missoula 1, every 15 min from 7:15 AM after two waits of 30, joins at 15 and not at 10', () => {
-    const f = figure('amPeak', 30, 'to Southgate Mall: every 15 min from 6 AM to 9 AM, with two 30 min gaps; to Downtown: 8 trips from 6:20 AM to 8:50 AM', at('6:15 6:45 7:15 7:30 7:45 8:00 8:15 8:30 8:45'));
+  it('Missoula 1, every 15 min each way after waits of 30, joins at 15 and not at 10', () => {
+    const f = figure('amPeak', 30, 'to Southgate Mall: every 15 min from 6 AM to 9 AM, with two 30 min gaps; to Downtown: 8 trips from 6:20 AM to 8:50 AM', at('6:15 6:45 7:15 7:30 7:45 8:00 8:15 8:30 8:45'), at('6:20 6:50 7:20 7:50 8:05 8:20 8:35 8:50'));
     expect(groupsOf('amPeak', f, 10)).toEqual({ ...none, slower: 1 });
     expect(groupsOf('amPeak', f, 15)).toEqual({ ...none, part: 1 });
+  });
+  it('STO 55 on weekday mornings joins nothing: every 13 min one way, 4 buses up to 64 min apart the other', () => {
+    const f = figure('amPeak', 59, 'to Centre Rideau: every 13 min from 6 AM to 9 AM, with one 23 min gap; to Pob Allum: 4 trips from 6:15 AM to 8:44 AM', at('6:20 6:26 6:36 6:53 7:07 7:21 7:31 7:43 7:53 8:01 8:16 8:44 8:54'), at('6:15 7:11 7:40 8:44'));
+    for (const n of [15, 20, 30]) expect(groupsOf('amPeak', f, n)).toEqual({ ...none, slower: 1 });
+  });
+  it('a way with no buses in that part of the day is not counted', () => {
+    expect(groupsOf('amPeak', figure('amPeak', 53, '4 trips from 6:12 AM to 7:15 AM', at('6:12 6:23 6:44 7:15'), []), 60)).toEqual({ ...none, part: 1 });
   });
   it('one trip, or two, is no frequency, and trips with no wait of their own still count for their part', () => {
     expect(groupsOf('evening', figure('evening', null, '1 trip at 7:05 PM', at('19:05')), 60)).toEqual({ ...none, some: 1 });
