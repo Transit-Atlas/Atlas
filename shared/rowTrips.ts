@@ -8,7 +8,7 @@ import { rowStretchReading, SHARED_STRETCH_RATIO, type StretchRowReading } from 
 import { pairedTripSafeHeadway } from './pairedTripFloor';
 import { periodKeyForHour } from './config';
 import { isHourInPeriod } from './rules/periods';
-import { rowBoardsAt, rowHasNoOwnTrips } from './ownDepartures';
+import { rowHasNoOwnTrips, rowStopCounts } from './ownDepartures';
 import { COUNTS_BY_ARRIVAL_ROWS } from './arrivalHourCards';
 import { countsDropOffOnlyBus } from './dropOffOnlyRows';
 import { mayMissUntimedBus } from './untimedStopRows';
@@ -403,11 +403,11 @@ export function rowRunsUnderHalfItsStretch(d: ShapeProperties): boolean {
 function mayCountAnArrival(d: ShapeProperties, period: PeriodKey): boolean {
   if (countsDropOffOnlyBus(d, period) || COUNTS_BY_ARRIVAL_ROWS.has(`${d.agencySlug}::${d.routeId}::${d.directionId}|${d.day}|${period}`)) return true;
   if (!d.stopOrder && !d.stopOwnDepartures) return false;
-  const leaves = (d.stopOrder ?? []).slice(0, -1).filter(id => rowBoardsAt(d, id)).flatMap(id => d.stopOwnDepartures?.[id] ?? []);
-  if (leaves.length === 0) return true;
+  const { leaving, at } = rowStopCounts(d);
+  if (leaving === 0) return true;
   const buses = ownDeparturesAtMapStop(d, period)?.count ?? ownTripsInPeriod(d, period);
-  const there = leaves.map(at => at[period] ?? 0);
-  return buses < MIN_CARD_ROW_DEPARTURES && (Math.max(...there) < buses || Math.min(...there) > buses);
+  const there = at[period].leaves;
+  return buses < MIN_CARD_ROW_DEPARTURES && (there.most < buses || there.fewest > buses);
 }
 
 /**
@@ -432,7 +432,7 @@ export function ownTripsKnown(d: ShapeProperties, period: PeriodKey): boolean {
   if (d.tripsLeftOut?.includes(period) && !ownDeparturesAtMapStop(d, period)) return false;
   if (oneOfSeveral(d, period)) return false;
   const stop = d.ownDeparturesByHour ? rowStretch(d)?.departuresByHour : undefined;
-  const mostAtAStop = Math.max(0, ...Object.values(d.stopOwnDepartures ?? {}).map(at => at?.[period] ?? 0));
+  const mostAtAStop = rowStopCounts(d).at[period].most;
   // A row not read at the map's stop counts its own hours: fewer than one of its stops counts, they leave its buses out (SEPTA 98 to
   // Norristown, weekday evening: 1 in its hours, 3 or 4 at every stop).
   if (!stop) return ownDeparturesIn(d, period) >= mostAtAStop;
