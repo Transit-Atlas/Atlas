@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { liveTimetable, restoreLiveFiles, settleShownOnce } from '../refresh/settleShownOnce';
+import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce } from '../refresh/settleShownOnce';
 import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
 
 const agency = (slug: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../config/agencies/${slug}.json`), 'utf8')) as ShownOnceAgency;
@@ -115,21 +115,29 @@ describe('moving a shared route after a refresh', () => {
     const third: Demo = { slug: 'third', zip: await zip('20270630', [['1', '06:07:00']]), shownUnder: { 1: 'usual' }, excludeRouteShortNames: ['1'] };
     expect((await settle([usual, other, third], '20261228', { fails: ['other'] })).keptLive).toEqual(['usual', 'other', 'third']);
   });
-  it('copies the live release\'s files back, all or none', async () => {
+  // A release has no copy of an agency's trips or stop details (release-my7d9l1s, Yolobus), so those come from before the run, like a timetable it lacks.
+  it('puts an agency\'s files back as they were before the run, all or none', async () => {
     const { AGENCY_ARTIFACT_SUFFIXES } = await import('../runArtifacts');
+    const notInRelease = ['-trips', '-stops-meta', '-timetable'], held = 'atlas/releases/release-aaaaaaaa/agencies/sacrt';
     const files = new Map<string, string>([['atlas/release.json', JSON.stringify({ releaseId: 'release-bbbbbbbb', agencyPrefix: 'atlas/releases/release-bbbbbbbb/agencies', agencyReuse: { sacrt: 'release-aaaaaaaa' } })]]);
-    for (const s of AGENCY_ARTIFACT_SUFFIXES) { files.set(`atlas/sacrt${s}.json`, `new${s}`); if (s !== '-timetable') files.set(`atlas/releases/release-aaaaaaaa/agencies/sacrt${s}.json`, `live${s}`); }
+    for (const s of AGENCY_ARTIFACT_SUFFIXES) { files.set(`atlas/sacrt${s}.json`, `before${s}`); if (!notInRelease.includes(s)) files.set(`${held}${s}.json`, `live${s}`); }
     const store = { get: async (k: string) => files.get(k) ?? null, put: async (k: string, body: string) => { files.set(k, body); } };
-    expect(await restoreLiveFiles('sacrt', null, store)).toBe(false);
+    const saved = await saveBeforeRun('sacrt', store.get);
+    for (const s of AGENCY_ARTIFACT_SUFFIXES) files.set(`atlas/sacrt${s}.json`, `new${s}`);
+    expect(await restoreLiveFiles('sacrt', {}, store)).toBe(false);
     expect(files.get('atlas/sacrt.json')).toBe('new');
-    expect(await restoreLiveFiles('sacrt', 'live-timetable', store)).toBe(true);
-    for (const s of AGENCY_ARTIFACT_SUFFIXES) expect(files.get(`atlas/sacrt${s}.json`)).toBe(`live${s}`);
+    expect(await restoreLiveFiles('sacrt', saved, store)).toBe(true);
+    for (const s of AGENCY_ARTIFACT_SUFFIXES) expect(files.get(`atlas/sacrt${s}.json`)).toBe(`${notInRelease.includes(s) ? 'before' : 'live'}${s}`);
   });
-  it('keeps the live release\'s own timetable, not the shared one a failed update left, and the shared one where the release has none', async () => {
+  it('keeps the live release\'s own timetable over the shared one a failed update left', async () => {
     const files = new Map<string, string>([['atlas/release.json', JSON.stringify({ releaseId: 'release-bbbbbbbb', agencyPrefix: 'atlas/releases/release-bbbbbbbb/agencies' })],
-      ['atlas/sacrt-timetable.json', 'shared'], ['atlas/yolobus-timetable.json', 'shared'], ['atlas/releases/release-bbbbbbbb/agencies/sacrt-timetable.json', 'live']]);
-    const get = async (k: string) => files.get(k) ?? null;
-    expect([await liveTimetable('sacrt', get), await liveTimetable('yolobus', get), await liveTimetable('sacrt', async () => null)]).toEqual(['live', 'shared', null]);
+      ['atlas/sacrt-timetable.json', 'shared'], ['atlas/releases/release-bbbbbbbb/agencies/sacrt-timetable.json', 'live']]);
+    expect((await saveBeforeRun('sacrt', async k => files.get(k) ?? null))['-timetable']).toBe('live');
+    expect(await saveBeforeRun('sacrt', async () => null)).toEqual({});
+  });
+  it('remembers that a newer file is held when the file on the map is built again', () => {
+    expect(holdOf({ slug: 'sacrt', refusedSince: '20270103', refusedFeedSha256: 'abc', feedRefreshStatus: 'refused', lastFeedExpiry: '20270102' } as never)).toEqual({ refusedSince: '20270103', refusedFeedSha256: 'abc', feedRefreshStatus: 'refused' });
+    expect(holdOf({})).toEqual({});
   });
   it('stops the release only when those live files can\'t be put back', async () => {
     const r = await settle(pair(await zip('20270630', [['1', '06:07:00']]), await zip('20270630', SOME)), '20261228', { fails: ['other'], noLive: true });

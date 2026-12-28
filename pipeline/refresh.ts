@@ -48,7 +48,7 @@ import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAge
 import { slugsToHold } from './refreshSafetyStop.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import { shownOncePairs } from './shownOnce.js';
-import { liveTimetable, restoreLiveFiles, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
+import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
 
 const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
@@ -131,7 +131,7 @@ async function main() {
   const refreshedHiddenRoutes = new Map<string, HiddenRouteRecord[]>();
   for (const pair of shownOncePairs(index.agencies)) for (const slug of [pair.usual, pair.other]) shownOnceZips.set(slug, null);
   const sharedBefore = new Map(await Promise.all(index.agencies.filter(a => shownOnceZips.has(a.slug)).map(async a =>
-    [a.slug, { agency: structuredClone(a), timetable: await liveTimetable(a.slug, r2Get).catch(() => null) }] as const)));
+    [a.slug, { agency: structuredClone(a), files: await saveBeforeRun(a.slug, r2Get).catch(() => ({})) }] as const)));
   const tasks = targets.map(agency => async () => {
     let logBuffer = '';
     const logger = {
@@ -209,9 +209,11 @@ async function main() {
       if (onHold.has(agency.slug)) return false;
       const night: NightServiceRouteEntry[] = [];
       let log = '';
+      const hold = holdOf(agency);
       const result = await refreshAgency(agency, manualBaseFareFor(fareOverrides, agency.slug, agency.fare), { log: msg => { log += msg; } }, night, zip);
       console.log(`  ${agency.slug.padEnd(12)} ... built again for a route shown once (CIV-7517): ${result.summary}${log}`);
       if (!result.processed) return false;
+      Object.assign(agency, hold);
       allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug), ...night);
       refreshedNightServiceAgencySlugs.add(agency.slug);
       if (result.hiddenRoutes) refreshedHiddenRoutes.set(agency.slug, result.hiddenRoutes);
@@ -223,7 +225,7 @@ async function main() {
     },
     keepLive: async agency => {
       const before = sharedBefore.get(agency.slug)!;
-      if (!await restoreLiveFiles(agency.slug, before.timetable, { get: r2Get, put: r2Put })) return false;
+      if (!await restoreLiveFiles(agency.slug, before.files, { get: r2Get, put: r2Put })) return false;
       for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
       Object.assign(agency, before.agency);
       markFeedHeld(agency, agencyTodayYmd(agency));

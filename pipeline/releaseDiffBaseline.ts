@@ -1,4 +1,5 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
+import type { TimetablePointer } from '../shared/releaseTimetable.js';
 import { keptOnDisk } from './releaseReadsOnDisk.js';
 import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
@@ -46,7 +47,7 @@ export async function liveBaselinePrefixesBySlug(
 export async function liveBaselinePointer(
   get: (key: string) => Promise<string | null>,
   onNoRelease: (reason: string) => void = reason => console.warn(`[release diff] ${reason}; comparing against atlas/<slug>.json.`),
-): Promise<AgencyFilePointer | null> {
+): Promise<TimetablePointer | null> {
   let raw: string | null;
   try {
     raw = await get(RELEASE_POINTER_KEY);
@@ -58,9 +59,9 @@ export async function liveBaselinePointer(
     onNoRelease('no atlas/release.json');
     return null;
   }
-  let pointer: Partial<AgencyFilePointer> | null;
+  let pointer: Partial<TimetablePointer> | null;
   try {
-    pointer = JSON.parse(raw) as Partial<AgencyFilePointer> | null;
+    pointer = JSON.parse(raw) as Partial<TimetablePointer> | null;
   } catch {
     pointer = null;
   }
@@ -73,7 +74,7 @@ export async function liveBaselinePointer(
     onNoRelease(`atlas/release.json: ${agencyReuseError(pointer)}`);
     return null;
   }
-  return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse };
+  return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse, agencyTimetables: pointer!.agencyTimetables, sourcePrefix: pointer!.sourcePrefix };
 }
 
 /**
