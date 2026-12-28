@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { splitPaths } from '../../shared/mcpSplitStore';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths';
-import { bucketLines, busiestHours, findSpikes, hourLines, READ_KINDS, readKindLines, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks } from '../ops/r2-ops-check';
+import { bucketLines, busiestHours, findSpikes, hourLines, READ_KINDS, readKindLines, r2OpsIssueBody, likelyJobs, markedSpikes, nameShape, opClass, readNameLines, spikeMarks } from '../ops/r2-ops-check';
 import type { DayCount } from '../ops/cloudflareBudget';
 
 const days = (n: number, end: string) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${end}T00:00:00Z`) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
@@ -100,6 +101,34 @@ describe('daily R2 operations check (CIV-6370)', () => {
     expect(lines[2]).toBe(`  atlas reads, releases' other files (agency files mostly): 15; by hour, 00 to 23: ${hours(15, 0)}`);
     expect(lines.at(-1)).toBe(`  atlas reads, everything else: 35; by hour, 00 to 23: ${hours(5, 30)}`);
     expect(lines).toHaveLength(6);
+  });
+
+  it('counts the same kind of file at every agency together, and names the failed reads', () => {
+    const mcp = releaseMcpPrefix('release-a1'), agencies = releaseAgenciesPrefix('release-a1');
+    expect(nameShape(`${agencies}/ttc.json`)).toBe(`${agencies}/*.json`);
+    expect(nameShape(`${agencies}/york-region-day-weekday.json`)).toBe(`${agencies}/*-day-weekday.json`);
+    expect(nameShape(`${mcp}/agencies/ttc/summary-Weekday.json`)).toBe(`${mcp}/agencies/*/summary-Weekday.json`);
+    expect(nameShape(`${mcp}/agencies/ttc/rows-0123456789abcdef.pack`)).toBe(`${mcp}/agencies/*/rows-#.pack`);
+    expect(nameShape('atlas/ttc-timetable.json')).toBe('atlas/*-timetable.json');
+    expect(nameShape('atlas/release.json')).toBe('atlas/release.json');
+    expect(nameShape('atlas/hidden-agency.json')).toBe('atlas/*.json');
+    expect(nameShape('atlas/runs/123/hidden-agency.json')).toBe('atlas/runs/*/*.json');
+    expect(nameShape('atlas/zones/hidden-agency')).toBe('atlas/*/*');
+    expect(nameShape('hidden-agency.json')).toBe('*.json');
+    // Every path a release can hold, from the code that makes them, and a few it can't: the agency and the route are never said.
+    const paths = Object.values(splitPaths).map(path => (typeof path === 'string' ? path : (path as (...of: unknown[]) => string)('secret-agency', 'Weekday', 'secret-route')));
+    const said = [...paths.map(path => nameShape(`${mcp}/${path}`)), ...['history/secret-agency/pack.json', 'agencies/secret-agency', 'agencies/stops.json/x', 'new/secret-agency/1.json'].map(path => nameShape(`${mcp}/${path}`)),
+      ...['atlas/secret-agency.json', 'history/secret-agency/x.json', 'live/secret-agency', `${agencies}/secret-agency`, 'secret-agency'].map(nameShape)];
+    expect(said.filter(name => name.includes('secret'))).toEqual([]);
+    expect(nameShape(`${mcp}/${splitPaths.historyIndex('ttc')}`)).toBe(`${mcp}/history/*/index.json`);
+    expect(nameShape(`${mcp}/${splitPaths.rankLabels('ttc')}`)).toBe(`${mcp}/rank/labels/*.json`);
+    expect(nameShape(`${mcp}/agencies/ttc/timetable/12.json`)).toBe(`${mcp}/agencies/*/timetable/N.json`);
+    const read = (name: string, hour: string, requests: number, status = 'success', action = 'GetObject') => ({ name, hour, requests, status, action });
+    const lines = readNameLines([read('atlas/ttc-timetable.json', '01', 5), read('atlas/go-timetable.json', '23', 2, 'userError'), read('atlas/release.json', '01', 3), read('atlas/x.json', '01', 9, 'success', 'PutObject')]);
+    expect(lines[0]).toBe(`  atlas/*-timetable.json (GetObject): 7 reads of 2 files, 2 failed; by hour, 00 to 23: 0 5 ${Array(21).fill(0).join(' ')} 2`);
+    expect(lines[2]).toBe('  2 kinds of name in all, 10 reads');
+    expect(lines).toHaveLength(3);
+    expect(lines.join()).not.toMatch(/ttc|go-/); // no agency by name in a public log
   });
 
   it("puts each file in one kind, and a release's tiles and MCP files in its own too", () => {

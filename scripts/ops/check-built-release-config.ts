@@ -10,6 +10,7 @@
  *
  *   npx tsx scripts/ops/check-built-release-config.ts <release-id>
  */
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
@@ -47,13 +48,35 @@ export function noFeedLine(stamps: ReadonlyMap<string, BuiltStamp | null>): stri
   return none.length ? `${none.length} agency files name no feed, so they weren't checked: ${none.join(', ')}.` : null;
 }
 
-/** Agencies whose release file was built from a feed the config doesn't record (missing key counts: the config is older). */
-export function configMismatches(stamps: ReadonlyMap<string, BuiltStamp | null>, contentKeyOf: (slug: string) => string | null): string[] {
-  const out: string[] = [];
+/**
+ * Agencies whose release file was built from a feed the config doesn't record (`wrong`), and those it can't tell for
+ * (`unrecorded`). CIV-7787: a rebuild names the feed in every file but records nothing in the config, so an agency no refresh
+ * has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when a newer
+ * one (main's, or the refresh's pull request not merged yet, CIV-7783) does record the file's feed.
+ */
+export function configMismatches(
+  stamps: ReadonlyMap<string, BuiltStamp | null>, contentKeyOf: (slug: string) => string | null, newerKeysOf: (slug: string) => ReadonlyArray<string | null>,
+): { wrong: string[]; unrecorded: string[] } {
+  const wrong: string[] = [], unrecorded: string[] = [];
   for (const [slug, stamp] of stamps) {
-    if (stamp?.feed && stamp.feed !== contentKeyOf(slug)) out.push(slug);
+    if (!stamp?.feed) continue;
+    const key = contentKeyOf(slug);
+    if (key === stamp.feed) continue;
+    (key || newerKeysOf(slug).includes(stamp.feed) ? wrong : unrecorded).push(slug);
   }
-  return out.sort();
+  return { wrong: wrong.sort(), unrecorded: unrecorded.sort() };
+}
+
+const contentKeyIn = (config: Record<string, unknown> | undefined): string | null => (typeof config?.lastFeedContentKey === 'string' ? config.lastFeedContentKey : null);
+
+/** Where a newer config may be: main, and the branch of the refresh's pull request (refresh-feeds.yml) while it is open. */
+const NEWER_REFS = ['origin/main', 'origin/automation/weekly-gtfs-refresh'];
+const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' });
+
+/** The feed the config at `ref` records for an agency, null when it records none or doesn't have the agency. */
+function contentKeyAt(ref: string, path: string): string | null {
+  if (!git('ls-tree', '--name-only', ref, path).trim()) return null;
+  return contentKeyIn(JSON.parse(git('show', `${ref}:${path}`)) as Record<string, unknown>);
 }
 
 /**
@@ -100,8 +123,9 @@ async function main(): Promise<void> {
   }
   const unchecked = noFeedLine(stamps);
   if (unchecked) console.log(`::warning::${unchecked}`);
-  const keyOf = (slug: string) => (typeof configs.get(slug)?.lastFeedContentKey === 'string' ? configs.get(slug)!.lastFeedContentKey as string : null);
-  const bad = configMismatches(stamps, keyOf);
+  const refs = NEWER_REFS.filter(ref => ref === 'origin/main' || git('branch', '-r', '--list', ref).trim());
+  const { wrong: bad, unrecorded } = configMismatches(stamps, slug => contentKeyIn(configs.get(slug)), slug => refs.map(ref => contentKeyAt(ref, `${dir}/${slug}.json`)));
+  if (unrecorded.length) console.log(`::warning::${unrecorded.length} agencies' configs record no feed here, and no newer config records the one their file names, so they weren't checked: ${unrecorded.join(', ')}.`);
   const stamped = [...stamps.values()].filter(s => s?.feed).length;
   if (bad.length) {
     const runs = [...new Set(bad.map(s => stamps.get(s)?.runId).filter(Boolean))];
@@ -110,7 +134,7 @@ async function main(): Promise<void> {
       + `that built it${runs.length ? ` (run ${runs.join(', ')})` : ''}, not the commit the refresh started from.`);
     process.exit(1);
   }
-  console.log(`config matches ${releaseId}: ${stamped} agency files name their feed, all of those recorded in this config.`);
+  console.log(`config matches ${releaseId}: ${stamped} agency files name their feed, ${stamped - unrecorded.length} of them recorded in this config.`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

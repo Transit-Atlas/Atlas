@@ -18,8 +18,8 @@
   "region": "Virginia",
   "ntdId": "30007",
   "lastFeedExpiry": "20281211",
-  "lastFeedVersion": "12/19/2026",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "12/27/2026",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Roanoke, Virginia",
     "Salem, Virginia",
@@ -29,7 +29,7 @@
     "Hollins, Virginia",
     "Christiansburg, Virginia"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -45,14 +45,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 65,
-      "feedExpiry": "20281221",
+      "feedExpiry": "20281228",
       "routeCount": 33,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/New_York",
   "tripSplits": [
@@ -71,14 +71,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2274/latest.zip",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "7cd55b89c857bb27",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261218",
-  "lastRawArchiveKey": "unknown-24b49c7eb76de6a7",
-  "lastFeedContentKey": "fefaf4a9eca941d9",
+  "lastServiceWeek": "77dee973119d8fb1",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "unknown-df8d8d9154ec5d8c",
+  "lastFeedContentKey": "6c113d564afb7801",
   "noFeedEnd": true,
-  "lastTimetableKey": "fe19b88a120905f9",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "97330bfd5ce461e5",
+  "timetableChangedAt": "20261228",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
@@ -87,5 +87,6 @@
     }
   },
   "lastProcessConfigKey": "37155b1a08cca169",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261227"
 }

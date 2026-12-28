@@ -26,7 +26,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3143/latest.zip",
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "2026-12-07",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Alameda, California",
     "San Francisco, California",
@@ -36,7 +36,7 @@
     "South San Francisco, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -59,7 +59,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -69,7 +69,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "7cf99da3ddced2e4",
+  "lastServiceWeek": "81eec6c71a548aa9",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261201",
   "lastRawArchiveKey": "20270228-7fe3624a137ab759",
@@ -77,5 +77,6 @@
   "lastTimetableKey": "d7efea5619a529d9",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "5a2815eb8c53f062",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261102"
 }

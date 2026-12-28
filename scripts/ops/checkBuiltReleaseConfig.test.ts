@@ -15,10 +15,20 @@ describe('publish-built-release config check (CIV-5946)', () => {
     ]);
     // The commit the refresh started from: CATA's config has no content key yet, Butler's records its old feed.
     const old: Record<string, string | null> = { 'cata-state-college': null, ttc: null, 'butler-county-rta': 'bbbb' };
-    expect(configMismatches(stamps, s => old[s] ?? null)).toEqual(['butler-county-rta', 'cata-state-college']);
+    const main = (s: string) => ({ 'cata-state-college': '326b7a22552d8838', 'butler-county-rta': 'aaaa' } as Record<string, string>)[s] ?? null;
+    expect(configMismatches(stamps, s => old[s] ?? null, s => [main(s)])).toEqual({ wrong: ['butler-county-rta', 'cata-state-college'], unrecorded: [] });
     // The refresh's config pull request (#2399).
     const refreshed: Record<string, string | null> = { 'cata-state-college': '326b7a22552d8838', ttc: null, 'butler-county-rta': 'aaaa' };
-    expect(configMismatches(stamps, s => refreshed[s] ?? null)).toEqual([]);
+    expect(configMismatches(stamps, s => refreshed[s] ?? null, s => [main(s)])).toEqual({ wrong: [], unrecorded: [] });
+  });
+
+  it('lets a feed no config records through by name, but never one that differs (CIV-7787)', () => {
+    // The December 21 rebuild named COTA's feed in its file; no refresh has recorded one since.
+    const cota = new Map([['cota', { feed: 'aaaa', runId: '50726284437' }]]);
+    expect(configMismatches(cota, () => null, () => [null])).toEqual({ wrong: [], unrecorded: ['cota'] });
+    expect(configMismatches(cota, () => null, () => ['bbbb'])).toEqual({ wrong: [], unrecorded: ['cota'] });
+    expect(configMismatches(cota, () => null, () => [null, 'aaaa'])).toEqual({ wrong: ['cota'], unrecorded: [] });
+    expect(configMismatches(cota, () => 'bbbb', () => [])).toEqual({ wrong: ['cota'], unrecorded: [] });
   });
 });
 
@@ -43,7 +53,7 @@ describe('the feed named past the first kilobyte (CIV-7783)', () => {
     const edmonton = serve(file(11_392));
     const read = await readStamp('u', edmonton.get);
     expect(read).toEqual({ stamp: { commit: 'abc', feed: 'f1' } });
-    expect(configMismatches(new Map([['edmonton', (read as { stamp: { feed: string } }).stamp]]), () => 'f0')).toEqual(['edmonton']);
+    expect(configMismatches(new Map([['edmonton', (read as { stamp: { feed: string } }).stamp]]), () => 'f0', () => [])).toEqual({ wrong: ['edmonton'], unrecorded: [] });
     expect(edmonton.asked).toHaveLength(1);
     const long = serve(file(100_000));
     expect(await readStamp('u', long.get)).toEqual({ stamp: { commit: 'abc', feed: 'f1' } });
