@@ -41,10 +41,13 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'count-reads-'));
     try {
       const script = join(dir, 'made-up.mjs'), log = join(dir, 'reads.jsonl');
-      // Nothing leaves the machine: the https request's address is answered by a lookup that fails, after the request is counted.
-      writeFileSync(script, `import https from 'node:https';
-const r = https.request({ host: 'atlas.${ACCOUNT}', path: '/atlas/release.json', lookup: (h, o, cb) => cb(new Error('no network')) });
-r.on('error', () => {}); r.end();\n`);
+      // Nothing leaves the machine: the storage address is looked up as this machine, where a small server answers. (A lookup that
+      // fails isn't enough: newer Node says a request has started only once it has a connection.)
+      writeFileSync(script, `import http from 'node:http';
+const server = http.createServer((q, a) => a.end('{}')).listen(0, '127.0.0.1', () => {
+  const r = http.request({ host: 'atlas.${ACCOUNT}', port: server.address().port, path: '/atlas/release.json', lookup: (h, o, cb) => (o.all ? cb(null, [{ address: '127.0.0.1', family: 4 }]) : cb(null, '127.0.0.1', 4)) });
+  r.on('response', a => a.resume().on('end', () => { server.closeAllConnections(); server.close(); })); r.end();
+});\n`);
       execFileSync('node', [script], { env: { ...process.env, VITEST: '', ATLAS_READS_LOG: log, NODE_OPTIONS: `--import=file://${resolve('scripts/ops/count-reads.mjs')}` }, stdio: 'pipe' });
       expect(JSON.parse(readFileSync(log, 'utf8'))).toMatchObject({ script: 'made-up.mjs', counts: [{ bucket: 'atlas', op: 'read', n: 1 }] });
     } finally { rmSync(dir, { recursive: true, force: true }); }
