@@ -13,22 +13,22 @@ import { stopRowWords } from '../../../shared/stopRowText';
 
 const FIXTURE: Record<string, GeoJSON.Feature[]> = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/few-buses-civ7593.json'), 'utf8'));
 // The buses the build saves for the fixture's rows (pipeline/fewBuses.ts), from the same timetables: minutes by row, stop and part of the day.
-const SAVED: Record<string, Record<string, Record<string, number[]>>> = {
+const SAVED: Record<string, Record<string, Record<string, (number | [number, string])[]>>> = {
   'the-rapid 33|Central Station': { 8441: { amPeak: [495], pmPeak: [1073, 1133] } },
   'pace-bus 411|Village Crossing/Jewel-Osco': { '411v0005': { pmPeak: [902] } },
   'wmata Y|Mt Vernon Sq': { STN_C11: { late: [1390, 1417] }, STN_C15: { late: [1382] } },
   'njt 114|DUNELLEN': { 4570: { amPeak: [385], pmPeak: [942, 1023], evening: [1322, 1375] } },
   'pace-bus 552|Elgin Transportation Center - Bus Stop A': { '552s0025': { amPeak: [484, 514], evening: [1144] } },
-  'lacmta 62|Civic Center / Ibex': { 13597: { evening: [1264] } },
+  'lacmta 62|Civic Center / Ibex': { 13597: { evening: [1264] }, 7345: { evening: [[1271, 't1264']] } }, // one bus, at two of the card's stops
 };
-const saved = (byStop: Record<string, Record<string, number[]>>, destination = '') => Object.fromEntries(Object.entries(byStop).map(([stop, periods]) =>
-  [stop, Object.fromEntries(Object.entries(periods).map(([period, minutes]) => [period, minutes.map(minute => ({ minute, trip: `t${minute}`, destination }))]))]));
+const saved = (byStop: Record<string, Record<string, (number | [number, string])[]>>, destination = '') => Object.fromEntries(Object.entries(byStop).map(([stop, periods]) =>
+  [stop, Object.fromEntries(Object.entries(periods).map(([period, minutes]) => [period, minutes.map(m => typeof m === 'number' ? { minute: m, trip: `t${m}`, destination } : { minute: m[0], trip: m[1], destination })]))]));
 const plain = (s: string | undefined) => s?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 
-function row(name: string, stops: string[], day: string, period: TimePeriod, to: string, points: GeoJSON.Feature[] = []) {
+function row(name: string, stops: string[], day: string, period: TimePeriod, to: string, points: GeoJSON.Feature[] = [], more: Partial<ShapeProperties> = {}) {
   const slug = name.split(' ')[0], features = FIXTURE[name].map(f => {
     const buses = SAVED[`${name}|${f.properties?.headsign}`];
-    return buses ? { ...f, properties: { ...f.properties, stopFewBuses: saved(buses) } } : f;
+    return buses ? { ...f, properties: { ...f.properties, stopFewBuses: saved(buses), ...more } } : f;
   });
   const branch = buildStopRoutes({
     siblingIdsByAgency: { [slug]: new Set(stops) },
@@ -43,6 +43,11 @@ function row(name: string, stops: string[], day: string, period: TimePeriod, to:
 describe('a stop card row with 1 or 2 buses gives its trips, not a wait (CIV-7593)', () => {
   it('The Rapid 33 at 8441: its branch said "every 30 min until 4:42 PM", and its 2 buses leave after 5', () => {
     expect(row('the-rapid 33', ['8441'], 'Weekday', 'pmPeak', 'Central Station')).toBe('2 trips from 5–7 PM');
+  });
+  it('a bus with no time at a stop on the card may be a third, so the row keeps its number (Glendale Beeline 3 at Harvard & Louise)', () => {
+    const at = (trip: string) => row('the-rapid 33', ['8441'], 'Weekday', 'pmPeak', 'Central Station', [], { stopUntimedBuses: { 8441: { pmPeak: [trip] } } });
+    expect(at('another')).toBe('every 30 min until 4:42 PM');
+    expect(at(`t${SAVED['the-rapid 33|Central Station'][8441].pmPeak[0]}`)).toBe('2 trips from 5–7 PM');
   });
   it('Pace 411 at 411v0005 keeps its number: 3 buses to the garage, which has no line, are counted here though they only let people off (CIV-7277)', () => {
     expect(row('pace-bus 411', ['411v0005'], 'Weekday', 'pmPeak', 'Village Crossing/Jewel-Osco')).toBe('every 30 min until 4:21 PM');
