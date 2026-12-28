@@ -64,7 +64,7 @@ export async function build(agency: string, obsDir: string, outDir: string, thro
     if (sink && await sink.exists(tripRecordKey(agency, date))) { existing++; continue; }
     const missing = setAsideWithoutTrips(day);
     if (missing.length) throw new Error(`trip record ${agency}: ${date} sets aside ${missing.join(' ')}, whose trips are not in the analysis; no day built`);
-    for (const r of setAside?.get(date) ?? []) notes.push(`${agency}, ${date}: route ${r.route} saved without lateness; ${r.total - r.matched} of its ${r.total} trips are not in the timetable`);
+    for (const r of setAside?.get(date) ?? []) notes.push(`${agency}, ${date}: route ${r.route} ${r.total - r.matched} of its ${r.total} trips are not in the timetable, and were saved without lateness`);
     if (day.routesSetAside) aside++;
     const gz = gzipSync(JSON.stringify(day));
     // While writes are off, nothing is saved even locally: the TTC job hands these files on as a run artifact, and the public

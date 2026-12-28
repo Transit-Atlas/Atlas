@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 /**
  * CIV-7602: says something once in the private issues repo when nothing failed. It opens one issue with the title given, or adds a
- * comment while that issue is still open; whoever reads it closes it. A failure goes through tell-quiet-failures.ts instead.
+ * comment while that issue is still open; whoever reads it closes it. Its hidden line keeps it out of the bug-cause check (oneIssue.ts, ALARM_MARKER). A failure goes through tell-quiet-failures.ts instead.
  *
  *   NOTES_FILE=<file, one note a line> RUN_URL=<url> npx tsx scripts/ops/tell-private-note.ts "<issue title>"
  *
@@ -15,7 +15,7 @@ import { findOpenIssueByTitle, type OpenIssue } from './oneIssue.ts';
 export const noteLines = (text: string): string[] => [...new Set(text.split('\n').map(l => l.trim()).filter(Boolean))];
 
 export function noteBody(notes: readonly string[], runUrl: string): string {
-  return [...notes.map(n => `- ${n}`), '', `Nothing failed. Run: ${runUrl}`, '', 'Close this once it has been read.'].join('\n');
+  return [...notes.map(n => `- ${n}`), '', `Nothing failed. Run: ${runUrl}`, '', 'Close this once it has been read.', '<!-- private-note: -->'].join('\n');
 }
 
 interface Github { find: (title: string) => Promise<OpenIssue | null>; send: (path: string, body: object) => Promise<unknown> }

@@ -12,6 +12,7 @@ import { dayMatch, failLastingMisses, serviceDateTripRoutes, setRoutesAside } fr
 import { build } from '../live/live-trip-record';
 import { tripRecordFailure } from '../live/tripRecordFailure';
 import { torontoServiceStart } from '../live/live-fetch-archive';
+import { ALARM_MARKER } from '../ops/oneIssue';
 import { noteBody, noteLines, postNote } from '../ops/tell-private-note';
 import { failedInBody, quietFailuresBody, withReasons } from '../ops/tell-quiet-failures';
 import { buildTripRecords, setAsideByDate, setAsideWithoutTrips, type ObsFile } from '../../shared/liveTripRecord';
@@ -123,7 +124,7 @@ describe('a day built with a route set aside', () => {
   const run = (dir: string, saved: boolean) => build('grt', join(dir, 'out'), join(dir, 'trips-out'), undefined, { exists: async () => saved }, undefined, aside);
   it('is noted once, when it is built: not on a later run that finds it saved', async () => {
     const dir = analysed('301');
-    expect((await run(dir, false)).notes).toEqual(['grt, 2026-11-25: route 301 saved without lateness; 51 of its 52 trips are not in the timetable']);
+    expect((await run(dir, false)).notes).toEqual(['grt, 2026-11-25: route 301 51 of its 52 trips are not in the timetable, and were saved without lateness']);
     expect(await run(dir, true)).toMatchObject({ made: 0, notes: [] });
   });
   it('builds nothing while the trips are missing, and the same day on the next run that has them', async () => {
@@ -141,10 +142,10 @@ describe('the private note', () => {
     });
     return sent;
   };
-  it('opens one issue, or adds to the one still open, and carries no hidden alarm line', async () => {
+  it('opens one issue, or adds to the one still open, and marks it as written by a job, not a bug to explain', async () => {
     expect((await calls(null)).map(c => c.path)).toEqual(['/issues']);
     expect((await calls(7)).map(c => c.path)).toEqual(['/issues/7/comments']);
-    expect(noteBody(['a'], 'u')).not.toContain('<!--');
+    expect(noteBody(['a'], 'u')).toMatch(ALARM_MARKER);
   });
   it('reads one note a line and none from an empty file', () => {
     expect(noteLines('a\n\n b \na\n')).toEqual(['a', 'b']);
