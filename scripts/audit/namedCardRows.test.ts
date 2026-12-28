@@ -4,7 +4,7 @@ import { UNEVEN_LINE_CARDS } from '../../shared/lastStopLines';
 import { ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import fixtures from '../../shared/__tests__/fixtures/other-routes-buses-7226.json';
 import { CODE_EXCEPTIONS } from './codeExceptions';
-import { NAMED_LISTS, namesMatchingNothing, routeOffThatDay } from './namedCardRows';
+import { AGENCY_CONFIG_LISTS, agencyConfigList, agencyConfigs, checkNamedCards, NAMED_LISTS, namesMatchingNothing, routeOffThatDay } from './namedCardRows';
 
 const names = [...ROWS_KEPT_AS_MAIN, ...UNEVEN_LINE_CARDS];
 const f = (properties: Record<string, unknown>) => ({ properties });
@@ -68,6 +68,23 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(missed([f({ stopId: '3071', routeIds: ['105'] })])).toEqual(['niagara::209|3071']);
     expect(missed([f({ routeId: '209', routeShortName: '209', directionId: 0, day: 'Saturday' })])).toEqual(['niagara::209|3071']);
   });
+  it('a stop card line is missed once its route\'s id or day changes, or it no longer calls at the stop (CIV-7449)', () => {
+    const name = 'metrohouston::237|11605|Weekday|overnight', list = NAMED_LISTS.find(l => l.list === 'KEPT_STOP_LINES')!;
+    const route = { routeId: '237', routeShortName: '237', directionId: 1, headsign: 'DOWNTOWN', day: 'Weekday' }, stop = { stopId: '11605', stopName: 'Baytown Park & Ride', routeIds: ['237'] };
+    expect(namesMatchingNothing(list, 'metrohouston', [f(route), f(stop)])).toEqual([]);
+    for (const change of [{ routeId: '238' }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'metrohouston', [f({ ...route, ...change }), f(stop)])).toEqual([name]);
+    for (const change of [{ stopId: '11606' }, { routeIds: ['236'] }]) expect(namesMatchingNothing(list, 'metrohouston', [f(route), f({ ...stop, ...change })])).toEqual([name]);
+    expect(routeOffThatDay('stop', name, 'metrohouston', [f({ ...route, day: 'Saturday' })])).toBe(true);
+  });
+  it('a row named by its direction, and by its sign, is missed once either changes (CIV-7057)', () => {
+    const own = { routeId: '103', routeShortName: '103', directionId: 1, headsign: 'Decatur & Blue Diamond', day: 'Weekday' };
+    const plain = 'rtcsnv::103::Weekday::overnight::1', signed = `${plain}::decatur & blue diamond`, noName = 'cape-cod::::Saturday::evening::0';
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f(own)])).toEqual([]);
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f({ ...own, headsign: 'Elsewhere' })])).toEqual([signed]);
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f({ ...own, directionId: 0 })])).toEqual([plain, signed]);
+    expect(namesMatchingNothing({ kind: 'way', names: [noName] }, 'cape-cod', [f({ routeId: 'x', routeShortName: null, directionId: 0, day: 'Saturday' })])).toEqual([]);
+    expect(routeOffThatDay('way', noName, 'cape-cod', [f({ routeId: 'x', routeShortName: null, directionId: 0, day: 'Weekday' })])).toBe(true);
+  });
   it('a route with no service that day is told apart from a name gone stale', () => {
     const t3 = 't3-transit::76424|Saturday|midday', weekday = { routeId: '76424', routeShortName: '23', day: 'Weekday' };
     expect(routeOffThatDay('list', t3, 't3-transit', [f(weekday)])).toBe(true);
@@ -77,6 +94,35 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(routeOffThatDay('day', 'smat::30::Weekday::amPeak', 'smat', [f({ routeId: 'x', routeShortName: '30', day: 'Sunday' })])).toBe(true);
     expect(routeOffThatDay('card', 'samtrans::138::0|Saturday|pmPeak', 'samtrans', [f(samtrans)])).toBe(true);
     expect(routeOffThatDay('route', 'indigo::6', 'indigo', [])).toBe(false);
+  });
+  it('a row named by its direction is found where the card draws it from a sister route (NJ Transit 163S)', () => {
+    const own = { routeId: '56', routeShortName: '163S', directionId: 1, headsign: 'UPPER RIDGEWOOD', day: 'Weekday' }, sister = { routeId: '55', routeShortName: '163', directionId: 0, headsign: 'NEW YORK', day: 'Weekday' };
+    const list = { kind: 'way' as const, names: ['njt::163S::Weekday::late::0'] };
+    expect(namesMatchingNothing(list, 'njt', [f(own), f(sister)])).toEqual([]);
+    expect(namesMatchingNothing(list, 'njt', [f(own)])).toEqual(['njt::163S::Weekday::late::0']);
+  });
+  it('a stop card line named in an agency\'s settings is missed once its route, day or stop goes (CIV-7590)', async () => {
+    const list = agencyConfigList('bareEndTimes', [['via', { bareEndTimes: [{ route: '25', day: 'Weekday', period: 'evening', stopIds: ['93939', '1'], date: '2026-12-28' }] }], ['other', {}]]);
+    const name = 'via::25|93939|Weekday|evening', second = 'via::25|1|Weekday|evening';
+    expect([...list.names]).toEqual([name, second]);
+    expect(list.dates!.get(name)).toBe('2026-12-28');
+    const route = { routeId: '25-1', routeShortName: '25', directionId: 0, day: 'Weekday' }, stops = [f({ stopId: '93939', routeIds: ['25-1'] }), f({ stopId: '1', routeIds: ['25-1'] })];
+    expect(namesMatchingNothing(list, 'via', [f(route), ...stops])).toEqual([]);
+    expect(namesMatchingNothing(list, 'via', [f({ ...route, routeShortName: null, routeId: '25' }), f({ stopId: '93939', routeIds: ['25'] })])).toEqual([second]);
+    for (const change of [{ routeShortName: '26' }, { day: 'Saturday' }, { routeId: '25-2' }]) expect(namesMatchingNothing(list, 'via', [f({ ...route, ...change }), ...stops])).toEqual([name, second]);
+    const saturdays = JSON.stringify({ features: [f({ ...route, day: 'Saturday' }), ...stops] }), gone = JSON.stringify({ features: [f(route), stops[1]] });
+    expect((await checkNamedCards(async () => saturdays, [list])).offThatDay.map(n => n.name)).toEqual([second, name]);
+    expect((await checkNamedCards(async () => gone, [list])).stale).toEqual([{ name, list: 'bareEndTimes' }]);
+  });
+  it('every list in an agency\'s settings that names a route, a day and a part of the day is checked, or says why not', () => {
+    const leftOut = new Map([
+      ['branchReadCorrections', 'a correction to how a branch is read, by direction and no stop; the data run applies it'],
+      ['historyHiddenFigures', 'about past timetables, which the live file doesn\'t hold'],
+    ]);
+    const names = (row: unknown) => row !== null && typeof row === 'object' && 'day' in row && 'period' in row && Object.keys(row).some(k => /^route/.test(k));
+    const found = new Set(agencyConfigs().flatMap(([, config]) => Object.entries(config).filter(([, rows]) => Array.isArray(rows) && rows.some(names)).map(([key]) => key)));
+    expect(found.size).toBeGreaterThan(1);
+    expect([...found].filter(key => !leftOut.has(key) && !(AGENCY_CONFIG_LISTS as readonly string[]).includes(key))).toEqual([]);
   });
   it('every list of cards in shared/ that names a part of the day is checked', () => {
     // The part of the day can be followed by a route, direction or sign, and a name can be put together (`tri-valley::${stop}|Weekday|midday|6861`).

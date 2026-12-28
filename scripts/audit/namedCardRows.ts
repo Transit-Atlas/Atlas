@@ -2,17 +2,19 @@
  * CIV-6775, CIV-7589: every list of route cards named by hand, and which of its names have nothing left in an agency's file. A refresh that changes a
  * route ID, a short name, a direction or a destination stops a name matching, and the card then goes back to the words it was named to avoid.
  */
+import { readdirSync, readFileSync } from 'node:fs';
 import { CODE_EXCEPTIONS } from './codeExceptions';
 import { buildCurrentRoute } from '../../shared/routeCardRoute';
 import { buildRouteFacts } from '../../shared/routeFacts';
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { COUNTS_BY_ARRIVAL_ROWS, HOURS_ARE_ARRIVALS_ROUTES } from '../../shared/arrivalHourCards';
-import { CUT_TRIP_STOPS } from '../../shared/cutTripStops';
+import { CUT_TRIP_STOPS, KEPT_STOP_LINES } from '../../shared/cutTripStops';
 import { COUNTS_DROP_OFF_ONLY } from '../../shared/dropOffOnlyRows';
 import { NO_STRETCH_LINE_CARDS, OTHER_ROUTES_BUSES_CARDS, UNEVEN_LINE_CARDS } from '../../shared/lastStopLines';
 import { LISTS_KEPT_AS_MAIN } from '../../shared/listsKeptAsMain';
 import { NO_BUS_CARDS, OWN_TRIPS_CARDS, UNTRUE_FIGURE_CARDS } from '../../shared/routeCardEmptyCard';
 import { OWN_BUSES_RANGE_ROUTES } from '../../shared/routeCardRowValue';
+import { LATE_START_ROWS, NO_BUS_ROWS, WRONG_COUNT_ROWS } from '../../shared/routeCardSetOffRows';
 import { LIST_READS_DIRECTION } from '../../shared/routeListRange';
 import { READ_WITHOUT_LINE, ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import { KEEPS_FIRST_PLATFORM } from '../../shared/stopRoutes';
@@ -21,14 +23,33 @@ import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
 /**
  * How a list names its cards. `line`: agency::route id::direction[|destination]|day|part of the day. `route`: agency::route id. `short`: agency::short name.
  * `list`: agency::route id|day|part of the day.
+ * `stop`: agency::route id|stop id[|day|part of the day], a line on a stop card.
+ * `shortStop`: agency::short name (route id where it has none)|stop id|day|part of the day, a line on a stop card.
  * `day`: agency::short name::day::part of the day.
+ * `way`: agency::short name::day::part of the day::direction[::sign], as routeCardSetOffRows names a row.
  * `card`: agency::short name[ route ids]::direction|day|part of the day, as the route's card is put together (countsOtherRoutesBuses).
- * `stop`: agency::route id|stop id, a line on a stop card.
  */
-export type NameKind = 'line' | 'route' | 'short' | 'list' | 'day' | 'card' | 'stop';
-export interface NamedList { list: string; kind: NameKind; names: ReadonlySet<string>; /** Where it is, as scripts/audit/codeExceptions.ts names it. */ file: string }
+export type NameKind = 'line' | 'route' | 'short' | 'list' | 'stop' | 'shortStop' | 'day' | 'way' | 'card';
+export interface NamedList { list: string; kind: NameKind; names: ReadonlySet<string>; /** Where it is, as scripts/audit/codeExceptions.ts names it. */ file: string; /** The day each name was read, where the list itself says. */ dates?: ReadonlyMap<string, string> }
 
-/** Every such list in shared/. A test fails when a new one isn't here. */
+interface AgencyConfigRow { route: string; day: string; period: string; stopIds: string[]; date?: string }
+/** The lists in config/agencies/{slug}.json that name a stop card's lines by route, day, part of the day and stops (CIV-7590). */
+export const AGENCY_CONFIG_LISTS = ['bareEndTimes'] as const;
+/** Such a list as names, from each agency's settings. */
+export function agencyConfigList(list: string, configs: Iterable<readonly [string, Record<string, unknown>]>): NamedList {
+  const dates = new Map<string, string>(), names = new Set<string>();
+  for (const [slug, config] of configs) for (const row of (config[list] ?? []) as AgencyConfigRow[]) for (const stop of row.stopIds) {
+    const name = `${slug}::${row.route}|${stop}|${row.day}|${row.period}`;
+    names.add(name);
+    if (row.date) dates.set(name, row.date);
+  }
+  return { list, kind: 'shortStop', names, file: 'config/agencies', dates };
+}
+/** Every agency's settings, by slug. */
+export const agencyConfigs = (folder = 'config/agencies'): Array<[string, Record<string, unknown>]> =>
+  readdirSync(folder).filter(n => n.endsWith('.json') && n !== 'order.json').map(n => [n.slice(0, -5), JSON.parse(readFileSync(`${folder}/${n}`, 'utf8')) as Record<string, unknown>]);
+
+/** Every such list, in shared/ and in the agencies' settings. A test fails when a new one isn't here. */
 export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'ROWS_KEPT_AS_MAIN', kind: 'line', names: ROWS_KEPT_AS_MAIN, file: 'shared/rowsKeptAsMain.ts' },
   { list: 'READ_WITHOUT_LINE', kind: 'line', names: READ_WITHOUT_LINE, file: 'shared/rowsKeptAsMain.ts' },
@@ -40,13 +61,18 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'HOURS_ARE_ARRIVALS_ROUTES', kind: 'route', names: HOURS_ARE_ARRIVALS_ROUTES, file: 'shared/arrivalHourCards.ts' },
   { list: 'OWN_BUSES_RANGE_ROUTES', kind: 'short', names: OWN_BUSES_RANGE_ROUTES, file: 'shared/routeCardRowValue.ts' },
   { list: 'LISTS_KEPT_AS_MAIN', kind: 'list', names: new Set(LISTS_KEPT_AS_MAIN.keys()), file: 'shared/listsKeptAsMain.ts' },
+  { list: 'KEPT_STOP_LINES', kind: 'stop', names: KEPT_STOP_LINES, file: 'shared/cutTripStops.ts' },
+  { list: 'CUT_TRIP_STOPS', kind: 'stop', names: CUT_TRIP_STOPS, file: 'shared/cutTripStops.ts' },
   { list: 'OWN_TRIPS_CARDS', kind: 'day', names: OWN_TRIPS_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'UNTRUE_FIGURE_CARDS', kind: 'day', names: UNTRUE_FIGURE_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'NO_BUS_CARDS', kind: 'day', names: NO_BUS_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'LIST_READS_DIRECTION', kind: 'day', names: new Set(LIST_READS_DIRECTION.keys()), file: 'shared/routeListRange.ts' },
+  { list: 'WRONG_COUNT_ROWS', kind: 'way', names: WRONG_COUNT_ROWS, file: 'shared/routeCardSetOffRows.ts' },
+  { list: 'NO_BUS_ROWS', kind: 'way', names: NO_BUS_ROWS, file: 'shared/routeCardSetOffRows.ts' },
+  { list: 'LATE_START_ROWS', kind: 'way', names: LATE_START_ROWS, file: 'shared/routeCardSetOffRows.ts' },
   { list: 'NO_STRETCH_LINE_CARDS', kind: 'card', names: NO_STRETCH_LINE_CARDS, file: 'shared/lastStopLines.ts' },
   { list: 'OTHER_ROUTES_BUSES_CARDS', kind: 'card', names: OTHER_ROUTES_BUSES_CARDS, file: 'shared/lastStopLines.ts' },
-  { list: 'CUT_TRIP_STOPS', kind: 'stop', names: CUT_TRIP_STOPS, file: 'shared/cutTripStops.ts' },
+  ...AGENCY_CONFIG_LISTS.map(list => agencyConfigList(list, agencyConfigs())),
 ];
 
 type Feature = { properties: Record<string, unknown> };
@@ -78,13 +104,33 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
     const days = new Set(lines.map(({ properties: p }) => `${agency}::${p.routeShortName}::${p.day}`));
     return own.filter(name => !days.has(name.slice(0, name.lastIndexOf('::'))));
   }
-  if (kind === 'stop') {
-    const serves = new Set(features.filter(f => f.properties.stopId != null).flatMap(({ properties: p }) => ((p.routeIds ?? []) as unknown[]).map(route => `${agency}::${route}|${p.stopId}`)));
-    return own.filter(name => !serves.has(name));
+  if (kind === 'way') {
+    const held = new Set(lines.flatMap(({ properties: p }) => {
+      const way = `${agency}::${p.routeShortName ?? ''}::${p.day}::${Number(p.directionId ?? 0)}`;
+      return [way, `${way}::${String(p.headsign ?? '').trim().toLowerCase()}`];
+    }));
+    return own.filter(name => {
+      const [, short, day, , direction, sign] = name.split('::');
+      if (held.has([agency, short, day, direction, ...(sign === undefined ? [] : [sign])].join('::'))) return false;
+      // The card can draw a sister route's direction (NJ Transit 163S shows the 163's).
+      return sign !== undefined || !cardPlaces(agency, lines, day, new Set([short])).has(`${agency}::${short}::${direction}|${day}`);
+    });
   }
   if (kind === 'list') {
     const days = new Set(lines.map(({ properties: p }) => `${agency}::${p.routeId}|${p.day}`));
     return own.filter(name => !days.has(place(name)));
+  }
+  if (kind === 'stop') {
+    const days = new Set(lines.map(({ properties: p }) => `${p.routeId}|${p.day}`));
+    const calls = new Set(features.flatMap(({ properties: p }) => (p.stopId == null ? [] : ((p.routeIds ?? []) as string[]).map(id => `${id}|${p.stopId}`))));
+    return own.filter(name => { const [route, stop, day] = name.split('::')[1].split('|'); return (day !== undefined && !days.has(`${route}|${day}`)) || !calls.has(`${route}|${stop}`); });
+  }
+  if (kind === 'shortStop') {
+    const calls = new Set(features.flatMap(({ properties: p }) => (p.stopId == null ? [] : ((p.routeIds ?? []) as string[]).map(id => `${id}|${p.stopId}`))));
+    return own.filter(name => {
+      const [route, stop, day] = name.split('::')[1].split('|');
+      return !lines.some(({ properties: p }) => String(p.routeShortName || p.routeId) === route && p.day === day && calls.has(`${p.routeId}|${stop}`));
+    });
   }
   if (kind === 'line') {
     const held = new Set(lines.flatMap(({ properties: p }) => {
@@ -111,8 +157,8 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
 export function routeOffThatDay(kind: NameKind, name: string, agency: string, features: readonly Feature[]): boolean {
   const day = /[|:](Weekday|Saturday|Sunday)[|:]/.exec(name)?.[1], route = name.split('::')[1].split('|')[0];
   if (!day) return false;
-  const byShort = kind === 'card' || kind === 'day';
-  const own = features.map(f => f.properties).filter(p => p.routeId != null && p.stopId == null && (byShort ? route === p.routeShortName || (kind === 'card' && route.startsWith(`${p.routeShortName} `)) : route === String(p.routeId)));
+  const byShort = kind === 'shortStop' || kind === 'card' || kind === 'day' || kind === 'way';
+  const own = features.map(f => f.properties).filter(p => p.routeId != null && p.stopId == null && (byShort ? route === (kind === 'shortStop' ? String(p.routeShortName || p.routeId) : p.routeShortName ?? '') || (kind === 'card' && route.startsWith(`${p.routeShortName} `)) : route === String(p.routeId)));
   return own.length > 0 && !own.some(p => p.day === day);
 }
 
@@ -135,7 +181,8 @@ export async function checkNamedCards(read: (agency: string) => Promise<string>,
  * Null where the list has none.
  */
 export function lastRead(name: string, list: string): string | null {
-  const file = NAMED_LISTS.find(l => l.list === list)?.file, agency = name.split('::')[0];
+  const from = NAMED_LISTS.find(l => l.list === list), file = from?.file, agency = name.split('::')[0];
+  if (from?.dates) return from.dates.get(name) ?? null;
   return CODE_EXCEPTIONS.filter(e => e.file === file && e.agency === agency && e.date).map(e => e.date!).sort()[0] ?? null;
 }
 

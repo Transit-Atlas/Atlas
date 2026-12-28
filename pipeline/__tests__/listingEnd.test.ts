@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseCsv } from '../parseGtfs.js';
 import { feedVersionDate, findListingEnd, pickRiderWeek } from '../serviceDays.js';
+import { decideRefreshSkipUnchanged, stampFeedMeta } from '../refreshMeta.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
 
 // CIV-1011 stage 4 (Ryan and the manager, 2026-10-27): the map reads the week from the run date; when
@@ -175,5 +176,27 @@ describe('a late-December run reads the regular week, not the holidays (CIV-1011
     const week = pickRiderWeek({ calendar, calendarDates, trips, anchor: '20261229' });
     expect(week.week.services.Friday).toEqual(['WK']);
     expect(week.week.services.Sunday).toEqual(['SU']);
+  });
+});
+
+describe('an end date taken out by hand comes back from the file (CIV-7809)', () => {
+  // Ulster County: every weekday service stops on Dec 31 in the old copy and runs through 2027 in the agency's own file; one weekend bus runs to 2028.
+  const row = (service_id: string, days: string, end_date: string) => ({ service_id, monday: days[0], tuesday: days[1], wednesday: days[2], thursday: days[3], friday: days[4], saturday: days[5], sunday: days[6], start_date: '20250915', end_date });
+  const ulster = (end: string) => [row('main', '1111110', end), row('belleayre', '0000011', '20280531')];
+  const busTrips = Array.from({ length: 28 }, (_, i) => ({ route_id: i < 24 ? `r${i % 6}` : 'belleayre', service_id: i < 24 ? 'main' : 'belleayre', trip_id: `t${i}` }));
+  const refreshed = (end: string, fileDate: string) => {
+    const agency: Record<string, unknown> = { slug: 'ulster-county' };
+    const listing = findListingEnd({ calendar: ulster(end) as never, calendarDates: [], trips: busTrips as never, anchor: '20270104', fileDate });
+    stampFeedMeta(agency, { feedExpiry: '20280531', feedVersion: 'v', peekedExpiry: '20280531', peekedVersion: 'v', todayYmd: '20270104', listingEnd: listing?.date ?? null });
+    return agency.listingEndedOn;
+  };
+
+  it('sets the date a file really ends on, and none for a file that runs on', () => {
+    expect(refreshed('20261231', '20261013')).toBe('20261231');
+    expect(refreshed('20271231', '20261223')).toBeUndefined();
+  });
+
+  it('never skips the refresh that would set it: the new address gives another file', () => {
+    expect(decideRefreshSkipUnchanged({ forceRefresh: false, hasSupplementals: false, feedExpired: false, peekedExpiry: '20280531', lastPeekedExpiry: '20280531', peekedVersion: '2026-12-23T20:05:36-08:00', lastFeedVersion: '2026-10-13T12:46:13-07:00', serviceWeek: 'a', lastServiceWeek: 'a' }).skip).toBe(false);
   });
 });
