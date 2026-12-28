@@ -84,7 +84,7 @@
       "stopIds": [
         "93939"
       ],
-      "reason": "The line would end at 9:49 PM, but a later bus to the same place (9:54 PM) is in no row of the data, so the card can't show it.",
+      "reason": "The line would end at 9:24 PM, but a later bus to the same place (9:54 PM) is in no row of the data, so the card can't show it.",
       "issue": "CIV-7590",
       "date": "2026-12-28"
     },
