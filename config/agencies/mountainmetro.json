@@ -24,7 +24,7 @@
   "timezone": "America/Denver",
   "lastRawArchiveKey": "20250927-1abb7aaac18b1cfe",
   "lastFeedCheckAt": "20261228",
-  "expiredFeedCheckCount": 10,
+  "expiredFeedCheckCount": 11,
   "expiredFeedCheckSince": "20261024",
   "expiredFeedCheckExpiry": "20261024",
   "lastFeedSourceKind": "configured",
@@ -48,7 +48,7 @@
   },
   "lastPeekedExpiry": "20261024",
   "feedRefreshStatus": "stale",
-  "feedRefreshError": "HTTP 503",
+  "feedRefreshError": "all available feeds expired (latest 20261024)",
   "feedRefreshErrorAt": "20261228",
-  "feedRefreshRetryCount": 11
+  "feedRefreshRetryCount": 12
 }
