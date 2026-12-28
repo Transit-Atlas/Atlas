@@ -63,7 +63,7 @@ ok: true
    "name": "Loop — Gray Route",
    "destinations": [
     {
-     "towards": "Loop",
+     "towards": "Continental Court",
      "direction": 0,
      "periods": {
       "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",

@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
 import { branchNamesPlace, resolveBranchLabel } from '../format';
-import { lineEndOf, rowEndStopId, rowLoopsBackTo } from '../rowEndStop';
+import { dropRowsThatOnlyEnd, endsOnlyAtStation } from '../endOnlyStationLines';
+import { lineEndOf, rowEndStopId, rowLoopsBackTo, withStationStops } from '../rowEndStop';
 
 const stops = new Map([['hub', { lat: 44.354, lon: -78.7407 }], ['mid', { lat: 44.36, lon: -78.75 }], ['last', { lat: 44.3525, lon: -78.7415 }], ['far', { lat: 44.4, lon: -78.8 }]]);
 const row = (p: Partial<ShapeProperties>) => p as ShapeProperties;
@@ -44,6 +45,21 @@ describe('the stop a row ends at (CIV-7795)', () => {
   it('leaves a loop\'s end alone, whatever another day lists', () => {
     const loop = row({ routeId: 'b', directionId: 0, headsign: 'Blue Line', stopOrder: ['hub', 'mid', 'last'], stopHeadways: { hub: 60, mid: 60, last: 60 } });
     expect(rowEndStopId(loop, at('hub'), stops, [loop, { ...loop }])).toBe('hub');
+  });
+  it('counts the other platforms of the station as the same place', () => {
+    const point = (stopId: string, parentStation?: string) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [0, 0] }, properties: { stopId, parentStation } });
+    const all = [point('bay1', 'terminal'), point('bay2', 'terminal'), point('street'), point('terminal')];
+    expect([...withStationStops(new Set(['bay1']), all)].sort()).toEqual(['bay1', 'bay2', 'terminal']);
+    expect([...withStationStops(new Set(['street']), all)]).toEqual(['street']);
+  });
+  it('leaves out a row whose one bus in that part of the day ends there, by name (StarMetro F at Appleyard and Jackson Bluff)', () => {
+    const routes = () => new Map([['F', { branches: new Map([['1::', { rKey: 'starmetro::F', stopId: 'STARNB' }]]) }], ['Night 3', { branches: new Map([['1::', { rKey: 'starmetro::Night 3', stopId: 'STARNB' }]]) }]]);
+    const evening = routes(), midday = routes();
+    dropRowsThatOnlyEnd(evening, 'Weekday', 'evening');
+    dropRowsThatOnlyEnd(midday, 'Weekday', 'midday');
+    expect([...evening.keys()]).toEqual(['Night 3']);
+    expect([...midday.keys()]).toEqual(['F', 'Night 3']);
+    expect(endsOnlyAtStation({ slug: 'starmetro', stopId: 'STARNB' }, 'starmetro', 'F', 'Weekday', 'evening')).toBe(true);
   });
   it('reads where a line ends', () => {
     expect(lineEndOf({ type: 'LineString', coordinates: [[1, 2], [3, 4]] })).toEqual({ lon: 3, lat: 4 });

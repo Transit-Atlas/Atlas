@@ -12,11 +12,11 @@ import { ownOvernightTripsAt } from './stopOvernightOwn';
 import { agencyNames } from './agencyName';
 import { branchNamesPlace } from './format';
 import { lonLatPoint, type LatLon } from './geoDistance';
-import { lineEndOf, rowEndStopId, rowLoopsBackTo } from './rowEndStop';
+import { lineEndOf, rowEndStopId, rowLoopsBackTo, withStationStops } from './rowEndStop';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
 import { noTripsInPeriod } from './stopRoutePeriods';
-import { endsOnlyAtStation } from './endOnlyStationLines';
+import { dropRowsThatOnlyEnd, endsOnlyAtStation } from './endOnlyStationLines';
 import { routeCardNoNumberWords } from './routeCardNotices';
 import type { DayType } from './dayTypes';
 import type { PeriodKey } from './config';
@@ -401,13 +401,16 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   const stopPoints = new Map<string, Map<string, LatLon>>();
   const pointsOf = (slug: string) => stopPoints.get(slug) ?? stopPoints.set(slug, new Map(layers[slug].features.flatMap(f => f.geometry?.type === 'Point' && f.properties?.stopId != null
     ? [[String(f.properties.stopId), lonLatPoint(f.geometry.coordinates)] as const] : []))).get(slug)!;
+  // The card's stops and every stop of their station: a bus that ends at another platform goes nowhere from here (Brampton 11 at Lisgar GO).
+  const stationStops = new Map<string, Set<string>>();
+  const hereAndStation = (slug: string) => stationStops.get(slug) ?? stationStops.set(slug, withStationStops(siblingIdsByAgency[slug], layers[slug]?.features ?? [])).get(slug)!;
   const rowEnd = (slug: string, p: ShapeProperties, geometry: GeoJSON.Geometry | null): Pick<StopBranch, 'endStopId' | 'loopsHere'> => {
     if (branchNamesPlace(p.headsign, p.routeShortName ?? '', p.routeLongName ?? null)) return p.stopOrder?.length ? { endStopId: p.endStopId ?? p.stopOrder[p.stopOrder.length - 1] } : {};
     const endStopId = rowEndStopId(p, lineEndOf(geometry), pointsOf(slug), layers[slug].features.map(f => f.properties as unknown as ShapeProperties));
-    return endStopId == null ? {} : { endStopId, ...(rowLoopsBackTo(p, endStopId, siblingIdsByAgency[slug]) ? { loopsHere: true as const } : {}) };
+    return endStopId == null ? {} : { endStopId, ...(rowLoopsBackTo(p, endStopId, hereAndStation(slug)) ? { loopsHere: true as const } : {}) };
   };
   const endName = (slug: string, id: string) => {
-    const name = siblingIdsByAgency[slug]?.has(id) ? '' : stopNameBySlug.get(slug)?.get(id) ?? '';
+    const name = hereAndStation(slug).has(id) ? '' : stopNameBySlug.get(slug)?.get(id) ?? '';
     return name ? { endStopName: name } : {};
   };
   const sharedIndexBySlug = new Map(Object.entries(layers).map(([slug, fc]) => [slug, buildSharedStopIndex(fc.features)]));
@@ -707,6 +710,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
   if (period !== 'all') { addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
   guardBroughtRows(routeMap, period);
+  dropRowsThatOnlyEnd(routeMap, day, period);
   // A route that serves the stop but has no trips here in the whole period is left off the card (Ryan, 2026-11-03,
   // reversing CIV-1052's "No trips from" row); if none of the stop's routes run, the card shows N35.
   // #1278: the stop's own route with trips here in the period that got no row (#750: no number in the period) is listed

@@ -51,3 +51,13 @@ export function lineEndOf(geometry: GeoJSON.Geometry | null | undefined): LatLon
   const end = line?.[line.length - 1];
   return end ? { lon: end[0], lat: end[1] } : null;
 }
+
+/** The stops being read and every other stop of the stations they are in. */
+export function withStationStops(ids: ReadonlySet<string> | undefined, features: readonly GeoJSON.Feature[]): Set<string> {
+  const all = new Set(ids ?? []);
+  const points = features.flatMap(f => (f.geometry?.type === 'Point' && f.properties?.stopId != null ? [[String(f.properties.stopId), f.properties.parentStation ? String(f.properties.parentStation) : null] as const] : []));
+  const stations = new Set(points.flatMap(([id, station]) => (all.has(id) ? [station ?? id] : [])));
+  for (const [id, station] of points) if (station != null ? stations.has(station) : stations.has(id)) all.add(id);
+  for (const station of stations) all.add(station);
+  return all;
+}

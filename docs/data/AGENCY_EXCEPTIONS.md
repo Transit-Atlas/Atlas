@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1315 config exceptions across 412 agencies (311 with reason, link and date); 177 in code.
+1315 config exceptions across 412 agencies (311 with reason, link and date); 180 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -201,6 +201,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | octranspo | `shared/endOnlyStationLines.ts` | routes 302 at St-Laurent (weekdays from 9 AM to 3 PM) and 406 at Limebank (weekdays from 3 to 7 PM) are left off the cards of the station's other platforms | they aren't in the published timetable, so nothing shows a bus leaves there; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
 | ttc | `shared/endOnlyStationLines.ts` | routes 87 and 506 at Main Street overnight on Sundays are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
 | valleymetro | `shared/endOnlyStationLines.ts` | routes SME (weekdays from 3 to 7 PM), 70 (Saturdays and Sundays from 11 PM) and 30 (Sundays from 11 PM) at 24th St/Baseline are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
+| starmetro | `shared/endOnlyStationLines.ts` | routes F (weekdays) and SATF (Saturdays) at Appleyard Dr and Jackson Bluff Rd from 7 to 11 PM are left off the stop card | its only bus then ends there, so nobody can board one; goes when each stop's leaving hours are saved (CIV-7449) | CIV-7795 | 2026-12-28 |
+| tricounty-link | `shared/endOnlyStationLines.ts` | route B104 at 1 Riverwood Drive on weekdays from 7 to 11 PM is left off the stop card | its only bus then ends there, so nobody can board one; goes when each stop's leaving hours are saved (CIV-7449) | CIV-7795 | 2026-12-28 |
+| west-kootenay | `shared/endOnlyStationLines.ts` | route 46 at Columbia Ave at Spokane St on weekdays from 6 to 9 AM is left off the stop card | its only bus then ends there, so nobody can board one; goes when each stop's leaving hours are saved (CIV-7449) | CIV-7795 | 2026-12-28 |
 | bangor | `shared/untimedStopRows.ts` | route V to Old Town on weekdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | bowling-green | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | broome | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
