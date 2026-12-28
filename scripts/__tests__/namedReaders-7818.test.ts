@@ -26,15 +26,16 @@ describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => 
     expect(asked).not.toContain(6);
     // Out of time: the rest are said to be unread, and the check goes on.
     expect(await jobReads(runs, DAY, async () => logs[1], { forMs: -1 })).toMatchObject({ jobs: [], unread: 5 });
-    const lines = readerLines(got, { read: 1_000, write: 27, list: 60 }, DAY);
+    const lines = readerLines(got, { read: 1_000, write: 27, list: 60, listsIn: { 'atlas-live': 20, atlas: 40 } }, DAY);
     expect(lines[0]).toContain('550 of 1,000 reads (55%)');
     expect(lines).toContain('  400  big.yml, 1 run: History 400; 7 writes, 0 lists');
     // A read, listing or write nobody counted shows up as not named.
     expect(lines).toContain('  Listings: 12 of 60 counted, 48 not named. Most: small.yml 12');
+    expect(lines).toContain('    by bucket, as Cloudflare has them: atlas 40, atlas-live 20');
     expect(lines).toContain('  Writes: 7 of 27 counted, 20 not named. Most: big.yml 7');
     expect(lines.some(l => l.startsWith('  450  not named'))).toBe(true);
     expect(lines.join('\n')).toMatch(/1 run's log could not be read/);
-    expect(readerLines(got, { read: 500, write: 0, list: 0 }, DAY).join('\n')).toMatch(/50 more counted than Cloudflare has/);
+    expect(readerLines(got, { read: 500, write: 0, list: 0, listsIn: {} }, DAY).join('\n')).toMatch(/50 more counted than Cloudflare has[^]*Listings: 12 of 0 counted, 12 more than Cloudflare has/);
   });
 
   it('counts a chat\'s own cloud job, which runs in the code checks\' workflow and says its reads in its own words', async () => {
@@ -46,7 +47,7 @@ describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => 
 
   it('sets them beside the requests to Atlas\'s own storage, not another project\'s', () => {
     const row = (bucket: string, action: string, requests: number, date = DAY) => ({ date, bucket, action, requests });
-    expect(atlasOps([row('atlas', 'GetObject', 5), row('atlas-live', 'HeadObject', 3), row('atlas', 'PutObject', 40), row('atlas', 'ListObjects', 2), row('atlas-live', 'ListObjectsV2', 4), row('atlas', 'DeleteObject', 9), row('made-up', 'GetObject', 100), row('atlas', 'GetObject', 100, '2026-12-28')], DAY)).toEqual({ read: 8, write: 40, list: 6 });
+    expect(atlasOps([row('atlas', 'GetObject', 5), row('atlas-live', 'HeadObject', 3), row('atlas', 'PutObject', 40), row('atlas', 'ListObjects', 2), row('atlas-live', 'ListObjectsV2', 4), row('atlas', 'DeleteObject', 9), row('made-up', 'GetObject', 100), row('atlas', 'GetObject', 100, '2026-12-28')], DAY)).toEqual({ read: 8, write: 40, list: 6, listsIn: { atlas: 2, 'atlas-live': 4 } });
   });
 
   it('asks for a day\'s runs in quarters that cover it whole', () => {

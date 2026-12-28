@@ -175,10 +175,13 @@ async function dailyStored(account: string, from: string, to: string): Promise<S
 const isAtlas = (bucket: string): boolean => /^atlas(-|$)/.test(bucket);
 /** A day's reads, writes and listings of Atlas's own buckets. */
 export function atlasOps(rows: readonly DayCount[], day: string): Ops {
-  const ops: Ops = { read: 0, write: 0, list: 0 };
+  const ops: Ops = { read: 0, write: 0, list: 0, listsIn: {} };
   for (const r of rows) {
     const cls = r.date === day && isAtlas(r.bucket) ? opClass(r.action) : null;
-    if (cls === 'A' || cls === 'B') ops[cls === 'B' ? 'read' : r.action.startsWith('List') ? 'list' : 'write'] += r.requests;
+    if (cls !== 'A' && cls !== 'B') continue;
+    const op = cls === 'B' ? 'read' : r.action.startsWith('List') ? 'list' : 'write';
+    ops[op] += r.requests;
+    if (op === 'list') ops.listsIn[r.bucket] = (ops.listsIn[r.bucket] ?? 0) + r.requests;
   }
   return ops;
 }
