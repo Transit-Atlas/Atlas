@@ -381,7 +381,7 @@
     "scripts/agents/lib/summary.ts": 26,
     "scripts/audit/agencyPagesFreshness.ts": 28,
     "scripts/audit/audit-active-feeds.ts": 57,
-    "scripts/audit/audit-agency-identity.ts": 193,
+    "scripts/audit/audit-agency-identity.ts": 180,
     "scripts/audit/audit-card-text.ts": 91,
     "scripts/audit/audit-current-gtfs.ts": 132,
     "scripts/audit/audit-edge-gap-amounts.ts": 135,
