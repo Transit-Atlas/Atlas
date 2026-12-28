@@ -1,0 +1,50 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { billed, fromCopy, kindOf, readers } from '../ops/count-reads.mjs';
+
+const ACCOUNT = 'acct.r2.cloudflarestorage.com';
+
+describe('counting a script\'s storage reads (CIV-7818)', () => {
+  it('counts what storage bills, by bucket, in either address form', () => {
+    expect(billed('GET', `atlas.${ACCOUNT}`, '/atlas/releases/r1/agencies/x.json?x-id=GetObject')).toEqual({ bucket: 'atlas', op: 'read', kind: 'agency files' });
+    expect(billed('GET', ACCOUNT, '/atlas-archive/made-up/20271231.zip')).toEqual({ bucket: 'atlas-archive', op: 'read', kind: 'timetable zips' });
+    expect(billed('HEAD', `atlas.${ACCOUNT}:443`, '/atlas/release.json')).toMatchObject({ op: 'read' }); // asking only for a size is a paid read
+    expect(billed('GET', `atlas.${ACCOUNT}`, '/?list-type=2&prefix=atlas%2F')).toMatchObject({ bucket: 'atlas', op: 'list' });
+    expect(billed('GET', ACCOUNT, '/atlas?list-type=2')).toMatchObject({ bucket: 'atlas', op: 'list' });
+    expect(billed('PUT', `atlas.${ACCOUNT}`, '/atlas/x.json')).toMatchObject({ op: 'write' });
+    expect(billed('GET', 'data.transitatlas.fyi', '/atlas/releases/r1/atlas.pmtiles')).toEqual({ bucket: 'public address', op: 'read', kind: 'map tiles' });
+  });
+
+  it('leaves out what is free or not ours', () => {
+    expect(billed('DELETE', `atlas.${ACCOUNT}`, '/atlas/x.json')).toBeNull();
+    expect(billed('POST', `atlas.${ACCOUNT}`, '/?delete')).toBeNull();
+    expect(billed('GET', 'example.com', '/atlas/x.json')).toBeNull();
+    expect(fromCopy(['CF-Cache-Status', 'HIT'].map(s => Buffer.from(s)))).toBe(true);
+    expect(fromCopy(['cf-cache-status', 'DYNAMIC'].map(s => Buffer.from(s)))).toBe(false);
+  });
+
+  it('names a kind of file, never the file', () => {
+    expect(['atlas/releases/r/mcp/agencies/made-up/stops.json', 'atlas/made-up-timetable.json', 'atlas/history/made-up/a.json', 'atlas/release.json'].map(kindOf)).toEqual(['MCP files', 'timetables', 'History', 'other']);
+  });
+
+  it("adds up a day's readers, largest first, past a broken line", () => {
+    const line = (script: string, n: number, at = '2026-12-28T10:00:00Z') => JSON.stringify({ at, script, dir: 'w', counts: [{ bucket: 'atlas', op: 'read', kind: 'other', n }] });
+    expect(readers([line('a.ts', 2), 'not json', line('b.ts', 9), line('a.ts', 3), line('a.ts', 50, '2026-12-27T10:00:00Z')], '2026-12-28').map(r => [r.script, r.read])).toEqual([['b.ts', 9], ['a.ts', 5]]);
+  });
+
+  it('counts a real script that knows nothing of it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'count-reads-'));
+    try {
+      const script = join(dir, 'made-up.mjs'), log = join(dir, 'reads.jsonl');
+      // Nothing leaves the machine: the https request's address is answered by a lookup that fails, after the request is counted.
+      writeFileSync(script, `import https from 'node:https';
+const r = https.request({ host: 'atlas.${ACCOUNT}', path: '/atlas/release.json', lookup: (h, o, cb) => cb(new Error('no network')) });
+r.on('error', () => {}); r.end();\n`);
+      execFileSync('node', [script], { env: { ...process.env, VITEST: '', ATLAS_READS_LOG: log, NODE_OPTIONS: `--import=file://${resolve('scripts/ops/count-reads.mjs')}` }, stdio: 'pipe' });
+      expect(JSON.parse(readFileSync(log, 'utf8'))).toMatchObject({ script: 'made-up.mjs', counts: [{ bucket: 'atlas', op: 'read', n: 1 }] });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
