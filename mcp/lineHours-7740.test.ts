@@ -30,7 +30,7 @@ describe('a line\'s first and last are trips people can board', () => {
     const list = [trip(360), trip(1164)];
     expect(withBoardableTrips(span(360, 1236), list, [...runs(list), [1236, 1241]]).last).toBe('7:24 PM');
   });
-  it('a first before anyone can board is the first trip they can (NYC Q5: 3:25 AM, not 12:20)', () => {
+  it('a first before anyone can board is the first trip they can (NYC Q5: its 12:20 AM bus takes no riders until 12:22; made-up times)', () => {
     const list = [trip(205), trip(400), trip(1200)];
     expect(withBoardableTrips(span(20, 1200), list, [...runs(list), [20, 50]]).first).toBe('3:25 AM');
   });
