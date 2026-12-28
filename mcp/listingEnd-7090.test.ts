@@ -83,6 +83,13 @@ describe('an agency whose file lists most routes only to a date', () => {
     expect(routes[0]).toEqual({ route: 'f', name: 'f — Fresno', figuresHidden: true, routeEnded: expect.stringContaining("Fresno's last day") });
     expect(routes[1]).toEqual({ route: 'm', trips: 3 });
   });
+  it('ends an answer read from ended routes only when the last of them did', async () => {
+    const both = (...routes: string[]) => ask({ agency: 'YARTS' }, 'combined_frequency', { routes, byWindow: [] });
+    expect(await both('Fresno')).toMatchObject({ scheduleValidThrough: '2026-09-26', figuresHidden: true });
+    expect(await both('Fresno')).not.toHaveProperty('byWindow');
+    expect(await both('Fresno', 'Sonora')).toMatchObject({ scheduleValidThrough: '2026-09-30', byWindow: [], routeEnded: expect.stringContaining('Sonora') });
+    expect(await both('Merced', 'Sonora')).toMatchObject({ scheduleValidThrough: '2027-05-28', byWindow: [] });
+  });
   it('gives a ranking row the agency\'s own end-date sentence', async () => {
     const row = { scheduleValidThrough: '2027-05-28', scheduleValidThroughNote: 'the schedule runs until May 28, 2027.' };
     const { ranking } = await ask({}, 'rank_agencies', { ranking: [{ agency: 'YARTS', ...row }, { agency: 'Kingston Transit', ...row }] }) as { ranking: Array<typeof row> };

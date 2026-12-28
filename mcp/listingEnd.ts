@@ -123,6 +123,10 @@ export async function listingEndOf(a: McpAgency | null | undefined, args: AskedR
       return hidden ? { route: row.route, ...(row.name ? { name: row.name } : {}), routeEnded: words, figuresHidden: true } : { ...row, routeEnded: words };
     });
   }
+  // combined_frequency names the routes its figures are of as plain names: with only ended ones, the answer ends when the last of them did.
+  const plain = 'routes' in answer && Array.isArray(answer.routes) && answer.routes.every(r => typeof r === 'string') ? answer.routes.map(r => ends.of({ route: r })) : [];
+  const read = plain.filter(r => r !== null).sort(byLastDay), latest = plain.length && read.length === plain.length ? read.at(-1)! : null;
+  if (latest && latest.lastDay < today) return { own: latest, lastDay: latest.lastDay, fields: { ...said, routesPastLastDay: read.map(r => pastRow(r, today)), routesPastLastDayNote: MCP_ANSWER_NOTES.routesPastLastDay } };
   const names = compared(args), asked = (await Promise.all(names.map(r => routeLastDay(a, r, args.day)))).filter(r => r !== null);
   const about = names.length ? (shown.length ? shown : asked) : [], still = about.filter(runsOn);
   const past = [...new Set((names.length ? [...asked, ...shown] : ends.all).filter(r => r.lastDay < today).sort(byLastDay).map(r => pastRow(r, today)))];
