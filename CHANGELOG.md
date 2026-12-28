@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Atlas Studio always answers from the same week as the map**: after a map update that failed, or one that was undone, it could give one week's routes with another week's trips.
+- **Atlas Studio stays on the map's week when a map update fails or is undone**: it could give one week's routes with another week's trips.
 - **Every page downloads far less before it opens**: each one also fetched the full list of agencies and their routes, which no page needs, so slower phones and connections waited longest.
 - **Atlas Studio says “usually every X” only where most waits are close to X**: a stop with waits from 4 to 44 minutes read “usually every 24”. It now gives the number of trips and the shortest and longest wait.
 - **Atlas Studio no longer says a route isn't in the schedule when it may only be off for the holidays**: Hamilton 42, a Saturday route, read as gone “on any day” in the week its December 26 trips were cancelled.
