@@ -21,7 +21,7 @@
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-743/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Vaudreuil-Dorion, Quebec",
     "Notre-Dame-de-l'Île-Perrot, Quebec",
@@ -34,7 +34,7 @@
     "Vaudreuil-sur-le-Lac, Quebec",
     "Pierrefonds, Quebec"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -62,10 +62,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastPeekedExpiry": "20270613",
-  "lastServiceWeek": "dfe24dbad812b985",
+  "lastServiceWeek": "5176fdc72e5cdf66",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261207",
   "lastRawArchiveKey": "20270613-062b6cf6a19225d3",
@@ -79,5 +79,6 @@
   "lastTimetableKey": "7174ce94030c9dc9",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "217edd701a6eaf84",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261207"
 }

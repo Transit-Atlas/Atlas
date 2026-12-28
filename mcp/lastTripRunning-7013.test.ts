@@ -50,6 +50,8 @@ describe('a last trip still running (CIV-7013)', () => {
   });
   it('names each way\'s trips past 6 AM of the next day, never "none" both ways beside "2 trips leave" (TTC 301)', () => {
     const way = (directionId: number, headsign: string) => ({ routeId: '301', directionId, headsign, departuresInDay: 5 });
+    // A night's trip written past midnight goes by the clock beside the morning's (NJ Transit 139 on Sunday; CIV-7752).
+    expect(directionTripsIn(route([way(0, 'Long Branch'), way(1, 'Neville Park')]), undefined, new Map([[0, [240, 273, 1590]], [1, [1590]]]))('overnight')).toMatch(/Long Branch.*, 3, from 2:30 AM to 4:33 AM;.*, 1, at 2:30 AM \(after midnight\)/);
     const both = directionTripsIn(route([way(0, 'Long Branch'), way(1, 'Neville Park')]), undefined, new Map([[0, [1500, 1808]], [1, [1510, 1700]]]));
     expect(both('amPeak')).toMatch(/Long Branch, 1, .*6:08 AM.*Neville Park, none\. .*None means no trip starts that way then/);
     expect(both('evening')).toBeNull();

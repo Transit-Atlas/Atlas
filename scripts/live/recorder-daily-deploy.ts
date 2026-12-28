@@ -5,7 +5,7 @@
  *   1. only when the files it bundles (scripts/live/recorder-sources.mjs, plus wrangler.recorder.toml) changed since the
  *      build its last deploy is stamped with (an unstamped or unknown build counts as changed);
  *   2. a wrangler dry run first: a bundle that fails is never uploaded;
- *   3. outside the hourly pack minutes (PACK_FIRST_MINUTE, one recording agency a minute, UTC), waiting them out;
+ *   3. outside the hourly pack minutes (packMinutes, UTC), waiting them out;
  *   4. then each recording agency's newest snapshot (in slot files, CIV-7607: the newest slot file) is read until one lands after the deploy; none within
  *      SNAPSHOT_WAIT_MS rolls back to the version that was running and fails the run;
  *   5. run where `npm ci` has installed node_modules (the daily run does it first), since the bundle needs them.
@@ -36,9 +36,11 @@ export const SNAPSHOT_WAIT_MS = 4 * 60_000;
 
 // ---------- pure parts (unit-tested) ----------
 
-/** The UTC minutes the recorder packs the hour before: one recording agency a minute from PACK_FIRST_MINUTE, then the day's list (CIV-7607). */
+/** The UTC minutes the recorder packs the hour before: one recording agency a minute from PACK_FIRST_MINUTE, then the day's list (CIV-7607).
+ * CIV-7762: a new build packs several a minute (packGroups), but the one it replaces, or is rolled back to, may still take the whole window.
+ * It opens two minutes early: a build that went live between two packing runs would leave the first one's agencies unpacked. */
 export function packMinutes(agencies: number = RECORDER_SLUGS.length): { first: number; last: number } {
-  return { first: PACK_FIRST_MINUTE, last: PACK_FIRST_MINUTE + Math.max(agencies, 1) };
+  return { first: PACK_FIRST_MINUTE - 2, last: PACK_FIRST_MINUTE + Math.max(agencies, 1) };
 }
 
 /** Milliseconds to wait from `nowMs` until the clock is past the pack minutes (0 when it already is). */

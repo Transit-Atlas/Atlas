@@ -25,12 +25,12 @@
   "feedApiKeyEnvVar": "MUNI_511_API_KEY",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2948/latest.zip",
   "lastFeedExpiry": "20270213",
-  "lastFeedVersion": "20261217",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "20261225",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Santa Rosa, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -55,19 +55,20 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedStart": "20261213",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8dc343038246383e",
-  "feedObtainedAt": "20261221",
-  "lastRawArchiveKey": "20270213-71f9c4aefb0e4d1c",
-  "lastFeedContentKey": "49df9e1ea444367e",
+  "lastServiceWeek": "2b73f4530decb334",
+  "feedObtainedAt": "20261228",
+  "lastRawArchiveKey": "20270213-fdda642335fc22a2",
+  "lastFeedContentKey": "4762986954f83cf7",
   "lastTimetableKey": "843f72a09ed38a7a",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "dda750d69e9c7437",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261213"
 }

@@ -1,5 +1,8 @@
 {
   "slug": "septa",
+  "searchAliases": [
+    "The El"
+  ],
   "officialName": "SEPTA",
   "fullNames": [
     "Southeastern Pennsylvania Transportation Authority"

@@ -70,6 +70,8 @@ describe('the cloud script (public repository)', () => {
     'Object.keys(built).length', 'Object.keys(pointer.agencies).length',
     // #1789 (CIV-2907): the partway-start totals; the per-agency lines go to the private log.
     'partwayTotal.runs', 'partwayTotal.starts', 'partway.size',
+    // CIV-7705: how many joined files went up or would, and how many read back differently.
+    'packs', 'wrong', 'objects',
     // CIV-3866: how many kept agencies each side of the good-days rule held back (totals, not per agency).
     'keptNoRoutes', 'keptThisWeek', 'keptLastWeek',
     // CIV-5256: how many kept their files because recording started under a day ago (a total).

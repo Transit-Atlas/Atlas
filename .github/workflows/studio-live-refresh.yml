@@ -45,6 +45,10 @@ permissions:
 
 env:
   TZ: America/Toronto
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
+  # CIV-7705: the day's files go up joined, about 3,000 fewer writes. Only once both Workers can open them.
+  STUDIO_LIVE_PACKED: ${{ vars.STUDIO_LIVE_PACKED }}
 
 # A publish (scheduled, or dispatched as publish) queues in studio-live-refresh, one at a time. A dry run (read-only keys,
 # uploads nothing) gets a group of its own run, keyed by ref and run id, so it never replaces a pending publish or another

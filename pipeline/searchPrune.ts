@@ -77,26 +77,36 @@ export function assertDeletableSearchKeys(keys: string[], plan: SearchPrunePlan)
 export interface SearchPruneIo {
   getText: (key: string) => Promise<string | null>;
   listObjects: (prefix: string) => Promise<SearchObject[]>;
+  /** What sits right under a prefix, without listing its folders (r2ListOneLevel). */
+  listLevel: (prefix: string) => Promise<{ folders: string[]; objects: unknown[] }>;
   deleteKeys: (keys: string[]) => Promise<number>;
   now?: () => number;
   log?: (line: string) => void;
 }
 
-/**
- * Plan (and with dryRun false, run) the search prune. Refuses, deleting nothing, when the live
- * release has no search index or any index or page it names cannot be read.
- */
-export async function pruneSearchIndex(opts: { dryRun: boolean }, io: SearchPruneIo): Promise<SearchPrunePlan & { deleted: number; deleteBytes: number }> {
-  const log = io.log ?? console.log;
+/** A list of files to delete that somebody has read (CIV-7193), with the releases in storage when it was made. */
+export interface ReadList { files: ReadonlySet<string>; releases: ReadonlySet<string> }
+export function parseReadList(text: string): ReadList {
+  const rows = text.split('\n').filter(Boolean).map(line => line.split('\t'));
+  const list = { files: new Set(rows.filter(r => r[0] !== 'release').map(r => r[1])), releases: new Set(rows.filter(r => r[0] === 'release').map(r => r[1])) };
+  if (!list.files.size || !list.releases.size) throw new Error('The list that was read names no file or no release.');
+  return list;
+}
+
+/** Every search file a release in storage names. Throws when that can't be known for one of them. */
+async function namedByReleases(io: SearchPruneIo, log: (line: string) => void) {
   const liveText = await io.getText(RELEASE_POINTER_KEY);
   const liveId = liveText ? (JSON.parse(liveText) as { releaseId?: string }).releaseId : undefined;
   if (!liveId) throw new Error('atlas/release.json is missing or has no releaseId; not pruning search files.');
 
   // Every release still in R2 (the live one, those kept for rollback, and any newer unpublished upload).
   const releaseIds = new Set<string>();
-  for (const obj of await io.listObjects('atlas/releases/')) {
-    const id = releaseIdOfKey(obj.key);
-    if (id) releaseIds.add(id);
+  // CIV-7193: the folders' names only. Listing every file in them took a billed list for each 1,000.
+  for (const folder of (await io.listLevel('atlas/releases/')).folders) {
+    const id = releaseIdOfKey(`atlas/releases/${folder}/-`);
+    // Not a release's name: it could hold one that names search files.
+    if (!id) throw new Error(`atlas/releases/${folder}/ is not a release's folder; not pruning search files.`);
+    releaseIds.add(id);
   }
   if (!releaseIds.has(liveId)) throw new Error(`Live release ${liveId} has no objects under atlas/releases/; not pruning search files.`);
 
@@ -106,7 +116,12 @@ export async function pruneSearchIndex(opts: { dryRun: boolean }, io: SearchPrun
     const indexText = await io.getText(searchIndexKey(releasePrefixOf({ releaseId: id })));
     if (!indexText) {
       if (id === liveId) throw new Error(`Live release ${liveId} has no search index; not pruning search files.`);
-      continue; // a release from before the search index
+      // CIV-6370: a pruned release keeps the agency and MCP files a later one still uses, in folders. Files right under it (its map, its
+      // manifest) mean one that could be gone back to, or an upload that broke off.
+      const { objects } = await io.listLevel(`atlas/releases/${id}/`);
+      if (objects.length) throw new Error(`Release ${id} has map files but no search index; not pruning search files.`);
+      log(`  ${id}: only files a later release uses; it names no search file.`);
+      continue;
     }
     const index = JSON.parse(indexText) as SearchIndexFile;
     const pages = new Map<string, SearchPageFile>();
@@ -114,16 +129,41 @@ export async function pruneSearchIndex(opts: { dryRun: boolean }, io: SearchPrun
       const pageText = await io.getText(searchPageKey(hash));
       if (pageText) pages.set(hash, JSON.parse(pageText) as SearchPageFile);
     }
-    for (const key of referencedSearchKeys(index, pages)) referenced.add(key);
+    const names = new Set(referencedSearchKeys(index, pages));
+    for (const key of names) referenced.add(key);
+    log(`  ${id}${id === liveId ? ' (live)' : ''}: names ${names.size} search files.`);
     withIndex.push(id);
   }
+  return { referenced, liveId, releases: [...releaseIds], withIndex: withIndex.length };
+}
+
+/**
+ * Plan (and with dryRun false, run) the search prune. Refuses, deleting nothing, when the live
+ * release has no search index, any index or page it names cannot be read, another release with map files has no index, or a file
+ * a release names isn't there. With `only`, nothing outside that list goes, and nothing
+ * at all once a release has gone up since.
+ */
+export async function pruneSearchIndex(opts: { dryRun: boolean; only?: ReadList; /** Told what goes, before anything does. */ onPlan?: (list: string) => void }, io: SearchPruneIo): Promise<SearchPrunePlan & { deleted: number; deleteBytes: number }> {
+  const log = io.log ?? console.log;
+  const { referenced, liveId, releases, withIndex } = await namedByReleases(io, log);
+
+  const unlisted = opts.only ? releases.filter(id => !opts.only!.releases.has(id)) : [];
+  if (unlisted.length) throw new Error(`${unlisted.join(', ')} went up after the list was made; not pruning search files. Make a new list and have it read.`);
 
   const objects = await io.listObjects(`${SEARCH_CONTENT_PREFIX}/`);
   const plan = planSearchPrune({ objects, referenced, now: (io.now ?? Date.now)() });
   const sizeOf = new Map(objects.map(o => [o.key, o.size ?? 0]));
+  const missing = [...referenced].filter(key => !sizeOf.has(key)).length;
+  if (missing) throw new Error(`${missing} search files a release names are not in storage; not pruning search files.`);
+  if (opts.only) {
+    const unread = plan.delete.filter(key => !opts.only!.files.has(key));
+    plan.delete = plan.delete.filter(key => opts.only!.files.has(key));
+    log(`  ${opts.only.files.size} files on the list that was read: ${plan.delete.length} still named by no release; ${unread.length} more are unused but not on it, so they stay.`);
+  }
   const deleteBytes = plan.delete.reduce((sum, key) => sum + (sizeOf.get(key) ?? 0), 0);
-  log(`Search prune: ${withIndex.length} of ${releaseIds.size} releases in R2 have a search index (live ${liveId}).`);
+  log(`Search prune: ${withIndex} of ${releases.length} releases in R2 have a search index (live ${liveId}).`);
   log(`  ${objects.length} files under ${SEARCH_CONTENT_PREFIX}/: keep ${plan.keep.length}, ${opts.dryRun ? 'would delete' : 'delete'} ${plan.delete.length} (${(deleteBytes / 1e6).toFixed(1)} MB), too new ${plan.recent.length}, not ours ${plan.foreign.length}.`);
+  opts.onPlan?.([...releases.map(id => `release\t${id}\n`), ...plan.delete.map(key => `${sizeOf.get(key) ?? 0}\t${key}\n`)].join(''));
   if (opts.dryRun || plan.delete.length === 0) {
     log(opts.dryRun ? '  Dry run; nothing deleted.' : '  Nothing to prune.');
     return { ...plan, deleted: 0, deleteBytes };
@@ -131,5 +171,10 @@ export async function pruneSearchIndex(opts: { dryRun: boolean }, io: SearchPrun
   assertDeletableSearchKeys(plan.delete, plan);
   const deleted = await io.deleteKeys(plan.delete);
   log(`  Deleted ${deleted} search files.`);
+  // A release uploaded meanwhile (by hand: the cloud's own uploads wait in the same queue) skipped files it saw here.
+  const now = await namedByReleases(io, () => {}).catch((error: Error) => { throw new Error(`After the prune, a release's search files can't be read: ${error.message} Upload its search index again.`); });
+  const left = new Set((await io.listObjects(`${SEARCH_CONTENT_PREFIX}/`)).map(o => o.key));
+  const gone = [...now.referenced].filter(key => !left.has(key));
+  if (gone.length) throw new Error(`${gone.length} search files a release names are gone. After the prune, ${gone.filter(key => plan.delete.includes(key)).length} of them just deleted. Upload that release's search index again.`);
   return { ...plan, deleted, deleteBytes };
 }

@@ -28,7 +28,7 @@
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "2026.12.20_December_20261119",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-728/latest.zip",
-  "lastRefreshedAt": "2026-12-22",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Vaughan, Ontario",
     "Markham, Ontario",
@@ -47,7 +47,7 @@
     "Willowdale, Ontario",
     "Etobicoke, Ontario"
   ],
-  "lastFeedCheckAt": "20261222",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -71,8 +71,7 @@
       "mismatchRoutes": 5,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-22",
-    "scoredAt": "2026-12-22"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://tirs.yrt.ca/google/google_transit.zip",
@@ -81,7 +80,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c6c97b747459b212",
+  "lastServiceWeek": "bbac9b380e522866",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261220",
   "lastRawArchiveKey": "20270102-fc81a08195160526",

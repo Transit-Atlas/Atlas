@@ -30,7 +30,7 @@
  */
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { R2_PUBLIC_URL } from '../../shared/config';
+import { RELEASE_POINTER_KEY } from '../../shared/rules/paths';
 import type { AgencyPageSummary, AgencyPageSummaries } from '../../shared/agencyPages';
 import { agencyShortLabel } from '../../shared/agencyPages';
 import { computeConnections, extractStops, type AgencyStops } from './agency-connections';
@@ -39,7 +39,7 @@ import type { AreaBoundaries } from '../../shared/areaBoundaries';
 import { writeAreaPageList } from '../build-area-page-list';
 import { atlasCoverageBySite } from '../../shared/agencyIndex';
 import { writeAgencyIndexAndCatalogs } from '../agencyIndexGeneration';
-import { fetchReleaseJson, getReleaseAgency, pruneReleaseCache, useCache } from './agencyPageRelease';
+import { getReleaseAgency, readReleaseJson, pruneReleaseCache, useCache } from './agencyPageRelease';
 import { agencyPageSummary } from './agencyPageSummary';
 import { identityFor, type CatalogAgency } from './agencyPageIdentity';
 import { type AgencyFilePointer } from '../../shared/agencyReuse';
@@ -55,7 +55,6 @@ const COVERAGE_OUT = 'shared/data/atlas-coverage.json';
 const BOUNDARIES = 'shared/data/area-boundaries.json';
 // #1283: official boundaries of the states and provinces (scripts/build/build-region-boundaries.ts).
 const REGION_BOUNDARIES = 'shared/data/region-boundaries.json';
-const base = R2_PUBLIC_URL;
 const only = new Set(process.argv.slice(2).filter(arg => !arg.startsWith('--')));
 
 type Catalog = { agencies: CatalogAgency[] };
@@ -124,7 +123,7 @@ async function main() {
     return;
   }
 
-  const release = await fetchReleaseJson<AgencyFilePointer & { generatedAt: string }>(`${base}/atlas/release.json?t=${Date.now()}`);
+  const release = await readReleaseJson<AgencyFilePointer & { generatedAt: string }>(RELEASE_POINTER_KEY);
   pruneReleaseCache(release.releaseId);
   const prevBySlug = new Map((previous?.agencies ?? []).map(a => [a.slug, a]));
   const keep = new Map(only.size && previous ? previous.agencies.map(a => [a.slug, a]) : []);
@@ -133,8 +132,9 @@ async function main() {
   for (const a of preview) {
     const old = prevBySlug.get(a.slug);
     if (old) results.set(a.slug, { ...old, ...identityFor(a) });
-    console.log(`skipped (preview) ${a.slug}: not in the public release${old ? '; kept its previous entry' : ''}`);
   }
+  // Counted, not named (CIV-7857): the publish's log is public and these agencies aren't.
+  if (preview.length) console.log(`skipped ${preview.length} agencies that aren't in the public release`);
   const stopsCache = new Map<string, AgencyStops>();
   const failed: string[] = [];
   const kept: string[] = [];
@@ -196,6 +196,7 @@ async function main() {
     agencies: [...merged.values()].sort((a, b) => a.slug.localeCompare(b.slug)),
   };
   writeOutputs(out);
+  if (kept.length) console.log(`::warning::${kept.length} agency pages keep their old numbers, because the release's file couldn't be read: ${kept.join(', ')}`);
   console.log(`Wrote ${OUT}: ${out.agencies.length} agencies, release ${release.releaseId}${kept.length ? `; ${kept.length} kept from the previous run: ${kept.join(', ')}` : ''}${failed.length > kept.length ? `; ${failed.length - kept.length} failed with no previous entry: ${failed.filter(s => !kept.includes(s)).join(', ')}` : ''}`);
 }
 

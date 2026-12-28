@@ -10,8 +10,8 @@
   ],
   "feedUrl": "http://srv.mvta.com/InfoPoint/GTFS-Zip.ashx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-206/latest.zip",
-  "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "20261207",
+  "lastFeedExpiry": "20270131",
+  "lastFeedVersion": "20261222",
   "region": "Minnesota",
   "ntdId": "50519",
   "stopRenames": [
@@ -481,7 +481,7 @@
       "to": "Yankee Doodle Rd at Wescott Woodlands SW Corner"
     }
   ],
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Eagan, Minnesota",
     "Burnsville, Minnesota",
@@ -499,10 +499,10 @@
     "Eden Prairie, Minnesota",
     "Saint Paul, Minnesota"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270131",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -510,17 +510,17 @@
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 2,
+      "shapeAnomalies": 3,
       "routeHeadwayMismatches": 0,
-      "featureCount": 81,
-      "feedExpiry": "20270103",
+      "featureCount": 78,
+      "feedExpiry": "20270131",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -529,14 +529,15 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://srv.mvta.com/InfoPoint/GTFS-Zip.ashx",
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "2c8380c79c813623",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261207",
-  "lastRawArchiveKey": "20270103-d42bf292ba8127d1",
-  "lastFeedContentKey": "1c79f176425e44f1",
-  "lastTimetableKey": "f4653c843b00ce57",
-  "timetableChangedAt": "20261208",
+  "lastPeekedExpiry": "20270131",
+  "lastServiceWeek": "5e33c8e71e35cc49",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261222",
+  "lastRawArchiveKey": "20270131-a3ae681bfd2a4a84",
+  "lastFeedContentKey": "7cdd64f8abb5f544",
+  "lastTimetableKey": "642e9dd532fa0746",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "64cd92da59fc68d7",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261222"
 }

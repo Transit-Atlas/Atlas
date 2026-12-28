@@ -267,7 +267,7 @@
     "20191123": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20190928/gtfs.zip",
     "20201121": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20201001/gtfs.zip"
   },
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Toronto, Ontario",
     "Markham, Ontario",
@@ -280,7 +280,7 @@
     "Willowdale, Ontario"
   ],
   "timezone": "America/Toronto",
-  "lastRawArchiveKey": "20270102-51edb9702aef248f",
+  "lastRawArchiveKey": "20270102-5f31680b378b95b6",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -289,8 +289,8 @@
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 1834,
+      "routeHeadwayMismatches": 3,
+      "featureCount": 1855,
       "feedExpiry": "20270102",
       "routeCount": 224,
       "problemShapes": 0,
@@ -298,9 +298,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -311,10 +311,10 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "2474e32f85361b7b",
-  "feedObtainedAt": "20261221",
+  "lastServiceWeek": "00b6970aeb64f409",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20261220",
-  "lastFeedContentKey": "a05c1b76e8fa1a76",
+  "lastFeedContentKey": "3e4223f8debadbb9",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -335,8 +335,8 @@
     "29",
     "929"
   ],
-  "lastTimetableKey": "0656e38b520e5473",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "1990aaa36ae6ee5f",
+  "timetableChangedAt": "20261228",
   "branchEnds": [
     {
       "route": "501",
@@ -364,17 +364,47 @@
       "date": "2026-12-06"
     },
     "joinSplitTripRoutes": {
-      "reason": "The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there. The 47 Lansdowne is split the same way at Lansdowne Station both ways (920 halves on the 2026-12-21 feed, same block, same stop, within 5 minutes; CIV-5111, 2026-12-11). The 900 Airport Express's southbound runs are split at Pearson Terminal 3 (Terminal 1 to Terminal 3, then Terminal 3 to Kipling, same headsign: 356 halves, within 5 minutes; CIV-5112, 2026-12-11).",
+      "reason": "The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there. The 47 Lansdowne is split the same way at Lansdowne Station both ways (920 halves on the 2026-12-21 feed, same block, same stop, within 5 minutes; CIV-5111, 2026-12-11). The 900 Airport Express's southbound runs are split at Pearson Terminal 3 (Terminal 1 to Terminal 3, then Terminal 3 to Kipling, same headsign: 356 halves, within 5 minutes; CIV-5112, 2026-12-11). The 52 eastbound is split there too, on every trip from Terminal 1, and joined on weekdays only (CIV-7637, 2026-12-27). The 54 is split at Rouge Hill GO late at night (CIV-7642, 2026-12-26).",
       "issue": "CIV-4682",
       "date": "2026-12-09"
+    },
+    "directionsFromSigns": {
+      "reason": "This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs where every sign each way gives one compass word and the two are opposites; elsewhere the shape still decides. Set per agency, because some agencies' signs start with a place's name (MARTA's West End).",
+      "issue": "https://linear.app/civic-minds/issue/CIV-7708",
+      "date": "2026-12-27"
+    },
+    "joinSplitTripWaits": {
+      "reason": "Buses of these routes wait longer than the usual 5 minutes at this stop in the middle of a run the feed cuts in two there; 30 minutes at that stop only, with the same block, direction and destination. The 52 eastbound waits up to 21 minutes at Pearson Terminal 3 (14278), and at Terminal 1 it read \"Irregular\"; it joins on weekdays only, since the weekend route card would gain \"Irregular\" rows for stops partway along (until CIV-7277). The 54 westbound waits up to 16 minutes at Rouge Hill GO (13068; CIV-7642). Left as the feed has them for now: the 300, whose road at Kipling Station would turn grey after 2 AM while its buses still run there; the 952, whose stops would lose \"from 6:46 AM\" (until CIV-7598); the 354, where one stop would lose \"until 6:26 AM\" and others would read \"Irregular\" (until CIV-7449); the 352, whose bus just before 2 AM would have no line on the Terminal 1 card (until CIV-6243); and the 133, whose weekday afternoon stop cards would lose \"every 10\" (until CIV-7605).",
+      "issue": "CIV-7637",
+      "date": "2026-12-26"
     }
   },
   "joinSplitTripRoutes": [
     "63",
     "47",
-    "900"
+    "900",
+    "52",
+    "54"
   ],
-  "lastProcessConfigKey": "97b6602cf7acbff0",
+  "joinSplitTripWaits": [
+    {
+      "routes": [
+        "52"
+      ],
+      "stopId": "14278",
+      "minutes": 30,
+      "weekdaysOnly": true
+    },
+    {
+      "routes": [
+        "54"
+      ],
+      "stopId": "13068",
+      "minutes": 30
+    }
+  ],
+  "lastProcessConfigKey": "3763a7f02ade97b7",
   "lastServiceStart": "20261220",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "directionsFromSigns": true
 }

@@ -8,7 +8,7 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { markTripsLeftOut } from '../../shared/tripsLeftOut';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
-import { rowLongestWait } from '../../shared/rowLongestWait';
+import { longestWaitAtLastStop, rowLongestWait } from '../../shared/rowLongestWait';
 import { dirIdNum } from '../../shared/routeCardTrunk';
 import { isSharedStretchLabel } from '../../shared/noticeCopy';
 import { directionReadStop, directionStretch, tailStretches } from '../../shared/measuringStop';
@@ -51,7 +51,7 @@ export function directionFeaturesFromStops(rows: readonly ShapeProperties[], sto
 /** A card line holding a clock time ("from 4:19 PM", "until 12:23 AM"). */
 const CLOCK_IN_LINE = /\b\d{1,2}(:\d{2})? (AM|PM)\b/;
 
-export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number; /** CIV-6523: the clock minutes in the line's words that Atlas worked out, from the edge that wrote them; route_frequency's note reads it and it is left out of the answer (withoutEstimates). */ estimated?: readonly number[] }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at; CIV-6947: or its schedule line's ("to 6:29 PM"). */ readAt?: string; /** Atlas-Internal#2106: the one line readAt is for, where the others can be read elsewhere. */ readAtLine?: string }
+export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number; /** CIV-7318: where that wait is, when it isn't at the stop the line's figure is read at. */ longestWaitAt?: 'its last stop'; /** CIV-6523: the clock minutes in the line's words that Atlas worked out, from the edge that wrote them; route_frequency's note reads it and it is left out of the answer (withoutEstimates). */ estimated?: readonly number[] }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at; CIV-6947: or its schedule line's ("to 6:29 PM"). */ readAt?: string; /** Atlas-Internal#2106: the one line readAt is for, where the others can be read elsewhere. */ readAtLine?: string }
 
 /**
  * CIV-4734 (Atlas-Internal#1507): the route card's own lines for one part of the day, per direction, from the card's one
@@ -201,8 +201,10 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
       const rowStart = g.shared ? 1 : 0;
       if (g.shared?.irregular?.longestWait != null) lines[0].longestWaitMinutes = wholeGap(g.shared.irregular.longestWait);
       g.rows.forEach((row, i) => {
-        const longest = row.night ? null : rowLongestWait(row.feature, period, row.display(null).value);
-        if (longest != null && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = longest;
+        const line = lines[rowStart + i], { value } = row.display(null), longest = row.night ? null : rowLongestWait(row.feature, period, value, line?.label);
+        if (longest == null || !line) return;
+        line.longestWaitMinutes = longest;
+        if (longestWaitAtLastStop(longest, row.feature, period, value)) line.longestWaitAt = 'its last stop';
       });
       // Atlas-Internal#2106: beside a shared stretch, a branch line's times can be read at another stop (TTC 510 to Spadina Station,
       // "from 7:47 AM", at Harbourfront Centre), so readAt is the shared line's stop only.
@@ -273,6 +275,12 @@ export interface DirectionSpan {
   from: string | null;
   /** CIV-5285: where a direction's trips start at more than one stop, each of them (GO Barrie southbound). */
   origins?: string[];
+  /** CIV-7070: where no stop starts half the trips, each start with its own first and last. */
+  originTimes?: Array<{ from: string; first: string; last: string }>;
+  /** CIV-7070: a bus from another stop that makes service earlier, or later, than first and last at `from`. */
+  earlierElsewhere?: string;
+  laterElsewhere?: string;
+  firstStartsEarlier?: string;
   /** CIV-6783: where first is the first full-route bus (Decatur 52), the shorter trips that leave before it. */
   shorterTripsFirst?: ShorterTrip[];
   /** CIV-6970: where first is itself a short trip (FullRouteFirsts.stuck), said with the first full-route bus. */
@@ -320,7 +328,8 @@ export function directionTripsIn(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>
     const read = own.some(starts => starts.length) ? own : [...names].map(([d]) => nextMorningStarts(startsByDirection!.get(d)!, period) ?? []);
     if (!read.some(starts => starts.length)) return null;
     return MCP_ANSWER_NOTES.tripsByDirection([...names].map(([, name], i) => {
-      const starts = read[i];
+      // CIV-7752: a night's trips written past midnight go by the clock beside the morning's (NJ Transit 139 on Sunday: 2:30 to 4:33 AM, not "from 4 AM to 2:30 AM").
+      const starts = period === 'overnight' && read[i].some(t => t < MINUTES_PER_DAY) ? read[i].map(t => t % MINUTES_PER_DAY) : read[i];
       return { direction: name!, trips: starts.length, ...(starts.length ? { first: serviceClock(Math.min(...starts)), last: serviceClock(Math.max(...starts)) } : {}) };
     }));
   };

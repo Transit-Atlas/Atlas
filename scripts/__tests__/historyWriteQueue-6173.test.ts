@@ -14,14 +14,15 @@ const ACTION = './.github/actions/data-release-queue-free';
 type Job = { needs?: string | string[]; if?: string; concurrency?: { group?: string }; steps?: { uses?: string }[] };
 type Workflow = { concurrency?: unknown; jobs: Record<string, Job> };
 const read = <T>(path: string) => load(readFileSync(join(ROOT, path), 'utf8')) as T;
-const history = readdirSync(join(ROOT, '.github/workflows')).filter(f => /history/.test(f)).map(f => ({ f, yml: read<Workflow>(`.github/workflows/${f}`) }));
+// CIV-7193: and the search files' clean-up, which joins the same queue by hand.
+const history = readdirSync(join(ROOT, '.github/workflows')).filter(f => /history|search-files/.test(f)).map(f => ({ f, yml: read<Workflow>(`.github/workflows/${f}`) }));
 const writers = history.flatMap(({ f, yml }) => Object.entries(yml.jobs).filter(([, j]) => j.concurrency?.group?.includes('atlas-data-release')).map(([name, job]) => ({ f, yml, name, job })));
 
 describe('a History write checks the data release queue before it joins', () => {
   it('covers every History job that can join the queue', () => {
     expect(writers.map(w => `${w.f}: ${w.name}`).sort()).toEqual([
       'history-notrip-sidecars.yml: write', 'history-rebuild.yml: write', 'history-restore.yml: restore',
-      'history-supersede.yml: supersede', 'history-v1-grade-reread.yml: write', 'verify-history.yml: verify',
+      'history-supersede.yml: supersede', 'history-v1-grade-reread.yml: write', 'search-files-cleanup.yml: clean', 'verify-history.yml: verify',
     ]);
     for (const { f, yml } of history) expect(yml.concurrency, `${f}: a workflow-level group would join the queue before the check`).toBeUndefined();
   });

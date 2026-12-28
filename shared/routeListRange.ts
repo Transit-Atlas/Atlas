@@ -98,7 +98,7 @@ const rangeCache = new WeakMap<ShapeProperties, WeakMap<ShapeProperties, Map<str
  * that name different gaps. MiWay 107's directions both run every 18 min on Sunday midday with long gaps, worded differently, so the list
  * would name none and overstate the service.
  */
-const LIST_READS_DIRECTION: ReadonlyMap<string, number> = new Map([['miway::107::Sunday::midday', 0]]);
+export const LIST_READS_DIRECTION: ReadonlyMap<string, number> = new Map([['miway::107::Sunday::midday', 0]]);
 
 function cardRange(features: readonly ShapeProperties[], period: TimePeriod, forMap?: true): RouteCardRange | undefined {
   // The card's own order (buildCurrentRoute): its rows, and so its numbers, depend on it.

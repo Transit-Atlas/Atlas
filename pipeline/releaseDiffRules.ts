@@ -24,6 +24,8 @@ export interface GateFlag {
   flag: GateFlagName;
   level: GateLevel;
   message: string;
+  /** CIV-7860: the hidden agency a duplicate matches. The message, which public logs print, says only "a hidden agency". */
+  hiddenPeer?: string;
   /** True when a red flag was accepted with --allow / --allow-drop. */
   allowed?: boolean;
   /**

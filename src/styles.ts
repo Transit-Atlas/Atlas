@@ -8,6 +8,9 @@ import type { CSSProperties } from 'react';
 /** Glass panel surface: background + blur + primary border */
 export const SURFACE = 'bg-[var(--bg-panel)] backdrop-blur-md border border-[var(--border-primary)]';
 
+/** A page's card or chart panel: the panel's border on the softer card shade (CIV-7725). */
+export const CARD_SURFACE = 'bg-[var(--bg-card)] border border-[var(--border-primary)]';
+
 /**
  * The outline of the map top bar's unselected pills and round buttons (CIV-1020, Ryan: "a light outline"): a little firmer
  * than the panel border so they stand out on the light map; stronger again in high contrast (index.css). Selected pills keep

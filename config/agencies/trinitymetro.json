@@ -13,7 +13,7 @@
   "lastFeedVersion": "SEPTEMBER 2026_20261206",
   "region": "Texas",
   "ntdId": "60007",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Fort Worth, Texas",
     "Forest Hill, Texas",
@@ -29,7 +29,7 @@
     "Arlington, Texas",
     "Mansfield, Texas"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -43,7 +43,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 165,
+      "featureCount": 163,
       "feedExpiry": "20270130",
       "routeCount": 32,
       "problemShapes": 0,
@@ -51,8 +51,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -69,7 +68,7 @@
     }
   ],
   "lastPeekedExpiry": "20270130",
-  "lastServiceWeek": "f7b90b81c95472d4",
+  "lastServiceWeek": "c9dfd679215ef504",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20260927",
   "dataLicense": {
@@ -83,5 +82,8 @@
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270130-5c0f0207ebb24b7a",
   "lastFeedContentKey": "27ee46c21bb7f256",
-  "lastProcessConfigKey": "77374c60fbe7deb1"
+  "lastProcessConfigKey": "77374c60fbe7deb1",
+  "lastServiceStart": "20260927",
+  "nextResumeDate": "20270105",
+  "historyWaiting": "holiday"
 }
