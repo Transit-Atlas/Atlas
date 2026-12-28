@@ -142,6 +142,8 @@ env:
   TZ: America/Toronto
   # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
   ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
+  # CIV-7818: the release check at publish reads the live agency files the one before the upload downloaded.
+  ATLAS_RELEASE_READS: /tmp/release-reads
 
 # Only the publish job joins atlas-data-release (below). Dry runs use read-only keys and write nothing, so
 # they run side by side: a workflow-level group kept one pending run and cancelled the rest (#1704).
