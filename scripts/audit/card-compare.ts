@@ -29,6 +29,7 @@ import { gunzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 import { DEFAULT_R2_PUBLIC_URL, releaseMcpPrefix } from '../../shared/rules/paths';
+import { forgetSavedMarks } from '../../shared/steadyCardRows';
 import { compareOutputs, emptyTally, excerpt, failures, KINDS, sortNoFile, type Kind, type Line, type Tally } from './card-compare/diffOutputs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -90,6 +91,13 @@ let slugs = opt('--agencies')?.split(',') ?? (JSON.parse(local('index.json')) as
 const shard = opt('--shard')?.split('/').map(Number);
 if (shard) slugs = slugs.filter((_s, i) => i % shard[1] === shard[0]);
 
+/** CIV-7730: or both sides would read the release's saved marks, and a change to the code behind them would not show. */
+function withoutSavedMarks(body: string): string {
+  const file = JSON.parse(body) as GeoJSON.FeatureCollection;
+  forgetSavedMarks(file.features);
+  return JSON.stringify(file);
+}
+
 /** Downloads one agency's files once; false where the release has no route file for it. */
 async function fetchAgency(slug: string): Promise<boolean> {
   const files: Array<[string, string]> = [
@@ -102,7 +110,7 @@ async function fetchAgency(slug: string): Promise<boolean> {
     if (existsSync(file)) continue;
     const body = await getText(url);
     if (body == null) continue;
-    writeFileSync(`${file}.part`, body);
+    writeFileSync(`${file}.part`, name === `${slug}.json` ? withoutSavedMarks(body) : body);
     renameSync(`${file}.part`, file);
   }
   return existsSync(join(dataDir, `${slug}.json`));

@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
+import { forgetSavedMarks } from '../../shared/steadyCardRows';
 import { compareReadings, type CardReading, type LineReading, type Move } from './mapUnmoved';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
@@ -36,6 +37,7 @@ type Code = Awaited<ReturnType<typeof codeOf>>;
 
 function readAgency(code: Code, text: string): { lines: LineReading[]; cards: CardReading[] } {
   const features = JSON.parse(text).features.filter((f: { geometry?: { type?: string } }) => f.geometry?.type === 'LineString');
+  forgetSavedMarks(features); // CIV-7730: or both sides would read the release's saved marks, and a change to their code would not show
   code.normalizeRouteFilterFeatures(features);
   const steps: readonly number[] = code.PUBLIC_TIER_MAXES;
   const lines: LineReading[] = [];

@@ -8,6 +8,7 @@ import { parseRunPrefixArg, stagedAgencySlugs } from './runArtifacts.js';
 import { getAgencyArtifactUrls } from '../shared/config.js';
 import { runWithConcurrency } from './utils.js';
 import { runStopClustering } from './stopClustering.js';
+import { saveCardMarks } from './saveCardMarks';
 import { prepareAgencyRouteFeaturesForTiles } from './prepareAgencyRoutesForTiles.js';
 import { simplifyLine } from './geometry.js';
 import { isBuiltIntoTiles } from './pmtilesCoverage.js';
@@ -180,6 +181,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
     if (data && data.features) {
       assertRouteArtifactSchema(data, `${slug}.json`);
       routeFeatures = data.features;
+      saveCardMarks(data.features);
       (data as unknown as Record<string, unknown>)[RELEASE_STAMP_FIELD] = releaseId;
       fs.writeFileSync(path.join(releaseAgencyDir, `${slug}.json`), JSON.stringify(data));
       // CIV-5061: the same file split by day type, so the home page's first view reads one day (agencyDayFiles.ts).
