@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readHeldFile, readHeldRun, sendHeldRun, writeHeldRun } from '../heldRunFiles';
+import { holdRun, readHeldFile, readHeldRun, sendHeldRun, writeHeldRun } from '../heldRunFiles';
 import { unchangedSkipper } from '../unchangedUploads';
 
 const md5 = (s: string) => createHash('md5').update(s).digest('hex');
@@ -39,6 +39,14 @@ describe("a rebuild's agency files wait on its machine (CIV-7610)", () => {
     expect(() => readHeldRun('atlas/runs/8', dir)).toThrow(/for atlas\/runs\/9/);
     rmSync(join(dir, 'yrt'), { recursive: true });
     expect(() => readHeldFile(held, 'yrt', '', dir)).toThrow();
+  });
+
+  it('are dated when made, and the mark a refresh reads goes up before they are listed', async () => {
+    const puts: string[] = [], start = Date.now();
+    const { madeAt: _, ...made } = run;
+    await holdRun({ ...made, prefix: 'atlas/runs/10' }, async key => { puts.push(key); expect(() => readHeldRun('atlas/runs/10', dir)).toThrow(); }, dir);
+    expect(puts).toEqual(['atlas/rebuild-made.json']);
+    expect(Date.parse(readHeldRun('atlas/runs/10', dir).madeAt)).toBeGreaterThanOrEqual(start);
   });
 
   it('go up with the mark last, and a broken try is finished with only what is missing', async () => {

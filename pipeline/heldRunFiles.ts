@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { uploadedAsBuilt } from './builtRelease.js';
-import { runFilesCompleteKey, type RunFilesMark } from './runArtifacts.js';
+import { REBUILD_MADE_KEY, runFilesCompleteKey, type RunFilesMark } from './runArtifacts.js';
 
 /** The reprocess's folder: each agency's files in <slug>/<slug><suffix>.json. */
 export const HELD_RUN_DIR = 'tmp/derived-reprocess';
@@ -25,6 +25,16 @@ export interface HeldRun {
 
 export function writeHeldRun(run: HeldRun, dir = HELD_RUN_DIR): void {
   writeFileSync(join(dir, LIST), JSON.stringify(run));
+}
+
+/**
+ * Lists the files the reprocess has just made, dated by the real clock, since R2's own dates are compared with it. The mark goes up at once,
+ * the one thing sent before the checks: without it a refresh could leave out a file that finishing this run later would replace.
+ */
+export async function holdRun(run: Omit<HeldRun, 'madeAt'>, put: (key: string, body: string) => Promise<unknown>, dir = HELD_RUN_DIR): Promise<void> {
+  const madeAt = new Date().toISOString();
+  await put(REBUILD_MADE_KEY, JSON.stringify({ run: run.prefix, madeAt }));
+  writeHeldRun({ ...run, madeAt }, dir);
 }
 
 /** The held run in `dir`, which must be the one `prefix` names. */

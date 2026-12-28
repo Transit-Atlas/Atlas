@@ -117,6 +117,7 @@
     "Upload Atlas Studio's buses-needed and schedule-change files": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
     "Upload the PMTiles release (not public yet)": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Upload the Atlas Studio MCP files": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
+    "Upload the run's agency files": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
     "Move the agency pages files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
     "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },

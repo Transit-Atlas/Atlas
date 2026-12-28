@@ -19,7 +19,7 @@ runs:
         # A rebuild's own agency files (none for a refresh, which has sent its already).
         mkdir -p tmp/derived-reprocess
         node .github/scripts/held-run-list.mjs > "$RUNNER_TEMP/held.txt"
-        [ -s "$RUNNER_TEMP/held.txt" ] || { rm -rf tmp/derived-reprocess; mkdir tmp/derived-reprocess; echo tmp/derived-reprocess > "$RUNNER_TEMP/held.txt"; }
+        if [ ! -s "$RUNNER_TEMP/held.txt" ]; then rm -rf tmp/derived-reprocess; mkdir tmp/derived-reprocess; echo tmp/derived-reprocess > "$RUNNER_TEMP/held.txt"; fi
         tar --zstd -cf "$RUNNER_TEMP/built-release/built-release.tar.zst" \
           tmp/geojson-build/built-release.json tmp/geojson-build/atlas.pmtiles tmp/geojson-build/overview-routes.pmtiles \
           tmp/geojson-build/release-agencies tmp/mcp-release/built.json tmp/mcp-release/out \
