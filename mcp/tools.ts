@@ -394,7 +394,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-6937: the Overnight words count every bus, so a shorter one before the first full-route bus is still the morning's first (Fresno 26's 5:55 AM).
     const firstOfAny = serviceFirst == null ? null : Math.min(serviceFirst, ...(fullFirsts?.shortBefore ?? []).map(t => t.start));
     // The directions list the shorter trips before their firsts; the line says only where its own first or last is one.
-    const span = hours && directionSpans.length ? data.withoutListedTrips(hours, directionSpans) : hours;
+    const span = hours && directionSpans.length ? data.withoutListedTrips(hours, oneStopSpans) : hours;
     // CIV-7012: the line's breaks from the timetable's starts, as a direction's are; CIV-4985: else from the rows now, not the release's prebuilt summary.
     const service = span && { ...span, breaks: breaksInEveryDirection(timetableBreaks([...(startsByDirection?.values() ?? [])], data.exactFirstMinutes(span)) ?? data.serviceSpan(r)?.breaks ?? [], directionSpans) };
     const firstStops = (fullFirsts?.shortBefore.find(t => t.start === firstOfAny && t.start !== serviceFirst) ?? [fullFirsts?.stuckLine].find(t => t?.start === firstOfAny))?.stops ?? null;

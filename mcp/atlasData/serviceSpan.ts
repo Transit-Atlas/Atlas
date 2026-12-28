@@ -71,7 +71,7 @@ export const shorterTrips = (list: ReadonlyArray<{ start: number; stops: number 
 export const shorterTripsOf = (span: ShortFirstFields | null | undefined): ShortFirstFields => ({
   ...(span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {}), ...(span?.firstIsShort ? { firstIsShort: span.firstIsShort } : {}), ...(span?.lastIsShort ? { lastIsShort: span.lastIsShort } : {}),
 });
-/** A line's span beside its directions': the shorter trips are listed there, and a short first a direction already says isn't said twice. */
+/** A line's span beside its directions': the shorter trips are listed there, and a short first a direction already says isn't said twice. `directions` are the ones the answer gives, or it is never said (TransLink 008). */
 export const withoutListedTrips = <S extends { first: string | null } & ShortFirstFields>(span: S, directions: ReadonlyArray<{ firstIsShort?: string }>): Omit<S, 'shorterTripsFirst'> => {
   const { shorterTripsFirst: _shorter, firstIsShort, ...rest } = span;
   return { ...rest, ...(firstIsShort && !directions.some(d => d.firstIsShort === firstIsShort) ? { firstIsShort } : {}) } as Omit<S, 'shorterTripsFirst'>;

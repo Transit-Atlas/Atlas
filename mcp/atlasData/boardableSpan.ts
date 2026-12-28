@@ -36,9 +36,12 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   const ends = last != null && last > latest && !nightTrips.length && !list.some(at(last)) && running(last) ? latest : last;
   const { shorterTripsFirst, firstIsShort, lastIsShort: _last, ...rest } = span;
   const shorter = opens == null ? shorterTripsFirst : shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < opens);
-  const short = firstIsShort && opens === first ? firstIsShort : opens == null ? null : partOnly(day.filter(at(opens)), day.filter(t => t.whole && said(t.start) > opens), 'first');
+  // A sentence the rows gave can be the other direction's (London 10 on weekends: 20 stops at 6:43 AM, though a full-length bus leaves at 6:34).
+  const opening = opens == null ? [] : day.filter(at(opens));
+  const short = opening.some(t => t.whole) ? null : (opens == null ? null : partOnly(opening, day.filter(t => t.whole && said(t.start) > opens), 'first')) ?? (opens === first ? firstIsShort : null);
   const closing = ends == null ? [] : [...list.filter(at(ends)), ...list.filter(at(ends - MINUTES_PER_DAY))];
-  const full = [...day.map(t => ({ ...t, end: t.start })), ...tail.map(t => ({ ...t, end: t.start + MINUTES_PER_DAY }))].filter(t => t.whole && ends != null && said(t.end) < ends);
+  // On a route that runs all night the file's 0:xx trips are this night's too (the M101: 1:03 AM, all the way).
+  const full = [...day.map(t => ({ ...t, end: t.start })), ...list.map(t => ({ ...t, end: t.start + MINUTES_PER_DAY }))].filter(t => t.whole && ends != null && t.end < ends && said(t.end) < ends);
   const shortLast = partOnly(closing, full.map(t => ({ ...t, start: t.end })), 'last');
   return { ...rest, first: opens === first ? span.first : serviceClock(opens!), last: ends === last ? span.last : serviceClock(ends!),
     ...(shorter?.length ? { shorterTripsFirst: shorter } : {}), ...(short ? { firstIsShort: short } : {}), ...(shortLast ? { lastIsShort: shortLast } : {}) } as S;

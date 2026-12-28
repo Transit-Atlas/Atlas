@@ -47,6 +47,10 @@ describe('a line\'s first and last are trips people can board', () => {
     const night = [trip(274), trip(284), trip(680), trip(1443), trip(1660)];
     expect(withBoardableTrips(span(274, 1660), night, runs(night))).toEqual(span(274, 1660));
   });
+  it('nor is a first bus just after midnight the night before\'s where the next leaves after noon', () => {
+    const list = [trip(20), trip(1000), trip(1420)];
+    expect(withBoardableTrips(span(30, 1420), list, runs(list))).toEqual(span(30, 1420));
+  });
   it('the night before\'s last buses are never the first, and are the last where an arrival was (12:40 AM)', () => {
     const list = [trip(10), trip(40), trip(300), trip(1400)];
     const read = [...runs(list)] as Array<[number, number]>;
@@ -79,6 +83,14 @@ describe('a first or last that runs only part of the route says so', () => {
     const said = withBoardableTrips(span(310, 1230), both, runs(both));
     expect(said).not.toHaveProperty('firstIsShort');
     expect(said).not.toHaveProperty('lastIsShort');
+  });
+  it('nor keeps the other direction\'s sentence where a full bus is the first (London 10 on weekends: 6:34 AM)', () => {
+    const own = [trip(394), trip(403, { stops: 20, part: true }), trip(408), trip(1200)];
+    expect(withBoardableTrips({ ...span(394, 1200), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(20, '6:48 AM') }, own, runs(own))).toEqual(span(394, 1200));
+  });
+  it('names the nearest full bus of the night, also one the file writes as 1:03 AM (the M101)', () => {
+    const night = [trip(63), trip(310), trip(345), trip(1200), trip(1485), trip(1549, { stops: 8, part: true })];
+    expect(withBoardableTrips(span(63, 1549), night, runs(night))).toMatchObject({ lastIsShort: MCP_ANSWER_NOTES.lastIsShort(8, serviceClock(1503)) });
   });
   it('and a listed shorter trip that isn\'t before the first is left off', () => {
     const listed = { ...span(345, 1200), shorterTripsFirst: [{ leaves: '5:10 AM', stops: 10 }, { leaves: '6 AM', stops: 10 }] };
@@ -138,5 +150,8 @@ describe('the lists and the route\'s own answer', () => {
     expect(await boardableTrips('x', ['10'], 'Weekday')).toBeNull();
     use(timetable(trips, noRiders));
     expect((await boardableTrips('x', ['10'], 'Weekday'))!.boardable).toHaveLength(8);
+    // A short branch is neither a part of the route nor a bus that runs all of it (Kingston 6's 3 stops).
+    use(timetable([...trips, { dir: 0, visits: run('BX', 1150) }], noRiders));
+    expect((await boardableTrips('x', ['10'], 'Weekday'))!.boardable.find(t => t.start === 1150)).toMatchObject({ part: false, whole: false });
   });
 });
