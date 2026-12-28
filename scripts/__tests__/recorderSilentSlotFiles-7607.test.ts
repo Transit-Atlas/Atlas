@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { dayListJson, dayListKey, LIVE_SLOT_FILE_SPANS, type SeenSlot, slotFile, slotFileKey } from '../../shared/liveSlotFiles';
 import { liveRecorderFeed } from '../../shared/liveRecorderFeeds';
+import { localHour } from '../../shared/liveAgencyConfig';
+import { hourTripsKey } from '../../shared/liveTripsKeys';
+import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { silentRecorderFeeds } from '../ops/recorderSilentR2';
 
 // CIV-7607: once recordings are in slot files, the uptime check finds one silent agency among working ones, without a listing.
@@ -46,4 +49,42 @@ describe('silent recorder feeds from slot files (CIV-7607)', () => {
     expect((await silentRecorderFeeds(NOW, c.s3)).map(f => f.slug)).toEqual(['ttc']);
     expect(c.asked).not.toContain('ListObjectsV2Command');
   });
+});
+
+/** Everything the recorder saves (slot files, each saved hour, each day's list) of feeds with a vehicle whenever `runs` says so. */
+function recorded(runs: (slug: string, sec: number) => boolean, nowSec: number) {
+  const asked: string[] = [], body = (slug: string, sec: number) => (runs(slug, sec) ? vehicles : empty);
+  const json = (x: unknown) => new TextEncoder().encode(JSON.stringify(x));
+  const seen = (slug: string, from: number, sec: number): SeenSlot[] => Array.from({ length: sec / 120 }, (_, i) => [from + i * 120, body(slug, from + i * 120).length]);
+  const get = (key: string): Uint8Array | null => {
+    const at = Number(/\/(\d+)\.\w+$/.exec(key)?.[1]);
+    if (key.endsWith('.bin')) return key === slotFileKey(at) && at <= nowSec ? slotFile(at, new Map(slugs.map(s => [s, body(s, at)])), []) : null;
+    const slug = Number.isFinite(at) ? slugs.find(s => key === hourTripsKey(s, at)) : undefined;
+    if (slug) return at + 3600 + 1200 <= nowSec ? json({ seen: seen(slug, at, 3600) }) : null;
+    const d = /(\d{4}-\d{2}-\d{2})\.json$/.exec(key)?.[1], start = d ? Date.parse(`${d}T00:00:00Z`) / 1000 : NaN;
+    return d && key === dayListKey(d) && start + DAY + 1200 <= nowSec ? json(Object.fromEntries(slugs.map(s => [s, seen(s, start, DAY)]))) : null;
+  };
+  const send = async (command: { constructor: { name: string }; input: { Key?: string } }) => {
+    asked.push(command.constructor.name);
+    const found = command.input.Key ? get(command.input.Key) : null;
+    if (!found) throw Object.assign(new Error('missing'), { name: 'NoSuchKey' });
+    return { Body: { transformToByteArray: async () => found } };
+  };
+  return { asked, s3: { send } as unknown as S3Client };
+}
+
+describe('the check at night, when every feed is quiet (CIV-6370)', () => {
+  const zone = (slug: string) => loadLiveAgencyConfig(slug).timeZone;
+  const daytime = (slug: string, sec: number) => { const h = localHour(sec * 1000, zone(slug)); return h >= 6 && h < 23; };
+  const night = NOW - 18 * 3600 + 8 * 3600; // 3 AM in Toronto, midnight on the Pacific coast
+  it('names nobody, and reads the saved hours instead of every slot file', async () => {
+    const c = recorded(daytime, night);
+    expect(await silentRecorderFeeds(night, c.s3)).toEqual([]);
+    expect(c.asked).not.toContain('ListObjectsV2Command');
+    expect(c.asked.length).toBeLessThan(120);
+  }, 30_000);
+  it('still names a feed that stopped in the evening', async () => {
+    const c = recorded((slug, sec) => daytime(slug, sec) && !(slug === 'ttc' && sec > night - 7 * 3600), night);
+    expect((await silentRecorderFeeds(night, c.s3)).map(f => f.slug)).toEqual(['ttc']);
+  }, 30_000);
 });
