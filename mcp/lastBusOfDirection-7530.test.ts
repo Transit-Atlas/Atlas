@@ -216,6 +216,9 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(said.schedule).toContain('7 trips from 11:18 PM to 1:18 AM');
       // The list says the same, each direction with its own line.
       expect(listWordsLeaving('every 20 min until 1:30 AM', { rows: rows.cta6 }, 'late', off).trips?.size).toBe(1);
+      // Both stops where the first and last leave different ones, also one the route's rows don't name (LADOT 423: 6 AM from TOCTC Park & Ride).
+      const from = (nameOf?: typeof off.nameOf) => cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => (id === order[0] ? 'Listed' : null), { ...off, nameOf, trips: () => ({ value: '2 trips from 11:18 PM to 1:18 AM', stops: ['depot', order[0]] }) }).cardLines.find(d => d.lines[0].value.includes('trips'))!.readAt;
+      expect(from(id => (id === 'depot' ? 'Park & Ride' : null))).toBe('Park & Ride and Listed');
       const r = { rows: rows.cta6, key: '6', name: '6', shortName: '6', longName: null, mode: 'bus' } as unknown as RouteRows, listed = listFigure(r, 'late', off);
       expect(listed.shown).toContain('7 trips from 11:18 PM to 1:18 AM');
       expect(listed.schedule).toContain('7 trips from 11:18 PM to 1:18 AM');
@@ -254,15 +257,28 @@ describe('the last bus people can board, and the later ones from other stops', (
         data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
         return (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!;
       };
-      const at = (s: number, end = s + 12) => [1, s, s, 2, end, end], count = async (trips: Timetable['trips'], noPickup?: number[]) => (await read(trips, noPickup)).trips!(dirId, null, { start: last - 60, end: last })?.value;
+      const at = (s: number, end = s + 12) => [1, s, s, 2, end, end], count = async (trips: Timetable['trips'], noPickup?: number[], places?: string[]) => (await read(trips, noPickup, places)).trips!(dirId, null, { start: last - 60, end: last })?.value;
       expect(await count([[0, 0, 1, at(last - 40)], [0, 1, 1, at(last - 40)], [0, 0, 1, at(last - 12)]])).toBe('2 trips from 12:50 AM to 1:18 AM');
       // A minute apart at one stop, or on another day, it is a trip of its own.
       expect(await count([[0, 0, 1, at(last - 40)], [0, 0, 1, at(last - 40, last - 27)], [0, 0, 1, at(last - 12)]])).toBe('3 trips from 12:50 AM to 1:18 AM');
       expect(await count([[0, 0, 2, at(last - 40)], [0, 0, 1, at(last - 40)], [0, 0, 1, at(last - 12)]])).toBe('2 trips from 12:50 AM to 1:18 AM');
+      // Nor is one with another time or stop on the way, or one people can't board on the way.
+      const via = (mid: number, place = 1): number[] => [0, last - 40, last - 40, place, mid, mid, 2, last, last], two = '2 trips at 12:50 AM';
+      expect(await count([[0, 0, 1, via(last - 30)], [0, 0, 1, via(last - 30)]])).toBe('1 trip at 12:50 AM');
+      expect(await count([[0, 0, 1, via(last - 30)], [0, 0, 1, via(last - 31)]])).toBe(two);
+      expect(await count([[0, 0, 1, via(last - 30)], [0, 0, 1, via(last - 30, 3)]], [], ['Depot', order[0], stop, 'Other'])).toBe(two);
+      expect(await count([[0, 0, 1, via(last - 30)], [0, 0, 1, via(last - 30)]], [1, 1])).toBe(two);
       // Boards at the depot, which no row lists, then only lets people off, at the rows' first stop too.
       const far = await read([[0, 0, 1, [0, last - 80, last - 80, 1, last - 12, last - 12, 2, last, last]]], [0, 1]);
       expect(far.leaving(dirId, stop)?.trips).toEqual([]);
       expect(far.trips!(dirId, null, { start: last - 90, end: last })?.value).toBe('1 trip at 12:10 AM');
+    });
+    it('names any stop of the agency, a station by its own name or else one of its stops', async () => {
+      const buses = await ending(12, 20), store = data.currentStore(), index = await store.timetableIndex!('x'), shards = await Promise.all(Array.from({ length: index!.shards }, (_, n) => store.timetableShard!('x', n))), t = (id: string, name: string, parent: string | null) => ({ id, name, parent, lat: 0, lon: 0, routeIds: ['6'] });
+      expect(buses.nameOf!('nowhere')).toBeNull();
+      data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n], stops: async () => [t('a', 'Bay A', 'P'), t('b', 'Bay B', 'Q'), t('Q', 'Q Station', null)] as never });
+      const { nameOf } = (await lastBusesOf({ slug: 'named' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!;
+      expect(['a', 'P', 'Q'].map(id => nameOf!(id))).toEqual(['Bay A', 'Bay A', 'Q Station']);
     });
     it('counts a trip from the first stop people can board it at', async () => {
       const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[0], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [dirId, dirId], noPickup: [0, 0],

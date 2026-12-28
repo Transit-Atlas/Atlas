@@ -257,7 +257,7 @@ export function routeDayTrips(t: TimetableIndex, routeIds: Iterable<string>, day
   if (!t.shortTurns || dirs?.length !== n || ends?.length !== n) return null;
   let short = shortTurnSets.get(t.shortTurns);
   if (!short) shortTurnSets.set(t.shortTurns, short = new Set(t.shortTurns));
-  return tripsOf(t, routeIds, day).map(i => ({ dir: dirs[i], stops: t.trips[i][3], start: t.trips[i][4] as number, ends: ends[i], short: short.has(i) })).sort((a, b) => a.start - b.start);
+  return tripsOfRoutes(t, routeIds, day).map(i => ({ dir: dirs[i], stops: t.trips[i][3], start: t.trips[i][4] as number, ends: ends[i], short: short.has(i) })).sort((a, b) => a.start - b.start);
 }
 const shortTurnSets = new WeakMap<object, Set<number>>();
 
@@ -341,7 +341,7 @@ export function firstDepartureOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, ro
 
 const tripsByRoute = new WeakMap<object, Map<number, number[]>>();
 /** CIV-6970: the positions of the routes' trips that run that day, in the file's order. The trips are sorted by route once: a list of routes read the whole file again for each (NJ Transit: 277 routes, 36,359 trips). */
-export function tripsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
+export function tripsOfRoutes(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
   let byRoute = tripsByRoute.get(t.trips);
   if (!byRoute) {
     byRoute = new Map();
@@ -355,7 +355,7 @@ export function tripsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: I
 
 /** Every start of the routes' trips that run that day (minutes after midnight of the service day). */
 export function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
-  return tripsOf(t, routeIds, day).map(i => t.trips[i][4] as number);
+  return tripsOfRoutes(t, routeIds, day).map(i => t.trips[i][4] as number);
 }
 
 /**
@@ -384,7 +384,7 @@ export function dayStartsByDirectionOf(t: Pick<TimetableIndex, 'routes' | 'trips
   const dirs = t.tripDirections;
   if (!dirs || dirs.length !== t.trips.length) return null;
   const out = new Map<number, number[]>();
-  for (const i of tripsOf(t, routeIds, day)) (out.get(dirs[i]) ?? out.set(dirs[i], []).get(dirs[i])!).push(t.trips[i][4] as number);
+  for (const i of tripsOfRoutes(t, routeIds, day)) (out.get(dirs[i]) ?? out.set(dirs[i], []).get(dirs[i])!).push(t.trips[i][4] as number);
   return out;
 }
 
@@ -511,7 +511,7 @@ export function firstsPastShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' 
 
 /** A route's trips on a day by direction, and whether one is a short turn of its direction's longest (SHORT_TURN_LEN_RATIO of its stops). */
 function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
-  const own = tripsOf(t, routeIds, day).map(i => ({ trip: i, dir: dirs[i] as number, stops: t.trips[i][3], start: t.trips[i][4] as number }));
+  const own = tripsOfRoutes(t, routeIds, day).map(i => ({ trip: i, dir: dirs[i] as number, stops: t.trips[i][3], start: t.trips[i][4] as number }));
   const longest = new Map<number, number>();
   for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
   return { own, isShort: (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO };
@@ -541,7 +541,7 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
   };
   /** Whether a direction's longest trips show what the whole route is: they run more than once on some day type or, on a small day, once on another too. */
   const showsWholeRoute = (dir: number, longest: number, trips: number) => {
-    const runs = (d: DayType) => tripsOf(t, routeIds, d).filter(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO).length;
+    const runs = (d: DayType) => tripsOfRoutes(t, routeIds, d).filter(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO).length;
     const others = (Object.keys(DAY_BIT) as DayType[]).filter(d => d !== day).map(runs);
     return runs(day) > 1 || others.some(n => n > 1) || (trips < LONE_LONG_TRIP_DAY_TRIPS && others.includes(1));
   };

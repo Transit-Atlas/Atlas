@@ -143,6 +143,8 @@ export interface LastBuses {
   trips?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => { value: string; stops: string[] } | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
+  /** A stop's name, also one the route's rows don't list (LADOT 423's 6 AM trip starts at one). */
+  nameOf?: (stop: string) => string | null;
   /** Those, for every direction whose line ended, as one sentence. */
   say: (ways: ReadonlyArray<{ towards: string[]; last: number }>) => string;
 }
@@ -246,7 +248,7 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
     const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses), whole = shared || d.lines.length === 1;
     if (whole && !timesKnown(day, period) && buses.trips?.(d.dirId, null, part)) { trips.add(d.dirId); continue; }
     if (read && day) for (const [was, now] of [[read.last, day.last], [read.first, day.first]]) if (was > 0 && now > 0 && Number.isFinite(was) && Number.isFinite(now)) move(was, now);
-    (shared ? d.lines.slice(0, 1) : d.lines).forEach((line, i) => {
+    d.lines.filter((_, i) => !shared || i === 0).forEach((line, i) => {
       const l = lineLeaving(d, i, read, day, whole, period, buses);
       if (l?.noTimes) { trips.add(d.dirId); return; }
       const was = timesIn(line.value, part.start), now = l ? timesIn(l.value, 0) : [];
@@ -373,7 +375,7 @@ export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, con
       const d = { ...given, lines: given.lines.map((l, i) => (left.values.has(i) ? { ...(left.trips?.has(i) ? { label: l.label } : l), value: left.values.get(i)! } : l)) };
       // Only the last bus differs, at the line's own stop.
       if (!left.moved) return d;
-      const from = [...new Set([...left.stops, ...(stops.has(dirId) ? [stops.get(dirId)!] : [])].map(stop => nameOf?.(stop)).filter((n): n is string => !!n))];
+      const from = [...new Set([...left.stops, ...(stops.has(dirId) ? [stops.get(dirId)!] : [])].map(stop => nameOf?.(stop) ?? buses?.nameOf?.(stop)).filter((n): n is string => !!n))];
       const { readAt: _readAt, readAtLine: _readAtLine, ...rest } = d;
       return from.length ? { ...rest, readAt: from.join(' and ') } : rest;
     }

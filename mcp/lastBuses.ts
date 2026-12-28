@@ -72,6 +72,8 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     return at;
   };
   const opens = firstOpenCall(index);
+  // A place is the station where a stop has one, which the list can leave out: then any stop of it names it.
+  const stopList = await data.stopsOf(a), stopNames = new Map([...stopList.flatMap(s => (s.parent ? [[s.parent, s.name] as const] : [])), ...stopList.map(s => [s.id, s.name] as const)]);
   const leaving = new Map<string, Leaving | null>();
   /** The trips of a direction that call at a stop nobody can board them at, each with its start; null where people can board there, or where a trip's start isn't found. */
   const leavingFrom = async (dirId: number, stop: string): Promise<Leaving | null> => {
@@ -205,6 +207,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       if (!rest.length || busesAfter(way, after).allNight) return null;
       return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)) };
     },
+    nameOf: stop => stopNames.get(stop) ?? null,
     say: ways => MCP_ANSWER_NOTES.laterFromOtherStops(vehicles, ways),
   };
 }
