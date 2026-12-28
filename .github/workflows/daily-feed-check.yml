@@ -62,7 +62,6 @@ jobs:
         run: npx tsx scripts/audit/check-expiring-feeds.ts --days 7 --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
         env:
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
 
       # CIV-5460 (Strategy's CIV-5454 review): an agency the release gate holds on its last good timetable was never raised
@@ -139,7 +138,15 @@ jobs:
           # 2026-12-05 its refreshes published nothing (MARTA's new timetable sat unpublished on its start date).
           gh workflow run refresh-feeds.yml -f agencies="$SLUGS" -f mode=write
 
-      # CIV-6236: the two held-agencies steps may fail without stopping the refresh above, and nobody was told. If they
+      # CIV-7708: MiWay's listed direction names must stay the same as its buses' signs. A new timetable changes the signs without
+      # any code changing, so no test would run. Reads only; a difference fails this step, and the last step files it.
+      - name: Compare listed direction names with the buses' signs
+        id: signs
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npx tsx scripts/audit/check-sign-directions.ts
+
+      # CIV-6236: the steps named below may fail without stopping the refresh above, and nobody was told. If the held ones
       # break, an agency's timetable could run out unseen. One issue, which closes itself. This step may not fail quietly.
       - name: Say when the held agencies check failed
         if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
@@ -149,4 +156,5 @@ jobs:
           STEPS: |
             ${{ steps.held.outcome }} List held agencies ending soon or held over 14 days
             ${{ steps.held-issue.outcome }} File or update the held agencies issue
+            ${{ steps.signs.outcome }} Compare listed direction names with the buses' signs
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Daily feed check"

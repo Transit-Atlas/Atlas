@@ -28,7 +28,7 @@ import { LinearClient } from '../../../shared/linearClient';
 import { deleteAnsweredEmails, NOT_A_REQUEST_SQL, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
-import { bucketText } from '../../bucketReaders';
+import { bucketGet, bucketText } from '../../bucketReaders';
 import { countedCall, isInternalCheckFor, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, limitOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { MCP_READER_FEATURES, jsonOrNull, packAware, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
@@ -123,29 +123,6 @@ function useLiveBucket(env: TestEnv): void {
     liveCache.set(key, { at: Date.now(), value });
     return value;
   }));
-}
-
-/**
- * CIV-3165: the release files through the Worker's R2 binding to the public data bucket (ATLAS_DATA), read only, so the
- * site's bot protection never stands between the MCP and its data (a caller from a data centre made the public URL answer
- * 403). A URL under DATA_ORIGIN maps to the bucket key of the same path. Without the binding, the public URL is fetched.
- */
-export function bucketGet(bucket: R2Bucket): typeof fetch {
-  return (async (input: RequestInfo | URL, init?: RequestInit) => {
-    // CIV-3310 (#1999): splitUrl encodes each part of the path once more for servers that decode it (a route key's file is
-    // rows/Weekday/id%3ATL-3.json); the bucket doesn't, so the key is the path decoded once. Undecoded, every route keyed
-    // by id (TransLink's Expo Line, all of Clemson's) read nothing and route_frequency said "No route data".
-    const key = new URL(typeof input === 'string' || input instanceof URL ? input : input.url).pathname.replace(/^\/+/, '').split('/').map(decodeURIComponent).join('/');
-    // CIV-6370 fix 3: a packed file is one byte range of its pack (urlReader sends Range: bytes=a-b).
-    const range = /^bytes=(\d+)-(\d+)$/.exec(new Headers(init?.headers).get('Range') ?? '');
-    if (range) {
-      const offset = Number(range[1]), length = Number(range[2]) - offset + 1;
-      const part = await bucket.get(key, { range: { offset, length } });
-      return part ? new Response(part.body, { status: 206, headers: { 'content-type': 'application/octet-stream' } }) : new Response(null, { status: 404 });
-    }
-    const obj = await bucket.get(key);
-    return obj ? new Response(obj.body, { headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 404 });
-  }) as typeof fetch;
 }
 
 async function useCurrentRelease(env: TestEnv): Promise<string> {

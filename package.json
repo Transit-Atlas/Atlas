@@ -85,6 +85,7 @@
     "build:agency-data": "npm run build:agency-index && npm run build:agency-catalog",
     "flags": "npx tsx scripts/ops/print-flags.ts",
     "find-rule": "npx tsx scripts/ops/find-rule.ts",
+    "closed-unmerged": "npx tsx scripts/ops/closed-unmerged.ts",
     "decision-check": "npx tsx scripts/ops/decision-check.ts",
     "dry-run-files": "npx tsx scripts/ops/dry-run-files.ts",
     "ready-to-merge": "npx tsx scripts/ops/ready-to-merge.ts",

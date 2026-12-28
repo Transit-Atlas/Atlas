@@ -5,6 +5,7 @@ import { rowOwnTreatment, rowRuleWords, rowTrips } from './rowTrips';
 import { PERIOD_MINUTES, type PeriodKey } from './config';
 import { MINUTES_PER_DAY } from './rules/periods';
 import { edgeHasTimes } from './periodEdge';
+import type { StopOffPace } from './stopEdges';
 
 /** CIV-5414: the stop card's from / until words for a row at a stop (split from stopRoutes.ts, output unchanged). */
 
@@ -35,6 +36,18 @@ export function rowOwnEdgeText(p: ShapeProperties, period: TimePeriod): string |
 export function stopOwnEdgeText(p: Pick<ShapeProperties, 'stopPeriodEdges'>, stopId: string, period: TimePeriod): string | undefined {
   const edge = period === 'all' ? undefined : p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey];
   return edge && edgeHasTimes(edge) ? periodEdgeText(edge) : undefined;
+}
+
+/**
+ * CIV-7587: this stop's own late start or early end where only some of the paths the row reads together serve it, and the row has another
+ * time at its measuring stop, which every path passes: Oakville 10 toward Oakville GO at stop 1222, weekday PM peak, last leaves at 5:48 PM,
+ * not 5:58. Only at the pace the row shows, so the words change a time and never a number. The pipeline writes an own edge beside a measuring stop's edge for such a stop alone, or where both are a change of pace (CIV-5413).
+ */
+export function stopOnOnePathEdge(p: ShapeProperties, stopId: string, period: TimePeriod): PeriodEdge | undefined {
+  if (period === 'all') return undefined;
+  const changesPace = (e: PeriodEdge) => e.then != null || e.before != null;
+  const here = p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey], measured = measuringStopEdges(p)?.[period];
+  return edgeHasTimes(here) && edgeHasTimes(measured) && here.every === measured.every && !(changesPace(here) && changesPace(measured)) ? here : undefined;
 }
 
 /**
@@ -181,4 +194,9 @@ export function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string
   if (rowRuleWords(card) != null) return card.partPeriod === periodEdgeText(edge) ? card.partPeriod : undefined;
   const own = rowOwnTreatment(p, period);
   return own?.t === 'tail' ? periodEdgeText(own) : undefined;
+}
+
+/** CIV-7588: whether a line's words are a slowdown the stop's own buses don't run (StopEdgesByPeriod.offPace), its named long wait aside. */
+export function isOffPace(offPace: readonly StopOffPace[] | undefined, words: string | undefined): boolean {
+  return words != null && (offPace?.some(o => words.startsWith(periodEdgeText({ until: o.until, every: o.every, then: o.then }))) ?? false);
 }

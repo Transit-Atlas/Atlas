@@ -26,7 +26,8 @@
   "daily-feed-check.yml": {
     "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
     "List held agencies ending soon or held over 14 days": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
-    "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
+    "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
+    "Compare listed direction names with the buses' signs": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
   },
   "data-landed-check.yml": {
     "Read the live data pointer through the R2 API": { "hides": 1, "why": "The check that follows says when it could not read the pointer." }
@@ -83,6 +84,9 @@
   "mcp-bank-weekly.yml": {
     "Check the key": { "hides": 1, "why": "A condition, not a failure: there is nothing to mask when the link is not set." },
     "Record API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "merge-check-tag.yml": {
+    "Make the merges ready": { "hides": 1, "why": "Only a shortcut for a run where every check passed (CIV-7655). Without it, the merge script waits for the run's last job, which makes the same merges." }
   },
   "publish-built-release.yml": {
     "Copy a rebuild's agency files to top-level": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails, and says how to do the copy again." },
@@ -164,7 +168,8 @@
     "Report the MCP answer gate": { "hides": 1, "why": "Only files the issue: the gate itself fails the run." },
     "Smoke check the live MCP": { "hides": 1, "why": "Tries again for two minutes, then fails the step." },
     "Publish the on-demand zones' beta release": { "hides": 1, "why": "The beta zones must not stop the main deploy. The failed-deploy issue names it." },
-    "Check the hosted MCP, atlas-live-read and the site run the same commit": { "hides": 2, "why": "Shows a warning for a part on another commit; each part's own deploy step fails the run." },
+    "job what-runs": { "hides": 1, "why": "Only writes the log line for each address. Each part's own deploy step fails the run, and going red here would stop a waiting data release." },
+    "Fetch this run's list of where each address leads": { "hides": 1, "why": "Without the list, the next step says that where an address leads isn't known." },
     "Report a failed daily deploy": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." },
     "Rebuild and upload the live release's Atlas Studio MCP files": { "hides": 1, "why": "The next step opens an issue when it fails." },
     "Report a failed MCP files rebuild": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." }

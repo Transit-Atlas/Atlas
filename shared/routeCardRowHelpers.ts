@@ -4,7 +4,7 @@ import { dirIdNum } from './routeCardTrunk';
 import { branchCodeOf, letterBranchCode } from './branchCode';
 import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
-import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
+import { IRREGULAR_PERIOD_SHORT_LABEL, noNumberRowLabel } from './noticeCopy';
 import { UNEVEN_SHARED_RANGE_RULE } from './unevenSharedRange';
 import { type CardRow, type CardSharedFigure, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
 
@@ -99,10 +99,30 @@ function sharedRowEstimated(shared: Pick<CardSharedRow, 'edgeText' | 'estimated'
   return shared.unevenTop == null && shared.edgeText != null && !shared.irregular ? shared.estimated : undefined;
 }
 
+/**
+ * Whether the card draws a row: one with nothing to name and no number is left out, unless its direction was filled in (CIV-6218,
+ * TTC 99: "8 trips from 3–4 PM and 5–7 PM") or the card names no destination at all (`unnamedRows`, CIV-7056: MiWay 101 Sunday 6-9 AM,
+ * "every 20 min from 8:01 AM"). A row saying its trips has something to show too (CIV-6775).
+ */
+export const rowIsDrawn = (row: CardRow, group: Pick<CardGroup, 'filledIn'>, unnamedRows: boolean, shown = row.display(null)): boolean =>
+  !!row.label || !!row.night || !!group.filledIn || unnamedRows || shown.value.displayH != null || shown.value.tripCount != null;
+
+/**
+ * Whether a row gives a frequency, from its own value and never from a digit in its words: "1 trip from 7–8 PM" gives none. A row read
+ * from its stretch can give it in words alone ("every 20 min until 11:41 PM", CIV-6218), and so can a row with no steady number
+ * (Niagara 216, "every 30 min until 8:41 PM"). Words that say its own few buses (ownBuses) are trips.
+ */
+export function rowGivesFrequency(row: CardRow): boolean {
+  if (row.night) return row.night.grade != null;
+  const { value } = row.display(null);
+  if (value.isLimited) return value.edgeText != null && !value.ownBuses;
+  return value.headway != null || value.edgeText != null;
+}
+
 export function reportRowValueText(row: CardRow): string {
   if (row.night) return row.night.grade != null ? headwayAbout(row.night.grade) : noNumberRowLabel({ nightView: true });
   const { value, limitedLabel } = row.display(null);
-  if (value.isLimited) return limitedLabel ?? LIMITED_SERVICE_LABEL;
+  if (value.isLimited) return limitedLabel ?? IRREGULAR_PERIOD_SHORT_LABEL;
   // CIV-6218: a row read from its stretch can have words and no figure of its own (CTA 21 Sunday late: "every 20 min until 11:41 PM").
   if (value.headway == null) return value.edgeText ?? 'no data for this period';
   const range = frequencyShown(value.trunkHeadway, value.headway);

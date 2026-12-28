@@ -58,7 +58,8 @@ function stretchSlot(d: ShapeProperties) {
 
 import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { pooledListIsEven, totalDepartures } from './combinedService';
-import { directionStretch, rowCardPeriodEdge, rowStretch, tailStretches } from './measuringStop';
+import { directionStretch, rowCardPeriodEdge, rowOwnStop, rowStretch, tailStretches } from './measuringStop';
+import { ownTripsInPeriod } from './routeRuns';
 import { isLongWait, namesTwoLongWaits } from './oneLongWait';
 
 /**
@@ -368,7 +369,7 @@ function ownDeparturesIn(d: ShapeProperties, period: Exclude<TimePeriod, 'all'>)
  * there, or on data without its count (or a count of 0: BART's platforms).
  */
 export function ownDeparturesAtMapStop(d: ShapeProperties, period: PeriodKey): { count: number; wait: number | null } | null {
-  const ref = d.ownDeparturesByHour ? rowStretch(d)?.refStop : null;
+  const ref = d.ownDeparturesByHour ? rowOwnStop(d) : null;
   const count = ref != null ? d.stopOwnDepartures?.[ref]?.[period] ?? 0 : 0;
   return ref != null && count > 0 ? { count, wait: d.stopOwnPeriodHeadways?.[ref]?.[period] ?? null } : null;
 }
@@ -404,7 +405,7 @@ function mayCountAnArrival(d: ShapeProperties, period: PeriodKey): boolean {
   if (!d.stopOrder && !d.stopOwnDepartures) return false;
   const leaves = (d.stopOrder ?? []).slice(0, -1).filter(id => rowBoardsAt(d, id)).flatMap(id => d.stopOwnDepartures?.[id] ?? []);
   if (leaves.length === 0) return true;
-  const buses = ownDeparturesAtMapStop(d, period)?.count ?? ownDeparturesIn({ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour } as ShapeProperties, period);
+  const buses = ownDeparturesAtMapStop(d, period)?.count ?? ownTripsInPeriod(d, period);
   const there = leaves.map(at => at[period] ?? 0);
   return buses < MIN_CARD_ROW_DEPARTURES && (Math.max(...there) < buses || Math.min(...there) > buses);
 }
@@ -480,8 +481,7 @@ function ownDeparturesForNumber(d: ShapeProperties, period: PeriodKey): number {
 export function rowOwnPeriodNumber(d: ShapeProperties, period: TimePeriod): number | null {
   if (period === 'all' || period === 'overnight' || d.noOwnServiceByPeriod?.includes(period)) return null;
   // CIV-4411: on the route card the row reads at its map stop (readCardAtMapStop); its own figures are kept on the own* fields.
-  const own = { departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour } as ShapeProperties;
-  if (ownDeparturesIn(own, period) < MIN_SCHEDULE_DEPARTURES) return null;
+  if (ownTripsInPeriod(d, period) < MIN_SCHEDULE_DEPARTURES) return null;
   const hw = (d.ownHeadwayByPeriod ?? d.headwayByPeriod)?.[period];
   return typeof hw === 'number' ? hw : null;
 }

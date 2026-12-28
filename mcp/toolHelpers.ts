@@ -238,7 +238,7 @@ export async function withTemporarySchedule(result: unknown, args: Args, tool: s
   if (!a || !READS_MAP_WEEK.has(tool) || !result || typeof result !== 'object' || Array.isArray(result) || 'scheduleEnded' in result || 'figuresHidden' in result) return result;
   const day = data.parseDay((result as { day?: unknown }).day ?? args.day);
   const route = typeof args.route === 'string' && args.route.trim() ? args.route : null;
-  const found = route && data.findRoute(await data.routeList(a, day), route);
+  const found = route && await data.findRouteOn(a, route, day);
   const until = found ? (await data.routeWithRows(a, day, found)).rows.map(row => temporaryScheduleUntil(row, a)).find(d => d != null)
     : !route && day === 'Weekday' ? temporaryScheduleUntil(a, a) : null;
   return until ? { ...result, temporarySchedule: temporaryScheduleNotice(found ? 'route' : 'agency', until), temporaryScheduleNote: MCP_ANSWER_NOTES.temporarySchedule } : result;
@@ -263,7 +263,10 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     // answers keep the UTC default until each row can carry its zone.
     const named = await namedAgency(args);
     const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
-    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out, raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined);
+    // CIV-5279: an agency found by a place it serves is named as such, so its answer never reads as another agency's.
+    const place = named && out && typeof out === 'object' && !Array.isArray(out) ? await data.foundByPlace(named, String(args.agency)) : null;
+    const byPlace = named && place ? { ...(out as object), agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace(String(args.agency), named.name, place) } : out;
+    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? byPlace : withFeedCredits(byPlace, raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined);
   }])) as T;
 }
 export const SOURCE = "Atlas's published schedule data for this agency.";
@@ -346,9 +349,17 @@ export const nowBlock = (n: NowInfo, noService = false) => ({
   now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, holidays: n.holidays },
   ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
 });
-/** CIV-7155: what a route near a place has in a part of the day. "no service" only where Atlas has its hours that day; else its hours and its schedule would disagree. */
+/**
+ * CIV-7155: what a route near a place has in a part of the day. "no service" only where Atlas has its hours that day, or the route never runs then;
+ * else its hours and its schedule would disagree. CIV-7293: a route not in the day's list with none on the date read repeats its hours' words.
+ */
 export const nearSchedule = (r: { service?: unknown; weekdayService?: unknown }, day: DayType, shown: string | null | undefined): string =>
-  shown && shown !== 'no service' ? shown : (r.service ?? r.weekdayService) === MCP_ANSWER_NOTES.nearNoHours(day) ? MCP_ANSWER_NOTES.nearNoFigures(day) : 'no service';
+{
+  if (shown && shown !== 'no service') return shown;
+  const hours = r.service ?? r.weekdayService;
+  if (hours === MCP_ANSWER_NOTES.nearNoHours(day)) return MCP_ANSWER_NOTES.nearNoFigures(day);
+  return !shown && typeof hours === 'string' && hours !== MCP_ANSWER_NOTES.nearNoServiceThatDay(day, null) ? hours : 'no service';
+};
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
 export async function periodOrNow(a: { slug: string; name: string }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowInfo | null }> {
   if (!isNow(p)) return { key: needPeriod(p, true), dayType: data.parseDay(d), now: null };

@@ -23,7 +23,7 @@ const aptSteps = readdirSync(WORKFLOWS).filter(f => f.endsWith('.yml')).flatMap(
 
 describe('apt steps skip the Microsoft package source', () => {
   it('finds the apt steps', () => {
-    expect(aptSteps.length).toBeGreaterThanOrEqual(4);
+    expect(aptSteps.length).toBeGreaterThanOrEqual(3);
   });
 
   it.each(aptSteps.map(s => [s.where, s.run] as const))('%s removes it before apt-get update', (_where, run) => {

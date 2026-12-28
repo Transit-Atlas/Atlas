@@ -319,7 +319,6 @@ jobs:
         env:
           FEED_BASE: ${{ inputs.feed_base }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
         run: |
           mkdir -p tmp/feed-switch
@@ -349,7 +348,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
         run: |
           args=()
@@ -404,7 +402,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
           # CIV-3952: switched agencies read their new feed (empty when nothing switched: the archive as usual).
           ATLAS_LOCAL_ARCHIVE_DIR: ${{ steps.feeds.outputs.dir }}
@@ -902,7 +899,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
 
       # reprocess-derived-artifacts exits 1 when any agency is refused (expired or older-than-live

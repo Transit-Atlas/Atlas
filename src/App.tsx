@@ -16,7 +16,7 @@ import { PageTitle } from './components/ui/PageTitle';
 const Interval = React.lazy(() => import('./apps/Interval'));
 import { useTopBarPanels } from './hooks/useTopBarPanels';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
-import { PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
+import { LARGE_TEXT_TABLET_QUERY, PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
 // CIV-5082: the Overnight and Bustang connections panels are drafts in Atlas-Editorial, drawn only on the dev server.
 const NightService = draftMapPanel('night');
 const BustangConnections = draftMapPanel('bustang');
@@ -183,7 +183,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
 
   const headerLeftRef = useRef<HTMLDivElement>(null);
   // CIV-3883 (#2136): on a phone too narrow for the whole left group, the wordmark steps aside (the logo disc stays) so More never runs under the search button.
-  const topBarSqueezed = useGroupSqueezed(headerLeftRef, isPhone);
+  const phoneBarSqueezed = useGroupSqueezed(headerLeftRef, isPhone);
+  const topBarSqueezed = useMediaQuery(LARGE_TEXT_TABLET_QUERY) || phoneBarSqueezed; // CIV-7578: so does a tablet's at very large text
   const appLinksRef = useRef<HTMLDivElement>(null);
   const searchBarRef = useRef<HTMLDivElement>(null);
   const searchEnterRef = useRef<(() => void) | null>(null);
@@ -586,7 +587,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         inLive={inLive} inHistory={inHistory} inNight={inNight} inStudio={inStudio} setActiveApp={setActiveApp} onGoHome={onGoHome}
         navigate={navigate} inResearch={inResearch} searchBarRef={searchBarRef} isPhone={isPhone} phoneSearchCollapsed={phoneSearchCollapsed}
         compareActive={compareActive} sidebarLeft={sidebarLeft} searchInputRef={searchInputRef} query={query} setQuery={setQuery}
-        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused}
+        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused} searchFocused={searchFocused}
         searchEnterRef={searchEnterRef} handleSearchClear={handleSearchClear} showLiveControl={showLiveControl}
         liveAgencyCount={liveAgencyCount} liveTabOn={liveTabOn} liveHere={liveHere} noteFor={noteFor}
         showHistoryControl={showHistoryControl} historyExploreAgencyCount={historyExploreAgencyCount} historyHere={historyHere}
@@ -755,7 +756,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         {(agenciesLoadState === 'loading' || modeCatchingUp) && <ViewLoadingPill what="map" />}
         {agenciesLoadState === 'error' && (
           <div className={`${MAP_STATUS_SLOT} ${Z_PANEL} flex items-center gap-3 rounded-full bg-[var(--bg-panel)]/95 px-3 py-1.5 text-xs text-[var(--text-dim)]`} data-map-overlay="status">
-            <span>{loadErrorText('the list of agencies')}</span>
+            <span role="alert">{loadErrorText('the list of agencies')}</span>
             <button
               type="button"
               className="font-bold text-[var(--text-primary)] hover:text-[var(--accent)]"

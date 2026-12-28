@@ -13,7 +13,7 @@ import { prepareAgencyRouteFeaturesForTiles } from './prepareAgencyRoutesForTile
 import { simplifyLine } from './geometry.js';
 import { isBuiltIntoTiles } from './pmtilesCoverage.js';
 import { assertRouteArtifactSchema, ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../shared/artifactSchema.js';
-import { emptyAgencySections } from '../shared/agencySections.js';
+import { emptyAgencySections, withDayKeys, type AgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
 import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
@@ -173,6 +173,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
   console.log(`Processing agency: ${slug}...`);
 
   // 1. Routes
+  let routeFeatures: any[] = [];
   if (url) {
     const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}.json`) : null;
     const data = localPath && fs.existsSync(localPath)
@@ -180,6 +181,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       : await fetchJson(url, 5);
     if (data && data.features) {
       assertRouteArtifactSchema(data, `${slug}.json`);
+      routeFeatures = data.features;
       (data as unknown as Record<string, unknown>)[RELEASE_STAMP_FIELD] = releaseId;
       fs.writeFileSync(path.join(releaseAgencyDir, `${slug}.json`), JSON.stringify(data));
       // CIV-5061: the same file split by day type, so the home page's first view reads one day (agencyDayFiles.ts).
@@ -247,7 +249,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
 
   // 4. Sections (CIV-321): the beta section colours' fields, kept out of the route file. An agency
   // not processed since then has none, and gets an empty one; stamped like the route file so publish
-  // can check it.
+  // can check it, and with each day's fingerprint, so the app can use it with one day file (CIV-7673).
   {
     const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-sections.json`) : null;
     const data = localPath && fs.existsSync(localPath)
@@ -255,7 +257,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       : await fetchJson(sectionsUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
     if (data && data.sections) {
       data[RELEASE_STAMP_FIELD] = releaseId;
-      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify(data));
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify(withDayKeys(data as unknown as AgencySections, routeFeatures)));
     } else if (!data) {
       missingStaged(sectionsUrl);
       // No sections file published yet: the release still carries an empty one (#1192).

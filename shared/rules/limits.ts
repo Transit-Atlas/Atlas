@@ -118,6 +118,8 @@ export const LIST_PAGE_DEFAULT = 40;
 export const LIST_PAGE_MAX = 200;
 /** list_agencies near a place (CIV-5339): the distance in km searched when none is asked for. */
 export const AGENCIES_NEAR_DEFAULT_KM = 60;
+/** CIV-5279: how many of a city's agencies are searched for a stop typed with it ("Union Station, Toronto"), its own first. */
+export const STOP_IN_CITY_AGENCIES = 6;
 /** on_demand_zones (#2247, CIV-4385): the most zone entries one answer lists, zones with the same hours and rules counted as one entry; the rest are asked for by place. */
 export const ON_DEMAND_ZONES_MAX = 20;
 /**
@@ -138,6 +140,15 @@ export const LONE_LONG_TRIP_DAY_TRIPS = 10;
  * One number for both (it was typed twice).
  */
 export const SHORT_TURN_LEN_RATIO = 0.75;
+
+/**
+ * CIV-7471 (Strategy, 2026-12-27; a judgement, not a measured gap): in a route standard check, the whole route is the longest trip that at
+ * least this share of a direction's trips that day match in stops. A longer trip is a rare one (MBTA 32 has 2 of 151).
+ */
+export const WHOLE_ROUTE_TRIP_SHARE = 0.25;
+
+/** CIV-7471: from this share of trips up to WHOLE_ROUTE_TRIP_SHARE, longer trips are checked too: the route may pass on its main part only (TransLink 9). */
+export const LONGER_TRIP_SHARE = 0.1;
 
 /** #1518: how close another agency's stop must be to one of a route's stops for the MCP to name that agency beside the route. */
 export const ALONG_ROUTE_METRES = 400;

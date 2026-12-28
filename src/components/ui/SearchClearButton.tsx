@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { CLEAR_SEARCH_LABEL } from '../../../shared/noticeCopy';
-import { HOVER_TRANSITION } from '../../styles';
+import { HIT_AREA_24, HOVER_TRANSITION } from '../../styles';
 
 /**
  * The clear (X) inside a search box, one component for every search box (CIV-1569). It clears on pointer-down so the
@@ -12,7 +12,7 @@ import { HOVER_TRANSITION } from '../../styles';
 export default function SearchClearButton({ onClear, variant }: { onClear: () => void; variant: 'bar' | 'pill' }) {
   const look = variant === 'bar'
     ? 'absolute right-2 top-1/2 -translate-y-1/2 p-0.5'
-    : 'shrink-0';
+    : 'relative shrink-0';
   return (
     <button
       type="button"
@@ -23,7 +23,7 @@ export default function SearchClearButton({ onClear, variant }: { onClear: () =>
       onClick={event => {
         if (event.detail === 0) onClear();
       }}
-      className={`${look} text-[var(--text-dim)] hover:text-[var(--text-primary)] ${HOVER_TRANSITION}`.trim()}
+      className={`${look} ${HIT_AREA_24} text-[var(--text-dim)] hover:text-[var(--text-primary)] ${HOVER_TRANSITION}`.trim()}
       aria-label={CLEAR_SEARCH_LABEL}
     >
       <X className={variant === 'bar' ? 'w-3.5 h-3.5' : 'w-3 h-3'} />

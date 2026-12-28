@@ -310,13 +310,9 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           agency.slug,
           (data) => {
             if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
-            lruSet(cache, agency.slug, data);
             resolve(data);
           },
-          (err) => {
-            inflight.delete(agency.slug);
-            reject(err);
-          },
+          reject,
         );
         w.postMessage({
           type: 'geo',
@@ -325,15 +321,12 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           name: agency.name,
           weekVer: dataVer,
         });
-      }).finally(() => {
-        inflight.delete(agency.slug);
       });
     } else {
       const idbKey = `${agency.slug}-${dataVer}`;
       pending = idbGet<GeoJSON.FeatureCollection>(idbKey).then(async cached => {
         if (cached) {
           normalizeAgencyFeatures(cached);
-          lruSet(cache, agency.slug, cached);
           return cached;
         }
         const r = await fetch(withVersionParam(fetchUrl, dataVer), { cache: 'default', signal: agencyFetchSignal() });
@@ -344,16 +337,12 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           if (p) p.agencyName = agency.name;
         }
         normalizeAgencyFeatures(data);
-        lruSet(cache, agency.slug, data);
         idbSet(idbKey, data);
         return data;
       }).catch(err => {
-        inflight.delete(agency.slug);
         // CIV-5466: an agency's route file the visitor asked for didn't load; an aborted request (a new view) isn't a failure.
         if ((err as Error)?.name !== 'AbortError') reportLoadFailure('data');
         throw err;
-      }).finally(() => {
-        inflight.delete(agency.slug);
       });
     }
 
@@ -363,6 +352,12 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
         : arts.sectionsUrl;
       pending = pending.then(data => attachAgencySections(data, sectionsUrl, dataVer));
     }
+    // CIV-7546: kept only once its sections are on it. A reader that came between the two got the routes without them, and
+    // the map kept each route's one colour where its parts differ, since the sections were added to data it had already read.
+    pending = pending.then(data => {
+      lruSet(cache, agency.slug, data);
+      return data;
+    }).finally(() => inflight.delete(agency.slug));
     inflight.set(agency.slug, pending);
   }
 
@@ -377,22 +372,24 @@ const dayCache = new Map<string, GeoJSON.FeatureCollection>();
 export const agencyGeoDayOnly = (data: GeoJSON.FeatureCollection): DayType | null => dayOnly.get(data) ?? null;
 
 /**
- * Asks the worker for some of an agency's day files; resolves with what it read, normalized, with the beta's section
- * colours put back on its routes (as fetchAgencyGeo does for the whole file).
+ * Asks the worker for some of an agency's day files; resolves with what it read, normalized.
  */
 function fetchDayParts(agency: AgencyGeoSource, key: string, parts: Array<[string, string]>, release: DataRelease): Promise<GeoJSON.FeatureCollection> | null {
   const w = getWorker();
   if (!w) return null;
   const dataVer = release.releaseId;
-  const read = new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
+  return new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
     registerPendingRequest(key, data => {
       if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
       resolve(data);
     }, reject);
     w.postMessage({ type: 'geo-days', slug: agency.slug, key, name: agency.name, weekVer: dataVer, parts });
   });
-  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), dataVer)) : read;
 }
+
+/** The beta's section colours put back on routes read from day files, as fetchAgencyGeo does for the whole file (CIV-7673). */
+const withDaySections = (data: GeoJSON.FeatureCollection, agency: AgencyGeoSource, release: DataRelease) =>
+  FEATURES.segmentColours ? attachAgencySections(data, dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), release.releaseId) : data;
 
 /** The release to read an agency's day files from, or null when it has none (or the agency is read another way). */
 async function dayFilesRelease(agency: AgencyGeoSource) {
@@ -412,6 +409,10 @@ export async function fetchAgencyGeoForDay(agency: AgencyGeoSource, day: DayType
   if (whole) return whole;
   const release = await dayFilesRelease(agency);
   if (!release) return fetchAgencyGeo(agency);
+  // CIV-7546: the whole data is on its way (a link to the agency reads it whole) and holds this day too. Reading the day's files beside it
+  // downloaded those routes twice, and in a release whose sections file can't be matched to one day it drew them in their one route colour.
+  const coming = lruGet(cache, agency.slug) ?? inflight.get(agency.slug);
+  if (coming) return coming;
   const held = dayCache.get(agency.slug);
   if (held && dayOnly.get(held) === day) return held;
   const key = `${agency.slug}@${day}`;
@@ -422,7 +423,7 @@ export async function fetchAgencyGeoForDay(agency: AgencyGeoSource, day: DayType
       [dataReleaseAgencyDayUrl(release, agency.slug, day), day.toLowerCase()],
     ], release);
     if (!read) return fetchAgencyGeo(agency);
-    pending = read.then(data => {
+    pending = read.then(data => withDaySections(data, agency, release)).then(data => {
       dayOnly.set(data, day);
       dayCache.set(agency.slug, data);
       return data;
@@ -451,7 +452,8 @@ export async function fetchAgencyGeoOtherDays(agency: AgencyGeoSource): Promise<
     if (!read) return fetchAgencyGeo(agency);
     pending = read.then(rest => {
       const { shared, days } = splitAgencyDays(held as unknown as Parameters<typeof splitAgencyDays>[0]);
-      const data = joinAgencyDays(shared, [days[day], rest as never]) as unknown as GeoJSON.FeatureCollection;
+      return withDaySections(joinAgencyDays(shared, [days[day], rest as never]) as unknown as GeoJSON.FeatureCollection, agency, release);
+    }).then(data => {
       lruSet(cache, agency.slug, data);
       dayCache.delete(agency.slug);
       return data;

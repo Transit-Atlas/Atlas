@@ -76,6 +76,7 @@ ok: true
    }
   }
  ],
+ "noLongestWaitNote": "Where a row here has a figure and no longest wait, Atlas gives no longest wait for this stop then. Don't use another stop's instead.",
  "allRoutes": {
   "stops": [
    {
@@ -89,22 +90,26 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 37,
       "departures": 37,
-      "every": "every 5–15 min"
+      "every": "every 5–15 min",
+      "longestWaitMinutes": 15
      },
      "Midday (9 AM–3 PM)": {
       "trips": 41,
       "departures": 41,
-      "every": "every 14–28 min"
+      "every": "every 14–28 min",
+      "longestWaitMinutes": 28
      },
      "PM peak (3–7 PM)": {
       "trips": 42,
       "departures": 41,
-      "every": "every 10–17 min"
+      "every": "every 10–17 min",
+      "longestWaitMinutes": 17
      },
      "Evening (7–11 PM)": {
       "trips": 12,
       "departures": 12,
-      "every": "every 17–25 min"
+      "every": "every 17–25 min",
+      "longestWaitMinutes": 25
      },
      "Overnight (2–6 AM)": {
       "trips": 1,
@@ -114,7 +119,7 @@ ok: true
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. The longest wait is between two trips, the second of which can be the first one after those hours. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=cambus&day=Weekday",
  "scheduleValidThrough": "2027-03-01",

@@ -23,9 +23,12 @@ export function publicDataAnswer(object: StoredObject): { status: number; header
 }
 
 /** CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. */
-export function jobReadsText(reads: number, lists = 0, copy: { answered: number; stopped: string | null; problems: readonly string[] } = { answered: 0, stopped: null, problems: [] }): string {
+export function jobReadsText(reads: number, lists = 0, copy: { answered: number; stopped: string | null; problems: readonly string[]; retried?: ReadonlyArray<readonly [why: string, times: number]> } = { answered: 0, stopped: null, problems: [] },
+  failed: ReadonlyArray<readonly [key: string, why: string]> = []): string {
   return `R2 reads by this job: ${reads}, and ${lists} listings. From earlier jobs' copy instead: ${copy.answered} files.${
     copy.problems.length ? ` The copy was not used for everything: ${copy.problems.join('; ')}.` : ''}${
+    copy.retried?.length ? ` Reads tried again: ${copy.retried.map(([why, times]) => `${times} (${why})`).join(', ')}.` : ''}${
+    failed.length ? ` Reads that failed: ${failed.length} (${failed.slice(0, 5).map(([key, why]) => `${key}, ${why}`).join('; ')}${failed.length > 5 ? '; and more' : ''}).` : ''}${
     copy.stopped ? ` STOPPED: ${copy.stopped}.` : ''}\n`;
 }
 

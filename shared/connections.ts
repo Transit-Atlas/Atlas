@@ -3,8 +3,8 @@
  *
  * One agency is the "hub" (Bustang): riders get off one of its buses. The other agencies' stops
  * within NEARBY_METERS are the local side: the wait is the time until the next local departure
- * that day, at any of those stops, on any route. There is no minutes cut-off and no pass/fail
- * (docs/product/decisions/rules-frequency.md "No fixed cut-offs"): the real wait is shown, and an arrival with no local bus
+ * that day, at any of those stops, on any route. There is no minutes cutoff and no pass/fail
+ * (docs/product/decisions/rules-frequency.md "No fixed cutoffs"): the real wait is shown, and an arrival with no local bus
  * after it that day is ranked worst. The build step and the research page both read waits and
  * ranks from these functions only, so the list, the detail table and any summary agree.
  */
@@ -92,7 +92,7 @@ export type ConnectionSide = 'after' | 'before';
 
 /**
  * Each hub bus's wait to the nearest local bus on the given side. A local bus in the same minute
- * counts (no walking-time allowance: that would be a cut-off). Only the same service day is read,
+ * counts (no walking-time allowance: that would be a cutoff). Only the same service day is read,
  * so a late arrival with nothing after it reads "no local bus", not the next morning's first trip.
  * On the 'after' side `arrivals` are Bustang arrivals and `departures` local departures; on the
  * 'before' side they are Bustang departures and local drop-offs. Hub buses come back in time order.
