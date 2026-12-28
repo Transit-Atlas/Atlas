@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      WRITE: ${{ github.ref == 'refs/heads/main' && (inputs.scheduled || inputs.mode == 'write') && '1' || '0' }}
+      WRITE: ${{ github.ref == 'refs/heads/main' && inputs.mode == 'write' && '1' || '0' }} # CIV-7845: a timed run writes nothing until a day's record holds its minutes
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       # The write keys reach this job only for a write run from main; every other run has the read-only keys.
       R2_ACCESS_KEY_ID: ${{ github.ref == 'refs/heads/main' && (inputs.scheduled || inputs.mode == 'write') && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
