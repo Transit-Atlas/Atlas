@@ -22,7 +22,11 @@ const r2Get = vi.hoisted(() => vi.fn<(key: string) => Promise<string | null>>())
 const r2DeleteKeys = vi.hoisted(() => vi.fn<(keys: string[]) => Promise<number>>());
 vi.mock('../r2.js', () => ({
   r2Put, r2Get, r2DeleteKeys,
-  r2ListObjects: async (at: string) => [...bucket.keys()].filter(k => k.startsWith(at)).map(key => ({ key, size: 1, lastModified: null })),
+  r2ListObjects: async (at: string) => [...bucket.keys()].filter(k => k.startsWith(at)).map(key => ({ key, size: 1, lastModified: new Date(0) })),
+  r2ListOneLevel: async (at: string) => {
+    const under = [...bucket.keys()].filter(k => k.startsWith(at)).map(k => k.slice(at.length));
+    return { folders: [...new Set(under.filter(k => k.includes('/')).map(k => k.split('/')[0]))], objects: under.filter(k => !k.includes('/')).map(key => ({ key: at + key, size: 1, lastModified: new Date(0) })) };
+  },
 }));
 vi.mock('pmtiles', () => ({
   PMTiles: class {
@@ -208,6 +212,49 @@ describe('publish-data-release', () => {
     const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
     expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 2 }]);
     expect(r2Get.mock.calls.filter(([key]) => /agencies\/(alpha|beta)\.json$/.test(key))).toEqual([]);
+  });
+
+  // CIV-7193: Ryan, "now and from here on".
+  describe('unused search files', () => {
+    const used = `atlas/search/pages/${'a'.repeat(16)}.json`, older = `atlas/search/pages/${'c'.repeat(16)}.json`, unused = `atlas/search/pages/${'b'.repeat(16)}.json`;
+    beforeEach(() => {
+      const index = (hash: string) => JSON.stringify({ v: 1, pages: { a: hash.repeat(16) }, routes: {} });
+      bucket.set(`${prefix}/search/index.json`, index('a'));
+      // Two earlier releases, kept to go back to, and the file only they name.
+      const past = [1, 2].map(n => ({ ...manifest, releaseId: `release-aaa${n}`, generatedAt: `2026-10-0${n}T12:00:00.000Z` }));
+      for (const m of past) {
+        bucket.set(`atlas/releases/${m.releaseId}/manifest.json`, JSON.stringify(m));
+        bucket.set(`atlas/releases/${m.releaseId}/search/index.json`, index('c'));
+      }
+      bucket.set('atlas/release.json', JSON.stringify(past[1]));
+      bucket.set('atlas/release-history.json', JSON.stringify(past.map(({ releaseId, generatedAt }) => ({ releaseId, generatedAt }))));
+      for (const file of [used, older, unused]) bucket.set(file, '{}');
+      r2Put.mockImplementation((async (key: string, body: string) => { bucket.set(key, body); }) as never);
+    });
+    afterEach(() => { r2Put.mockReset().mockImplementation(async () => undefined); });
+    const left = () => [used, older, unused].filter(k => bucket.has(k));
+
+    it('go once a release is live, and those a kept release names stay', async () => {
+      await runScript();
+      expect(left()).toEqual([used, older]);
+    });
+    it('stay when the old releases could not be cleaned up, or in a dry run', async () => {
+      r2Put.mockImplementation((async (key: string, body: string) => { if (key === 'atlas/release-history.json') throw new Error('refused'); bucket.set(key, body); }) as never);
+      await runScript();
+      expect(left()).toEqual([used, older, unused]);
+      fs.writeFileSync(writtenManifest, JSON.stringify(manifest));
+      bucket.set('atlas/release.json', bucket.get('atlas/releases/release-aaa2/manifest.json')!);
+      r2Put.mockImplementation((async (key: string, body: string) => { bucket.set(key, body); }) as never);
+      await runScript(['--prune-dry-run']);
+      expect(left()).toEqual([used, older, unused]);
+    });
+    it('never undo a release when their clean-up fails', async () => {
+      bucket.delete(used); // named, but gone
+      await runScript();
+      expect(bucket.has(unused)).toBe(true);
+      expect(fs.existsSync(writtenManifest)).toBe(false);
+      expect(vi.mocked(console.warn).mock.calls.flat().join('\n')).toContain('unused search files were not cleaned up');
+    });
   });
 
   it('refuses without a local manifest', async () => {

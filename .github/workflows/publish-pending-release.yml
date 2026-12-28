@@ -101,7 +101,7 @@ jobs:
           tar -xzf tmp/pending-release/config-agencies.tgz --wildcards 'config/agencies/*.json'
           # CIV-4641: the publish reads /health through the fixed reader (GitHub's runners get 403 on the custom domain).
           # CIV-7815: with the clean-up and the list it deletes by, so an older commit can't bring the old clean-up back.
-          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/pruneReleases.ts pipeline/releasePrune.ts shared/releaseHistory.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts pipeline/releaseReadsOnDisk.ts
+          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/pruneReleases.ts pipeline/releasePrune.ts pipeline/searchPrune.ts shared/releaseHistory.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts pipeline/releaseReadsOnDisk.ts
           pending=$(node -p "require('./tmp/atlas-release-manifest.json').generatedAt")
           live=$(curl -sf "${R2_PUBLIC_URL:-https://data.transitatlas.fyi}/atlas/release.json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).generatedAt||'')}catch{console.log('')}})")
           if [ -n "$live" ] && [[ ! "$live" < "$pending" ]]; then

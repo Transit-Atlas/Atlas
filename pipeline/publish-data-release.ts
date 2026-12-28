@@ -24,9 +24,8 @@ import { execFileSync, spawnSync } from 'child_process';
 import path from 'path';
 import { PMTiles } from 'pmtiles';
 import './loadEnv.js';
-import { r2DeleteKeys, r2Get, r2ListObjects, r2ListOneLevel, r2Put } from './r2.js';
+import { r2DeleteKeys, r2Get, r2ListObjects, r2Put } from './r2.js';
 import { pruneOldReleases } from './pruneReleases.js';
-import { pruneSearchIndex } from './searchPrune.js';
 import { RELEASE_HISTORY_KEY, appendReleaseHistory, markWentBackPast, releaseHistoryFromText } from '../shared/releaseHistory.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
@@ -56,7 +55,7 @@ import { assertKnownFlags } from './cliFlags.js';
 import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 import { agencyFileKey, agencyHolder } from '../shared/agencyReuse.js';
 
-assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 // CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
 const overrides = gateOverridesForRun(process.argv.slice(2));
 const indexAgencies = (JSON.parse(fs.readFileSync('public/data/index.json', 'utf8')) as { agencies?: Array<Record<string, unknown>> }).agencies ?? [];
@@ -260,13 +259,14 @@ try {
 } catch (err) {
   console.warn(`::warning::Release published, but old rebuild folders were not cleaned up: ${err instanceof Error ? err.message : err}`);
 }
-// Search index files no release names any more (CIV-1056): a dry run unless --prune-search, until
-// the first real delete has been reviewed. Runs after the release prune, so it keeps exactly what the
-// remaining releases name.
+// Search index files no release names any more (CIV-1056) are deleted after every release: Ryan, 2026-12-28, "now and from here on"
+// (CIV-7193), once the first delete's list had been read. After the release prune, so it keeps exactly what the remaining
+// releases name; when that prune didn't finish, it only lists. Imported here for the same reason as pruneRuns.
 try {
-  await pruneSearchIndex({ dryRun: !process.argv.includes('--prune-search') }, { getText: r2Get, listObjects: r2ListObjects, listLevel: r2ListOneLevel, deleteKeys: r2DeleteKeys });
+  const [{ pruneSearchIndex }, { r2ListOneLevel }] = await Promise.all([import('./searchPrune.js'), import('./r2.js')]);
+  await pruneSearchIndex({ dryRun: Boolean(listProblem || pruneProblem) || process.argv.includes('--prune-dry-run') }, { getText: r2Get, listObjects: r2ListObjects, listLevel: r2ListOneLevel, deleteKeys: r2DeleteKeys });
 } catch (err) {
-  console.warn(`Release published, but the search prune failed: ${err instanceof Error ? err.message : err}`);
+  console.warn(`::warning::Release published, but unused search files were not cleaned up: ${err instanceof Error ? err.message : err}`);
 }
 // A published manifest must not be publishable again from a later run.
 fs.rmSync(manifestPath);
