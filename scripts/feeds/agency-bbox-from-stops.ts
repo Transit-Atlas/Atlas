@@ -11,6 +11,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bboxOversized, bboxUndersized, pointsExtent, stopsBbox, type Bbox } from '../../shared/agencyBbox';
 import { stopPointsOf } from '../../shared/agencyPlace';
+import { stopPlace } from '../../shared/stopPlace';
 import { buildOnDemandRelease } from '../../shared/onDemand/onDemandExport';
 
 /** Every [lat, lon] in GeoJSON coordinates (stored [lon, lat]). */
@@ -38,7 +39,7 @@ for (const file of readdirSync('config/agencies').filter(f => f.endsWith('.json'
   // #2062: the stops file holds only stops some line lists in stopOrder (Ontario Northland: 8 of 223); the route file's stop points hold them all.
   const stopPoints = stopPointsOf(routeFeatures);
   const zonePoints = (zones.get(slug) ?? []).flatMap(f => [...coords((f.geometry as { coordinates?: unknown } | null)?.coordinates)]);
-  const points = [...stops.map(s => [Number(s.lat), Number(s.lon)] as const), ...stopPoints, ...shapes, ...zonePoints];
+  const points = [...stops.flatMap(s => { const at = stopPlace(s); return at ? [[at.lat, at.lon] as const] : []; }), ...stopPoints, ...shapes, ...zonePoints];
   const box = stopsBbox(points);
   if (!box || !(bboxOversized(config.bbox, box) || bboxUndersized(config.bbox, pointsExtent(points)!))) continue;
   changed.push(`${slug}: [${config.bbox.join(', ')}] -> [${box.join(', ')}]`);

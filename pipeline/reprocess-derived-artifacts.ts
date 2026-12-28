@@ -55,6 +55,7 @@
  */
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
+import { holdRun } from './heldRunFiles.js';
 import { reprocessArchivePick } from './archivePick.js';
 import { timetableUsed, type TimetableUsed } from './timetablesUsed.js';
 import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
@@ -64,6 +65,7 @@ import { basename, resolve } from 'node:path';
 import './loadEnv.js';
 import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
+import { putStoredJson } from './compressedFiles.js';
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put, rawFeedDigest } from './r2.js';
 import { serviceWeekRead } from './serviceWeekKey.js';
 import { feedPeriodStart, rawArchiveKeyDigest, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
@@ -200,13 +202,16 @@ const studioFailTest = new Set((process.env.ATLAS_STUDIO_VEHICLES_FAIL_TEST ?? '
 const localArchiveDir = process.env.ATLAS_LOCAL_ARCHIVE_DIR
   ? resolve(process.env.ATLAS_LOCAL_ARCHIVE_DIR)
   : null;
-assertKnownFlags(process.argv.slice(2), { '--write': 'flag', '--include-hidden': 'flag', '--include-unrefreshed': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value', '--only-slug': 'value', '--skip-slug': 'value', '--run-prefix': 'value', '--shard': 'value', '--merge-shards': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--write': 'flag', '--include-hidden': 'flag', '--include-unrefreshed': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value', '--only-slug': 'value', '--skip-slug': 'value', '--run-prefix': 'value', '--hold-uploads': 'flag', '--shard': 'value', '--merge-shards': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 const writeToR2 = process.argv.includes('--write');
 const pastWeek = isPastWeekRun(); // CIV-7101: a dry run of a past week isn't held for being behind live
 if (pastWeek && writeToR2) throw new Error('ATLAS_RUN_AT is in the past: a run of a past week is for dry runs only, never --write (CIV-7101).');
 // CIV-522: with --run-prefix atlas/runs/<run id>, --write puts each agency's files under that prefix
 // and leaves the top-level files alone; promote-run-artifacts copies them up once the release is public.
 const runPrefix = parseRunPrefixArg(process.argv.slice(2), '--run-prefix');
+// CIV-7610: with --hold-uploads the files stay in outputDir, for stage-run-artifacts.ts to send once the release has passed its checks.
+const holdUploads = process.argv.includes('--hold-uploads');
+if (holdUploads && !runPrefix) throw new Error('--hold-uploads needs --run-prefix: where the files go later.');
 // CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
 const overrides = gateOverridesForRun(process.argv.slice(2));
 const todayYmd = pipelineRunDateYmd(); // #1523/#1537: the run's one Toronto date (ATLAS_RUN_AT pins it), not UTC
@@ -449,11 +454,11 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
     action: 'reprocess-derived-artifacts --write',
   });
   const agencyDir = resolve(outputDir, row.slug);
-  await Promise.all(uploadedArtifactSuffixes().map(suffix => {
+  if (!holdUploads) await Promise.all(uploadedArtifactSuffixes().map(suffix => {
     const name = `${row.slug}${suffix}.json`;
-    return r2Put(`${runPrefix ?? 'atlas'}/${name}`, readFileSync(resolve(agencyDir, name), 'utf8'));
+    return putStoredJson(`${runPrefix ?? 'atlas'}/${name}`, readFileSync(resolve(agencyDir, name), 'utf8'));
   }));
-  console.log(runPrefix ? `  Staged ${row.slug} derived artifacts under ${runPrefix}/.` : `  Published ${row.slug} derived artifacts.`);
+  console.log(holdUploads ? `  Kept ${row.slug} derived artifacts here, for ${runPrefix}/.` : runPrefix ? `  Staged ${row.slug} derived artifacts under ${runPrefix}/.` : `  Published ${row.slug} derived artifacts.`);
   // The live data now comes from this feed: record its expiry like a refresh does (#837), and its
   // quality rating on every rebuild, so a rating never outlives the code or feed it was made from (CIV-533).
   const dates = processedExpiries.get(row.slug);
@@ -568,7 +573,9 @@ async function main(): Promise<void> {
   if (writeToR2) {
     const bySlug = new Map(index.agencies.map(agency => [agency.slug, agency]));
     try {
-      await runWithConcurrency(rows.filter(row => row.status === 'processed').map(row => () => publishRow(row, bySlug.get(row.slug)!, index.agencies)), concurrency);
+      const written = rows.filter(row => row.status === 'processed');
+      await runWithConcurrency(written.map(row => () => publishRow(row, bySlug.get(row.slug)!, index.agencies)), concurrency);
+      if (holdUploads) await holdRun({ prefix: runPrefix!, slugs: written.map(row => row.slug), suffixes: [...uploadedArtifactSuffixes()] }, r2Put, outputDir);
     } finally {
       // Also after a failed upload: the agencies published before it already serve the new feed.
       if (qualityUpdates) console.log(`\nRecorded a fresh quality rating for ${qualityUpdates} agencies (commit config/agencies).`);

@@ -43,7 +43,7 @@ import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecke
 import { keptOnUnusualWeek } from './usualWeekAfterEnd.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
-import { refreshAgency } from './refresh/refreshAgency.js';
+import { agencyFileUploads, refreshAgency } from './refresh/refreshAgency.js';
 import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
 
@@ -192,6 +192,8 @@ async function main() {
     );
   }
   await runWithConcurrency(tasks, 5);
+  const { sent, same } = agencyFileUploads.counts();
+  console.log(`Agency files: ${sent} sent, ${same} not sent since the stored one has the same bytes.`);
 
   const gateReport = buildGateReport(gateRunId('refresh'), 'refresh', gateChecked, gateOverrides, applyOverrides(gateFlags, gateOverrides));
   console.log(`\n${formatGateSummary(gateReport, writeGateReport(gateReport))}`);
@@ -208,7 +210,7 @@ async function main() {
   }
   // A full run always has agencies that kept their live data (country-gated,
   // stale, drop-refused); those still match the tiles, so only a failure
-  // blocks the PMTiles rebuild. refresh-release still requires `complete`.
+  // blocks the PMTiles rebuild.
   if (canRebuildPmtilesAfterRefresh(refreshResult)) {
     if (uploads > 0) bumpCacheBuild();
     writeDataRefreshMarker('refresh', targets.map(agency => agency.slug));
