@@ -3,9 +3,10 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { processAgencyFeeds } from '../agencyFeeds';
+import { annotateRowEstimated } from '../estimatedEdges';
 import { stopPeriodEdges } from '../stopDeparturesToward';
 import { ownEdgesAtStop } from '../stretchPeriods';
-import { rowOwnEdgeTextAtStop } from '../../shared/stopEdgeWords';
+import { nearPeriodEdge, rowOwnEdgeAtStop, rowOwnEdgeTextAtStop } from '../../shared/stopEdgeWords';
 import { periodEdgeText } from '../../shared/effectiveHeadway';
 import { attachStopEdges } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRowHeadway } from '../../shared/stopRoutes';
@@ -52,6 +53,23 @@ describe('a stop with the measuring stop\'s own times (CIV-7590)', () => {
     expect(text('here')).toBeUndefined();
   });
 
+  it('names the time as worked out where this stop\'s was, not where only the measuring stop\'s was', () => {
+    const marked = (stop: string) => {
+      const { measuring, saved } = read([...evening]);
+      const p = { rowMeasuringStop: REF, rowMeasuringStopEdge: measuring, stopPeriodEdges: saved } as unknown as Record<string, unknown>;
+      annotateRowEstimated(p, new Map([['row', new Map([[stop, new Map([[at(21, 23), true]])]])]]), 'direction', 'row');
+      return rowOwnEdgeAtStop(p as unknown as ShapeProperties, 'evening', 'here', periodEdgeText(measuring.evening!))?.est;
+    };
+    expect(marked('here')).toEqual([at(21, 23)]);
+    expect(marked(REF)).toBeUndefined();
+  });
+
+  it('is neither an early end nor a late start within one wait of the period\'s edge', () => {
+    expect(nearPeriodEdge({ until: at(22, 10), every: 60 }, 'evening')).toBe(true);
+    expect(nearPeriodEdge({ from: at(19, 45), every: 60 }, 'evening')).toBe(true);
+    expect(nearPeriodEdge({ until: at(21, 23), every: 60 }, 'evening')).toBe(false);
+  });
+
   it('a stop the row has no buses at is never marked, and keeps only the number', () => {
     const { saved, text } = read([...evening]);
     expect(saved?.noBuses).toBeUndefined();
@@ -71,7 +89,7 @@ describe('Oakville 11 to Clarkson GO at stop 342, weekday Evening (CIV-7590)', (
     const built = await processAgencyFeeds(await zip.generateAsync({ type: 'nodebuffer' }), [], { slug: 'oakville' } as never);
     const features = attachStopEdges((JSON.parse(built.geojson) as GeoJSON.FeatureCollection).features, JSON.parse(built.stopEdgesJson), ['342']);
     const routeId = features.map(f => f.properties as unknown as ShapeProperties).find(p => p.stopHeadways?.['342'] != null)!.routeId!;
-    const card = (list: GeoJSON.Feature[]) => buildStopRoutes({ siblingIdsByAgency: { oakville: new Set(['342']) }, routesByAgency: { oakville: new Set([routeId]) }, layers: { oakville: { type: 'FeatureCollection', features: list } as never }, day: 'Weekday', period: 'evening' })
+    const card = (list: GeoJSON.Feature[], stops = ['342']) => buildStopRoutes({ siblingIdsByAgency: { oakville: new Set(stops) }, routesByAgency: { oakville: new Set([routeId]) }, layers: { oakville: { type: 'FeatureCollection', features: list } as never }, day: 'Weekday', period: 'evening' })
       .flatMap(r => r.branches).map(b => [b.headsign, b.periodText, stopRowHeadway(b, 'evening')]);
     expect(card(features as GeoJSON.Feature[])).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 23), every: 60 }), null]]);
 
@@ -83,5 +101,30 @@ describe('Oakville 11 to Clarkson GO at stop 342, weekday Evening (CIV-7590)', (
     // Two lines to one destination: the time is one line's, and the other's buses may run after it.
     const twice = [...features, ...structuredClone(features)] as GeoJSON.Feature[];
     expect(card(twice).map(([, words]) => words)).toEqual([undefined]);
+
+    // The row's own later bus at another stop of the same card (CTtransit 255 to Seymour: "until 5:51 PM" with a 6:59 bus across the street).
+    const acrossTheStreet = (last: number) => {
+      const list = structuredClone(features) as GeoJSON.Feature[];
+      for (const f of list) {
+        const p = f.properties as unknown as ShapeProperties;
+        if (p.stopHeadways?.['342'] == null) continue;
+        (p.stopOwnDepartures ??= {}).across = { evening: 1 };
+        (p.stopPeriodEdges ??= {}).across = { evening: [last, last, 1] };
+      }
+      return card(list, ['342', 'across']).map(([, words]) => words);
+    };
+    expect(acrossTheStreet(at(22, 30))).toEqual([undefined]);
+    expect(acrossTheStreet(at(21, 24))).toEqual([undefined]);
+    expect(acrossTheStreet(at(21, 20))).toEqual([periodEdgeText({ until: at(21, 23), every: 60 })]);
+
+    // A later bus of the direction that no line on the card shows (NORTA 3 at 1817: "until 8:57 PM" with buses to 10:51 PM).
+    const unlisted = (last: number) => {
+      const { routeId: id, routeShortName, day, directionId, stopOrder } = features.find(x => (x.properties as unknown as ShapeProperties).stopHeadways?.['342'] != null)!.properties as unknown as ShapeProperties & { routeShortName: string };
+      const f = { type: 'Feature', geometry: null, properties: { routeId: id, routeShortName, day, directionId, stopOrder, headsign: 'Clarkson GO via Night', stretchRole: 'variant',
+        stopOwnDepartures: { 342: { evening: 3 } }, stopOwnPeriodHeadways: { 342: { evening: 40 } }, stopPeriodEdges: { 342: { evening: [at(19, 30), last, 3] } } } };
+      return card([...features, f] as unknown as GeoJSON.Feature[]);
+    };
+    expect(unlisted(at(22, 30))).toEqual([['Clarkson GO', undefined, 60]]);
+    expect(unlisted(at(20, 50))).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 23), every: 60 }), null]]);
   }, 120_000);
 });

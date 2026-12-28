@@ -131,10 +131,14 @@ export function rowOwnWordsAtStop(p: ShapeProperties, period: TimePeriod, stopId
   const here = rowOwnEdgeAtStop(row, period, stopId, periodEdgeText(own), loneMinutes) ?? (atMeasuringStop ? own : undefined);
   // A first or last bus here within one wait of the period's edge is neither a late start nor an early end at this stop (TTC 96 at 11576,
   // Saturday evening: 10:56 PM, every 18, with the next at 11:16).
-  const plain = here != null && here.before == null && here.then == null;
-  const { start, end } = PERIOD_MINUTES[period as PeriodKey];
-  if (plain && ((here.from != null && here.from - start <= here.every) || (here.until != null && end - here.until <= here.every))) return undefined;
-  return here;
+  return nearPeriodEdge(here, period as PeriodKey) ? undefined : here;
+}
+
+/** Whether a plain first or last bus is within one wait of the period's edge, so it is neither a late start nor an early end. */
+export function nearPeriodEdge(edge: PeriodEdge | undefined, period: PeriodKey): boolean {
+  if (edge == null || edge.before != null || edge.then != null) return false;
+  const { start, end } = PERIOD_MINUTES[period];
+  return (edge.from != null && edge.from - start <= edge.every) || (edge.until != null && end - edge.until <= edge.every);
 }
 
 /**
