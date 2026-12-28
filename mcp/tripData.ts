@@ -427,8 +427,8 @@ async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf
   return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ i: t.i, dir: t.dir, from: t.from, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
 }
 
-/** CIV-7740: a trip as the line's hours read it: the minutes it leaves each place some trip starts at (its own start first), its stops, and whether it runs only part of the route. */
-export interface BoardableTrip { start: number; leaves: readonly number[]; stops: number; part: boolean }
+/** CIV-7740: a trip as the line's hours read it: the minutes it leaves each place some trip starts at (its own start first), its stops, and whether it runs only part of the route or the whole of it (a short branch does neither). */
+export interface BoardableTrip { start: number; leaves: readonly number[]; stops: number; part: boolean; whole: boolean }
 
 /** CIV-7740: the routes' trips that day someone can board, and when every trip runs, one that takes no riders too; null where the timetable can't say, or files some of the route's trips that day under another of its IDs. */
 export async function boardableTrips(slug: string, routeIds: readonly string[], day: DayType): Promise<{ boardable: BoardableTrip[]; runs: Array<[start: number, end: number]> } | null> {
@@ -437,9 +437,9 @@ export async function boardableTrips(slug: string, routeIds: readonly string[], 
   const { routes, trips } = read.index, names = new Set(routes.filter(([id]) => routeIds.includes(id)).map(([, name]) => name));
   const elsewhere = new Set(routes.flatMap(([id, name], i) => (names.has(name) && !routeIds.includes(id) ? [i] : [])));
   if (elsewhere.size && trips.some(t => t[2] & DAY_BIT[day] && elsewhere.has(t[0]))) return null;
-  const part = partRouteTrips(read.index, routeIds, day);
+  const kinds = partRouteTrips(read.index, routeIds, day);
   const runs = trips.flatMap(([route, , mask, , start, end]): Array<[number, number]> => (mask & DAY_BIT[day] && routeIds.includes(routes[route][0]) && start != null && end != null ? [[start, end]] : []));
-  return { runs, boardable: (await originTrips(read, read.trips)).map(t => ({ start: t.at.get(t.from)!.dep, leaves: [...t.at.values()].map(v => v.dep), stops: t.stops, part: part?.has(t.i) ?? false })) };
+  return { runs, boardable: (await originTrips(read, read.trips)).map(t => ({ start: t.at.get(t.from)!.dep, leaves: [...t.at.values()].map(v => v.dep), stops: t.stops, part: kinds?.part.has(t.i) ?? false, whole: kinds?.whole.has(t.i) ?? false })) };
 }
 
 /** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */

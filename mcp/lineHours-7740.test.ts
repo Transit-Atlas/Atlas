@@ -12,10 +12,11 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { withBoardableTrips } from './atlasData/boardableSpan';
 import { serviceClock } from './atlasData/serviceSpan';
 import { agencyFiles } from './splitBuild';
+import { routeServiceSpan } from './routeSpanTools';
 import { handlers } from './tools';
 import { boardableTrips, type BoardableTrip } from './tripData';
 
-const trip = (start: number, more: Partial<BoardableTrip> = {}): BoardableTrip => ({ start, leaves: [start], stops: 20, part: false, ...more });
+const trip = (start: number, more: Partial<BoardableTrip> = {}): BoardableTrip => ({ start, leaves: [start], stops: 20, part: false, whole: !more.part, ...more });
 const runs = (list: readonly BoardableTrip[], ride = 25): Array<[number, number]> => list.map(t => [t.start, t.start + ride]);
 const span = (first: number, last: number) => ({ first: serviceClock(first), last: serviceClock(last), breaks: [] });
 
@@ -40,6 +41,18 @@ describe('a line\'s first and last are trips people can board', () => {
     const list = [trip(154), trip(220), trip(507), trip(1310)];
     expect(withBoardableTrips(span(507, 220 + 1440), list, runs(list)).last).toBe('3:40 AM (after midnight)');
   });
+  it('a gap in the middle of the day is no night before: the first bus stays (GO 31 at 4 AM, TransLink N19 on Saturday at 4:34)', () => {
+    const early = [trip(240), trip(245), trip(655), trip(1600)];
+    expect(withBoardableTrips(span(240, 1600), early, runs(early))).toEqual(span(240, 1600));
+    const night = [trip(274), trip(284), trip(680), trip(1443), trip(1660)];
+    expect(withBoardableTrips(span(274, 1660), night, runs(night))).toEqual(span(274, 1660));
+  });
+  it('the night before\'s last buses are never the first, and are the last where an arrival was (12:40 AM)', () => {
+    const list = [trip(10), trip(40), trip(300), trip(1400)];
+    const read = [...runs(list)] as Array<[number, number]>;
+    expect(withBoardableTrips(span(298, 60 + 1440), [...list], [...read, [298, 330]])).toMatchObject({ first: '5 AM', last: '12:40 AM (after midnight)' });
+    expect(withBoardableTrips(span(301, 1400), list, read).first).toBe('5:01 AM');
+  });
   it('true times don\'t change, nor a last read where the bus passes a named stop later (Edmonton 002)', () => {
     const list = [trip(300), trip(1200, { leaves: [1200, 1219] })];
     expect(withBoardableTrips(span(300, 1219), list, runs(list))).toEqual(span(300, 1219));
@@ -50,6 +63,12 @@ describe('a first or last that runs only part of the route says so', () => {
   const list = [trip(310, { stops: 10, part: true }), trip(345), trip(1200), trip(1230, { stops: 8, part: true })];
   it('with its stops and the nearest bus that runs all of it (DRT 224: 5:10 AM, 10 stops)', () => {
     expect(withBoardableTrips(span(310, 1230), list, runs(list))).toMatchObject({ firstIsShort: MCP_ANSWER_NOTES.firstIsShort(10, '5:45 AM'), lastIsShort: MCP_ANSWER_NOTES.lastIsShort(8, '8 PM') });
+  });
+  it('never naming a short branch as the bus that runs the whole route (Kingston 6: 3 stops at 9:11 PM)', () => {
+    const branch = [...list, trip(320, { stops: 3, whole: false }), trip(1220, { stops: 3, whole: false })];
+    expect(withBoardableTrips(span(310, 1230), branch, runs(branch))).toMatchObject({ firstIsShort: MCP_ANSWER_NOTES.firstIsShort(10, '5:45 AM'), lastIsShort: MCP_ANSWER_NOTES.lastIsShort(8, '8 PM') });
+    const none = branch.filter(t => !t.whole);
+    expect(withBoardableTrips(span(310, 1230), none, runs(none))).toEqual(span(310, 1230));
   });
   it('not where a full bus leaves at that minute too', () => {
     const both = [...list, trip(310), trip(1230)];
@@ -73,9 +92,12 @@ const timetable = (trips: Array<{ dir: number; visits: Array<[string, number]>; 
 describe('the short-trip test', () => {
   const of = (extra: string) => partRouteTrips(splitTimetable(timetable([{ dir: 0, visits: run('ABCDE', 400) }, { dir: 0, visits: run('ABCDE', 460) }, { dir: 0, visits: run(extra, 380) }])).index, ['10'], 'Weekday');
   it('is a short turn of its direction\'s longest trip, never a branch or one nearly as long', () => {
-    expect([...of('BCD')!]).toEqual([2]);
-    expect(of('BCX')!.size).toBe(0);
-    expect(of('ABCD')!.size).toBe(0);
+    expect([...of('BCD')!.part]).toEqual([2]);
+    expect(of('BCX')!.part.size).toBe(0);
+    expect(of('ABCD')!.part.size).toBe(0);
+    // A short branch is no whole trip either.
+    expect([...of('BCX')!.whole]).toEqual([0, 1]);
+    expect([...of('ABCD')!.whole]).toEqual([0, 1, 2]);
   });
 });
 
@@ -99,6 +121,13 @@ describe('the lists and the route\'s own answer', () => {
     expect(own.service).toMatchObject({ first: '6:30 AM', last: '6:30 PM' });
     expect(made.hours).toMatchObject({ first: own.service.first, last: own.service.last, firstIsShort: MCP_ANSWER_NOTES.firstIsShort(3, '7 AM') });
     expect(own.service.firstIsShort).toBe(made.hours!.firstIsShort);
+  });
+  it('a list reads the saved hours, and without them the old way (files made before)', async () => {
+    use(timetable(trips, noRiders));
+    const [made] = (new Map(await agencyFiles((await data.availableAgencies())[0] as never)).get(splitPaths.summary('x', 'Weekday')) as RouteSummary[]);
+    const { hours, ...old } = made;
+    expect(await routeServiceSpan('x', { ...made, hours: { ...hours!, first: '3:33 AM' } }, 'Weekday')).toMatchObject({ first: '3:33 AM', last: '6:30 PM', breaks: made.span!.breaks });
+    expect((await routeServiceSpan('x', old, 'Weekday'))?.last).toBe('8 PM');
   });
   it('reads nothing where the file puts some of the day\'s trips under another ID of the route (Champaign 120)', async () => {
     use(timetable([...trips, { dir: 0, visits: run('ABCDE', 1300), route: 1 }], noRiders));
