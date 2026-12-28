@@ -223,6 +223,25 @@ async function readMissingRecords(now: number): Promise<string[] | string> {
   }
 }
 
+/** CIV-7815: the live release when the public list of releases doesn't name it. The clean-up deletes by that list, so it stops until it does. */
+export function liveNotListed(liveId: string | undefined, history: readonly PublishedRelease[]): string | null {
+  return liveId && !history.some(r => r.releaseId === liveId) ? `The list of past releases (atlas/release-history.json) doesn't name the live release ${liveId}, so old releases aren't being cleaned up; the next publish adds it` : null;
+}
+
+/** The same, read from the public files; null when either can't be read, which readMissingRecords already says for the list. */
+async function readLiveNotListed(): Promise<string | null> {
+  try {
+    const [live, history] = await Promise.all(['release.json', 'release-history.json'].map(async name => {
+      const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/${name}`, timed());
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }));
+    return liveNotListed((live as { releaseId?: string }).releaseId, history as PublishedRelease[]);
+  } catch {
+    return null;
+  }
+}
+
 export function recordLine(missing: readonly string[] | string): string {
   if (typeof missing === 'string') return `Release change records: ${missing}.`;
   return missing.length ? `Release change records: none for ${missing.join(', ')}.` : 'Release change records: every kept release has one.';
@@ -380,10 +399,11 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
-  const [errors, results, missingRecords, missed] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now), readMissedStarts(now)]);
+  const [errors, results, missingRecords, missed, unlisted] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now), readMissedStarts(now), readLiveNotListed()]);
   const problems = [
     ...(typeof errors !== 'string' && errors.spike ? [`Site server errors spiked: ${errors.last24h} in the last 24 hours, against ${errors.priorDailyAverage.toFixed(1)} a day the week before`] : []),
     ...(typeof missingRecords === 'string' ? [] : missingRecords.map(id => `${id} has no change record, and can't get one once it is pruned`)),
+    ...(unlisted ? [unlisted] : []),
     ...missed.problems,
     ...results.map(r => credentialProblem(r, now)).filter((p): p is string => p !== null),
   ];

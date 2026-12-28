@@ -27,7 +27,7 @@ import './loadEnv.js';
 import { r2DeleteKeys, r2Get, r2ListObjects, r2Put } from './r2.js';
 import { pruneOldReleases } from './pruneReleases.js';
 import { pruneSearchIndex } from './searchPrune.js';
-import { RELEASE_HISTORY_KEY, appendReleaseHistory } from '../shared/releaseHistory.js';
+import { RELEASE_HISTORY_KEY, appendReleaseHistory, releaseHistoryFromText } from '../shared/releaseHistory.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { R2_PUBLIC_URL } from '../shared/config.js';
@@ -230,19 +230,31 @@ await r2Put(RELEASE_POINTER_KEY, JSON.stringify(manifest, null, 2));
 await bumpPublicDataVersion(`release ${manifest.releaseId}`);
 // Public list of every release, read by the changelog page. A failure here must not undo or
 // hide the publish above, and an unreadable existing file is never overwritten.
+// CIV-7815: read straight from storage (the public address refuses GitHub's machines when busy). The release this one
+// replaces is added too, so one an earlier publish couldn't add gets on the list here.
+let listProblem = '';
 try {
-  const history = await fetchJson(RELEASE_HISTORY_KEY);
+  const history = releaseHistoryFromText(await r2Get(RELEASE_HISTORY_KEY));
+  const replaced = { releaseId: currentRelease?.releaseId, generatedAt: currentRelease?.generatedAt };
   await r2Put(RELEASE_HISTORY_KEY, JSON.stringify(
-    appendReleaseHistory(history, { releaseId: manifest.releaseId, generatedAt: manifest.generatedAt }), null, 2));
+    appendReleaseHistory(history, replaced, { releaseId: manifest.releaseId, generatedAt: manifest.generatedAt }), null, 2));
 } catch (err) {
-  console.warn(`Release published, but ${RELEASE_HISTORY_KEY} was not updated: ${err instanceof Error ? err.message : err}`);
+  listProblem = `The list of past releases (${RELEASE_HISTORY_KEY}) was not updated: ${err instanceof Error ? err.message : err}`;
 }
 // Retention: keep the live release plus the previous two. Like the history write, a failure
-// here never undoes the publish.
-try {
-  await pruneOldReleases({ dryRun: process.argv.includes('--prune-dry-run') });
-} catch (err) {
-  console.warn(`Release published, but pruning old releases failed: ${err instanceof Error ? err.message : err}`);
+// here never undoes the publish. The clean-up decides by that list, so without it nothing is deleted.
+let pruneProblem = '';
+if (!listProblem) {
+  try {
+    await pruneOldReleases({ dryRun: process.argv.includes('--prune-dry-run') });
+  } catch (err) {
+    pruneProblem = `Pruning old releases failed: ${err instanceof Error ? err.message : err}`;
+  }
+}
+if (listProblem || pruneProblem) {
+  const said = listProblem ? `${listProblem}. No old release was deleted; the next publish adds ${manifest.releaseId} to the list.` : pruneProblem;
+  console.error(`::error title=Release published, clean-up needs a look::${said.replace(/\s+/g, ' ')}`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Release published, clean-up needs a look\n\n${said}\n`);
 }
 // Old rebuild folders, atlas/runs/<run id>/ (CIV-6066): listed, then deleted, after every release, within
 // the limits in runsPrune.ts. Imported here, not at the top: publish-built-release runs this file on an

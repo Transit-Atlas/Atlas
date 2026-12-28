@@ -27,12 +27,15 @@ export interface PrunePlan {
   delete: string[];
   /** Newer than the live release (possibly mid-upload); never touched. */
   skippedNewer: string[];
+  /** Newer than the oldest kept release but not on the list: a publish may have failed to add it, so it stays this time. */
+  unlisted: string[];
 }
 
 /**
  * Keeps the live release plus the (keepCount - 1) releases published just before it, by history order.
- * Everything else older than live is deletable. Throws (so nothing is deleted) when the live id has no
- * prefix or history cannot name enough previous releases that still exist.
+ * Anything older than the oldest of those is deletable. CIV-7815: a release in between that history doesn't name is left
+ * alone, since a list with a gap is how a way back was deleted. Throws (so nothing is deleted) when the live id has no
+ * prefix, history doesn't name the live release, or it cannot name enough previous releases that still exist.
  */
 export function planReleasePrune(args: {
   existingIds: string[];
@@ -48,7 +51,8 @@ export function planReleasePrune(args: {
   if (!existing.has(liveId)) throw new Error(`Live release ${liveId} has no objects under atlas/releases/; not pruning.`);
 
   const liveEntry = args.history.find(h => h.releaseId === liveId);
-  const liveTime = liveEntry ? Date.parse(liveEntry.generatedAt) : Infinity;
+  if (!liveEntry) throw new Error(`The list of past releases doesn't name the live release ${liveId}; not pruning.`);
+  const liveTime = Date.parse(liveEntry.generatedAt);
   const previous = [...args.history]
     .filter(h => h.releaseId !== liveId && existing.has(h.releaseId) && Date.parse(h.generatedAt) <= liveTime)
     .sort((a, b) => Date.parse(a.generatedAt) - Date.parse(b.generatedAt))
@@ -59,10 +63,13 @@ export function planReleasePrune(args: {
   }
   const keep = [...previous, liveId];
   const keepSet = new Set(keep);
-  const plan: PrunePlan = { keep, delete: [], skippedNewer: [] };
+  const plan: PrunePlan = { keep, delete: [], skippedNewer: [], unlisted: [] };
+  const listed = new Set(args.history.map(h => h.releaseId));
+  const oldestKept = [...keep].sort(compareReleaseIds)[0];
   for (const id of [...existing].sort(compareReleaseIds)) {
     if (keepSet.has(id)) continue;
     if (compareReleaseIds(id, liveId) > 0) plan.skippedNewer.push(id);
+    else if (!listed.has(id) && compareReleaseIds(id, oldestKept) > 0) plan.unlisted.push(id);
     else plan.delete.push(id);
   }
   return plan;

@@ -19,6 +19,18 @@ export function parseReleaseHistory(value: unknown): ReleaseHistoryEntry[] {
   return out;
 }
 
+/**
+ * The history file's text as its entries, for a script about to add to it or delete by it (CIV-7815): a missing file is an
+ * empty list, and one that isn't a list, or holds an entry that can't be read, throws, so it is never overwritten or acted on.
+ */
+export function releaseHistoryFromText(text: string | null): ReleaseHistoryEntry[] {
+  if (text === null) return [];
+  const value = JSON.parse(text) as unknown;
+  const entries = parseReleaseHistory(value);
+  if (!Array.isArray(value) || entries.length !== value.length) throw new Error(`${RELEASE_HISTORY_KEY} holds something other than releases`);
+  return entries;
+}
+
 /** Adds entries to the history, de-duplicating by releaseId (the existing entry wins) and sorting by date. */
 export function appendReleaseHistory(existing: unknown, ...added: Array<Partial<ReleaseHistoryEntry>>): ReleaseHistoryEntry[] {
   const byId = new Map<string, ReleaseHistoryEntry>();
