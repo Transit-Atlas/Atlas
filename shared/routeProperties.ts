@@ -172,6 +172,8 @@ export interface RouteProperties {
   stopOrder?: string[];
   /** #1719: the row's real end stop where stopOrder (all-day stops only) ends short of it (an agency's branchEnds); read by the MCP's branches. */
   endStopId?: string;
+  /** CIV-7795: the stop the row's line ends at where that isn't its last listed stop; saved by Atlas Studio's build, whose rows have no line (rowEndStop.ts). */
+  lineEndStopId?: string;
   /**
    * #2121: the row's own departures per period at each of its stops, so the own-
    * departures floor counts trips where the rider boards, not at their origin (RIPTA 60's 06:46 at stop 1340 leaves at 5:5x).
