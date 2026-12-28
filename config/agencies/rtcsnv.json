@@ -28,7 +28,7 @@
     "Boulder City, Nevada",
     "Nellis AFB, Nevada"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270821",
@@ -49,7 +49,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
   "headsignFromLastStop": true,

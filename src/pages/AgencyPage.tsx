@@ -146,7 +146,7 @@ function cell(col: AgencyPageColumn, r: AgencyPageRoute): string {
 }
 
 /** Dev server only: no prerendered HTML there, so the page's numbers come from the full summary file. */
-const loadDevData = (slug: string | undefined) => import('./agencyPageDevData').then(m => m.devAgencyPageData(slug));
+const loadDevData = import.meta.env.DEV ? (slug: string | undefined) => import('./agencyPageDevData').then(m => m.devAgencyPageData(slug)) : undefined;
 
 /**
  * One agency's frequency summary, written to be read and crawled as plain text. The prerender
