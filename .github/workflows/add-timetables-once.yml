@@ -1,0 +1,115 @@
+# CIV-7521: ONE-TIME job. Adds the timetable file that three agencies are missing in live storage, and nothing else. Remove this file after
+# its one run.
+#
+#   gh workflow run add-timetables-once.yml                       dry run: checks the files against live and lists what it would write
+#   gh workflow run add-timetables-once.yml -f confirm=write      main only; WRITES three files to the live bucket (Ryan said yes, CIV-7521)
+#
+# The files are not in this public repo: they come from the private Atlas-Internal, as handoff/civ-7521/files.tar.gz, and are checked
+# against the SHA-256 values below before anything reads them. scripts/ops/add-timetables.ts refuses an agency that already has a
+# timetable (never --replace here) and writes nothing unless all three match their live route file. No artifact is kept.
+# Live files are read from storage with the read-only keys, as Cloudflare refuses GitHub's machines at the public address (CIV-7817).
+# A write runs in the data releases' own queue, and stops first if a release is waiting there, whose place it would take (CIV-6173).
+name: "Data: add three missing timetable files, once (CIV-7521)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Leave empty for a dry run. Type write to WRITE three files to the live bucket (needs a go-ahead).'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  queue:
+    name: Nothing else is waiting
+    if: inputs.confirm == 'write'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
+  add:
+    needs: queue
+    if: ${{ !cancelled() && (needs.queue.result == 'success' || needs.queue.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ inputs.confirm == 'write' && 'atlas-data-release' || format('add-timetables-dry-{0}', github.run_id) }}
+      cancel-in-progress: false
+    env:
+      FILES: ${{ github.workspace }}/../civ-7521-files
+    steps:
+      - name: Check the run was asked for properly
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::This runs only from main."; exit 1; }
+          [ -z "$CONFIRM" ] || [ "$CONFIRM" = "write" ] || { echo "::error::confirm takes write, or nothing for a dry run."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      # Before anything else reads them: the archive, then every file in it, and no file that isn't listed.
+      - name: Unpack the files and check every one
+        run: |
+          archive="$ATLAS_INTERNAL_DIR/handoff/civ-7521/files.tar.gz"
+          echo "d97e3f7c895a40a5a54c2ce356c94c935b1c5b07a62d3f782c466537f367553b  $archive" | sha256sum --check --strict --quiet
+          mkdir "$FILES"
+          tar -xzf "$archive" -C "$FILES" --no-same-owner
+          cd "$FILES"
+          cat > "$RUNNER_TEMP/civ-7521.sha256" <<'SUMS'
+          370987feee5122c646f0e7c08d4f3caf34c251d64866661f193da630d5f59424  carson-circuit/carson-circuit-timetable.json
+          156e1da5caf0287d020b58429ad696aa05f31a0b2a45cddd88f487d12097d379  carson-circuit/carson-circuit.json
+          9136df0ae331686ff3b5fc9d0b6f8e9447e8240d3568df7cddadd3f3b6ba546e  leetran/leetran-then.json
+          0dc068f18b5532110d6466b6b6aea4d5f27bef7cb3a96af6e2dcfbdcde71de54  leetran/leetran-timetable.json
+          4497576c3a0b64ecd79b3760cafdfee1e2176ddf3a71b48f448fb75c44c1936a  leetran/leetran.json
+          523843c9c027fd75c5b311ae62d3d17e8cdc0fcb975267097391f1d973be9c03  mountainmetro/mountainmetro-then.json
+          1ab3f0c7836dca5f5f69b88303efac47ef5dbfaa9e159c6c3ab8e784c8178ed8  mountainmetro/mountainmetro-timetable.json
+          7b11dfbaad32c88a90304ac9bf9c6e348fbda1c29b042c5d24d59285f37696a5  mountainmetro/mountainmetro.json
+          SUMS
+          sha256sum --check --strict --quiet "$RUNNER_TEMP/civ-7521.sha256"
+          diff <(find . ! -type d | sed 's|^\./||' | LC_ALL=C sort) <(awk '{print $2}' "$RUNNER_TEMP/civ-7521.sha256" | LC_ALL=C sort) \
+            || { echo "::error::The archive holds something that isn't listed."; exit 1; }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check against the live files (writes nothing)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/ops/add-timetables.ts --dir "$FILES" mountainmetro leetran carson-circuit
+      - name: Write the three timetable files
+        if: inputs.confirm == 'write' && github.ref == 'refs/heads/main'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/ops/add-timetables.ts --dir "$FILES" mountainmetro leetran carson-circuit --write
+      - name: Read the three back from storage
+        if: inputs.confirm == 'write' && github.ref == 'refs/heads/main'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/ops/add-timetables.ts --dir "$FILES" mountainmetro leetran carson-circuit --read-back

@@ -7,6 +7,7 @@ import { deployVersion } from './deployVersion';
 import { hostedVersion } from './hostedVersion';
 
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const yml = src('../.github/workflows/vercel-daily-deploy.yml');
 
 describe("the daily deploy reads the live MCP's version (CIV-7862)", () => {
   it("the hosted number is read from the MCP's second address when the first refuses, and a refusal at both says why", async () => {
@@ -23,17 +24,19 @@ describe("the daily deploy reads the live MCP's version (CIV-7862)", () => {
     expect(why).toEqual([`${new URL(MCP_PILOT_ORIGIN).host}: HTTP 403`, expect.stringMatching(/workers\.dev: HTTP 429$/)]);
     expect(src('./deploy-version.ts')).toMatch(/could not be read \(\$\{unreachable\.join/);
   });
-  it("a deploy that couldn't read the live number fails at its end, before the step that reports a failed deploy", () => {
-    // Unread, it prints nothing and the Worker keeps its number: the repo's may be lower, and a later deploy would use one twice.
+  it("unread, the Worker keeps its number, with the code that number was given to, so the next deploy that reads it raises it (CIV-7868)", async () => {
+    // It prints nothing: the repo's number may be lower, and a later deploy would use one twice.
     expect(src('./deploy-version.ts')).toContain("console.log(hosted ? deployVersion(code, hosted) : '')");
     expect(src('./deploy-version.ts')).toContain('await readMcpHealth(() => hostedVersion(');
-    const yml = src('../.github/workflows/vercel-daily-deploy.yml');
-    expect(yml).toMatch(/version=\(--var "MCP_VERSION:\$mcp_version"\)\n\s+if \[ -z "\$mcp_version" \]; then\n\s+version=\(--keep-vars\)\n\s+echo "version_unread=true" >> "\$GITHUB_OUTPUT"\n\s+fi\n/);
+    expect(yml).toMatch(/version=\(--var "MCP_VERSION:\$mcp_version" --var "MCP_VERSION_CODE:\$code_hash"\)\n\s+if \[ -z "\$mcp_version" \]; then\n\s+version=\(--keep-vars\)\n\s+echo "version_unread=true" >> "\$GITHUB_OUTPUT"\n\s+fi\n/);
     expect(yml).toMatch(/wrangler@[\d.]+ deploy -c wrangler\.jsonc --var "BUILD_SHA:\$BUILD_SHA" --var "CODE_HASH:\$code_hash" "\$\{version\[@\]\}"/);
-    expect(yml).toMatch(/- name: Deploy the MCP Worker\n {8}id: mcpdeploy\n/);
-    const fails = yml.indexOf("steps.mcpdeploy.outputs.version_unread == 'true' }}");
-    expect(yml.slice(fails, fails + 400)).toContain('exit 1');
-    expect(fails).toBeGreaterThan(yml.indexOf('- name: Deploy the Live recorder when its files changed'));
-    expect(fails).toBeLessThan(yml.indexOf('- name: Report a failed daily deploy'));
+    expect(src('../workers/atlas-mcp/src/index.ts').match(/version: stampedVersion\(null, null, env\.MCP_VERSION\), versionCode: env\.MCP_VERSION_CODE \?\? null/g)).toHaveLength(2);
+    const health = (body: object) => hostedVersion([], async () => ({ ok: true, status: 200, json: async () => body }));
+    // The code moved from aaa to bbb while the number couldn't be read.
+    const kept = await health({ version: '0.33.81', code: 'bbb', versionCode: 'aaa' });
+    expect(deployVersion('bbb', kept, '0.33.80')).toBe('0.33.82');
+    expect(deployVersion('aaa', kept, '0.33.80')).toBe('0.33.81');
+    // A Worker from before this change.
+    expect(deployVersion('aaa', await health({ version: '0.33.81', code: 'aaa', versionCode: null }), '0.33.80')).toBe('0.33.81');
   });
 });

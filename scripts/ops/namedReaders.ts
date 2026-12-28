@@ -1,14 +1,17 @@
 /**
  * CIV-7818: who read our storage. Cloudflare's figures name the file, never the reader, so each cloud job's scripts say at their end
  * what they read (count-reads.mjs), and the daily storage check adds those lines up by job here and sets them beside Cloudflare's
- * total. A chat's own cloud job (run-heavy.sh --cloud) says it in one line of its own (cloudJobData.ts). What is left has no name yet:
- * the hosted Workers, visitors, scripts and test browsers on the Mac, a job that was killed, and an earlier try of one run again.
+ * total, with what each Worker counted of its own (workerStorage.ts, CIV-7876). A chat's own cloud job (run-heavy.sh --cloud) says it in one line of its own (cloudJobData.ts). What is left has no name yet:
+ * a hosted Worker whose count isn't on, visitors, scripts and test browsers on the Mac, a job that was killed, and an earlier try of one run again.
  */
 import { basename } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { CHAT_JOB_READS } from './cloudJobData.ts';
+import { WORKER_ROW } from './workerStorage.ts';
 
 export interface LoggedRun { id: number; name: string; path: string; head_branch: string | null; created_at: string; updated_at: string }
+/** Paid requests by what they do. */
+export interface Ops { read: number; write: number; list: number; /** The listings again, by bucket. */ listsIn: Record<string, number> }
 export interface JobReads { job: string; runs: number; read: number; write: number; list: number; kinds: Record<string, number> }
 
 /** The chats' own cloud jobs run in the same workflow as their code checks, told apart by the tag. */
@@ -67,14 +70,23 @@ export async function jobReads(runs: readonly LoggedRun[], day: string, log: (id
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US');
-export function readerLines({ jobs, unread, checks }: Awaited<ReturnType<typeof jobReads>>, total: number, day: string): string[] {
+export function readerLines({ jobs, unread, checks }: Awaited<ReturnType<typeof jobReads>>, { read: total, listsIn, ...others }: Ops, day: string): string[] {
   const named = jobs.reduce((s, j) => s + j.read, 0), left = total - named;
+  /** Listings cost as much as writes, over ten times a read, so what has no name is said for both. */
+  const other = (op: 'write' | 'list', word: string): string => {
+    const counted = jobs.reduce((s, j) => s + j[op], 0), most = jobs.filter(j => j[op]).sort((a, b) => b[op] - a[op]).slice(0, 5);
+    const gap = others[op] - counted;
+    return `  ${word}: ${fmt(counted)} of ${fmt(others[op])} counted, ${gap >= 0 ? `${fmt(gap)} not named` : `${fmt(-gap)} more than Cloudflare has`}${most.length ? `. Most: ${most.map(j => `${j.job} ${fmt(j[op])}`).join(', ')}` : ''}`;
+  };
   return [
-    `Who read storage on ${day}: cloud jobs counted ${fmt(named)} of ${fmt(total)} reads (${total ? Math.round(100 * named / total) : 0}%).`,
-    ...jobs.map(j => `  ${fmt(j.read)}  ${j.job}, ${j.runs} run${j.runs === 1 ? '' : 's'}: ${Object.entries(j.kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(', ') || 'kinds not said'}; ${fmt(j.write)} writes, ${fmt(j.list)} lists`),
-    left >= 0 ? `  ${fmt(left)}  not named: the hosted Workers, visitors, and scripts and test browsers on the Mac don't report here yet, nor does a job that was killed or run again`
+    `Who read storage on ${day}: our jobs and Workers counted ${fmt(named)} of ${fmt(total)} reads (${total ? Math.round(100 * named / total) : 0}%).`,
+    ...jobs.map(j => `  ${fmt(j.read)}  ${j.job}, ${j.runs} ${j.job.startsWith(WORKER_ROW) ? 'record' : 'run'}${j.runs === 1 ? '' : 's'}: ${Object.entries(j.kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(', ') || 'kinds not said'}; ${fmt(j.write)} writes, ${fmt(j.list)} lists`),
+    left >= 0 ? `  ${fmt(left)}  not named: any hosted Worker with no line above, visitors, and scripts and test browsers on the Mac don't report here yet, nor does a job that was killed or run again`
       : `  ${fmt(-left)} more counted than Cloudflare has: something is counted twice, or its figures aren't complete yet`,
-    ...(unread ? [`  ${unread} run${unread === 1 ? "'s log" : "s' logs"} could not be read, so their reads are among those not named.`] : []),
+    other('list', 'Listings'),
+    `    by bucket, as Cloudflare has them: ${Object.entries(listsIn).sort((a, b) => b[1] - a[1]).map(([b, n]) => `${b} ${fmt(n)}`).join(', ') || 'none'}`,
+    other('write', 'Writes'),
+    ...(unread ? [`  ${unread} run${unread === 1 ? "'s log" : "s' logs"} could not be read, so what they asked for is among what's not named.`] : []),
     `  ${fmt(checks)} runs that only test code or watch GitHub weren't looked at.`,
   ];
 }

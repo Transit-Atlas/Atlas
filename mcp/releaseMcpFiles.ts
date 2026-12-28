@@ -33,6 +33,8 @@ import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
 import { MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, isPackFile, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
 import { packFolder } from './packFolder';
+import { carryServiceDates } from './serviceDatesFile';
+import type { ServiceDateTable } from '../shared/serviceDates';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
@@ -90,6 +92,7 @@ const catalog = (JSON.parse(readFileSync(resolve('public/data/catalog-public.jso
 
 const missing: string[] = [];
 let unpackedCount = 0;
+let datesKept: Awaited<ReturnType<typeof carryServiceDates>> = null;
 const hosted = await hostedReads();
 const cannotPack = hosted.cannot(MCP_READS_PACKS, 'packs'), cannotReuse = hosted.cannot(MCP_READS_REUSE, 'reused files');
 
@@ -165,6 +168,13 @@ async function buildFiles(): Promise<void> {
   const run = spawnSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'mcp/splitRelease.ts', out, ...(only ?? [])], { env, stdio: 'inherit' });
   if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.status}).`);
 
+  // 3a. CIV-7507: what each of the next weeks' dates runs. Only the live table's entries that still hold are carried over here; the rest are
+  // made after this by mcp/releaseServiceDates.ts, a step of its own, so the table can never hold a release.
+  datesKept = await carryServiceDates(out, routes, catalog, releaseId, async () => {
+    const live = dataDir ? null : await r2Get(`${releaseMcpPrefix((await livePointer()).releaseId)}/${splitPaths.serviceDates}`);
+    return live ? JSON.parse(live) as ServiceDateTable : null;
+  });
+
   // Live figures (CIV-1860) are not in the release: they go to a private bucket (mcp/releaseLivePrivate.ts).
 
   // 3b. CIV-6370 fix 3: each agency's per-route files (rows, timetable shards, History routes) go into one pack file per
@@ -183,7 +193,7 @@ async function buildFiles(): Promise<void> {
 }
 
 /** CIV-7610: what --build-only leaves beside the files for --upload-built. */
-interface BuiltMcp { releaseId: string; missing: string[]; unpackedCount: number }
+interface BuiltMcp { releaseId: string; missing: string[]; unpackedCount: number; datesKept: typeof datesKept }
 const builtMcpFile = join(work, 'built.json');
 if (uploadBuilt) {
   if (!existsSync(builtMcpFile)) throw new Error(`No ${builtMcpFile}: run releaseMcpFiles.ts --build-only first.`);
@@ -191,6 +201,7 @@ if (uploadBuilt) {
   if (was.releaseId !== releaseId) throw new Error(`The MCP files were built for ${was.releaseId}, not for ${releaseId}.`);
   missing.push(...was.missing);
   unpackedCount = was.unpackedCount;
+  datesKept = was.datesKept;
 } else await buildFiles();
 
 // 4. Upload what changed, manifest last.
@@ -248,7 +259,7 @@ async function plan(checkReader = true): Promise<{ send: string[]; reuse: Record
   }
   return { ...planReuse(releaseId, built, earlier, ownUsable), why };
 }
-const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort() } as Record<string, unknown>;
+const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort(), serviceDates: datesKept } as Record<string, unknown>;
 const say = (p: Awaited<ReturnType<typeof plan>>) => {
   const groups = Object.keys(p.reuse).length;
   const reused = [...built.keys()].filter(f => { const g = mcpReuseGroup(f); return g != null && g in p.reuse; }).length;
@@ -270,7 +281,7 @@ if (dryRun) {
   writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`Dry run: ${files.length} files, ${bytes} bytes. Keys:\n${files.map(f => `  ${prefix}/${f}`).join('\n')}`);
 } else if (buildOnly) {
-  writeFileSync(builtMcpFile, JSON.stringify({ releaseId, missing: missing.sort(), unpackedCount } satisfies BuiltMcp));
+  writeFileSync(builtMcpFile, JSON.stringify({ releaseId, missing: missing.sort(), unpackedCount, datesKept } satisfies BuiltMcp));
   console.log(`Built ${files.length} MCP files (${report.megabytes} MB) for ${releaseId}; nothing uploaded. Upload them with --upload-built.`);
 } else {
   const p = await plan();
