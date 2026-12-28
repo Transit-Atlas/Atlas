@@ -14,8 +14,10 @@
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "",
   "referenceDateFromRunDate": true,
-  "headsignFromSameStops": ["7"],
-  "lastRefreshedAt": "2026-11-30",
+  "headsignFromSameStops": [
+    "7"
+  ],
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Gary, Indiana",
     "Merrillville, Indiana",
@@ -42,7 +44,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 27,
+      "featureCount": 26,
       "feedExpiry": "20271231",
       "routeCount": 10,
       "problemShapes": 0,
@@ -50,10 +52,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300129",
@@ -72,7 +73,7 @@
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20300129-b9b3812a09a3ce1b",
   "lastFeedContentKey": "c8aa9d979a80692d",
-  "lastProcessConfigKey": "3e54c56235df3ac5",
+  "lastProcessConfigKey": "8b149e7573409847",
   "preprocess": "fill-partly-timed-stops",
   "exceptionNotes": {
     "preprocess": {
@@ -85,5 +86,7 @@
       "issue": "CIV-7014",
       "date": "2026-12-23"
     }
-  }
+  },
+  "lastServiceStart": "20240115",
+  "historyWaiting": "holiday"
 }

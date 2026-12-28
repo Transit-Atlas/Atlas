@@ -40,14 +40,16 @@
     "Bonita Springs, Florida",
     "Lehigh Acres, Florida"
   ],
-  "lastFeedCheckAt": "20261221",
-  "expiredFeedCheckCount": 0,
-  "expiredFeedCheckSince": null,
+  "lastFeedCheckAt": "20261228",
+  "expiredFeedCheckCount": 1,
+  "expiredFeedCheckSince": "20261228",
   "expiredFeedCheckExpiry": "20261224",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "degraded",
+    "score": 65,
+    "reasons": [
+      "The schedule dates in this feed have passed."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
@@ -62,13 +64,13 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "scoredAt": "2026-12-28"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
-  "feedRefreshError": null,
-  "feedRefreshErrorAt": null,
-  "feedRefreshRetryCount": 0,
+  "feedRefreshStatus": "stale",
+  "feedRefreshError": "all available feeds expired (latest 20261224)",
+  "feedRefreshErrorAt": "20261228",
+  "feedRefreshRetryCount": 1,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2259/latest.zip",
   "lastPeekedExpiry": "20261224",

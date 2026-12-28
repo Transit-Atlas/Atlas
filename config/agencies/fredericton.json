@@ -15,15 +15,15 @@
   ],
   "feedUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
   "lastFeedExpiry": "20270410",
-  "lastFeedVersion": "202612210/20261220 23:30:00/20261221 04:00:00",
+  "lastFeedVersion": "202612280/20261227 23:30:00/20261228 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2460/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Fredericton, New Brunswick",
     "Devon 30, New Brunswick",
     "Hanwell, New Brunswick"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
@@ -38,7 +38,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 34,
+      "featureCount": 48,
       "feedExpiry": "20270410",
       "routeCount": 18,
       "problemShapes": 0,
@@ -46,7 +46,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Halifax",
   "feedRefreshStatus": "current",
@@ -56,11 +56,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
   "lastPeekedExpiry": "20270410",
-  "lastServiceWeek": "20a5844e8e292f2b",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270410-1a7708d36af35afb",
-  "lastFeedContentKey": "4eccf63650a9d901",
+  "lastServiceWeek": "ddd09e6b643e5570",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261227",
+  "lastRawArchiveKey": "20270410-e899ec442eee5c37",
+  "lastFeedContentKey": "7b4b013e27a785ca",
   "dataLicense": {
     "url": "https://data-fredericton.opendata.arcgis.com/pages/open-data-license",
     "attribution": "required",
@@ -68,8 +68,9 @@
     "credit": "Contains information licensed under the Open Government Licence – City of Fredericton.",
     "checkedOn": "2026-12-10"
   },
-  "lastTimetableKey": "1ef9b29cd63a4660",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "924fe7d1b32666a3",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "d624fab21ae21219",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261227"
 }
