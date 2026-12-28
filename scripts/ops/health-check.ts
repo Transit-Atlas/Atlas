@@ -9,6 +9,8 @@
  *  4. Scheduled starts that never happened: the daily deploy's slot (started by the Cloudflare cron in
  *     workers/daily-deploy-cron, CIV-3277) and the Monday feed refresh's slot. This check runs on GitHub's own
  *     schedule, never through that Worker, and it only alarms: it starts nothing.
+ *  5. The site's saved data files against storage (CIV-7839): the agency pages' numbers and the list of agencies with History. CI and the
+ *     site builds can't check them, since neither gets storage keys. health-data.ts reads storage first, in a step of its own.
  * Anything wrong opens or updates one issue in Transit-Atlas/Atlas-Internal; the issue closes itself when all is well.
  * Reads only: no token is created, changed or printed. `--dry-run` prints the report and what it would post.
  *
@@ -22,10 +24,12 @@ import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
 import { WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
 import { nextFeedRefreshRun } from '../../shared/feedRefresh.ts';
-import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.ts';
+import { parseReleaseHistory } from '../../shared/releaseHistory.ts';
 import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index.ts';
 import { CODE_REPO, ISSUES_REPO } from '../agents/lib/github.ts';
+import { agencyPagesFreshness } from '../audit/agencyPagesFreshness.ts';
 import { ranDirectly } from '../lib/ranDirectly.ts';
+import type { HealthData, StoredFile } from './health-data.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const HEALTH_ISSUE_TITLE = 'Daily health check: something needs attention';
@@ -202,13 +206,12 @@ export function releasesWithoutRecord(history: readonly PublishedRelease[], reco
 }
 
 /** The releases with no record, or why that couldn't be read. */
-async function readMissingRecords(now: number): Promise<string[] | string> {
+async function readMissingRecords(now: number, historyFile: StoredFile): Promise<string[] | string> {
   const token = process.env.ATLAS_INTERNAL_READ_TOKEN;
   if (!token) return 'not checked: no ATLAS_INTERNAL_READ_TOKEN';
+  if (historyFile.text === undefined) return `not checked: the release list couldn't be read (${historyFile.problem})`;
   try {
-    const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release-history.json`, timed());
-    if (!res.ok) return `not checked: the release list answered HTTP ${res.status}`;
-    const history = await res.json() as PublishedRelease[];
+    const history = JSON.parse(historyFile.text) as PublishedRelease[];
     const year = new Date(now).getUTCFullYear();
     const records: string[] = [];
     for (const y of [year - 1, year]) {
@@ -223,9 +226,116 @@ async function readMissingRecords(now: number): Promise<string[] | string> {
   }
 }
 
+/** CIV-7815: the live release when the public list of releases doesn't name it. The clean-up deletes by that list, so it stops until it does. */
+export function liveNotListed(liveId: string | undefined, history: unknown): string | null {
+  return liveId && !parseReleaseHistory(history).some(r => r.releaseId === liveId) ? `The list of past releases (atlas/release-history.json) doesn't name the live release ${liveId}, so old releases aren't being cleaned up. The next publish adds it, unless the file is damaged` : null;
+}
+
+/** The same, from the files the workflow read; null when either couldn't be read, which dataFileProblems says. */
+function readLiveNotListed(data: HealthData): string | null {
+  if (data.release.text === undefined || data.history.text === undefined) return null;
+  let list: unknown;
+  try { list = JSON.parse(data.history.text); } catch { /* a damaged list names nothing */ }
+  try { return liveNotListed((JSON.parse(data.release.text) as { releaseId?: string }).releaseId, list); } catch { return null; }
+}
+
 export function recordLine(missing: readonly string[] | string): string {
   if (typeof missing === 'string') return `Release change records: ${missing}.`;
   return missing.length ? `Release change records: none for ${missing.join(', ')}.` : 'Release change records: every kept release has one.';
+}
+
+// ---------- The site's saved data files (CIV-7839) ----------
+
+/** A release published this recently may still be waiting for its agency pages' pull request to reach main. */
+export const PAGES_GRACE_MS = 6 * 3_600_000;
+/** The file the daily deploy hands to the site builds (vercel-daily-deploy.yml, the history-list job). */
+export const HISTORY_LIST_ARTIFACT = 'history-agencies';
+
+/** What health-data.ts read from storage, or why it couldn't. */
+export function loadHealthData(path = process.env.HEALTH_DATA): HealthData {
+  try {
+    if (!path) throw new Error('no HEALTH_DATA');
+    return JSON.parse(readFileSync(path, 'utf8')) as HealthData;
+  } catch (error) {
+    const none = { problem: error instanceof Error ? error.message : String(error) };
+    return { release: none, history: none, historyAgencies: none };
+  }
+}
+
+/** A file that couldn't be read is a problem of its own, so a check that saw nothing is never taken for one that found nothing. */
+export function unreadProblems(data: HealthData): string[] {
+  const names = { release: "the live release's record", history: 'the list of past releases', historyAgencies: 'the list of agencies with History' };
+  return (Object.keys(names) as Array<keyof HealthData>).filter(k => data[k].text === undefined)
+    .map(k => `Not checked: ${names[k]} couldn't be read from storage (${data[k].problem})`);
+}
+
+/** The agency pages' saved numbers against the live release, as CI's check did until CI lost its reading of storage. */
+export function pagesBehind(savedReleaseId: string | undefined, releaseText: string, now: number, publishedAt?: string): string | null {
+  const live = JSON.parse(releaseText) as PublishedRelease;
+  const result = agencyPagesFreshness(savedReleaseId, live.releaseId);
+  if (result.status === 'current') return null;
+  // When it went live, not when it was built: a release can wait days for its publish.
+  const since = publishedAt ?? live.generatedAt;
+  if (since && now - Date.parse(since) < PAGES_GRACE_MS) return null;
+  return result.message.replace(/\.$/, '');
+}
+
+/**
+ * The saved list of agencies with History against the published one. It matters only when the site was built with the saved list:
+ * `fetched` is whether the last deploy fetched the published one (null when that couldn't be read).
+ */
+export function historyListBehind(saved: readonly string[], published: readonly string[], fetched: boolean | null): string | null {
+  if (fetched) return null;
+  const missing = published.filter(s => !saved.includes(s)), extra = saved.filter(s => !published.includes(s));
+  if (!missing.length && !extra.length) return null;
+  const parts = [missing.length ? `missing ${missing.join(', ')}` : '', extra.length ? `still naming ${extra.join(', ')}` : ''].filter(Boolean).join('; ');
+  return fetched === null
+    ? `The saved list of agencies with History is out of date (${parts}), and whether the last deploy fetched the published one couldn't be read`
+    : `The site's list of agencies with History is out of date (${parts}): the last deploy couldn't fetch the published one (the history-list job). The next deploy tries again`;
+}
+
+/** The latest deploy that fetches the list: not a check-only run, which fetches nothing, nor one that has only just started. */
+export function lastListRun(runs: ReadonlyArray<{ id: number; display_title?: string; created_at: string }>, now: number): number | null {
+  return runs.find(r => !r.display_title?.includes('check only') && now - Date.parse(r.created_at) > 15 * 60_000)?.id ?? null;
+}
+
+/** Whether the latest deploy fetched the History list, by the file it handed to the builds; null when that can't be read. */
+async function readHistoryListFetched(now: number): Promise<boolean | null> {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) return null;
+  const get = async <T>(path: string): Promise<T> => {
+    const res = await fetch(`https://api.github.com/repos/${CODE_REPO}/actions/${path}`, timed({ headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } }));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json() as T;
+  };
+  try {
+    const { workflow_runs: runs } = await get<{ workflow_runs: Parameters<typeof lastListRun>[0] }>(`workflows/${DAILY_DEPLOY_FILE}/runs?branch=main&per_page=10`);
+    const id = lastListRun(runs, now);
+    if (id === null) return null;
+    return (await get<{ total_count: number }>(`runs/${id}/artifacts?name=${HISTORY_LIST_ARTIFACT}`)).total_count > 0;
+  } catch { return null; }
+}
+
+/** A saved or stored file that can't be read as it should be is a problem of its own, and never ends the health check. */
+export async function orProblem(what: string, check: () => string | null | Promise<string | null>): Promise<string[]> {
+  try {
+    const problem = await check();
+    return problem ? [problem] : [];
+  } catch (error) {
+    return [`Not checked: ${what} (${error instanceof Error ? error.message : error})`];
+  }
+}
+
+async function readDataFileProblems(data: HealthData, now: number): Promise<string[]> {
+  const saved = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
+  const { release, releasePublishedAt, historyAgencies } = data;
+  return [
+    ...unreadProblems(data),
+    ...(release.text === undefined ? [] : await orProblem('the agency pages against the live release',
+      () => pagesBehind(saved<{ releaseId?: string }>('shared/data/agency-pages.json').releaseId, release.text!, now, releasePublishedAt))),
+    ...(historyAgencies.text === undefined ? [] : await orProblem('the saved list of agencies with History',
+      async () => historyListBehind(saved<{ slugs: string[] }>('shared/data/history-agencies.json').slugs, (JSON.parse(historyAgencies.text!) as { slugs: string[] }).slugs, await readHistoryListFetched(now)))),
+  ];
 }
 
 // ---------- 4. Scheduled starts that never happened ----------
@@ -380,10 +490,14 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
-  const [errors, results, missingRecords, missed] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now), readMissedStarts(now)]);
+  const data = loadHealthData();
+  const unlisted = readLiveNotListed(data);
+  const [errors, results, missingRecords, missed, dataFiles] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now, data.history), readMissedStarts(now), readDataFileProblems(data, now)]);
   const problems = [
     ...(typeof errors !== 'string' && errors.spike ? [`Site server errors spiked: ${errors.last24h} in the last 24 hours, against ${errors.priorDailyAverage.toFixed(1)} a day the week before`] : []),
     ...(typeof missingRecords === 'string' ? [] : missingRecords.map(id => `${id} has no change record, and can't get one once it is pruned`)),
+    ...(unlisted ? [unlisted] : []),
+    ...dataFiles,
     ...missed.problems,
     ...results.map(r => credentialProblem(r, now)).filter((p): p is string => p !== null),
   ];

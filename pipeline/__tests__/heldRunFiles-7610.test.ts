@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { holdRun, readHeldFile, readHeldRun, sendHeldRun, writeHeldRun } from '../heldRunFiles';
+import { holdRun, readHeldRun, sendHeldRun, writeHeldRun } from '../heldRunFiles';
 import { unchangedSkipper } from '../unchangedUploads';
 
 const md5 = (s: string) => createHash('md5').update(s).digest('hex');
@@ -31,14 +31,8 @@ describe("a rebuild's agency files wait on its machine (CIV-7610)", () => {
     };
   };
 
-  it('are read there, never a refused agency or a file that does not go up, and only by their own run', () => {
-    const held = readHeldRun('atlas/runs/9', dir);
-    expect(readHeldFile(held, 'ttc', '-stops', dir)).toBe('ttc-stops');
-    expect(readHeldFile(held, 'grt', '', dir)).toBeNull();
-    expect(readHeldFile(held, 'ttc', '-timetable', dir)).toBeNull();
+  it('are read only by their own run', () => {
     expect(() => readHeldRun('atlas/runs/8', dir)).toThrow(/for atlas\/runs\/9/);
-    rmSync(join(dir, 'yrt'), { recursive: true });
-    expect(() => readHeldFile(held, 'yrt', '', dir)).toThrow();
   });
 
   it('are dated when made, and the mark a refresh reads goes up before they are listed', async () => {

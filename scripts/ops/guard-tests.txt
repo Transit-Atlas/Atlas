@@ -146,6 +146,7 @@ pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
+pipeline/__tests__/searchPrune.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
 pipeline/__tests__/stopNoPlace-7785.test.ts
 pipeline/__tests__/storedJson-5206.test.ts
@@ -163,12 +164,14 @@ scripts/__tests__/askCheck-6029.test.ts
 scripts/__tests__/askCheckShort-7314.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
+scripts/__tests__/blindChecks-7839.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
 scripts/__tests__/bucketTextReaders-7760.test.ts
 scripts/__tests__/changelogMerge-6419.test.ts
 scripts/__tests__/changelogUnreleased-6341.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/ciSupersededRuns-6187.test.ts
+scripts/__tests__/cityReads-7837.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/cloudCount-7308.test.ts
@@ -188,6 +191,7 @@ scripts/__tests__/deployBetweenMornings-5857.test.ts
 scripts/__tests__/docsIndex.test.ts
 scripts/__tests__/docsIndexCheck-6134.test.ts
 scripts/__tests__/dryRunArtifactKinds-5556.test.ts
+scripts/__tests__/dryRunWholeCopy-7818.test.ts
 scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
 scripts/__tests__/feedSwitchZips.test.ts
@@ -213,6 +217,8 @@ scripts/__tests__/linesBack-6242.test.ts
 scripts/__tests__/liveAgencyConfig.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
 scripts/__tests__/liveBackfillWindow-5237.test.ts
+scripts/__tests__/livePublishedFiles-7821.test.ts
+scripts/__tests__/liveDayFiles-7824.test.ts
 scripts/__tests__/liveRawRetention-5823.test.ts
 scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
@@ -297,10 +303,12 @@ scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
+scripts/audit/__tests__/agencyPlace-7838.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
+scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts
 scripts/records/changeRecordWorkflow.test.ts
 scripts/records/weeklyRollupIssues-2277.test.ts
@@ -481,6 +489,7 @@ src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/BottomSheet.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
+src/components/ui/__tests__/cardShade-7725.test.ts
 src/components/ui/__tests__/cursorOneSource-6397.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/estimatedTimeOneSource-6221.test.ts
@@ -615,5 +624,9 @@ scripts/__tests__/namedCardsCheck-7589.test.ts
 scripts/__tests__/rebuildWaitAlarm-7793.test.ts
 src/styles/__tests__/largerText-7578.test.ts
 scripts/__tests__/releaseCopy-7613.test.ts
+scripts/__tests__/releaseTimetables-7775.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts
 scripts/__tests__/devReleaseFiles-7770.test.ts
+pipeline/__tests__/keptReleaseReads-7773.test.ts
+scripts/__tests__/tripRecordRoutesAside-7602.test.ts
+scripts/__tests__/releaseFileFetch-7778.test.ts

@@ -5,7 +5,10 @@ import { countryForRegion } from '../shared/regionCountry';
 import { splitPaths, type SplitRows, type SplitStop } from '../shared/mcpSplitStore';
 import type { IndexedAgency, McpAgency, McpHistoryAgency, RouteSummary } from '../shared/mcpStore';
 import { buildHistoryNetwork } from './historyNetwork';
+import type { ShapeProperties } from '../shared/cardTypes';
+import { branchNamesPlace } from '../shared/format';
 import { routeDirectionLabels } from '../shared/liveGrouping';
+import { lineEndOf, rowEndStopId } from '../shared/rowEndStop';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLinesOf, routesOn, summarize, waitsOf } from './atlasData';
 import { listFigure } from './atlasData/figures';
 import { serviceClockMinutes } from './atlasData/serviceSpan';
@@ -31,6 +34,15 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
     const labels = mapLabels.get(short) ?? mapLabels.set(short, routeDirectionLabels(features, short)).get(short)!;
     return labels.get(Number(row.directionId));
   };
+  // CIV-7795: nor has it the end of each row's line, so a row whose sign names no place carries its end stop where its list stops short of it.
+  const points = new Map(stops.map(s => [s.id, { lat: s.lat, lon: s.lon }]));
+  const lineEnds = new Map((features ?? []).map(f => [f.properties as unknown, lineEndOf(f.geometry)]));
+  const lineEndStop = (row: ShapeProperties): string | undefined => {
+    const end = lineEnds.get(row);
+    if (!end || row.endStopId || branchNamesPlace(row.headsign, row.routeShortName ?? '', row.routeLongName ?? null)) return undefined;
+    const id = rowEndStopId(row, end, points, (features ?? []).map(f => f.properties as unknown as ShapeProperties));
+    return id !== row.stopOrder?.[row.stopOrder.length - 1] ? id : undefined;
+  };
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
     files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => {
@@ -42,7 +54,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};
       for (const row of r.rows) for (const id of [...((row.stopOrder as string[] | undefined) ?? []), ...(row.endStopId ? [String(row.endStopId)] : [])]) { const n = stopName.get(id); if (n != null) names[id] = n; const p = stopParent.get(id); if (p != null) parents[id] = p; }
-      files.push([splitPaths.rows(a.slug, day, r.key), { rows: r.rows.map(row => { const l = mapLabelOf(row); return { ...row, ...(l ? { mapDirectionLabel: l } : {}) }; }), names, ...(Object.keys(parents).length ? { parents } : {}) } satisfies SplitRows]);
+      files.push([splitPaths.rows(a.slug, day, r.key), { rows: r.rows.map(row => { const l = mapLabelOf(row), e = lineEndStop(row); return { ...row, ...(l ? { mapDirectionLabel: l } : {}), ...(e ? { lineEndStopId: e } : {}) }; }), names, ...(Object.keys(parents).length ? { parents } : {}) } satisfies SplitRows]);
       for (const row of r.rows) routeNames.set(String(row.routeId), [String(row.routeId), r.name, r.longName, r.mode]);
     }
   }
@@ -72,6 +84,7 @@ export const slimCatalog = (catalog: McpAgency[]): McpAgency[] => catalog.map(a 
   ...(a.lastFeedExpiry != null ? { lastFeedExpiry: a.lastFeedExpiry } : {}), ...(a.noFeedEnd ? { noFeedEnd: true } : {}), ...(a.noFeedEnd && a.noFeedEndRolling ? { noFeedEndRolling: true } : {}),
   ...(a.timetableChangedAt != null ? { timetableChangedAt: a.timetableChangedAt } : {}), ...(a.lastRefreshedAt != null ? { lastRefreshedAt: a.lastRefreshedAt } : {}),
   ...(a.temporaryService && a.temporaryUntil ? { temporaryService: true, temporaryUntil: a.temporaryUntil } : {}),
+  ...(a.listingEndedOn ? { listingEndedOn: a.listingEndedOn } : {}),
   ...(a.center ? { center: a.center } : {}), ...(a.feedCredit ? { feedCredit: a.feedCredit } : {}),
   ...(a.dataLicense ? { dataLicense: a.dataLicense } : {}),
 }));

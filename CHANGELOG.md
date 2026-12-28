@@ -5,42 +5,52 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **On a slow connection, a big agency's routes no longer count as failed while they are still downloading**: the page gave up on them after 20 seconds, tried once more, then stopped.
-- **Every page downloads far less before it opens**: each one also fetched the full list of agencies and their routes, which no page needs, so slower phones and connections waited longest.
+- **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus. At a station a train calls at twice, the count is of its call toward the place on its sign.
+- **Atlas Studio stays on the map's week when a map update fails or is undone**: it could give one week's routes with another week's trips.
+- **Stop cards no longer count a line's trips twice at some stops**: Clinton's ferry to Mukilteo said "4 trips" from 11 PM to 1 AM where 2 boats leave, and 14 other agencies had a stop like it.
+- **Pointing at an hour in a route card’s chart far more often gives one answer whichever part of the day is open**: a line with no figure for that hour kept the open part’s wait, so Mountain Metro 37 read “every 40 min” on Sunday at 8 PM, when no bus runs.
+- **A route card keeps one height while you point at its chart**: an hour with longer words made the card grow, then shrink again at the next hour.
+- **A route card’s note on when a route runs no longer contradicts the card**: it could say there are no trips after midnight above a row running until 12:14 AM, or leave out hours when buses set off.
+- **A direction that read only “Irregular” beside one with a frequency now gives its own**: NJ Transit 133 southbound on weekday afternoons read no number.
+- **Route cards list a direction whose buses set off but never pass the stop the card counts at**: MBTA 9 to City Point had no line on weekday mornings with 20 buses. Buses that all end early are named for their own last stop.
+- **Route cards open faster on busy routes**: a card read the whole day for its chart up front, and now does it when you first point at an hour.
 - **Atlas Studio gives first and last buses from the right night**: some were the night before's, so Chicago's 12 on Saturday read 1:22 AM when its last bus leaves at 1:18, and Metro-North's Harlem Line “started” at 12:01 AM with the night before's train.
+- **On a slow connection, a big agency's routes no longer count as failed while they are still downloading**: the page gave up on them after 20 seconds, tried once more, then stopped.
+- **Atlas Studio says when most of an agency's routes have ended**: Yosemite's Sonora HWY 120 read as running until May 2027, though its last day was September 30.
+- **Stop cards list every route that stops there, also where the bus's sign names no place**: Brampton 502 was missing at Mississauga City Centre and some Tallahassee stops were blank; those routes are now named by where they end.
+- **Every page downloads far less before it opens**: each one also fetched the full list of agencies and their routes, which no page needs, so slower phones and connections waited longest.
 - **AI answers time a direction's first and last trip at one stop its buses leave**: a time from one stop could be given beside another's name (ACE trains "leave Tracy" at Stockton's times).
 - **Atlas Studio's lists give each route the same first and last trip as the route's own answer**: hundreds started later or stopped earlier (Brampton's 4 on Saturday at 5:45 AM, not 5:03), and a first or last trip that runs only part of the route now says so.
+- **Cards on Live's reports and the internal pages are a pale grey instead of white in light mode, and Build stats' chat chart sits on one too**: the white stood out more than the figures on it.
 - **Atlas Studio says “usually every X” only where most waits are close to X**: a stop with waits from 4 to 44 minutes read “usually every 24”. It now gives the number of trips and the shortest and longest wait.
 - **Atlas Studio no longer says a route isn't in the schedule when it may only be off for the holidays**: Hamilton 42, a Saturday route, read as gone “on any day” in the week its December 26 trips were cancelled.
 - **Atlas Studio counts every bus between two neighbouring stops**: it left out those timed at both stops in the same minute, so TransLink 618 had “too few trips” on Saturday middays where a bus runs every 30 min.
-- **A stop card no longer says a line slows down when its own buses there don’t**: it took the time and the wait from the whole route, so it now gives that line’s trips and hours (LA Metro 81 on Saturday middays).
 - **The MCP finds agencies and lines by the names people use, and asks when a name fits several**: “the T” gave Oklahoma City, “VIA Rail” San Antonio's buses and Boston's “Green Line” only its B branch.
+- **A stop card no longer says a line slows down when its own buses there don’t**: it took the time and the wait from the whole route, so it now gives that line’s trips and hours (LA Metro 81 on Saturday middays).
 - **Atlas Studio no longer gives a longest wait shorter than the real one on some routes**: Waukesha 9 said 41 min on weekday afternoons where one wait is 61, because some of its buses weren't counted.
 - **Atlas Studio no longer answers for another route when the one asked about has no figures that day**: Galveston's 1 on a Saturday got the figures of the 1-3-4-2, a separate route.
 - **Atlas Studio says when a route has no service on a day**: asked whether Valley Transit's 11 runs on Saturdays, it said it couldn't tell, though the timetable has no Saturday trip. Where only the date Atlas reads has none, it says other Saturdays do.
 - **Atlas Studio gives the longest wait at the stop you ask about**: it said Atlas had none, or gave another stop's, for questions such as Fresno 41 at Chestnut and Dwight on a weekday afternoon (33 min).
 - **Atlas Studio always gives the longest wait when it combines routes**: Tahoe's 50 and 51 read “every 30” on Saturday evenings, with no word of the 46 minutes between one route's last bus and the other's first.
 - **Route cards show both directions where some showed only one**: MiWay 109 read every 10 min on weekday afternoons though eastbound buses come every 15, and some cards said “no trips” for a direction with buses.
+- **At Pearson Terminal 1 on weekdays, the TTC's 52 shows how often it leaves for Lawrence Station**: it read “Irregular” because the TTC's file cuts each trip in two at Terminal 3.
+- **The TTC's 54 at Rouge Hill GO shows its real late-night wait**: the TTC's file cuts those trips in two there, so each bus counted twice.
+- **Atlas Studio says when service between two stops starts or stops partway through the hours you ask about**: CTA's X9 read every 12 minutes from 6 PM to midnight, though its last bus is at 8:14 PM.
+- **Atlas Studio finds “Line 1” and “the 99 B-Line” without being told the city**: a name with a number in it was looked for only as a route number.
+- **Atlas Studio finds a route by its name alone**: asked how often the Dufferin runs, it said no agency has one, since it only looked for route numbers.
+- **The MCP’s route standard check counts the first and last waits each way**: a train the other way used to be enough to pass, so TransLink’s Expo Line met “every 15 from 7 AM” on Sundays though its first eastbound train leaves Waterfront at 7:44. A route that meets it only on its main part is now listed apart.
+- **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
+- **More stations with a slash or an “&” in their names show all their platforms on one card**: one platform’s card could leave out trains leaving from the other (BART’s Dublin / Pleasanton).
+- **Station cards leave out fewer running lines**: a card could read a platform the line doesn’t use at that time (weekday morning trains to Boston at Wellesley Farms).
+- **A stop card no longer counts one bus twice**: it happened where a route has two lines to the same place (NJ Transit 34 to Newark South Street on weekday afternoons said 8 trips where 7 leave).
 - **Atlas Studio's route lists say when service stops partway through a part of the day**: Montréal's 361 read as every 30 minutes from 2 to 6 AM, though its last buses leave before 5.
 - **The MCP no longer counts the first buses of the morning as night service**: Calgary's weekday answer listed 110 routes with "some trips" at night whose only ones were the morning's first; they're now listed apart, saying so.
 - **The MCP says when a route runs at night on only part of its line, and names each route in one list only**: Seattle 4 read as every 59 min all night, though most of its stops have no bus for hours, and Seattle 44 was both "every 90 min" and "no regular frequency".
-- **Atlas Studio finds “Line 1” and “the 99 B-Line” without being told the city**: a name with a number in it was looked for only as a route number.
-- **Atlas Studio finds a route by its name alone**: asked how often the Dufferin runs, it said no agency has one, since it only looked for route numbers.
-- **Atlas Studio says when service between two stops starts or stops partway through the hours you ask about**: CTA's X9 read every 12 minutes from 6 PM to midnight, though its last bus is at 8:14 PM.
-- **The MCP’s route standard check counts the first and last waits each way**: a train the other way used to be enough to pass, so TransLink’s Expo Line met “every 15 from 7 AM” on Sundays though its first eastbound train leaves Waterfront at 7:44. A route that meets it only on its main part is now listed apart.
-- **At Pearson Terminal 1 on weekdays, the TTC's 52 shows how often it leaves for Lawrence Station**: it read “Irregular” because the TTC's file cuts each trip in two at Terminal 3.
-- **The TTC's 54 at Rouge Hill GO shows its real late-night wait**: the TTC's file cuts those trips in two there, so each bus counted twice.
-- **A stop card no longer counts one bus twice**: it happened where a route has two lines to the same place (NJ Transit 34 to Newark South Street on weekday afternoons said 8 trips where 7 leave).
-- **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
 - **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
-- **More stations with a slash or an “&” in their names show all their platforms on one card**: one platform’s card could leave out trains leaving from the other (BART’s Dublin / Pleasanton).
-- **Station cards leave out fewer running lines**: a card could read a platform the line doesn’t use at that time (weekday morning trains to Boston at Wellesley Farms).
-- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
-- **A stop card's words no longer print over a route's name**: long ones, such as “8 trips from 2–4 AM and 5–6 AM” beside 501 Queen at Humber Loop, now go on the line below.
-- **Fewer buses count as leaving early on Live when they were only pulling in to wait**: a bus parked just past its first stop was timed as it arrived, not when it set off.
 - **A route list gives the wait where buses come just over an hour apart**: it read "Irregular" though every line on the card had a number (NJ Transit 501 at midday: every 62 min).
 - **A route list no longer names a time that comes only from short trips**: it could read as when the whole route starts or stops (TTC 133 on weekday middays, every 12 min throughout).
 - **The MCP's live answers name a direction after the stops they list**: TTC 29's stops end at Dufferin Gate but were headed “to Exhibition (Princes’ Gates)”, the longer branch.
+- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
 - **Search’s X, the Settings switches and the chart’s expand button are easier to press**: each took presses on less than 24 pixels.
 - **Keyboard users keep their place when a card opens or closes**: focus used to drop to the top of the page.
 - **Screen readers now hear each route’s frequency in the “which route?” list**: it showed only as a dot colour.
@@ -51,6 +61,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
 - **Escape in search closes the results**: it used to close the route card behind them.
 - **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
+- **A stop card's words no longer print over a route's name**: long ones, such as “8 trips from 2–4 AM and 5–6 AM” beside 501 Queen at Humber Loop, now go on the line below.
+- **Fewer buses count as leaving early on Live when they were only pulling in to wait**: a bus parked just past its first stop was timed as it arrived, not when it set off.
 - **Opening a route keeps its most frequent line on top**: a grey line for a few short trips could cover it (TTC 320 overnight, every 15 minutes, drew grey for three early buses).
 - **Stop cards on a branch say again when its buses start or stop**: where a route's paths change partway through the day, some stops lost "until" or "from" and read as if buses ran the whole time (Lexington 1).
 - **A map link with an agency open now opens where it was shared**: it jumped to the agency's centre at another zoom instead.

@@ -17,7 +17,13 @@ const spawnSync = vi.hoisted(() => vi.fn(() => ({ status: 0 })));
 const pmtilesNames = vi.hoisted(() => new Map<string, unknown>());
 
 vi.mock('../loadEnv.js', () => ({}));
-vi.mock('../r2.js', () => ({ r2Put }));
+// Storage itself, over the same made-up bucket as the public address. r2Get and r2DeleteKeys are spies, so a test can refuse one.
+const r2Get = vi.hoisted(() => vi.fn<(key: string) => Promise<string | null>>());
+const r2DeleteKeys = vi.hoisted(() => vi.fn<(keys: string[]) => Promise<number>>());
+vi.mock('../r2.js', () => ({
+  r2Put, r2Get, r2DeleteKeys,
+  r2ListObjects: async (at: string) => [...bucket.keys()].filter(k => k.startsWith(at)).map(key => ({ key, size: 1, lastModified: null })),
+}));
 vi.mock('pmtiles', () => ({
   PMTiles: class {
     constructor(private url: string) {}
@@ -86,6 +92,8 @@ beforeEach(() => {
   fs.writeFileSync(writtenManifest, JSON.stringify(manifest));
   process.chdir(dir);
   r2Put.mockClear();
+  r2Get.mockReset().mockImplementation(async key => bucket.get(key) ?? null);
+  r2DeleteKeys.mockReset().mockImplementation(async keys => { for (const k of keys) bucket.delete(k); return keys.length; });
   spawnSync.mockClear();
   pmtilesNames.clear();
   stockBucket();
@@ -126,6 +134,25 @@ describe('publish-data-release', () => {
     expect(spawnSync).toHaveBeenCalledTimes(1);
   });
 
+  // CIV-7851: the public address answers 429 after the burst of file checks; the read of the live release's file comes right after it.
+  const refuseLiveRelease = (times: number) => {
+    const real = globalThis.fetch as unknown as (input: string, init?: object) => Promise<Response>;
+    let asked = 0;
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: object) =>
+      String(input).includes('/atlas/release.json?') && asked++ < times ? new Response(null, { status: 429 }) : real(input, init)));
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void) => { queueMicrotask(fn); return 0; }) as unknown as typeof setTimeout);
+  };
+  it('publishes when the live release is read after a 429', async () => {
+    refuseLiveRelease(1);
+    await runScript();
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+  it('publishes nothing when every try at the live release is refused', async () => {
+    refuseLiveRelease(Infinity);
+    await expect(runScript()).rejects.toThrow(/Could not read .*\/atlas\/release\.json.* after 5 attempts: HTTP 429/);
+    expect(r2Put).not.toHaveBeenCalled();
+  });
+
   // CIV-7370: codeVersion names the code that put the release together; the count says which code built each agency's file.
   it('counts the agencies by the code that built each file, and leaves codeVersion alone', async () => {
     const [older, together] = ['a'.repeat(40), 'b'.repeat(40)];
@@ -155,25 +182,32 @@ describe('publish-data-release', () => {
     expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency built by unknown (the file names no version)');
   });
 
-  it('says which agency has no file, and asks again after one busy or broken answer', async () => {
+  it('says which agency has no file, and leaves the count out when a read is refused (CIV-7838)', async () => {
     const summary = path.join(dir, 'summary.md');
     vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
     // Every file is checked before this count, so only one that goes missing in between can be absent here.
-    const real = globalThis.fetch;
-    let busy = 0, broken = 0;
-    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: ['alpha', 'beta', 'gamma'].map(agency) }));
-    bucket.set(`${manifest.agencyPrefix}/gamma.json`, routeFile(RELEASE, 'gamma-1'));
-    bucket.set(`${manifest.agencyPrefix}/gamma-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
-    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: { headers?: { Range?: string } }) => {
-      if (init?.headers?.Range && String(input).includes('/alpha.json')) return new Response(null, { status: 404 });
-      if (init?.headers?.Range && String(input).includes('/beta.json') && busy++ === 0) return new Response(null, { status: 503 });
-      if (init?.headers?.Range && String(input).includes('/gamma.json') && broken++ === 0) throw new TypeError('fetch failed');
-      return real(input, init as RequestInit);
-    }));
+    const alpha = `${manifest.agencyPrefix}/alpha.json`;
+    r2Get.mockImplementation(async key => (key === alpha ? null : bucket.get(key) ?? null));
+    await runScript();
+    const pointer = () => JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer().agenciesByCode).toEqual([{ commit: null, date: null, agencies: 1 }]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
+
+    r2Put.mockClear();
+    fs.writeFileSync(writtenManifest, JSON.stringify(manifest));
+    bucket.delete('atlas/release.json');
+    r2Get.mockImplementation(async key => { if (key === alpha) throw new Error('Access Denied'); return bucket.get(key) ?? null; });
+    await runScript();
+    expect(pointer().agenciesByCode).toBeUndefined();
+    expect(vi.mocked(console.warn).mock.calls.flat().join('\n')).toContain('left out: Access Denied');
+  });
+
+  it("counts from the files the release check kept, without reading storage again (CIV-7838)", async () => {
+    vi.stubEnv('ATLAS_RELEASE_READS', path.join(dir, 'reads'));
     await runScript();
     const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
     expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 2 }]);
-    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
+    expect(r2Get.mock.calls.filter(([key]) => /agencies\/(alpha|beta)\.json$/.test(key))).toEqual([]);
   });
 
   it('refuses without a local manifest', async () => {
@@ -293,6 +327,95 @@ describe('publish-data-release', () => {
     await runScript();
     expect(putKeys()).not.toContain('atlas/release-history.json');
     expect(fs.existsSync(writtenManifest)).toBe(false);
+  });
+
+  // CIV-7815: on 2026-12-28 the public address refused the list twice (429), the publish only warned, and the clean-up then
+  // deleted the map files of the release live until that minute, which the list didn't name.
+  describe('the list of past releases and the clean-up', () => {
+    const HISTORY = 'atlas/release-history.json';
+    const at = (day: number) => `2026-10-0${day}T12:00:00.000Z`;
+    const past = (id: string) => [...bucket.keys()].filter(k => k.startsWith(`atlas/releases/release-${id}/`));
+    let summary: string;
+    /** Four past releases, the last one live; the list names the ones given. */
+    function pastReleases(listed: number[]) {
+      for (const n of [1, 2, 3, 4]) {
+        const m = { ...manifest, releaseId: `release-aaa${n}`, generatedAt: at(n) };
+        bucket.set(`atlas/releases/release-aaa${n}/manifest.json`, JSON.stringify(m));
+        bucket.set(`atlas/releases/release-aaa${n}/atlas.pmtiles`, 'tiles');
+        if (n === 4) bucket.set('atlas/release.json', JSON.stringify(m));
+      }
+      bucket.set(HISTORY, JSON.stringify(listed.map(n => ({ releaseId: `release-aaa${n}`, generatedAt: at(n) }))));
+    }
+    const listedNow = () => (JSON.parse(bucket.get(HISTORY)!) as Array<{ releaseId: string }>).map(r => r.releaseId);
+
+    beforeEach(() => {
+      summary = path.join(dir, 'summary.md');
+      vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+      r2Put.mockImplementation(async (...args: unknown[]) => { bucket.set(args[0] as string, args[1] as string); });
+    });
+    afterEach(() => { r2Put.mockImplementation(async () => undefined); });
+
+    it('reads the list from storage, not the public address, adds the live release it lacked, and keeps that one', async () => {
+      pastReleases([1, 2, 3]);
+      const real = globalThis.fetch;
+      vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => String(input).includes(HISTORY) ? new Response(null, { status: 429 }) : real(input, init)));
+      await runScript();
+      expect(listedNow()).toEqual(['release-aaa1', 'release-aaa2', 'release-aaa3', 'release-aaa4', RELEASE]);
+      expect(['aaa1', 'aaa2', 'aaa3', 'aaa4'].map(id => past(id).length)).toEqual([0, 0, 2, 2]);
+      expect(fs.existsSync(summary) ? fs.readFileSync(summary, 'utf8') : '').not.toContain('needs a look');
+    });
+
+    // CIV-7822: 4 was bad, so Atlas went back to 2; the clean-up counted by date alone, kept 3 and 4 and deleted 2.
+    it('keeps the good release Atlas went back to, at this publish and the next', async () => {
+      pastReleases([1, 2, 3, 4]);
+      bucket.set('atlas/release.json', bucket.get('atlas/releases/release-aaa2/manifest.json')!);
+      for (const k of past('aaa1')) bucket.delete(k); // only three are ever kept
+      await runScript();
+      expect(['aaa2', 'aaa3', 'aaa4'].map(id => past(id).length)).toEqual([2, 0, 2]);
+      expect((JSON.parse(bucket.get(HISTORY)!) as Array<{ releaseId: string; wentBackPast?: true }>).filter(r => r.wentBackPast).map(r => r.releaseId)).toEqual(['release-aaa3', 'release-aaa4']);
+
+      const next = { ...manifest, releaseId: 'release-new2', generatedAt: '2026-10-15T12:00:00.000Z' };
+      const again = JSON.parse(JSON.stringify(next).replaceAll(`${prefix}/`, 'atlas/releases/release-new2/')) as typeof manifest;
+      for (const [key, body] of [...bucket]) if (key.startsWith(`${prefix}/`)) bucket.set(key.replace(RELEASE, 'release-new2'), body.replaceAll(RELEASE, 'release-new2'));
+      bucket.set('atlas/releases/release-new2/manifest.json', JSON.stringify(again));
+      pmtilesNames.set(again.pmtilesKey, 'release-new2');
+      pmtilesNames.set(again.overviewPmtilesKey, 'release-new2');
+      fs.writeFileSync(writtenManifest, JSON.stringify(again));
+      await runScript();
+      expect(JSON.parse(bucket.get('atlas/release.json')!).releaseId).toBe('release-new2');
+      expect(['aaa2', 'aaa4', 'new1'].map(id => past(id).length > 0)).toEqual([true, false, true]);
+    });
+
+    const nothingDeleted = async (why: string) => {
+      await runScript();
+      expect(JSON.parse(bucket.get('atlas/release.json')!).releaseId).toBe(RELEASE);
+      expect(r2DeleteKeys).not.toHaveBeenCalled();
+      expect(fs.readFileSync(summary, 'utf8')).toContain(why);
+      expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toMatch(/^::error title=Release published, clean-up needs a look::/m);
+    };
+
+    it('deletes nothing, and says so on the run, when the list cannot be read', async () => {
+      pastReleases([1, 2, 3, 4]);
+      // A list that already names the new release, so only the refused read can stop the clean-up.
+      bucket.set(HISTORY, JSON.stringify([...JSON.parse(bucket.get(HISTORY)!), { releaseId: RELEASE, generatedAt: manifest.generatedAt }]));
+      let refused = 0;
+      // Only the publish's own read is refused: the clean-up's read right after would have worked, as it did that morning.
+      r2Get.mockImplementation(async key => { if (key === HISTORY && refused++ === 0) throw new Error('Too many requests'); return bucket.get(key) ?? null; });
+      await nothingDeleted('Too many requests');
+    });
+
+    it('deletes nothing, and says so on the run, when the list cannot be written', async () => {
+      pastReleases([1, 2, 3, 4]);
+      r2Put.mockImplementation(async (...args: unknown[]) => { if (args[0] === HISTORY) throw new Error('R2 down'); bucket.set(args[0] as string, args[1] as string); });
+      await nothingDeleted('R2 down');
+    });
+
+    it.each([['not a list', '{"releases":[]}'], ['an entry with no date', '[{"releaseId":"release-aaa1"}]']])('neither overwrites nor deletes by a damaged list: %s', async (_name, text) => {
+      pastReleases([]);
+      bucket.set(HISTORY, text);
+      await nothingDeleted('holds something other than releases');
+      expect(bucket.get(HISTORY)).toBe(text);
+    });
   });
 
   it('does not fail the publish when the agency summaries refresh fails', async () => {

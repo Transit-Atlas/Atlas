@@ -493,7 +493,8 @@ export function compareAgencySides(slug: string, base: Side, change: Side, overl
   }
   if (overlays) {
     try {
-      const geo = (fc: typeof b) => ({ type: 'FeatureCollection', features: fc.features ?? [] }) as GeoJSON.FeatureCollection;
+      // The app adds the agency's slug as it loads a file; what the map draws can depend on it (CIV-7670's Pink Line).
+      const geo = (fc: typeof b) => ({ type: 'FeatureCollection', features: (fc.features ?? []).map(f => ({ ...f, properties: { ...f.properties, agencySlug: slug } })) }) as unknown as GeoJSON.FeatureCollection;
       append(out.diffs, diffOverlays(slug, overlayShapes(overlays.base, slug, geo(b)), overlayShapes(overlays.change, slug, geo(c))));
     } catch {
       out.overlayFailed = true;

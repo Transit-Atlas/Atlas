@@ -123,6 +123,8 @@ function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge
  * its buses' first stop's (COLTS 52 at 2496, weekday AM peak, 6:03 and 7:03, read "2 trips from 7–9 AM").
  * CIV-7587: a stop on only some of the paths a row reads together (`onlySomePaths`) gets its own edge too: the measuring stop,
  * which every path passes, can start later or end earlier than it.
+ * CIV-7670: a tail row can be measured at a stop only some of its buses reach (`rowTripsIn`, the row's own trips in a period). Where it has more
+ * than that stop, the measuring stop gets its departures too, or its card has no hours to give: Yuma's 5 at 509, "1 trip from 7–8 AM".
  */
 export function stopPeriodEdges(
   depsAtStop: ReadonlyMap<string, readonly number[]>,
@@ -131,11 +133,15 @@ export function stopPeriodEdges(
   stopIds: readonly string[],
   everyStop = false,
   onlySomePaths: (stopId: string) => boolean = () => false,
+  rowTripsIn?: (period: PeriodKey) => number,
 ): Record<string, StopEdgesByPeriod> | null {
   const atMeasuring = periodSpans(depsAtStop.get(measuringStop) ?? []);
   const out: Record<string, StopEdgesByPeriod> = {};
   for (const stopId of stopIds) {
-    if (stopId === measuringStop && !everyStop) continue;
+    if (stopId === measuringStop && !everyStop) {
+      for (const [pk, span] of Object.entries(atMeasuring) as [PeriodKey, StopPeriodEdge][]) if (rowTripsIn && rowTripsIn(pk) > span[2]) (out[stopId] ??= {})[pk] = span;
+      continue;
+    }
     const deps = depsAtStop.get(stopId);
     if (!deps || deps.length === 0) continue;
     const spans = periodSpans(deps);

@@ -13,16 +13,19 @@
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
-import { s3Text } from '../../shared/storedText';
+import { partText, s3Text, type StoredPart } from '../../shared/storedText';
 import { parseSegmentsFileName } from '../../shared/liveStudioAgencies';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, type StudioLivePointer } from '../studioLiveRun';
+import { STUDIO_LIVE_POINTER, studioFilePlaces, studioLiveRunPrefix, type StudioLivePointer } from '../studioLiveRun';
 import { getR2Client, requireEnv } from '../../pipeline/r2';
 import { arg } from '../lib/cliArg';
 
 const only = arg('--only')?.split(',');
 const bucket = requireEnv('MCP_LIVE_BUCKET');
 const s3 = getR2Client();
-const get = async (Key: string) => s3Text(await s3.send(new GetObjectCommand({ Bucket: bucket, Key })));
+const get = async (Key: string, part?: StoredPart) => {
+  const got = await s3.send(new GetObjectCommand({ Bucket: bucket, Key, ...(part ? { Range: `bytes=${part.offset}-${part.offset + part.length - 1}` } : {}) }));
+  return part ? partText(await got.Body!.transformToByteArray(), part) : s3Text(got);
+};
 
 const dir = resolve(process.env.LIVE_SEGMENTS_DIR ?? '../_live-data/out');
 mkdirSync(dir, { recursive: true });
@@ -37,7 +40,7 @@ for (const [slug, a] of Object.entries(pointer.agencies)) {
   const side = join(dir, `.sync-${slug}`);
   rmSync(side, { recursive: true, force: true });
   mkdirSync(side);
-  for (const f of a.files) writeFileSync(join(side, f), await get(`${studioLiveRunPrefix(a.run)}${slug}/${f}`));
+  for (const [f, { file, part }] of studioFilePlaces(a)) writeFileSync(join(side, f), await get(`${studioLiveRunPrefix(a.run)}${slug}/${file}`, part));
   for (const f of agencyFiles(slug)) rmSync(join(dir, f));
   for (const f of a.files) renameSync(join(side, f), join(dir, f));
   rmSync(side, { recursive: true });
