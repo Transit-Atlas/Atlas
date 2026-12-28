@@ -6,9 +6,12 @@
  * A kept file is used only while R2's own listing gives that key the same ETag, and only if its bytes still hash to it. So a
  * copy can't answer for another release, for a file rewritten since, or with bytes R2 never served. The ETag of a file sent in
  * one piece is its MD5; one sent in several (100 MB and over) has no such check and is always read from R2.
+ *
+ * CIV-7745: that listing is kept too (about 46 billed requests for one MCP folder, 45 jobs a day). Its name holds when the
+ * folder's manifest was written, and a rebuild writes its manifest last, so a list is only ever found for the build it is of.
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { listedHash, MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
@@ -17,6 +20,8 @@ import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/path
 import type { StoredObject } from './cloudJobData.js';
 
 export const SHARED_FILES = 'cloud-job-release-files';
+/** The name a folder's kept list goes by: the folder, and when its manifest was written. The 1 is the list's own format. */
+export const listName = (folder: string, stamp: string): string => `cloud-job-release-list-1-${createHash('md5').update(`${folder}\n${stamp}`).digest('hex')}`;
 /** Reads of one folder before its listing and the shared files are fetched: a job after a few files costs less without them. */
 export const LIST_AFTER = 25;
 /** The most earlier jobs' files one job fetches. */
@@ -67,12 +72,14 @@ export interface Part { size: number; load(into: string): Promise<void> }
 export interface Listed { etag: string; written: number }
 
 export interface CopySource {
-  /** Holds `new` (what this job read) and `shared` (what earlier jobs did). */
+  /** Holds `new` (what this job read), `shared` (what earlier jobs did) and `lists` (the folders it listed). */
   dir: string;
   /** Every key in a folder with its ETag and when it was last written, as R2 has it now. */
   list(folder: string): Promise<Map<string, Listed>>;
   /** When a file was last written; null when it isn't there. */
   written(key: string): Promise<string | null>;
+  /** The list an earlier job kept under this name (listName), as it was written; null when there is none. */
+  kept?(name: string): Promise<string | null>;
   /** Earlier jobs' files, newest first. */
   parts(): Promise<Part[]>;
   /** Saves a whole file from R2. */
@@ -87,9 +94,9 @@ export interface CopySource {
   retryMs?: number;
 }
 
-export function releaseCopy({ dir, list, written, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS }: CopySource) {
-  const own = join(dir, 'new'), shared = join(dir, 'shared');
-  for (const d of [own, shared]) mkdirSync(d, { recursive: true });
+export function releaseCopy({ dir, list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS }: CopySource) {
+  const own = join(dir, 'new'), shared = join(dir, 'shared'), lists = join(dir, 'lists');
+  for (const d of [own, shared, lists]) mkdirSync(d, { recursive: true });
   const index = new Map<string, KeptFile>(); // by key and MD5
   const packs = new Map<string, KeptFile>(), pending = new Map<string, Promise<KeptFile | null>>(), checked = new Set<string>();
   const at = (key: string, md5: string) => `${key}\n${md5}`;
@@ -151,15 +158,50 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
   const REWRITTEN = "the release's files were rewritten while this job ran, so its figures would mix old and new files. Run it again";
   const UNFINISHED = "a rebuild of the release's MCP files is under way or stopped before its end, so its files are part old and part new. Run it again once a rebuild has finished";
 
-  /** Asks R2 what the folder holds. Stops the job unless that is one whole build, and every file it was given is part of it. */
-  async function relist(folder: string, f: Folder): Promise<void> {
-    const stamp = await written(`${folder}/${splitPaths.manifest}`), files = await list(folder);
+  /** The list an earlier job kept of this same build, or null. One that can't be read, or isn't what its name says, isn't used. */
+  async function keptList(folder: string, stamp: string): Promise<Map<string, string> | null> {
+    try {
+      const text = await keptText(listName(folder, stamp));
+      if (text === null) return null;
+      const { folder: of, stamp: at, etags } = JSON.parse(text) as { folder?: string; stamp?: string; etags?: Array<[string, string]> };
+      const files = new Map(etags);
+      if (of !== folder || at !== stamp || !files.has(splitPaths.manifest)) throw Object.assign(new Error(), { name: 'WrongList' });
+      return new Map([...files].map(([name, etag]) => [`${folder}/${name}`, etag]));
+    } catch (error) { problem(`an earlier job's list not read (${why(error)})`); return null; }
+  }
+  /** Keeps a list for later jobs, under its whole name only once it is all there. */
+  function keepList(folder: string, stamp: string, etags: Map<string, string>): void {
+    const file = join(lists, `${listName(folder, stamp)}.json`);
+    try {
+      writeFileSync(`${file}.part`, JSON.stringify({ folder, stamp, etags: [...etags].map(([key, etag]) => [key.slice(folder.length + 1), etag]) }));
+      renameSync(`${file}.part`, file);
+    } catch (error) { problem(`the list not kept (${why(error)})`); }
+  }
+
+  /**
+   * Finds what the folder holds: from the list an earlier job kept of this build, else (`fresh`, or none kept) from R2. Stops the
+   * job unless that is one whole build, and every file it was given is part of it.
+   */
+  async function relist(folder: string, f: Folder, fresh: boolean): Promise<void> {
+    const stamp = await written(`${folder}/${splitPaths.manifest}`), dated = stamp !== null && /^\d+$/.test(stamp);
+    const same = dated && !fresh ? await keptList(folder, stamp) : null;
+    if (same) {
+      f.now = same;
+      f.stamp = stamp;
+      if ([...f.served].some(([key, etag]) => same.get(key) !== etag)) stopped ??= REWRITTEN;
+      if (!stopped) f.ready = cover(same);
+      return;
+    }
+    const files = await list(folder);
     const etags = new Map([...files].map(([key, file]) => [key, file.etag]));
     if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
     // A rebuild sends its manifest last (mcp/releaseMcpFiles.ts), so in the live release a file newer than that is from one
     // that hasn't finished. An older release isn't rebuilt, and a rebuild that stopped on its last day says nothing now.
     const manifest = files.get(`${folder}/${splitPaths.manifest}`)?.written;
-    if (manifest !== undefined && [...files.values()].some(file => file.written > manifest) && folder === await live()) stopped ??= UNFINISHED;
+    const whole = manifest !== undefined && ![...files.values()].some(file => file.written > manifest);
+    if (manifest !== undefined && !whole && folder === await live()) stopped ??= UNFINISHED;
+    // Kept only as the list of the build its manifest finished: R2 gives one file's time in whole seconds, a list's in thousandths.
+    if (dated && whole && Math.floor(manifest / 1000) === Math.floor(Number(stamp) / 1000)) keepList(folder, stamp, etags);
     // Last, so a check that couldn't be finished is made again. A file given out meanwhile is held against the new listing in `saw`.
     f.now = etags;
     f.stamp = stamp;
@@ -176,7 +218,7 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     // often as the public address would refresh a file, and a newer one means a new listing.
     return f.listing = (async () => {
       if (!must && f.now && await written(`${folder}/${splitPaths.manifest}`) === f.stamp) return;
-      await relist(folder, f);
+      await relist(folder, f, must);
     })().catch(error => {
       problem(`a folder not listed (${why(error)}), so files rewritten meanwhile would not be noticed`);
       f.checkedAt = now() - MCP_FILE_CACHE_SECONDS * 1000 + RETRY_MS;
