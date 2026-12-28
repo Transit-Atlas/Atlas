@@ -70,24 +70,13 @@ export function writeRefreshRunResult(
 }
 
 /**
- * Whether PMTiles may be rebuilt after a refresh run. `complete` (every agency
- * processed or unchanged) is what refresh-release requires for a targeted
- * batch. A full run always has agencies that kept their live data (country-
+ * Whether PMTiles may be rebuilt after a refresh run. A full run always has agencies that kept their live data (country-
  * gated, stale, drop-refused); their artifacts still match, so only a failed
  * agency blocks the rebuild.
  */
 export function canRebuildPmtilesAfterRefresh(result: RefreshRunResult): boolean {
   return result.requestedSlugs.length > 0
     && Object.values(result.statuses).every(status => status !== 'failed');
-}
-
-export function readRefreshRunResult(): RefreshRunResult | null {
-  if (!fs.existsSync(REFRESH_RESULT_PATH)) return null;
-  try {
-    return JSON.parse(fs.readFileSync(REFRESH_RESULT_PATH, 'utf8')) as RefreshRunResult;
-  } catch {
-    return null;
-  }
 }
 
 export function clearDataRefreshHandoff(): void {

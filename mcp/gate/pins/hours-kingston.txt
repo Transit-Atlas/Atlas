@@ -9,7 +9,7 @@ ok: true
   {
    "route": "11",
    "name": "11 — Cataraqui Centre - Train Station",
-   "first": "6:45 AM",
+   "first": "6:15 AM",
    "last": "9:40 PM"
   },
   {
