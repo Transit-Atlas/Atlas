@@ -3,15 +3,10 @@
  * in the log: tippecanoe ends the whole build on a point at null,null (code 107). The feed check stops ordinary stops
  * without one, but GTFS lets a boarding area or generic node have none, and a trip can name it.
  */
+import { stopPlace } from '../shared/stopPlace.js';
 import type { Feature } from './pmtilesFeatures.js';
 
 interface CompactStop { name?: string; lat?: number | string | null; lon?: number | string | null }
-
-/** The stop's position, or null where either half isn't a number. */
-export function stopPlace(stop: { lat?: unknown; lon?: unknown } | null | undefined): { lat: number; lon: number } | null {
-  const lat = parseFloat(String(stop?.lat)), lon = parseFloat(String(stop?.lon));
-  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
-}
 
 /** `data` is a stops file: the compact index (stop id -> name and place), or the older GeoJSON. */
 export function stopTileFeatures(slug: string, data: unknown, warn: (line: string) => void = console.warn): Feature[] {

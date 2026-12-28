@@ -6,6 +6,7 @@ import { getAgencyBounds, type getRegionalView } from '../../../utils/regionView
 import { routeKeyForShortName, splitRouteKey } from '../../../../shared/routeKey';
 import { fitTargetForPoints, routeFitTarget, routeLinesForFit } from '../../../utils/routeFitTarget';
 import { lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
+import { stopPlace } from '../../../../shared/stopPlace';
 import { MAP_MOVE_MS, ROUTE_CARD_FRAME_ATTR, cardBesideMap, ensureRouteOnScreen, paddedCenter, routeFitStep, sameRouteKey, selectionFramePadding } from './routeFraming';
 import { shouldApplyResetView } from './resetView';
 import { moveMapView } from './mapView';
@@ -255,6 +256,7 @@ export function useSelectionFraming(
       );
       if (stopFeature && stopFeature.geometry.type === 'Point') {
         const [lon, lat] = stopFeature.geometry.coordinates;
+        if (!stopPlace({ lat, lon })) return; // CIV-7785: a stop with no location has nowhere to fly to
         flownStopRef.current = selectedStop;
         if (stopFromVehicleCard === selectedStop && map.getBounds().contains([lon, lat])) return;
         moveMapView(map, 'user-pick', { fly: {

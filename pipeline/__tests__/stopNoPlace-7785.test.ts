@@ -3,7 +3,11 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
 import { buildSearchStops } from '../searchIndex';
-import { stopPlace, stopTileFeatures } from '../stopTileFeatures';
+import { readFileSync } from 'node:fs';
+import { stopPointsOf } from '../../shared/agencyPlace';
+import { stopPlace } from '../../shared/stopPlace';
+import { stopsJsonPoints } from '../agencyIdentity';
+import { stopTileFeatures } from '../stopTileFeatures';
 import { resolve } from 'node:path';
 import { zipDir } from './fixtureZip';
 
@@ -41,6 +45,20 @@ describe('a stop with no location', () => {
     const search = JSON.stringify([...buildSearchStops([{ slug: 'a', routes: { features: [] }, stops: { x: { name: 'Nowhere', lat: null, lon: null }, y: { name: 'Somewhere', lat: 43, lon: -79 } } }] as never)]);
     expect(search).toContain('Somewhere');
     expect(search).not.toContain('Nowhere');
+  });
+
+  it('is not a place at 0,0 when the agency\'s area is read', () => {
+    expect(stopsJsonPoints(JSON.stringify({ x: { name: 'N', lat: null, lon: null }, y: { name: 'S', lat: 43, lon: -79 } }))).toEqual([[43, -79]]);
+    const point = (stopId: string, coordinates: unknown) => ({ geometry: { type: 'Point', coordinates }, properties: { stopId } });
+    expect(stopPointsOf([point('x', [null, null]), point('y', [-79, 43])] as never)).toEqual([[43, -79]]);
+  });
+
+  it('both map builds make their stops this way', () => {
+    for (const f of ['build-pmtiles.ts', 'build-pmtiles-incremental.ts']) {
+      const source = readFileSync(resolve(__dirname, '..', f), 'utf8');
+      expect(source, f).toContain('...stopTileFeatures(slug, ');
+      expect(source, f).not.toMatch(/parseFloat\(s\.l(at|on)\)/);
+    }
   });
 
   it('changes nothing for stops that have one', () => {
