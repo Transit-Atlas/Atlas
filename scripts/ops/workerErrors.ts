@@ -47,11 +47,11 @@ export async function workerRuns(graphql: Graphql, account: string, from: string
 }
 
 export interface HourOfRuns { worker: string; hour: string; requests: number; subrequests: number }
-/** CIV-7779: one day's runs of each Atlas Worker by hour, and what those runs asked of other services, to set beside the storage reads by hour. */
+/** CIV-7779: one day's runs of each Atlas Worker by hour, and Cloudflare's subrequests for them, to set beside the storage reads by hour. Its metrics page counts `fetch` calls as subrequests, its limits page storage and database calls too, so these hint at a Worker's reads and don't count them. */
 export function workerHourLines(rows: readonly HourOfRuns[], day: string): string[] {
   const ours = rows.filter(r => r.worker.startsWith(ATLAS_WORKER));
   if (!ours.length) return [`Workers by hour on ${day}: Cloudflare gave no runs.`];
-  const lines = [`Workers by hour on ${day}, 00 to 23 (UTC)${rows.length >= ROWS ? ' (cut short)' : ''}:`];
+  const lines = [`Workers by hour on ${day}, 00 to 23 (UTC)${rows.length >= ROWS ? ' (cut short, so the real counts may be higher)' : ''}. The requests are Cloudflare's subrequests: calls to any site, Worker or database, and maybe not its storage reads:`];
   for (const worker of [...new Set(ours.map(r => r.worker))].sort()) for (const [what, of] of [['runs', 'requests'], ['requests they made', 'subrequests']] as const) {
     const hours = Array<number>(24).fill(0);
     for (const r of ours) if (r.worker === worker) hours[Number(r.hour)] += r[of];

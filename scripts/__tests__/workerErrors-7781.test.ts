@@ -51,7 +51,7 @@ describe("A day's Worker runs by hour (CIV-7779)", () => {
     const got = (scriptName: string, hour: string, requests: number, subrequests: number) => ({ sum: { requests, subrequests }, dimensions: { scriptName, datetimeHour: `2026-12-27T${hour}:00:00Z` } });
     const graphql = (async () => ({ viewer: { accounts: [{ workersInvocationsAdaptive: [got('atlas-studio-mcp', '10', 5, 40), got('atlas-studio-mcp', '10', 1, 2), got('atlas-studio-mcp', '23', 2, 9), got('someone-elses', '10', 7, 7)] }] } })) as never;
     expect(workerHourLines(await workerHours(graphql, 'acct', '2026-12-27'), '2026-12-27')).toEqual([
-      'Workers by hour on 2026-12-27, 00 to 23 (UTC):',
+      'Workers by hour on 2026-12-27, 00 to 23 (UTC). The requests are Cloudflare's subrequests: calls to any site, Worker or database, and maybe not its storage reads:',
       `  atlas-studio-mcp runs: 8; ${hours({ 10: 6, 23: 2 })}`,
       `  atlas-studio-mcp requests they made: 51; ${hours({ 10: 42, 23: 9 })}`,
     ]);
