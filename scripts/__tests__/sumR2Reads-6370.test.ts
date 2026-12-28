@@ -14,11 +14,11 @@ describe("a Live refresh counts its R2 reads (CIV-6370)", () => {
   it('sums every fetch of the run', () => {
     const { gets, fetches } = sumR2Reads('{"packs":24,"noPack":1,"packErrors":0,"singles":120,"v1":0,"lists":1}\n\n{"packs":360,"noPack":0,"packErrors":2,"singles":240,"v1":3}\n');
     expect(fetches).toBe(2);
-    expect(gets).toEqual({ packs: 384, noPack: 1, packErrors: 2, singles: 360, v1: 3, lists: 1 });
-    expect(archiveGetsText(gets)).toBe('747 (384 hour packs, 1 hours without one, 2 pack errors, 360 single snapshots, 3 old-layout snapshots), 1 folder listings');
+    expect(gets).toEqual({ dayFiles: 0, packs: 384, noPack: 1, packErrors: 2, singles: 360, v1: 3, lists: 1 });
+    expect(archiveGetsText(gets)).toBe('747 (0 day files, 384 hour packs, 1 hours without one, 2 pack errors, 360 single snapshots, 3 old-layout snapshots), 1 folder listings');
   });
   it('an empty or missing log is no reads', () => {
-    expect(sumR2Reads('')).toEqual({ gets: { packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 0 }, fetches: 0 });
+    expect(sumR2Reads('')).toEqual({ gets: { dayFiles: 0, packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 0 }, fetches: 0 });
   });
   it('both Live refreshes log every fetch and print the total', () => {
     for (const f of ['studio-live-refresh.yml', 'live-report-refresh.yml']) {

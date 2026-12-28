@@ -78,6 +78,9 @@
     "Download the trip record files (none when a route was not analysed)": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." },
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." }
   },
+  "live-day-files.yml": {
+    "Make the day files": { "hides": 1, "why": "\"Say when the day files were not made\" opens an issue after a daily run, and the last step fails the run." }
+  },
   "live-trip-record.yml": {
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue after a daily run, and the last step fails the run." }
   },
