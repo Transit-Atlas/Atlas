@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **On a slow connection, a big agency's routes no longer count as failed while they are still downloading**: the page gave up on them after 20 seconds, tried once more, then stopped.
 - **Every page downloads far less before it opens**: each one also fetched the full list of agencies and their routes, which no page needs, so slower phones and connections waited longest.
 - **AI answers time a direction's first and last trip at one stop its buses leave**: a time from one stop could be given beside another's name (ACE trains "leave Tracy" at Stockton's times).
 - **Atlas Studio's lists give each route the same first and last trip as the route's own answer**: hundreds started later or stopped earlier (Brampton's 4 on Saturday at 5:45 AM, not 5:03), and a first or last trip that runs only part of the route now says so.

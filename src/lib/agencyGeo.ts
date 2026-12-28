@@ -119,6 +119,8 @@ const inflight = new Map<string, Promise<GeoJSON.FeatureCollection>>();
 // A hung/crashed worker (fails to boot, CSP-blocked, module error outside its own
 // try/catch) must not leave a request pending forever with nothing to reject it.
 const WORKER_REQUEST_TIMEOUT_MS = 20_000;
+/** Once the worker says it has started on a file, that file's own time limit counts, and then the worker's time to work through it. */
+const WORKER_READING_TIMEOUT_MS = AGENCY_FETCH_TIMEOUT_MS + WORKER_REQUEST_TIMEOUT_MS;
 
 let worker: Worker | null = null;
 /** Collections the worker already normalized (CIV-4935), so the main thread doesn't do it a second time. */
@@ -127,7 +129,7 @@ const normalizedByWorker = new WeakSet<GeoJSON.FeatureCollection>();
 const partial = new Map<string, { data: GeoJSON.FeatureCollection; received: number }>();
 const pendingRequests = new Map<
   string,
-  { resolve: (data: GeoJSON.FeatureCollection) => void; reject: (err: any) => void }
+  { resolve: (data: GeoJSON.FeatureCollection) => void; reject: (err: any) => void; reading: () => void }
 >();
 
 function getWorker(): Worker | null {
@@ -135,10 +137,11 @@ function getWorker(): Worker | null {
   if (!worker) {
     worker = new Worker(new URL('./geoWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent) => {
-      const { slug, key: sentKey, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
+      const { slug, key: sentKey, reading, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
       const key: string = sentKey ?? slug;
       const req = pendingRequests.get(key);
       if (!req) return;
+      if (reading) { req.reading(); return; }
       if (success && parts > 1) {
         // CIV-4935: a big agency arrives in parts (geoWorker.ts); resolve once the last one is in.
         if (part === 0) {
@@ -184,14 +187,17 @@ function registerPendingRequest(
   resolve: (data: GeoJSON.FeatureCollection) => void,
   reject: (err: any) => void,
 ): void {
-  const timeoutId = setTimeout(() => {
+  const giveUp = () => {
     if (pendingRequests.delete(key)) {
       reject(new Error(`${key} worker request timed out`));
     }
-  }, WORKER_REQUEST_TIMEOUT_MS);
+  };
+  let timeoutId = setTimeout(giveUp, WORKER_REQUEST_TIMEOUT_MS);
   pendingRequests.set(key, {
     resolve: (data) => { clearTimeout(timeoutId); resolve(data); },
     reject: (err) => { clearTimeout(timeoutId); reject(err); },
+    // A slow connection's download is not a hung worker: given up on at 20 seconds, the TTC's routes were asked for again and could fail for good.
+    reading: () => { clearTimeout(timeoutId); timeoutId = setTimeout(giveUp, WORKER_READING_TIMEOUT_MS); },
   });
 }
 
