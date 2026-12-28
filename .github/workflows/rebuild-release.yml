@@ -155,6 +155,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read # CIV-7773: to download the release files earlier dry runs kept
     timeout-minutes: 345
     env:
       REF_INPUT: ${{ inputs.ref }}
@@ -165,6 +166,7 @@ jobs:
       RUN_AT_INPUT: ${{ inputs.run_at }}
       # CIV-3176: the dry run only; the publish job never sets it.
       ATLAS_STUDIO_VEHICLES_FAIL_TEST: ${{ inputs.studio_fail_test }}
+      ATLAS_KEPT_RELEASE: http://127.0.0.1:47880 # CIV-7773: the dry run only, too
       NODE_OPTIONS: --max-old-space-size=8192
     # GUARD (#1652): by default the dry run turns on the same CIV-1959 switches the publish job reads
     # from vars.ATLAS_*, so its release diff compares like with like. A dry run with them off compared
@@ -279,6 +281,24 @@ jobs:
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
+      # CIV-7773: the live release's agency files, which the comparisons below read, come from a copy earlier dry runs left; whatever
+      # it lacks is read from storage. A failure here, or a base too old to have it, leaves every read to storage as before.
+      - name: Serve the release files earlier dry runs kept
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          KEPT_FILES_NAME: dry-run-release-files
+          NODE_OPTIONS: --max-old-space-size=1024
+        run: |
+          [ -f pipeline/keptReleaseReads.ts ] || { echo "This side's code reads every file from storage."; exit 0; }
+          nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 "$RUNNER_TEMP/release-files" > "$RUNNER_TEMP/data-server.txt" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/data-server.txt"; exit 1
+
       - name: Check the timezone
         run: |
           date
@@ -482,6 +502,10 @@ jobs:
           open(out, 'a').write(f'fatal={fatal}\n')
           PY
 
+      - name: Say how much disk and memory the tile build starts with
+        if: always()
+        run: df -h "$RUNNER_TEMP" | tail -1; free -m | sed -n 2p
+
       - name: Build PMTiles from the reprocessed data (dry run)
         if: always() && steps.summary.outputs.report == 'true'
         # The run prefix has nothing staged in a dry run (read-only keys): this checks the listing and
@@ -536,6 +560,43 @@ jobs:
           R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+
+      - name: Say how many storage reads the kept release files left
+        if: always()
+        continue-on-error: true
+        run: |
+          line=$(curl -sf --max-time 10 http://127.0.0.1:47880/) || line="Kept release files: not used by this side"
+          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP" | tail -1; free -m | sed -n 2p
+      - name: Pack the release files it had to read
+        id: kept-files
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -d "$RUNNER_TEMP/release-files" ] || exit 0
+          bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
+          file=$(find "$RUNNER_TEMP/release-files/lists" -name '*.json' | sort | head -1)
+          [ -z "$file" ] || { echo "list=$(basename "$file" .json)"; echo "listfile=$file"; } >> "$GITHUB_OUTPUT"
+      # Both sides read the same files, so the later one's copy takes the earlier one's place.
+      - name: Share them with later dry runs
+        if: always() && steps.kept-files.outputs.share == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dry-run-release-files
+          path: ${{ runner.temp }}/release-files.tar.zst
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - name: Share the list of them with later runs
+        if: always() && steps.kept-files.outputs.listfile != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.kept-files.outputs.list }}
+          path: ${{ steps.kept-files.outputs.listfile }}
+          overwrite: true
+          retention-days: 7
 
       # Atlas Studio MCP files (CIV-1855): built from this run's agency files exactly as publish builds them; nothing is uploaded.
       # A failure is a warning only: the map's release never waits on the MCP.

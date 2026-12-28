@@ -41,12 +41,16 @@ const LOAD_MS = 5 * 60_000;
 
 interface Artifact { name: string; size_in_bytes: number; expired: boolean; created_at: string; workflow_run: { id: number; head_branch: string; repository_id: number; head_repository_id: number } }
 const repo = process.env.GH_TOKEN ? process.env.GITHUB_REPOSITORY : undefined;
-/** What earlier jobs left under a name, newest first: this repo's own job runs only, never a fork's. */
+/** CIV-7773: dry runs keep the few files they read under a name of their own, so they fetch no other job's. */
+const filesName = process.env.KEPT_FILES_NAME || SHARED_FILES;
+/** Every dry run of a release reads the same files, so its newest few copies hold them all, and a rebuild needs the disk. */
+const mostParts = process.env.KEPT_FILES_NAME ? 3 : Infinity;
+/** What earlier jobs left under a name, newest first: this repo's own cloud jobs and dry runs only, never a fork's. */
 async function leftBefore(name: string, timeout: number): Promise<Artifact[]> {
   if (!repo) return [];
   const { stdout } = await run('gh', ['api', `repos/${repo}/actions/artifacts?name=${name}&per_page=100`], { maxBuffer: 1e8, timeout });
   return (JSON.parse(stdout) as { artifacts: Artifact[] }).artifacts
-    .filter(a => a.name === name && !a.expired && a.workflow_run.head_repository_id === a.workflow_run.repository_id && a.workflow_run.head_branch?.startsWith('wcheck/job-'))
+    .filter(a => a.name === name && !a.expired && a.workflow_run.head_repository_id === a.workflow_run.repository_id && /^(wcheck\/job-|dryrun\/)/.test(a.workflow_run.head_branch ?? ''))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 /** Downloads one of them and gives its folder to `use`. */
@@ -58,9 +62,9 @@ async function withLeft<T>(a: Artifact, timeout: number, use: (folder: string) =
   } finally { rmSync(got, { recursive: true, force: true }); }
 }
 async function parts(name: string): Promise<Part[]> {
-  const left = await leftBefore(name, 60_000);
+  const left = await leftBefore(name === SHARED_FILES ? filesName : name, 60_000);
   if (!left.length) throw Object.assign(new Error(), { name: 'NoneKept' }); // so the job's last line says there was no copy
-  return left.map(a => ({
+  return left.slice(0, mostParts).map(a => ({
     size: a.size_in_bytes,
     load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, name === SHARED_FILES ? 'release-files.tar.zst' : 'timetable-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
   }));
