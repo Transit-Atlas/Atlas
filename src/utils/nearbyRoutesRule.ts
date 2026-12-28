@@ -44,18 +44,16 @@ function endsAt(row: ShapeProperties, stopId: string): boolean {
 }
 
 /**
- * Whether one of the route's trips can be boarded at a stop in the period. The stop's own mark, made from the timetable, settles it: with no
- * trip marked, none comes (Akron 61 at W. Market & Miller, weekday 3-7 PM: only the other direction runs then). A trip that only ends there
- * is marked too, so where one of the rows ends there, a count has to show another leaving. A count of nothing never hides a marked stop by
- * itself (CIV-7863: some saved counts miss trips). With no mark (older data), the rows answer: one with no counts by stop has only its
- * trips that run alone to go by (Burlington 48).
+ * Whether one of the route's trips can be boarded at a stop in the period: the stop's own mark, made from the timetable, says one comes, and a
+ * count at the stop shows one leaving. Neither is enough alone. With no trip marked, none comes (Akron 61 at W. Market & Miller, weekday
+ * 3-7 PM: only the other direction runs then); a marked one may only end there (Burlington 48 at stop 658), so a mark with no count behind
+ * it lists nothing, as before CIV-7749. With no mark (older data), a row with no count at the stop goes by its own trips.
  */
 function leavesFrom(stop: NearStop, rows: readonly ShapeProperties[], day: DayType, period: PeriodKey): boolean {
   const none = noTripsInPeriod([stop.periodBits], day, period);
   if (none === true) return false;
   if (rows.some(row => countShowsLeaving(row, stop.stopId, period))) return true;
-  if (none === false) return !rows.some(row => endsAt(row, stop.stopId));
-  return rows.some(row => !endsAt(row, stop.stopId) && !noRowBusesLeave(row, stop.stopId) && row.stopOwnDepartures?.[stop.stopId] == null
+  return none === null && rows.some(row => !endsAt(row, stop.stopId) && !noRowBusesLeave(row, stop.stopId) && row.stopOwnDepartures?.[stop.stopId] == null
     && (row.stopOwnDepartures != null || row.stopLoneDepartures == null) && hasTripInPeriod([row], period));
 }
 
