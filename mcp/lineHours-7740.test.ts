@@ -38,6 +38,7 @@ describe('a line\'s first and last are trips people can board', () => {
   it('a time no trip is running at is another weekday\'s bus and stays (Kenosha\'s school trips: 4:02 PM)', () => {
     const list = [trip(477), trip(902)];
     expect(withBoardableTrips(span(477, 962), list, runs(list)).last).toBe('4:02 PM');
+    expect(withBoardableTrips(span(400, 902), list, runs(list)).first).toBe('6:40 AM');
   });
   it('a bus the file writes just after midnight stays the last of the night (CTA 169: 3:40 AM)', () => {
     const list = [trip(154), trip(220), trip(507), trip(1310)];
@@ -157,10 +158,10 @@ describe('the lists and the route\'s own answer', () => {
     expect(plain.directionSpansNote).toBe(MCP_ANSWER_NOTES.directionSpans);
     const back = [...[430, 490, 700].map(s => ({ dir: 1, visits: run('CBA', s) })), { dir: 1, visits: run('EDCBA', 1110) }];
     use(timetable([...[420, 480, 1100].map(s => ({ dir: 0, visits: run('ABCDE', s) })), ...back]));
-    const own = await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { last: string }; directionSpans: Array<{ last: string }>; directionSpansNote: string };
+    const own = await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { last: string }; directionSpans: Array<{ direction: string; last: string }>; directionSpansNote: string };
     expect(own.directionSpans.map(d => d.last)).toContain('6:50 PM');
     expect(own.service.last).toBe('6:30 PM');
-    expect(own.directionSpansNote).toBe(MCP_ANSWER_NOTES.directionSpans + MCP_ANSWER_NOTES.directionLastLater);
+    expect(own.directionSpansNote).toBe(MCP_ANSWER_NOTES.directionSpans + MCP_ANSWER_NOTES.directionLastLater([own.directionSpans.find(d => d.last === '6:50 PM')!.direction]));
     const [made] = (new Map(await agencyFiles((await data.availableAgencies())[0] as never)).get(splitPaths.summary('x', 'Weekday')) as RouteSummary[]);
     expect(made.hours!.last).toBe('6:30 PM');
   });
@@ -174,6 +175,21 @@ describe('the lists and the route\'s own answer', () => {
     };
     expect(await last([])).toBe(MCP_ANSWER_NOTES.lastIsShort(3, '6:30 PM'));
     expect(await last([{ ...sunday(0, 'ABCDE', 30), days: 1 }])).toBe(MCP_ANSWER_NOTES.lastIsShort(3, '12:30 AM (after midnight)'));
+  });
+  it('on Saturday night, reads Sunday\'s early morning, not the weekday\'s', async () => {
+    const day = (days: number, dir: number, path: string, start: number) => ({ dir, visits: run(path, start), days });
+    use(timetable([...[420, 480, 1100].map(s => day(2, 0, 'ABCDE', s)), ...[430, 490, 1110].map(s => day(2, 1, 'EDCBA', s)), day(2, 1, 'CBA', 1500), day(4, 0, 'ABCDE', 30), day(1, 0, 'ABCDE', 45)]), 'Saturday', 1500);
+    const [a] = await data.availableAgencies(), [r] = await data.routesOn(a as never, 'Saturday');
+    const z = await lineHours({ slug: 'x' }, r, data.summarize(r, 'x'), 'Saturday', { nameOf: id => id });
+    expect(z.span).toMatchObject({ lastIsShort: MCP_ANSWER_NOTES.lastIsShort(3, '12:30 AM (after midnight)') });
+  });
+  it('a direction\'s last timed further along isn\'t the line\'s where the trips\' starts can\'t be read', async () => {
+    const back = [...[430, 490, 700].map(s => ({ dir: 1, visits: run('CBA', s) })), { dir: 1, visits: run('EDCBA', 1110) }];
+    use(timetable([...[420, 480, 1100].map(s => ({ dir: 0, visits: run('ABCDE', s) })), ...back, { dir: 0, visits: run('ABCDE', 900), route: 1 }]));
+    const [a] = await data.availableAgencies(), [r] = await data.routesOn(a as never, 'Weekday');
+    const z = await lineHours({ slug: 'x' }, r, data.summarize(r, 'x'), 'Weekday', { nameOf: id => id });
+    expect(z.oneStopSpans.map(s => s.last)).toContain('6:50 PM');
+    expect(z.span!.last).toBe('6:30 PM');
   });
   it('a list reads the saved hours, and without them the old way (files made before)', async () => {
     use(timetable(trips, noRiders));

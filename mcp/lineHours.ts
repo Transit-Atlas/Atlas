@@ -35,10 +35,10 @@ export async function lineHours(agency: { slug: string }, r: RouteRows, found: R
   return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
 }
 
-/** Whether a direction gives a last, or a later trip from another stop, after the line's own last trip has set off. */
-export const lastIsLater = (spans: readonly DirectionSpan[], last: string | null | undefined): boolean => {
-  const line = last == null ? null : data.serviceClockMinutes(last), latest = latestLastGiven(spans);
-  return line != null && latest != null && latest > line;
+/** The directions that give a last, or a later trip from another stop, after the line's own last trip has set off; null where none does. */
+export const lastLater = (spans: readonly DirectionSpan[], last: string | null | undefined): string[] | null => {
+  const line = last == null ? null : data.serviceClockMinutes(last), later = line == null ? [] : spans.filter(s => (latestLastGiven([s]) ?? 0) > line);
+  return later.length ? later.flatMap(s => s.direction ?? []) : null;
 };
 
 /** What the lists keep of it: absent for a route that runs all night, which has no first or last trip. */
