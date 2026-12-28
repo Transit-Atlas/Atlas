@@ -15,8 +15,10 @@ describe('CIV-5661: the agency-page build reads R2_PUBLIC_URL', () => {
     expect(config).toMatch(/return DEFAULT_R2_PUBLIC_URL;\n\};\n\nexport const R2_PUBLIC_URL = getR2PublicUrl\(\)\.replace\(\/\\\/\$\/, ''\);/);
   });
   it('keeps no private copy', () => {
-    const text = source('scripts/build/build-agency-page-summaries.ts');
-    expect(text).not.toMatch(/process\.env\.R2_PUBLIC_URL/);
-    expect(text).toMatch(/const base = R2_PUBLIC_URL;/);
+    // Its reads moved to agencyPageRelease.ts (CIV-7838), so the address is there; neither file has its own.
+    const reader = source('scripts/build/agencyPageRelease.ts');
+    for (const text of [source('scripts/build/build-agency-page-summaries.ts'), reader]) expect(text).not.toMatch(/process\.env\.R2_PUBLIC_URL|https:\/\/data\./);
+    expect(reader).toMatch(/import \{ R2_PUBLIC_URL \} from '\.\.\/\.\.\/shared\/config';/);
+    expect(reader).toMatch(/fetch\(`\$\{R2_PUBLIC_URL\}\//);
   });
 });
