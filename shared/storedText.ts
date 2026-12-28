@@ -9,7 +9,7 @@ export function unpackStored(bytes: Uint8Array, encoding: string | null | undefi
   if (!encoding || encoding === 'identity') return bytes;
   if (encoding === 'br') return brotliDecompressSync(bytes);
   if (encoding === 'gzip') return gunzipSync(bytes);
-  throw new Error(`A stored file has a Content-Encoding this code can't unpack: ${encoding}`);
+  throw new Error(`A stored file has a Content-Encoding this code cannot unpack: ${encoding}`);
 }
 
 /** The text of a file read from a bucket, stored plain or compressed. */
