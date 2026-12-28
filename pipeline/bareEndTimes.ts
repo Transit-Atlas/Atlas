@@ -4,12 +4,13 @@ import type { StopEdgesByPeriod } from '../shared/stopEdges.js';
 /**
  * CIV-7590 (Strategy, 2026-12-28): stop card lines that keep a bare wait, by name, because a later bus to the same place
  * is in no row of the data, so "until 9:49 PM" would name a last bus that isn't the last (VIA 25 to Downtown at 93939,
- * weekday evening: another leaves at 9:54). Agency-only (config/agencies/{slug}.json bareEndTimes), until stop cards are
+ * weekday evening: the last ones, signed "Downtown Only", have none), or because the row passes the stop twice and only its
+ * first pass is saved (Muncie's Mall loop). Agency-only (config/agencies/{slug}.json bareEndTimes), until stop cards are
  * built from every bus that leaves (CIV-7277 step 3.1).
  */
 export interface BareEndTimeRow {
-  /** The route's short name. */
-  routeShortName: string;
+  /** The route's short name, or its route id where it has none (Muncie). */
+  route: string;
   day: 'Weekday' | 'Saturday' | 'Sunday';
   period: PeriodKey;
   stopIds: string[];
@@ -22,11 +23,11 @@ export interface BareEndTimeRow {
 export function dropBareEndTimes(
   edges: Record<string, StopEdgesByPeriod>,
   rows: readonly BareEndTimeRow[] | undefined,
-  routeShortName: string,
+  route: string,
   day: string,
 ): Record<string, StopEdgesByPeriod> | null {
   for (const row of rows ?? []) {
-    if (row.routeShortName !== routeShortName || row.day !== day) continue;
+    if (row.route !== route || row.day !== day) continue;
     for (const stopId of row.stopIds) {
       const here = edges[stopId];
       if (!here?.same) continue;

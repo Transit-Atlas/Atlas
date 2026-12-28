@@ -78,7 +78,7 @@
   "timetableChangedAt": "20261221",
   "bareEndTimes": [
     {
-      "routeShortName": "25",
+      "route": "25",
       "day": "Weekday",
       "period": "evening",
       "stopIds": [
@@ -89,7 +89,7 @@
       "date": "2026-12-28"
     },
     {
-      "routeShortName": "32",
+      "route": "32",
       "day": "Weekday",
       "period": "evening",
       "stopIds": [
@@ -100,7 +100,7 @@
       "date": "2026-12-28"
     },
     {
-      "routeShortName": "76",
+      "route": "76",
       "day": "Saturday",
       "period": "evening",
       "stopIds": [
@@ -111,7 +111,7 @@
       "date": "2026-12-28"
     },
     {
-      "routeShortName": "5",
+      "route": "5",
       "day": "Sunday",
       "period": "evening",
       "stopIds": [

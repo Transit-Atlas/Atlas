@@ -140,19 +140,6 @@
       "date": "2026-12-05"
     }
   },
-  "bareEndTimes": [
-    {
-      "routeShortName": "255",
-      "day": "Weekday",
-      "period": "pmPeak",
-      "stopIds": [
-        "6132"
-      ],
-      "reason": "The line would end at 5:51 PM, but a later bus to the same place (6:59 PM) is in no row of the data, so the card can't show it.",
-      "issue": "CIV-7590",
-      "date": "2026-12-28"
-    }
-  ],
   "lastProcessConfigKey": "267e7ed999ba2c75",
   "lastRawArchiveKey": "20270109-90abd4b2002498be",
   "lastFeedContentKey": "1716ca0dee85b4e6",

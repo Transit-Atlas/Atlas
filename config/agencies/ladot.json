@@ -128,19 +128,6 @@
   "lastFeedContentKey": "71f5a3da7707e7b9",
   "lastTimetableKey": "9b1fe0e12c6988e1",
   "timetableChangedAt": "20261221",
-  "bareEndTimes": [
-    {
-      "routeShortName": "El Sereno/City Terrace",
-      "day": "Saturday",
-      "period": "evening",
-      "stopIds": [
-        "5800983"
-      ],
-      "reason": "The line would end at 9:22 PM, but a later bus to the same place (9:41 PM) is in no row of the data, so the card can't show it.",
-      "issue": "CIV-7590",
-      "date": "2026-12-28"
-    }
-  ],
   "lastProcessConfigKey": "d90654fc3852673a",
   "historyWaiting": "holiday"
 }

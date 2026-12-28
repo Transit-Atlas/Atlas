@@ -61,7 +61,7 @@
   "timetableChangedAt": "20261127",
   "bareEndTimes": [
     {
-      "routeShortName": "32963025",
+      "route": "32963025",
       "day": "Weekday",
       "period": "evening",
       "stopIds": [
@@ -70,7 +70,7 @@
         "77656336",
         "77656352"
       ],
-      "reason": "The line would end at 8:47 PM, but a later bus to the same place (8:50 and 9:05 PM) is in no row of the data, so the card can't show it.",
+      "reason": "The loop passes these stops twice and only the first pass is saved, so the line would end at 8:47 PM though buses still leave at 8:50 and 9:05 PM.",
       "issue": "CIV-7590",
       "date": "2026-12-28"
     }
