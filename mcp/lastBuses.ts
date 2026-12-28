@@ -3,7 +3,7 @@
  * a last trip's arrival (Calgary 9, 1:43 AM), and other buses can leave later from stops further along (AC Transit 86: 10:44 PM, then three from 10:57 PM).
  */
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from '../shared/rules/periods';
-import { DAY_BIT, firstOpenCall, noPickupOf, shardFor, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, firstOpenCall, noPickupOf, shardFor, tripsOfRoutes, type TimetableIndex } from '../shared/timetable';
 import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt } from '../shared/boardableTrips';
 import type { DayType } from '../shared/dayTypes';
 import { vehiclesWordForLabels } from '../shared/modeVehicles';
@@ -58,20 +58,26 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   const next = dayAfter(day), tomorrow = next === day ? null : boardableTripsOf(index, ids, next);
   // Another day's timetable follows a weekend night: its early buses are this night's, and the day's own are the night before's (CTA 21 on Sunday: 12:14 AM, not
   // Saturday night's 12:16; LIRR 9's 2:24). CIV-7752's one rule says which trips those are; `tonight` is null where it can't. Null on a weekday, whose own file holds both.
-  const yesterday = tomorrow && boardableTripsOf(index, ids, day === 'Sunday' ? 'Saturday' : 'Weekday'), nights = new Map<number, { before: Set<number>; tonight: Set<number> | null } | null>();
+  // Read from every trip, also one nobody can board at its very first stop: without those, SEPTA 23's night seems to end at 2:39 AM.
+  const listTrips = (on: DayType) => tripsOfRoutes(index, ids, on).map(i => ({ trip: i, direction: index.tripDirections![i], start: index.trips[i][4] as number, end: index.trips[i][5] ?? null }));
+  const today = listTrips(day), following = tomorrow && listTrips(next), everyTrip = (on: DayType) => (on === day ? today : on === next && following ? following : listTrips(on));
+  const nights = new Map<number, { before: Set<number>; tonight: Set<number> | null } | null>();
   const nightOf = (dirId: number) => {
     if (!nights.has(dirId)) {
-      const way = (list: typeof trips) => list.filter(t => t.direction === dirId), starts = (list: typeof trips) => list.map(t => t.start), at = (list: typeof trips, night: number[] | null) => night && new Set(list.filter(t => night.includes(t.start + MINUTES_PER_DAY)).map(t => t.trip));
-      const before = at(way(trips), nightStartsAfter(starts(way(yesterday ?? [])), starts(way(trips)))) ?? new Set<number>();
-      nights.set(dirId, tomorrow && { before, tonight: at(way(tomorrow), nightStartsAfter(starts(way(trips).filter(t => !before.has(t.trip))), starts(way(tomorrow)))) });
+      type List = ReturnType<typeof everyTrip>;
+      const way = (on: DayType): List => everyTrip(on).filter(t => t.direction === dirId), starts = (list: List) => list.map(t => t.start), at = (list: List, night: number[] | null) => night && new Set(list.filter(t => night.includes(t.start + MINUTES_PER_DAY)).map(t => t.trip));
+      const own = way(day), after = way(next), before = tomorrow && (at(own, nightStartsAfter(starts(way(day === 'Sunday' ? 'Saturday' : 'Weekday')), starts(own))) ?? new Set<number>());
+      nights.set(dirId, before && { before, tonight: at(after, nightStartsAfter(starts(own.filter(t => !before.has(t.trip))), starts(after))) });
     }
     return nights.get(dirId)!;
   };
+  /** This night's buses that way at a stop, from the next day's file, a day later. */
+  const nightTimes = (dirId: number, visits: readonly number[] | null | undefined) => boardingsAt(index, visits ?? [], next, ids).filter(c => nightOf(dirId)?.tonight?.has(c.trip)).map(c => c.at + MINUTES_PER_DAY);
   /** When people can board that way at a stop on this day, with this night's buses a day later where the next day's file has them. */
   const timesAt = (dirId: number, visits: readonly number[] | null | undefined): number[] => {
     const own = boardingsAt(index, visits ?? [], day, ids).filter(c => c.direction === dirId), night = nightOf(dirId);
     if (!night?.tonight) return own.map(c => c.at);
-    return [...own.filter(c => !night.before.has(c.trip)).map(c => c.at), ...boardingsAt(index, visits ?? [], next, ids).filter(c => night.tonight!.has(c.trip)).map(c => c.at + MINUTES_PER_DAY)];
+    return [...own.filter(c => !night.before.has(c.trip)).map(c => c.at), ...nightTimes(dirId, visits)];
   };
   // A place is named as the route's own lines name it ("Dalhousie Station", not the file's DALHOUSIE STATION).
   const named = (toward: string) => towardsOfDeparture(toward, r.rows[0]?.routeShortName ?? null, r.rows[0]?.routeLongName ?? null);
@@ -118,8 +124,10 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     return { trips: there.flatMap(c => { const at = from.get(c.trip); return at && at.pos < c.pos ? [{ there: c.arr, leaves: at.leaves, from: at.from }] : []; }) };
   };
 /** The last bus to leave a stop that way, `latest` or one after it there. */
-  const endAt = (dirId: number, stop: string, starts: readonly number[], latest: number) => {
-    const { buses, allNight } = nightOf(dirId)?.tonight ? { buses: starts.filter(t => t > latest).map(at => ({ at })), allNight: false } : busesAfter(starts.map(start => ({ start })), latest), end = allNight ? Infinity : Math.max(latest, ...buses.map(b => b.at));
+  const endAt = (dirId: number, stop: string, starts: readonly number[], latest: number, visits: readonly number[] | null | undefined) => {
+    // The next day's file goes on with the line only while no wait is over 90 minutes, as one file does (CTA 76 on Sunday: to 10:22 PM, and a bus at 12:07 AM).
+    const more = nightOf(dirId)?.tonight ? new Set(nightTimes(dirId, visits)) : null, own = more && Math.max(latest, ...starts.filter(t => !more.has(t)));
+    const { buses, allNight } = more ? { buses: [{ at: [...more].sort((x, y) => x - y).reduce((end, t) => (t > end && t - end <= PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN ? t : end), own!) }], allNight: false } : busesAfter(starts.map(start => ({ start })), latest), end = allNight ? Infinity : Math.max(latest, ...buses.map(b => b.at));
     return { last: end, stop, ...(end > PERIOD_MINUTES.overnight.start ? { night: true as const } : {}) };
   };
   const key = (dirId: string | number, stop: string, last: number) => `${dirId}|${stop}|${last}`;
@@ -187,15 +195,15 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       const own = left.trips.filter(t => onClockOf(last, t.there) <= last).map(t => ({ ...t, at: onClockOf(last, t.leaves) })), latest = own.reduce<(typeof own)[number] | null>((x, y) => (x && x.at >= y.at ? x : y), null);
       // Every bus that leaves there that way, also one that turns back before the stop (Eastern Sierra's Purple Line: 4:45 PM, then 5:15).
       const starts = timesAt(dirId, latest && await visitsAt(latest.from));
-      boarded.set(key(dirId, stop, last), latest ? endAt(dirId, latest.from, starts, latest.at) : null);
+      boarded.set(key(dirId, stop, last), latest ? endAt(dirId, latest.from, starts, latest.at, await visitsAt(latest.from)) : null);
       continue;
     }
     // Only a last at which a trip of the direction ends can be an arrival, and only a trip that starts after it can leave later from elsewhere, so a stop's times are read for those alone.
-    if (boarded.has(key(dirId, stop, last)) || (last <= PERIOD_MINUTES.overnight.start && !trips.some(t => t.direction === dirId && t.end != null && onClockOf(last, t.end) === last) && !busesAfter(trips.filter(t => t.direction === dirId), last).buses.length && !tomorrow?.some(t => nightOf(dirId)?.tonight?.has(t.trip) && (t.end ?? t.start) + MINUTES_PER_DAY > last))) continue;
+    if (boarded.has(key(dirId, stop, last)) || (last <= PERIOD_MINUTES.overnight.start && !trips.some(t => t.direction === dirId && t.end != null && onClockOf(last, t.end) === last) && !busesAfter(today.filter(t => t.direction === dirId), last).buses.length && !following?.some(t => (nightOf(dirId)?.tonight?.has(t.trip) ?? (t.direction === dirId && t.start < MORNING)) && (t.end ?? t.start) + MINUTES_PER_DAY > last))) continue;
     const here = await callsAt(stop);
     if (!here) continue;
     const starts = timesAt(dirId, await visitsAt(stop)), times = starts.map(t => onClockOf(last, t)).filter(t => t <= last);
-    boarded.set(key(dirId, stop, last), times.length ? endAt(dirId, stop, starts, Math.max(...times)) : null);
+    boarded.set(key(dirId, stop, last), times.length ? endAt(dirId, stop, starts, Math.max(...times), await visitsAt(stop)) : null);
   }
   const ways = new Set([...readStops.filter(o => leaving.get(`${o.dirId}|${o.stop}`)).map(o => o.dirId), ...listed.filter(s => s.gets.length).map(s => s.dirId), ...[...boarded].filter(([k, b]) => b == null || PERIOD_KEYS.some(p => PERIOD_MINUTES[p].start >= b.last && PERIOD_MINUTES[p].start < Number(k.split('|')[2]))).map(([k]) => Number(k.split('|')[0]))]);
   await Promise.all([...ways].map(async dirId => {

@@ -67,15 +67,15 @@ describe("a direction's last bus", () => {
 /** CTA 6's row (its direction, stop and last), with a timetable of these trips: sign, start, time at the row's stop (null where it doesn't call), and whether it ends there. */
 describe('the last bus people can board, and the later ones from other stops', () => {
   const { dirId, stop, last } = lastsOfDirections(rows.cta6)[0];
-  const lateLine = async (trips: Array<[sign: string, start: number, at: number | null, ends?: true, more?: { again?: number; dropOnly?: true; days?: number }]>, day: 'Weekday' | 'Saturday' = 'Weekday') => {
+  const lateLine = async (trips: Array<[sign: string, start: number, at: number | null, ends?: true, more?: { again?: number; dropOnly?: true; shut?: true; days?: number }]>, day: 'Weekday' | 'Saturday' = 'Weekday', part: 'late' | 'evening' = 'late', from = rows.cta6) => {
     const signs = [...new Set(trips.map(t => t[0]))];
     const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', stop, 'End'], routes: [['6', '6']], headsigns: signs, tripDirections: trips.map(() => dirId),
       trips: trips.map(([sign, start, at, ends, more]) => [0, signs.indexOf(sign), more?.days ?? 1, [0, start, start, ...(at == null ? [] : [1, at, at]), ...(more?.again ? [0, more.again - 9, more.again - 9, 1, more.again, more.again] : []), ...(ends ? [] : [2, (more?.again ?? at ?? start) + 9, (more?.again ?? at ?? start) + 9])]]) as Timetable['trips'],
-      noPickup: trips.flatMap((t, i) => (t[4]?.dropOnly ? [i, 1] : [])) };
+      noPickup: trips.flatMap((t, i) => (t[4]?.dropOnly ? [i, 1] : t[4]?.shut ? [i, 0] : [])) };
     const { index, shards } = splitTimetable(t);
     data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
-    const buses = await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, day, ['6'], 'buses');
-    return cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, buses).schedule!;
+    const buses = await lastBusesOf({ slug: 'x' } as never, { rows: from }, day, ['6'], 'buses');
+    return cardPeriodFor({ rows: from }, part, undefined, id => id, buses).schedule!;
   };
   it('says so where trips leave later from other stops, with where they go and the last one', async () => {
     const said = await lateLine([['Far End', last - 60, last - 30], ['Far End', last - 30, last], ['Garage', last + 3, null], ['Garage', last + 15, null]]);
@@ -109,6 +109,15 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(await lateLine([...evening, before], 'Saturday')).toMatch(/to 1:30 AM/);
     // The next day's file holds a later one that is this night's.
     expect(await lateLine([...evening, before, ['Far End', last - 1440 - 5, last - 1440 + 9, undefined, { days: 4 }], ['Far End', 600, 610, undefined, { days: 4 }]], 'Saturday')).toMatch(/to 1:39 AM/);
+  });
+  it('does not carry a weekend line over a wait of more than 90 minutes to the next day\'s first bus (CTA 76 on Sunday: to 10:22 PM, then a bus at 12:07 AM)', async () => {
+    const evening = JSON.parse(JSON.stringify(rows.cta6).replace(new RegExp(`:${last}\\b`, 'g'), ':1320')) as typeof rows.cta6;
+    const said = await lateLine([['Far End', 1310, 1320, undefined, { days: 2 }], ['Far End', 20, 30, undefined, { days: 4 }], ['Far End', 600, 610, undefined, { days: 6 }]], 'Saturday', 'evening', evening);
+    expect(said).toMatch(/to 10 PM/);
+  });
+  it('reads a night from every trip, also ones nobody can board at their first stop (SEPTA 23 on Saturday: a bus every 40 minutes past 6 AM)', async () => {
+    const early = [100, 180, 260, 340, 420].map(t => ['Far End', t, t + 10, undefined, { days: 6, shut: true }] as ['Far End', number, number, undefined, { days: number; shut: true }]);
+    expect(await lateLine([['Far End', last - 30, last, undefined, { days: 6 }], ...early], 'Saturday')).not.toMatch(/to 1:30 AM/);
   });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {
