@@ -3,8 +3,8 @@
  * the lists read ready-made (RouteSummary.hours, made by the build from this), so a list never disagrees with the route's own answer.
  */
 import type { DayType } from '../shared/rules/days';
-import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import type { RouteSummary } from '../shared/mcpStore';
+import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { rowFullFirsts, type FullRouteFirsts } from '../shared/timetable';
 import * as data from './atlasData';
 import { directionSpansFor, type CardDirectionContext, type DirectionSpan, type LastBuses } from './atlasData/cardLines';
@@ -29,10 +29,14 @@ export async function lineHours(agency: { slug: string }, r: RouteRows, found: R
   // Nor does its last bus set off before a direction's last does: one timed further along is taken back to when that trip starts (LA Metro 81: 3:55 AM; REM A1: 1:26, not 1:44).
   const boardable = await trips.boardableTrips(slug, ids, day).catch(() => null);
   const given = data.withTimetableLast(data.withDirectionFirsts(data.withDirectionFirsts(await readServiceSpan(slug, found, day), directionSpans, fullFirsts?.line), startsGiven(oneStopSpans)), boardable ? latestLastGiven(oneStopSpans) : null);
-  // A last after midnight is said beside the rest of that night, which is the next day's timetable (NJ Transit 505, Sunday night: the weekday file's).
-  const next = day === 'Saturday' ? 'Sunday' : 'Weekday', afterMidnight = (data.serviceClockMinutes(given?.last ?? '') ?? 0) >= MINUTES_PER_DAY;
-  const nextDay = !boardable || !afterMidnight || next === day ? boardable?.boardable : (await trips.boardableTrips(slug, ids, next).catch(() => null))?.boardable ?? [];
-  return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
+  // A last is said beside the rest of that night, which is the next day's timetable (NJ Transit 505, Sunday night: the weekday file's).
+  const next = trips.dayAfter(day);
+  const nextDay = !boardable || next === day ? boardable?.boardable : (await trips.boardableTrips(slug, ids, next).catch(() => null))?.boardable ?? [];
+  // Friday's is Saturday's file, which a weekday's last can come from.
+  const last = data.serviceClockMinutes(given?.last ?? ''), early = last == null ? null : last - MINUTES_PER_DAY;
+  const saturday = day === 'Weekday' && early != null && early >= 0 && !boardable?.runs.some(([start, end]) => Math.floor(start) <= early && early <= Math.ceil(end)) ? (await trips.boardableTrips(slug, ids, 'Saturday').catch(() => null))?.boardable : undefined;
+  const before = await trips.startsDayBefore(slug, ids, day).catch(() => null);
+  return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay, saturday, before) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
 }
 
 /** The directions that give a last, or a later trip from another stop, after the line's own last trip has set off; null where none does. */

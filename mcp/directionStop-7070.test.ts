@@ -15,10 +15,10 @@ import { latestLastGiven, startsGiven } from './atlasData/directionStop';
 
 const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
 /** One direction's trips, each a list of [place, minutes]. */
-async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = [], given: Partial<DirectionSpan> = {}, fullFirst: number | null = null, day: 'Weekday' | 'Saturday' = 'Weekday') {
+async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = [], given: Partial<DirectionSpan> = {}, fullFirst: number | null = null, day: 'Weekday' | 'Saturday' = 'Weekday', sunday: Array<Array<[string, number]>> = []) {
   const t: Timetable = {
     v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['r', 'R']], headsigns: [], noPickup,
-    trips: trips.map(visits => [0, -1, day === 'Weekday' ? 1 : 2, visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(() => 0),
+    trips: [...trips, ...sunday].map((visits, i) => [0, -1, i >= trips.length ? 4 : day === 'Weekday' ? 1 : 2, visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: [...trips, ...sunday].map(() => 0),
   };
   const { index, shards } = splitTimetable(t);
   data.useStore({ timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places, stops: async () => places.map(id => ({ id, name: `Stop ${id}` })), meta: async () => new Map(), routeFeatures: async () => [] } as never);
@@ -28,6 +28,20 @@ async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] 
 /** A trip from `from` through the stops after it, ten minutes apart. */
 const run = (from: string, start: number, path = 'ABCD'): Array<[string, number]> => [...path.slice(path.indexOf(from))].map((p, i) => [p, start + i * 10]);
 const usual = [run('A', 420), run('A', 480), run('A', 540)];
+
+describe('a Saturday night\'s last bus is in Sunday\'s file (CIV-7752)', () => {
+  const saturday = [run('A', 82), run('A', 226), ...Array.from({ length: 19 }, (_, i) => run('A', 300 + i * 60)), run('A', 1434)];
+  const last = async (sunday: Array<Array<[string, number]>>, given = '1:22 AM (after midnight)') => (await answer(saturday, [], { first: '3:46 AM', last: given }, null, 'Saturday', sunday)).last;
+  it('never Friday night\'s, whether that is later or earlier (CTA 12: 1:18 AM, not 1:22)', async () => {
+    expect(await last([run('A', 8), run('A', 78), run('A', 228), run('A', 700)])).toBe('1:18 AM (after midnight)');
+    expect(await last([run('A', 60), run('A', 120), run('A', 300)])).toBe('2 AM (after midnight)');
+  });
+  it('is before midnight where Sunday\'s buses start in the morning, and stays as given where the file has no Sunday or the night never breaks', async () => {
+    expect(await last([run('A', 400), run('A', 700)])).toBe('11:54 PM');
+    expect(await last([])).toBe('1:22 AM (after midnight)');
+    expect(await last(Array.from({ length: 12 }, (_, i) => run('A', 10 + i * 60)))).toBe('1:22 AM (after midnight)');
+  });
+});
 
 describe('first and last timed at the main first stop', () => {
   it('times both there, where the list named a later stop (ACE, AVTA 786)', async () => {

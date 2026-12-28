@@ -6,7 +6,7 @@ import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf } from './atlasData/cardLines';
+import { busesEachWay, cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
 import { listFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
@@ -67,14 +67,14 @@ describe("a direction's last bus", () => {
 /** CTA 6's row (its direction, stop and last), with a timetable of these trips: sign, start, time at the row's stop (null where it doesn't call), and whether it ends there. */
 describe('the last bus people can board, and the later ones from other stops', () => {
   const { dirId, stop, last } = lastsOfDirections(rows.cta6)[0];
-  const lateLine = async (trips: Array<[sign: string, start: number, at: number | null, ends?: true, more?: { again?: number; dropOnly?: true }]>) => {
+  const lateLine = async (trips: Array<[sign: string, start: number, at: number | null, ends?: true, more?: { again?: number; dropOnly?: true; days?: number }]>, day: 'Weekday' | 'Saturday' = 'Weekday') => {
     const signs = [...new Set(trips.map(t => t[0]))];
     const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', stop, 'End'], routes: [['6', '6']], headsigns: signs, tripDirections: trips.map(() => dirId),
-      trips: trips.map(([sign, start, at, ends, more]) => [0, signs.indexOf(sign), 1, [0, start, start, ...(at == null ? [] : [1, at, at]), ...(more?.again ? [0, more.again - 9, more.again - 9, 1, more.again, more.again] : []), ...(ends ? [] : [2, (more?.again ?? at ?? start) + 9, (more?.again ?? at ?? start) + 9])]]) as Timetable['trips'],
+      trips: trips.map(([sign, start, at, ends, more]) => [0, signs.indexOf(sign), more?.days ?? 1, [0, start, start, ...(at == null ? [] : [1, at, at]), ...(more?.again ? [0, more.again - 9, more.again - 9, 1, more.again, more.again] : []), ...(ends ? [] : [2, (more?.again ?? at ?? start) + 9, (more?.again ?? at ?? start) + 9])]]) as Timetable['trips'],
       noPickup: trips.flatMap((t, i) => (t[4]?.dropOnly ? [i, 1] : [])) };
     const { index, shards } = splitTimetable(t);
     data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
-    const buses = await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses');
+    const buses = await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, day, ['6'], 'buses');
     return cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, buses).schedule!;
   };
   it('says so where trips leave later from other stops, with where they go and the last one', async () => {
@@ -94,6 +94,14 @@ describe('the last bus people can board, and the later ones from other stops', (
   it('counts a later bus the file writes as the next morning\'s (1:45 AM as 1:45), but not one after a wait of over 90 minutes', async () => {
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 15 - 1440, null]])).toMatch(/toward Garage; the last leaves at 1:45 AM\.$/);
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 95 - 1440, null]])).not.toContain('Other buses');
+  });
+  it('reads a weekend night\'s later buses from the next day\'s timetable, not from the night before (CTA 21 on Sunday: 12:14 AM, not Saturday night\'s 12:16)', async () => {
+    const line: Array<['Far End', number, number, undefined, { days: number }]> = [['Far End', last - 30, last, undefined, { days: 2 }]];
+    const said = await lateLine([...line, ['Garage', last + 16 - 1440, null, undefined, { days: 2 }], ['Garage', last + 14 - 1440, null, undefined, { days: 4 }]], 'Saturday');
+    expect(said).toMatch(/toward Garage; the last leaves at 1:44 AM\.$/);
+    expect(await lateLine([...line, ['Garage', last + 16 - 1440, null, undefined, { days: 2 }]], 'Saturday')).not.toContain('Other buses');
+    // One that people can board here as well isn't from another stop.
+    expect(await lateLine([...line, ['Garage', last + 14 - 1440, last + 20 - 1440, undefined, { days: 4 }]], 'Saturday')).not.toContain('Other buses');
   });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {
@@ -375,6 +383,17 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(late(1346)).not.toContain('10:26 PM');
       expect(late(1500)).toContain('to 1 AM');
       expect(listWordsLeaving('every 16 min until 1:30 AM', { rows: rows.cta6 }, 'late', ends(1346) as never).trips?.size).toBeGreaterThan(0);
+    });
+    it('judges a list by every way the route runs, also one the card has no line for (GO 21 on Saturday mornings, westbound) or whose line is read where none leaves then (CTA 206 on weekday mornings, eastbound)', async () => {
+      const asked: unknown[] = [], buses = { leaveTimes: (d: unknown, stops: unknown) => { asked.push([Number(d), stops === null]); return Number(d) === 1 ? [440, 500] : [385, 450, 475, 480, 510, 535]; } };
+      expect(busesEachWay({ rows: rows.go21Saturday }, 'amPeak', buses as never, new Set())).toEqual([{ at: [385, 450, 475, 480, 510, 535] }, { at: [440, 500] }]);
+      expect(asked).toEqual([[0, false], [1, true]]);
+      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', stop, 'End'], routes: [['6', '6']], headsigns: ['X'], tripDirections: [dirId, dirId],
+        trips: [[0, 0, 1, [0, 430, 430, 2, 470, 470]], [0, 0, 1, [0, last - 20, last - 20, 1, last, last, 2, last + 9, last + 9]]] as Timetable['trips'] };
+      const { index, shards } = splitTimetable(t);
+      data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+      const read = (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', [String(rows.cta6[0].routeId), '6'], 'buses', true))!;
+      expect(read.leaveTimes!(dirId, [stop], { start: 360, end: 540 })).toEqual([430]);
     });
     it('keeps when its buses leave where its words lose a start the map still counts (QM24 on weekday afternoons: "from 4:03 PM" was a bus getting in; made up from CTA 21)', () => {
       const every = [360, 380, 400, 420, 440, 460, 480, 500, 520], buses = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, leaveTimes: () => every, say: () => '' };

@@ -6,7 +6,7 @@
  */
 import type { DayType } from '../shared/rules/days';
 import type { DirectionSpan } from './atlasData/cardLines';
-import { mostStartAt, timedAtOneStop, type OriginTrip } from './atlasData/directionStop';
+import { mostStartAt, nightTrips, timedAtOneStop, type OriginTrip } from './atlasData/directionStop';
 import { cardRows } from './atlasData/cardRows';
 import type { BranchStart } from './atlasData/branches';
 import type { RouteRows } from './atlasData/routes';
@@ -16,6 +16,7 @@ import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
+import { nightStartsAfter } from '../shared/nightStarts';
 import { DAY_BIT, visitsOf, noPickupOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
@@ -417,19 +418,34 @@ async function originsOf(slug: string, routeIds: readonly string[], day: DayType
   };
 }
 
+/** CIV-7752: the day whose file holds a day's buses after midnight, where they are written as 0:xx: a weekday stands for its own next morning (CIV-7522). */
+export const dayAfter = (day: DayType): DayType => (day === 'Saturday' ? 'Sunday' : 'Weekday');
+
+/** When each direction's trips set off the day before, whose last buses this day's file starts with; null where the timetable has no service that day. */
+export async function startsDayBefore(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<number, number[]> | null> {
+  const before = day === 'Sunday' ? 'Saturday' : 'Weekday', index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index?.trips.some(t => t[2] & DAY_BIT[before]) ? routeStartsByDirection(slug, routeIds, before) : null;
+}
+
+/** CIV-7752: the routes' trips on the day after; null where the timetable has no service that day. */
+async function nextNightOf(slug: string, routeIds: readonly string[], day: DayType, index: TimetableIndex) {
+  if (!index.trips.some(t => t[2] & DAY_BIT[dayAfter(day)])) return null;
+  return (await originsOf(slug, routeIds, dayAfter(day), () => null))?.trips ?? [];
+}
+
 /** These trips, each with its call at every place one of them starts. */
-async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf>>>, trips: ReadonlyArray<{ i: number; dir: number; from: string }>): Promise<Array<OriginTrip & { dir: number; i: number }>> {
+async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf>>>, trips: ReadonlyArray<{ i: number; dir: number; from: string; next?: boolean }>): Promise<Array<OriginTrip & { dir: number; i: number; next?: boolean }>> {
   const at = new Map<number, Map<string, { pos: number; dep: number }>>(trips.map(t => [t.i, new Map()]));
   for (const [place, visits] of await Promise.all([...new Set(trips.map(t => t.from))].map(async p => [p, await read.visitsAt(p)] as const))) for (const v of visits) {
     const own = at.get(v.trip), seen = own?.get(place);
     // Its own first place: the first visit there is the boarding one (tripOrigins).
     if (own && (!seen || v.pos < seen.pos)) own.set(place, { pos: v.pos, dep: v.dep });
   }
-  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ i: t.i, dir: t.dir, from: t.from, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
+  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ ...t, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
 }
 
 /** CIV-7740: a trip as the line's hours read it: when it leaves the first stop people can board at, when it ends, its stops, and whether it runs only part of the route or the whole of it (a short branch does neither). */
-export interface BoardableTrip { start: number; end: number; stops: number; part: boolean; whole: boolean }
+export interface BoardableTrip { dir: number; start: number; end: number; stops: number; part: boolean; whole: boolean }
 
 /** CIV-7740: the routes' trips that day someone can board, and when every trip runs, one that takes no riders too; null where the timetable can't say, or files some of the route's trips that day under another of its IDs. */
 export async function boardableTrips(slug: string, routeIds: readonly string[], day: DayType): Promise<{ boardable: BoardableTrip[]; runs: Array<[start: number, end: number]> } | null> {
@@ -440,17 +456,22 @@ export async function boardableTrips(slug: string, routeIds: readonly string[], 
   if (elsewhere.size && trips.some(t => t[2] & DAY_BIT[day] && elsewhere.has(t[0]))) return null;
   const kinds = partRouteTrips(read.index, routeIds, day);
   const runs = trips.flatMap(([route, , mask, , start, end]): Array<[number, number]> => (mask & DAY_BIT[day] && routeIds.includes(routes[route][0]) && start != null && end != null ? [[start, end]] : []));
-  return { runs, boardable: (await originTrips(read, read.trips)).map(t => ({ start: t.at.get(t.from)!.dep, end: trips[t.i][5] ?? t.at.get(t.from)!.dep, stops: t.stops, part: kinds?.part.has(t.i) ?? false, whole: kinds?.whole.has(t.i) ?? false })) };
+  return { runs, boardable: (await originTrips(read, read.trips)).map(t => ({ dir: t.dir, start: t.at.get(t.from)!.dep, end: trips[t.i][5] ?? t.at.get(t.from)!.dep, stops: t.stops, part: kinds?.part.has(t.i) ?? false, whole: kinds?.whole.has(t.i) ?? false })) };
 }
 
 /** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */
 export async function spansAtOneStop(slug: string, routeIds: readonly string[], day: DayType, rows: RouteRows['rows'], spans: DirectionSpan[], nameOf: (stopId: string) => string | null, fullFirsts: FullRouteFirsts | null): Promise<DirectionSpan[]> {
   const read = spans.length ? await originsOf(slug, routeIds, day, nameOf) : null;
   if (!read) return spans;
-  const trips = await originTrips(read, read.trips);
+  const next = await nextNightOf(slug, routeIds, day, read.index), calls = await originTrips(read, [...read.trips, ...(next ?? []).map(t => ({ ...t, next: true }))]);
+  const trips = calls.filter(t => !t.next), early = next && calls.filter(t => t.next);
   // directionSpansFor's own order: the card rows' directions, by id.
   const dirs = [...new Set(cardRows(rows).map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
-  return spans.map((span, k) => timedAtOneStop(span, trips.filter(t => t.dir === dirs[k]), read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null, day === 'Weekday'));
+  const beforeStarts = await startsDayBefore(slug, routeIds, day);
+  return spans.map((span, k) => {
+    const own = trips.filter(t => t.dir === dirs[k]), before = beforeStarts && nightStartsAfter(beforeStarts.get(dirs[k]) ?? [], own.map(t => t.at.get(t.from)!.dep));
+    return timedAtOneStop(span, own, read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null, day === 'Weekday', early && nightTrips(own, early.filter(t => t.dir === dirs[k])), before);
+  });
 }
 
 /**

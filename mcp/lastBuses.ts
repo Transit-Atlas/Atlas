@@ -8,7 +8,8 @@ import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt } from '../sh
 import type { DayType } from '../shared/dayTypes';
 import { vehiclesWordForLabels } from '../shared/modeVehicles';
 import * as data from './atlasData';
-import { towardsOfDeparture } from './tripData';
+import { nightStartsAfter } from '../shared/nightStarts';
+import { dayAfter, towardsOfDeparture } from './tripData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { lastsOfDirections, readStopsOfDirections, type LastBuses } from './atlasData/cardLines';
 import { leavingFor, sameMinute, type Leaving } from './atlasData/departureTimes';
@@ -54,6 +55,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   const index = (await store.timetableIndex?.(a.slug)) ?? null;
   const trips = index && boardableTripsOf(index, ids, day);
   if (!index || !trips) return undefined;
+  const next = dayAfter(day), tomorrow = next === day ? null : boardableTripsOf(index, ids, next);
   // A place is named as the route's own lines name it ("Dalhousie Station", not the file's DALHOUSIE STATION).
   const named = (toward: string) => towardsOfDeparture(toward, r.rows[0]?.routeShortName ?? null, r.rows[0]?.routeLongName ?? null);
   const boardedAt = new Map<string, Set<number>>();
@@ -68,7 +70,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     const calls = await visitsAt(stop);
     if (!calls) return null;
     const at = boardingsAt(index, calls, day, ids);
-    boardedAt.set(stop, new Set(at.map(c => c.trip)));
+    boardedAt.set(stop, new Set([...at, ...(tomorrow ? boardingsAt(index, calls, next, ids) : [])].map(c => c.trip)));
     return at;
   };
   const opens = firstOpenCall(index);
@@ -169,7 +171,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       continue;
     }
     // Only a last at which a trip of the direction ends can be an arrival, and only a trip that starts after it can leave later from elsewhere, so a stop's times are read for those alone.
-    if (boarded.has(key(dirId, stop, last)) || (last <= PERIOD_MINUTES.overnight.start && !trips.some(t => t.direction === dirId && t.end != null && onClockOf(last, t.end) === last) && !busesAfter(trips.filter(t => t.direction === dirId), last).buses.length)) continue;
+    if (boarded.has(key(dirId, stop, last)) || (last <= PERIOD_MINUTES.overnight.start && !trips.some(t => t.direction === dirId && t.end != null && onClockOf(last, t.end) === last) && !busesAfter(trips.filter(t => t.direction === dirId), last).buses.length && !tomorrow?.some(t => t.direction === dirId && t.start < MORNING && t.start + MINUTES_PER_DAY > last))) continue;
     const here = await callsAt(stop);
     if (!here) continue;
     const starts = here.filter(c => c.direction === dirId).map(c => c.at), times = starts.map(t => onClockOf(last, t)).filter(t => t <= last);
@@ -182,8 +184,11 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   }));
   return {
     leaveTimes: (dirId, stops, part) => {
-      const own = stops?.map(s => opensAt.get(`${dirId}|${s}`)), from = own?.find(at => at?.length) ?? wayTrips.get(Number(dirId))?.map(t => t.start) ?? own?.find(at => at);
-      return from?.flatMap(t => [t, t + MINUTES_PER_DAY]).filter(t => t >= part.start && t < part.end).map(Math.floor).sort((x, y) => x - y) ?? null;
+      const inPart = (at: readonly number[] | undefined) => at?.flatMap(t => [t, t + MINUTES_PER_DAY]).filter(t => t >= part.start && t < part.end).map(Math.floor).sort((x, y) => x - y);
+      const own = stops?.map(s => inPart(opensAt.get(`${dirId}|${s}`))), way = wayTrips.get(Number(dirId));
+      // A stop the line is read at can have none of its buses in this part of the day (CTA 206 on weekday mornings, eastbound): then when each leaves its first stop.
+      const at = own?.find(x => x?.length) ?? inPart(way?.map(t => t.start));
+      return at?.length ? at : inPart(trips.filter(t => t.direction === Number(dirId)).map(t => t.start)) ?? null;
     },
     trips: (dirId, stops, part) => {
       const all = wayTrips.get(Number(dirId)), at = stops?.map(s => calling.get(`${dirId}|${s}`)).filter(s => s?.size);
@@ -215,9 +220,15 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     later: (dirId, stop, after) => {
       const here = stop == null ? undefined : boardedAt.get(stop);
       if (!here) return null;
-      const way = trips.filter(t => t.direction === Number(dirId)), { buses: rest } = busesAfter(way.filter(t => !here.has(t.trip)), after);
+      const way = trips.filter(t => t.direction === Number(dirId)), early = tomorrow?.filter(t => t.direction === Number(dirId));
+      // Another day's timetable follows a weekend night: its early buses are this night's, and the day's own are the night before's (CTA 21 on Sunday: 12:14 AM, not
+      // Saturday night's 12:16). The one rule for whose night a bus is (CIV-7752), so this never names a later bus than the line's own last.
+      const night = early && nightStartsAfter(way.map(t => t.start), early.map(t => t.start));
+      if (night === null) return null;
+      const elsewhere = way.filter(t => !here.has(t.trip));
+      const rest = night ? [...elsewhere.filter(t => t.start > after).map(t => ({ ...t, at: t.start })), ...early!.filter(t => !here.has(t.trip)).map(t => ({ ...t, at: t.start + MINUTES_PER_DAY })).filter(t => t.at > after && night.includes(t.at))] : busesAfter(elsewhere, after).buses;
       // Read from every bus that way: NYC's Bx24 runs all night, and its 4:55 AM from other stops was given as the last, with one from here at 5:36.
-      if (!rest.length || busesAfter(way, after).allNight) return null;
+      if (!rest.length || (!night && busesAfter(way, after).allNight)) return null;
       return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)) };
     },
     goesOn: (dirId, stop, from, most) => leavesAt.get(`${dirId}|${stop}`)?.reduce((at, t) => (t > at && t - at <= most ? t : at), from) ?? null,

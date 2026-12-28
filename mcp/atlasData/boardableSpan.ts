@@ -6,6 +6,7 @@
  */
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
+import { nightStartsAfter } from '../../shared/nightStarts';
 import { dayFirstAfterNightTail } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
 import type { BoardableTrip } from '../tripData';
@@ -17,16 +18,42 @@ const said = (minutes: number): number => serviceClockMinutes(serviceClock(minut
 interface Span { first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string; lastIsShort?: string }
 
 /**
- * `nextDay`: the next day's trips, whose first hours are the rest of this night (Sunday night's are the weekday file's).
+ * `beforeStarts`: when each direction's trips set off the day before.
+ * CIV-7752: a last after midnight is this night's own, never the night before's (CTA 12 on Saturday: 1:18 AM, not 1:22) nor a bus of the next morning
+ * (CTA 169 on weekdays: 9:50 PM, not 3:40 AM). `saturday`: Saturday's, where a weekday's last is in neither (Pace 392: 3:50 AM). `nextDay`: the next day's trips, whose first hours are the rest of this night (Sunday night's are the weekday file's).
  * `runs`: when every trip of the route runs that day. A time none of them is running at is another weekday's bus, which the timetable's one
  * date doesn't hold, so it stays (Kenosha's school trips: 4:02 PM, an hour later than on the Friday the timetable reads).
  */
-export function withBoardableTrips<S extends Span>(span: S, list: readonly BoardableTrip[], runs: ReadonlyArray<readonly [start: number, end: number]>, nextDay: readonly BoardableTrip[] = list): S {
+/** The day's own early trips that end the night before (CIV-7752: NJ Transit 139 on Sunday: 2:07 AM), each direction's by itself, by the longer quiet in its own trips where the day before can't tell; null where all are. */
+function tripsOfNightBefore(list: readonly BoardableTrip[], beforeStarts: ReadonlyMap<number, readonly number[]> | null, given: number | null): Set<BoardableTrip> | null {
+  if (!beforeStarts) return null;
+  const out = new Set<BoardableTrip>();
+  for (const dir of new Set(list.map(t => t.dir))) {
+    const own = list.filter(t => t.dir === dir), night = nightStartsAfter(beforeStarts.get(dir) ?? [], own.map(t => t.start));
+    // A quiet after the first given is a morning gap (NJ Transit 501 on Saturday: 4:30 AM, then nothing from 6:30 to 8:21).
+    const cut = night ? null : dayFirstAfterNightTail(own.map(t => t.start));
+    const morning = cut != null && cut < MINUTES_PER_DAY / 2 && (given == null || own.every(t => t.start >= cut || t.start < given)) ? cut : -Infinity;
+    for (const t of own) if (night ? night.includes(t.start + MINUTES_PER_DAY) : t.start < morning) out.add(t);
+  }
+  return out.size < list.length ? out : null;
+}
+
+/** When this night's last bus sets off, the latest of its directions'; null where a direction's night can't be told from the next morning, or the day has no evening. */
+function nightEnd(day: readonly BoardableTrip[], nextDay: readonly BoardableTrip[]): number | null {
+  const ends = [...new Set(day.map(t => t.dir))].map(dir => {
+    const own = day.filter(t => t.dir === dir).map(t => t.start), night = nightStartsAfter(own, nextDay.filter(t => t.dir === dir).map(t => t.start));
+    return night && Math.max(...own, ...night);
+  });
+  return !ends.length || ends.includes(null) || Math.max(...(ends as number[])) < MINUTES_PER_DAY / 2 ? null : said(Math.max(...(ends as number[])));
+}
+
+export function withBoardableTrips<S extends Span>(span: S, list: readonly BoardableTrip[], runs: ReadonlyArray<readonly [start: number, end: number]>, nextDay: readonly BoardableTrip[] = list, saturday: readonly BoardableTrip[] = [], beforeStarts: ReadonlyMap<number, readonly number[]> | null = null): S {
   if (!list.length) return span;
   // The night before's trips written as 0:xx are the end of this day's service, never its first. A break after the first given isn't
   // the night's, though: GO 31 runs at 4 AM and again from 2:45 PM.
   const afterTail = dayFirstAfterNightTail(list.map(t => t.start)), given = exactFirstMinutes(span);
-  const dayFirst = afterTail != null && afterTail < MINUTES_PER_DAY / 2 && (given == null || list.every(t => t.start >= afterTail || t.start < given)) ? afterTail : null, isTail = (t: BoardableTrip) => dayFirst != null && t.start < dayFirst;
+  const dayFirst = afterTail != null && afterTail < MINUTES_PER_DAY / 2 && (given == null || list.every(t => t.start >= afterTail || t.start < given)) ? afterTail : null, nightBefore = tripsOfNightBefore(list, beforeStarts, given);
+  const isTail = (t: BoardableTrip) => (nightBefore ? nightBefore.has(t) : dayFirst != null && t.start < dayFirst);
   const day = list.filter(t => !isTail(t)), tail = list.filter(isTail);
   const from = (minutes: number) => (t: BoardableTrip) => said(t.start) === minutes, after = (minutes: number) => minutes - MINUTES_PER_DAY;
   const onItsWay = (minutes: number) => (t: BoardableTrip) => said(t.start) <= minutes && minutes <= Math.ceil(t.end);
@@ -43,9 +70,16 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   // midnight, that trip is among the next day's early ones (CTA 8A on weekdays: 12:20 AM, not 12:15).
   const underWay = last != null && !starting(last).length && !list.some(from(after(last))) && (running(last) || nextDay.some(onItsWay(after(last))));
   const morning = last != null && last >= MINUTES_PER_DAY ? dayFirstAfterNightTail(nextDay.map(t => t.start)) : null, night = morning != null && morning < MINUTES_PER_DAY / 2 ? morning : 0;
-  const ends = underWay ? Math.max(...day.map(t => said(t.start)), ...early.filter(t => t.start < night || said(t.start) + MINUTES_PER_DAY <= last!).map(t => said(t.start) + MINUTES_PER_DAY)) : last;
+  const tonight = nightEnd(day, nextDay), known = last != null && [...list, ...nextDay, ...saturday].some(t => said(t.start) === after(last) || onItsWay(after(last))(t));
+  // Later only from another day's file: a weekday's own holds that bus already.
+  // Friday's later last bus is a weekday's too.
+  const friday = saturday.length ? [...new Set(day.map(t => t.dir))].flatMap(dir => nightStartsAfter(day.filter(t => t.dir === dir).map(t => t.start), saturday.filter(t => t.dir === dir).map(t => t.start)) ?? []) : [];
+  const wrongNight = last != null && tonight != null && (tonight > last ? nextDay !== list && tonight >= MINUTES_PER_DAY : tonight < last && last >= MINUTES_PER_DAY && known && !friday.some(start => said(start) === last));
+  const ends = wrongNight ? tonight : underWay ? Math.max(...day.map(t => said(t.start)), ...early.filter(t => t.start < night || said(t.start) + MINUTES_PER_DAY <= last!).map(t => said(t.start) + MINUTES_PER_DAY)) : last;
   const { shorterTripsFirst, firstIsShort, lastIsShort: _last, ...rest } = span;
-  const shorter = opens == null ? shorterTripsFirst : shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < opens);
+  // Nor is a short bus of the night before this day's (LIRR's Montauk Branch: 12:40 AM, before a first of 4:10).
+  const lastNights = (minutes: number) => tail.some(from(minutes)) && !day.some(from(minutes));
+  const shorter = shorterTripsFirst?.filter(t => { const at = serviceClockMinutes(t.leaves) ?? 0; return (opens == null || at < opens) && !lastNights(at); });
   // A sentence the rows gave can be the other direction's (London 10 on weekends: 20 stops at 6:43 AM, though a full-length bus leaves at 6:34).
   const opening = opens == null ? [] : day.filter(from(opens));
   const short = opening.some(t => t.whole) ? null : (opens == null ? null : partOnly(opening, day.filter(t => t.whole && said(t.start) > opens), 'first')) ?? (opens === first ? firstIsShort : null);

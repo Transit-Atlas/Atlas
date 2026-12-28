@@ -7,6 +7,8 @@ import type { IndexedAgency, McpAgency, McpHistoryAgency, RouteSummary } from '.
 import { buildHistoryNetwork } from './historyNetwork';
 import { routeDirectionLabels } from '../shared/liveGrouping';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLinesOf, routesOn, summarize, waitsOf } from './atlasData';
+import { listFigure } from './atlasData/figures';
+import { serviceClockMinutes } from './atlasData/serviceSpan';
 
 import { listLastBuses } from './lastBuses';
 import { hoursOf, lineHours } from './lineHours';
@@ -35,7 +37,9 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
     // CIV-7718: the lists' words, and their hours (CIV-7740), end at the last bus people can board, as the route's own answer does.
     files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => {
       const lastBuses = await listLastBuses(a, r, day), s = summarize(r, a.slug, lastBuses);
-      return { ...s, ...hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null, lastBuses })).span) };
+      const given = hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null, lastBuses })).span), last = serviceClockMinutes(given.hours?.last ?? '');
+      // CIV-7752: the Overnight words name the last trip the row's own hours end at.
+      return { ...s, ...given, ...(last == null ? {} : { figures: { ...s.figures, overnight: listFigure(r, 'overnight', lastBuses, last) } }) };
     }))]);
     for (const r of routes) {
       const names: Record<string, string> = {};

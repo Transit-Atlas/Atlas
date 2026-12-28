@@ -18,7 +18,7 @@ import { routeServiceSpan } from './routeSpanTools';
 import { handlers } from './tools';
 import { boardableTrips, type BoardableTrip } from './tripData';
 
-const trip = (start: number, more: Partial<BoardableTrip> = {}): BoardableTrip => ({ start, end: start + 1, stops: 20, part: false, whole: !more.part, ...more });
+const trip = (start: number, more: Partial<BoardableTrip> = {}): BoardableTrip => ({ dir: 0, start, end: start + 1, stops: 20, part: false, whole: !more.part, ...more });
 const runs = (list: readonly BoardableTrip[], ride = 25): Array<[number, number]> => list.map(t => [t.start, t.start + ride]);
 const span = (first: number, last: number) => ({ first: serviceClock(first), last: serviceClock(last), breaks: [] });
 
@@ -40,9 +40,35 @@ describe('a line\'s first and last are trips people can board', () => {
     expect(withBoardableTrips(span(477, 962), list, runs(list)).last).toBe('4:02 PM');
     expect(withBoardableTrips(span(400, 902), list, runs(list)).first).toBe('6:40 AM');
   });
-  it('a bus the file writes just after midnight stays the last of the night (CTA 169: 3:40 AM)', () => {
+  it('a last that is the next morning\'s bus is this evening\'s last (CTA 169 on weekdays: 9:50 PM, not 3:40 AM; CIV-7752)', () => {
     const list = [trip(154), trip(220), trip(507), trip(1310)];
-    expect(withBoardableTrips(span(507, 220 + 1440), list, runs(list)).last).toBe('3:40 AM (after midnight)');
+    expect(withBoardableTrips(span(507, 220 + 1440), list, runs(list)).last).toBe('9:50 PM');
+  });
+  it('nor is a weekday\'s last Saturday\'s morning bus (Pace 392: 3:50 AM), but Friday\'s later last bus stays', () => {
+    const list = [trip(500), trip(1370)];
+    expect(withBoardableTrips(span(500, 230 + 1440), list, runs(list), list, [trip(230)]).last).toBe('10:50 PM');
+    expect(withBoardableTrips(span(500, 20 + 1440), list, runs(list), list, [trip(20)]).last).toBe('12:20 AM (after midnight)');
+  });
+  it('a last after midnight is that night\'s, from the next day\'s file (CTA 12 on Saturday: 1:18 AM, not Friday night\'s 1:22; CTA 71 on Sunday: 1:05, not 12:36)', () => {
+    const list = [trip(82), trip(226), trip(700), trip(1434)], next = [trip(8), trip(78), trip(228), trip(700)];
+    expect(withBoardableTrips(span(226, 82 + 1440), list, runs(list), next).last).toBe('1:18 AM (after midnight)');
+    expect(withBoardableTrips(span(226, 36 + 1440), list, runs(list), next).last).toBe('1:18 AM (after midnight)');
+    expect(withBoardableTrips(span(226, 82 + 1440), list, runs(list), [trip(400), trip(700)]).last).toBe('11:54 PM');
+  });
+  it('and that night\'s bus is no first of the next day, one direction at a time (NJ Transit 139 on Sunday: 3:39 AM, not 2:07)', () => {
+    const list = [trip(127), trip(219), trip(1200), trip(240, { dir: 1 }), trip(300, { dir: 1 }), trip(1590, { dir: 1 })];
+    const before = new Map([[0, [400, 1481]], [1, [400, 1590]]]);
+    expect(withBoardableTrips(span(127, 1590), list, runs(list), [trip(400), trip(400, { dir: 1 })], [], before).first).toBe('3:39 AM');
+  });
+  it('a route whose buses run through to the morning keeps its first (NJ Transit 501 on Saturday: 4:30 AM, not 8:21; made-up times)', () => {
+    const list = [trip(200), trip(270), trip(325), trip(390), trip(501), trip(1430)];
+    expect(withBoardableTrips(span(270, 1430), list, runs(list), [trip(400)], [], new Map([[0, [400, 1435, 1560]]])).first).toBe('4:30 AM');
+  });
+  it('one the timetable has no bus for stays (a bus that runs only on Mondays), and so does one before 2 AM, however long the wait before it (LIRR Montauk\'s 12:40 AM, 107 minutes after the 10:53 PM; made-up times)', () => {
+    const list = [trip(300), trip(1434)];
+    expect(withBoardableTrips(span(300, 50 + 1440), list, runs(list), [trip(8), trip(400)]).last).toBe('12:50 AM (after midnight)');
+    const late = [trip(40), trip(250), trip(1373)];
+    expect(withBoardableTrips(span(250, 40 + 1440), late, runs(late), late, [], new Map([[0, [40, 250, 1373]]]))).toMatchObject({ first: '4:10 AM', last: '12:40 AM (after midnight)' });
   });
   it('a gap in the middle of the day is no night before: the first bus stays (GO 31 at 4 AM, TransLink N19 on Saturday at 4:34)', () => {
     const early = [trip(240), trip(245), trip(655), trip(1600)];
@@ -79,10 +105,10 @@ describe('a line\'s first and last are trips people can board', () => {
     expect(withBoardableTrips(span(300, 1445), early, runs(early, 70)).last).toBe('11 PM');
   });
   it('on Saturday night too, from the next day\'s timetable, never Friday night\'s bus', () => {
-    const list = [trip(80), trip(300), trip(1400)], next = [trip(86, { end: 110 }), trip(330)];
+    const list = [trip(80), trip(300), trip(1437)], next = [trip(86, { end: 110 }), trip(330)];
     expect(withBoardableTrips(span(300, 104 + 1440), list, runs(list), next).last).toBe('1:26 AM (after midnight)');
     const real = [trip(231), trip(235)];
-    expect(withBoardableTrips(span(300, 235 + 1440), list, runs(list), real).last).toBe('3:55 AM (after midnight)');
+    expect(withBoardableTrips(span(300, 235 + 1440), list, runs(list), real).last).toBe('11:57 PM');
   });
 });
 
@@ -116,6 +142,10 @@ describe('a first or last that runs only part of the route says so', () => {
   it('and a listed shorter trip that isn\'t before the first is left off', () => {
     const listed = { ...span(345, 1200), shorterTripsFirst: [{ leaves: '5:10 AM', stops: 10 }, { leaves: '6 AM', stops: 10 }] };
     expect(withBoardableTrips(listed, list, runs(list)).shorterTripsFirst).toEqual([{ leaves: '5:10 AM', stops: 10 }]);
+  });
+  it('a short bus of the night before is none of them (LIRR Montauk on weekdays: 12:40 AM, before a first of 4:10; CIV-7752)', () => {
+    const list = [trip(40, { part: true }), trip(250), trip(1300), trip(1373)], listed = { ...span(250, 1373), shorterTripsFirst: [{ leaves: '12:40 AM', stops: 10 }] };
+    expect(withBoardableTrips(listed, list, runs(list), list, [], new Map([[0, [1300, 1373]]])).shorterTripsFirst).toBeUndefined();
   });
 });
 

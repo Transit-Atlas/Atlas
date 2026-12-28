@@ -310,7 +310,10 @@ export function serviceEndsIn(r: Pick<RouteRows, 'rows'>, period: PeriodKey, bus
 
 /** CIV-7718: when the buses leave each way in a part of the day, for a list that gives the route's own lines: a direction given as `trips` from its first stops, any other at the stop its line is read at. Null where one isn't known. */
 export function busesEachWay(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses: LastBuses, trips: ReadonlySet<string | number>): Array<{ at: number[] }> | null {
-  const ways = cardDirectionsFor(r, period).map(d => buses.leaveTimes?.(d.dirId, trips.has(d.dirId) ? null : d.lineStops[0] ?? [], PERIOD_MINUTES[period]) ?? null);
+  const part = PERIOD_MINUTES[period], dirs = cardDirectionsFor(r, period);
+  // A way the card has no line for still runs (GO 21 on Saturday mornings: two buses westbound).
+  const others = [...new Set(r.rows.map(p => Number(p.directionId ?? 0)))].filter(id => !dirs.some(d => Number(d.dirId) === id));
+  const ways = [...dirs.map(d => buses.leaveTimes?.(d.dirId, trips.has(d.dirId) ? null : d.lineStops[0] ?? [], part) ?? null), ...others.map(id => buses.leaveTimes?.(id, null, part) ?? [])];
   return ways.length && ways.every(at => at != null) ? ways.map(at => ({ at: at! })) : null;
 }
 
@@ -606,6 +609,9 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];
     const atStop = best ? nameOf(best.stop) : null;
+    // CIV-7530: a last trip that ends at the stop has no departure there: the last people can board is given, where the line runs on past the direction's own last.
+    const boards = best && buses ? buses.boarded(d, best.stop, best.last)?.last ?? null : best?.last ?? null, given = serviceClockMinutes(span?.last ?? '');
+    const atLine = boards === best?.last || (boards != null && Number.isFinite(boards) && given != null && boards > given && buses?.boarded(d, best.stop, best.last)?.stop === best.stop) ? boards : null;
     const stuck = fullFirsts?.stuck?.find(x => x.dir === d);
     return {
       direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
@@ -617,8 +623,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(stuck && span?.first === serviceClock(stuck.start) ? { firstIsShort: MCP_ANSWER_NOTES.firstIsShort(stuck.stops, serviceClock(stuck.full)) } : {}),
       ...(originNames.length > 1 ? { origins: originNames } : {}),
-      // CIV-7530: a last trip that ends at the stop has no departure there to give.
-      ...(best && atStop && (!buses || buses.boarded(d, best.stop, best.last)?.last === best.last) ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
+      ...(atLine != null && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(atLine) } } : {}),
     };
   });
 }

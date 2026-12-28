@@ -78,6 +78,21 @@ describe('night_service and the first buses of the morning (CIV-7336)', () => {
       expect(names(r.routesWithSomeTripsNoRegularFrequency)).toContain('T2');
     } finally { list.splice(-2); delete timetable.T1; delete timetable.T2; }
   });
+  it('names the line\'s last trip as service gives it, and counts the trips up to it as the night\'s (CIV-7752)', () => {
+    const at = (hours: Record<string, number>, rowsLast: number, given: number | null) =>
+      periodFigure({ rows: [{ ...base[0], departuresByHour: hours, departureSpan: { first: 300, last: rowsLast }, tripStartLast: rowsLast, fullTripLast: rowsLast }] } as never, 'overnight', null, undefined, null, null, given).meaning;
+    // CTA 12 on Saturday: the rows' last is Friday night's 1:22 AM; the line's is 1:18.
+    expect(at({ 5: 3, 12: 2, 25: 1 }, 1440 + 82, 1440 + 78)).toBe('None run through the night: the last trip leaves at 1:18 AM (after midnight), and these 3 are morning trips, in the 5 AM hour');
+    // Metro-North Hudson on Sunday: its 3:08 AM train is the night's last, not the first of the morning.
+    expect(at({ 3: 1, 5: 2, 12: 2, 24: 1 }, 1440 + 5, 1440 + 188)).toBe("Of these 3, 1 is the night's last, with the last trip leaving at 3:08 AM (after midnight), and 2 are morning trips, in the 5 AM hour");
+    expect(at({ 5: 3, 12: 2, 25: 1 }, 1440 + 82, null)).toContain('the last trip leaves at 1:22 AM');
+    // A route whose last trip is a morning one has no night's last (MBTA 441/442 on weekdays: 5:45 AM).
+    expect(at({ 5: 1, 6: 1 }, 345, 345)).toBe('None run through the night: the last trip leaves at 5:45 AM, and this 1 is a morning trip, in the 5 AM hour');
+    // The count beside it is the sentence's own (LIRR 10 on weekdays: 3 beside 4), and a later last trip adds none to the night's (SEPTA 109).
+    const f = periodFigure({ rows: [{ ...base[0], departuresByHour: { 5: 2, 12: 2, 26: 1, 27: 1, 28: 2 }, departureSpan: { first: 300, last: 1464 }, tripStartLast: 1464, fullTripLast: 1464 }] } as never, 'overnight', null, undefined, null, null, 1440 + 189);
+    expect(f.meaning).toBe('The last trip leaves at 3:09 AM (after midnight), and these 4 are morning trips, from the 4 AM hour');
+    expect(f.shown).toContain('some trips (4)');
+  });
   it('does not call a route morning-only when its last bus leaves after 2 AM (TCAT 17: 2:30 AM)', () => {
     const f = real({ 5: 1, 12: 2 }, 26 * 60 + 30);
     expect(f.meaning).toBe('The last trip leaves at 2:30 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour');
