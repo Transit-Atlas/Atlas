@@ -366,7 +366,9 @@ export const MCP_ANSWER_NOTES = {
   // route in a second list (left out by the map's rule, part of the period) is not dropped.
   mustCover: (groups: readonly { count: number; what: string }[]) => `Your answer must name every route in these groups, each with its count: ${groups.filter(g => g.count > 0).map(g => `${g.count} ${g.what}`).join('; ')}. Check your answer against these counts before you give it.`,
   /** CIV-7530 (Strategy, 2026-12-25): beside a schedule line's end, where trips of its direction start after it from other stops. */
-  laterFromOtherStops: (vehicles: string, ways: ReadonlyArray<{ towards: readonly string[]; last: number }>) => {
+  laterFromOtherStops: (vehicles: string, given: ReadonlyArray<{ towards: readonly string[]; last: number }>) => {
+    // Two ways whose buses show one place are said once, with the later last (Winnipeg 74: both to Polo Park).
+    const ways = given.filter((w, i) => !given.some((o, j) => j !== i && joinList([...o.towards]) === joinList([...w.towards]) && (o.last > w.last || (o.last === w.last && j < i))));
     const toward = (t: readonly string[]) => (t.length ? `toward ${joinList([...t])}` : '');
     const leave = `Other ${vehicles} on this route leave later from other stops`;
     return ways.length === 1 ? `${[leave, toward(ways[0].towards)].filter(Boolean).join(', ')}; the last leaves at ${clockTime(ways[0].last)}.`

@@ -254,7 +254,8 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       return own.some(s => s.gets.some(t => sameMinute(t, time))) ? 'unknown' : null;
     },
     later: (dirId, stop, after, period) => {
-      const here = stop == null ? undefined : boardedAt.get(stop);
+      // With no stop, every bus that way.
+      const here = stop === null ? new Set<number>() : stop == null ? undefined : boardedAt.get(stop);
       if (!here) return null;
       // From 2 to 6 AM the line is read from the day's own file, so the buses after it are too (TTC 336 on Saturday: 4:55 AM, then 5:07 and 5:22).
       const way = trips.filter(t => t.direction === Number(dirId)), night = period === 'overnight' ? null : nightOf(Number(dirId));

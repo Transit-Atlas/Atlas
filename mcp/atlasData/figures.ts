@@ -14,7 +14,7 @@ import { frequencyShown } from '../../shared/frequencyDisplay';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { busesEachWay, cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type LastBuses, listWordsLeaving, serviceEndsIn, type CardDirectionContext } from './cardLines';
+import { busesEachWay, cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type LastBuses, listWordsLeaving, serviceEndsIn, timesIn, tripWaysAfter, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -412,7 +412,8 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
     ?? (plain && evenWays && ends && clockTime(ends.end[0]) !== clockTime(ends.end[1]) ? scheduleToItsEnds(plain, ends) : null)
     : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, ends) : null;
   // The buses that leave later from other stops are said as the route's own answer says them (Muni's T on Saturday: to 11:36 PM, and trains until 12:49 AM).
-  const schedule = line.others && /^every /.test(f.shown) ? `${everyEnd ?? scheduleInPeriod(f.shown, period)}${line.others}` : everyEnd;
+  const whole = everyEnd ?? scheduleInPeriod(f.shown, period), more = buses && /^every /.test(f.shown) ? [...line.laterWays, ...tripWaysAfter(r, period, buses, Math.max(...timesIn(whole, PERIOD_MINUTES[period].start)))] : [];
+  const schedule = more.length ? `${whole}. ${buses!.say(more)}` : everyEnd;
   // The map still counts the time to a start or end the words no longer name (QM24, weekday 3–7 PM: "from 4:03 PM" was a bus getting in), so its buses say how often it runs.
   const leaves = f !== read && edgeWait(read.shown, read.waitMinutes) && !edgeWait(f.shown, f.waitMinutes) ? busesEachWay(r, period, buses!, new Set()) : null;
   return { ...f, ...(schedule ? { schedule } : {}), ...(leaves ? { leaves } : {}) };

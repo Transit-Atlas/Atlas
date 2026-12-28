@@ -146,7 +146,7 @@ export interface LastBuses {
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
 /** When the direction's last bus from any of its stops leaves, at or after this one; Infinity where they run on into the morning. */
   runsTo?: (dirId: string | number, last: number, period: PeriodKey) => number;
-  later: (dirId: string | number, stop: string | undefined, after: number, period?: PeriodKey) => { towards: string[]; last: number } | null;
+  later: (dirId: string | number, stop: string | null | undefined, after: number, period?: PeriodKey) => { towards: string[]; last: number } | null;
   /** The last bus people can board that way at a stop, following from a time with no wait longer than `most`. Null where the stop's times aren't read. */
   goesOn?: (dirId: string | number, stop: string | undefined, from: number, most: number) => number | null;
   /** A stop's name, also one the route's rows don't list (LADOT 423's 6 AM trip starts at one). */
@@ -178,7 +178,7 @@ export function readStopsOfDirections(rows: RouteRows['rows']): Array<{ dirId: n
 }
 
 /** The clock times in a card line, in order, as minutes of the service day from `from` (a time before it is after midnight). */
-const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? [])
+export const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? [])
   .flatMap(t => { const m = serviceClockMinutes(t); return m == null ? [] : [m < from ? m + MINUTES_PER_DAY : m]; });
 
 /** The day a direction's lines are read on: its shared stretch's own where its branches share one, else the direction's. */
@@ -323,6 +323,14 @@ export function busesEachWay(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buse
   return ways.length && ways.every(at => at != null) ? ways.map(at => ({ at: at! })) : null;
 }
 
+/** The ways whose lines give trips or "Irregular", never a wait, and whose last bus in the part of the day leaves after this time (Winnipeg 74, weekday late: two trips to the university, the last at 12:01 AM). */
+export function tripWaysAfter(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses: LastBuses, after: number): Array<{ towards: string[]; last: number }> {
+  return cardDirectionsFor(r, period).filter(d => d.lines.every(l => !/^every /i.test(l.value))).flatMap(d => {
+    const way = (buses.leaveTimes?.(d.dirId, null, PERIOD_MINUTES[period]) ?? []).some(t => t > after + 1) ? buses.later(d.dirId, null, after, period) : null;
+    return way ? [way] : [];
+  });
+}
+
 /** What a schedule line calls a direction's line: the direction, and the line's own name where it has several. */
 const whereOf = (d: CardLinesDirection, line: { label: string }) => [d.direction, d.lines.length > 1 || !d.direction ? line.label : null].filter(Boolean).join(', ');
 
@@ -332,7 +340,7 @@ const whereOf = (d: CardLinesDirection, line: { label: string }) => [d.direction
  * a stretch gives that stretch's line (its branches stay in cardLines). Null where the card shows no service. `stops`: the stop each
  * direction's own first or last time in the line is read at (CIV-6947); none where its two times are read at different stops.
  */
-export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number; lineStops?: ReadonlyArray<ReadonlyArray<string>> }>, rows: RouteRows['rows'], period: PeriodKey, buses?: LastBuses, asTrips?: ReadonlySet<string | number>): { text: string | null; /** The buses that leave later from other stops, as the text says them. */ others: string | null; stops: ReadonlyMap<string | number, string>; leaving: ReadonlyMap<string | number, { values: ReadonlyMap<number, string>; stops: string[]; moved?: true; /** The lines that give their trips, so the card's longest wait isn't theirs. */ trips?: Set<number> }> } {
+export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number; lineStops?: ReadonlyArray<ReadonlyArray<string>> }>, rows: RouteRows['rows'], period: PeriodKey, buses?: LastBuses, asTrips?: ReadonlySet<string | number>): { text: string | null; /** The buses that leave later from other stops, as the text says them. */ others: string | null; laterWays: Array<{ towards: string[]; last: number }>; stops: ReadonlyMap<string | number, string>; leaving: ReadonlyMap<string | number, { values: ReadonlyMap<number, string>; stops: string[]; moved?: true; /** The lines that give their trips, so the card's longest wait isn't theirs. */ trips?: Set<number> }> } {
   const leaves = new Map<string | number, { values: Map<number, string>; stops: string[]; moved?: true; /** The lines that give their trips, so the card's longest wait isn't theirs. */ trips?: Set<number> }>();
   const later = new Map<string | number, { towards: string[]; last: number }>();
   const stops = new Map<string | number, string>();
@@ -380,10 +388,10 @@ export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: str
       };
     });
   });
-  if (!parts.length) return { text: null, stops, leaving: leaves, others: null };
+  if (!parts.length) return { text: null, stops, leaving: leaves, others: null, laterWays: [] };
   const others = later.size ? `. ${buses!.say([...later.values()])}` : '';
-  if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return { text: `${parts[0].alone}${parts[0].text}${others}`, stops, leaving: leaves, others: others || null };
-  return { text: `${parts.map(p => `${p.where}: ${p.text}`).join('; ')}${others}`, stops, leaving: leaves, others: others || null };
+  if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return { text: `${parts[0].alone}${parts[0].text}${others}`, stops, leaving: leaves, others: others || null, laterWays: [...later.values()] };
+  return { text: `${parts.map(p => `${p.where}: ${p.text}`).join('; ')}${others}`, stops, leaving: leaves, others: others || null, laterWays: [...later.values()] };
 }
 
 /** CIV-6523: the lines as the answer gives them, without the minutes route_frequency's note reads. */
@@ -391,9 +399,9 @@ export const withoutEstimates = (dirs: readonly CardLinesDirection[]): CardLines
   dirs.map(d => ({ ...d, lines: d.lines.map(({ estimated: _estimated, ...line }) => line) }));
 
 /** CIV-5967: route_frequency's part of the day: the card's lines and the one schedule line made from them, from one read of the card. */
-export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null, buses?: LastBuses, asTrips?: ReadonlySet<string | number>): { cardLines: CardLinesDirection[]; schedule: string | null; others: string | null } {
+export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null, buses?: LastBuses, asTrips?: ReadonlySet<string | number>): { cardLines: CardLinesDirection[]; schedule: string | null; others: string | null; laterWays: Array<{ towards: string[]; last: number }> } {
   const dirs = cardDirectionsFor(r, period, context, nameOf);
-  const { text, stops, leaving, others } = scheduleOf(dirs, r.rows, period, buses, asTrips);
+  const { text, stops, leaving, others, laterWays } = scheduleOf(dirs, r.rows, period, buses, asTrips);
   // CIV-6947 (Atlas-Internal#2157): a time only the schedule line gives ("every 61 min from 3 PM to 6:29 PM") names its stop too.
   const cardLines = dirs.map(({ dirId, lineStops: _lineStops, ...given }) => {
     const left = leaving.get(dirId);
@@ -412,7 +420,7 @@ export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, con
     const sharedOnly = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label) && d.lines.slice(1).some(l => CLOCK_IN_LINE.test(l.value));
     return at ? { ...d, readAt: at, ...(sharedOnly ? { readAtLine: d.lines[0].label } : {}) } : d;
   });
-  return { cardLines, schedule: text, others };
+  return { cardLines, schedule: text, others, laterWays };
 }
 
 function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): Array<CardLinesDirection & { dirId: string | number; lineStops: string[][] }> {

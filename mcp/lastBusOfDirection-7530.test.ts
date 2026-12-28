@@ -6,7 +6,7 @@ import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { busesEachWay, cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf, serviceEndsIn } from './atlasData/cardLines';
+import { busesEachWay, cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf, serviceEndsIn, tripWaysAfter } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
 import { listFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
@@ -151,6 +151,19 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(list.endsWith(own.others!)).toBe(true);
     expect(list.split('Other buses')).toHaveLength(2);
     expect(listFigure(r, 'late', { ...buses, later: () => null }).schedule ?? '').not.toContain('Other buses');
+  });
+  it('gives a list the last bus of a way that only has a few trips, once it leaves after the list\'s own end (Winnipeg 74, weekday late: to 11:26 PM, and a trip the other way at 12:01 AM)', () => {
+    // CTA 21 on Sunday: every 20 min until 11:41 PM, and one trip the other way at 12:14 AM.
+    const asked: unknown[] = [], far = { towards: ['Polo Park'], last: 1441 }, r = { rows: rows.cta21Sunday, key: '21', name: '21', shortName: '21', longName: null, mode: 'bus' } as unknown as RouteRows;
+    const buses = (last: number) => ({ boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, leaveTimes: () => [1400, last], later: (d: unknown, at: unknown) => { if (at !== null) return null; asked.push(Number(d)); return { ...far, last }; },
+      say: (w: Array<{ towards: string[]; last: number }>) => MCP_ANSWER_NOTES.laterFromOtherStops('buses', w) }) as never;
+    expect(tripWaysAfter(r, 'late', buses(1454), 1421)).toEqual([{ towards: ['Polo Park'], last: 1454 }]);
+    expect(asked).toHaveLength(1);
+    expect(listFigure(r, 'late', buses(1454)).schedule).toMatch(/to 11:41 PM\. Other buses on this route leave later from other stops, toward Polo Park; the last leaves at 12:14 AM\.$/);
+    // Not one that leaves before the list's end, nor a way that has a wait (CTA 28 at midday).
+    expect(listFigure(r, 'late', buses(1415)).schedule ?? '').not.toContain('Other buses');
+    expect(tripWaysAfter({ rows: rows.cta28 }, 'midday', buses(880), 600)).toEqual([]);
+    expect(MCP_ANSWER_NOTES.laterFromOtherStops('buses', [{ towards: ['Polo Park'], last: 1424 }, far])).toBe('Other buses on this route leave later from other stops, toward Polo Park; the last leaves at 12:01 AM.');
   });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {
