@@ -5,6 +5,7 @@ import { mcpCodeHash } from './versionCheck';
 
 const code = mcpCodeHash();
 if (!code) { console.error('deploy-version: no MCP code hash (not a git checkout?)'); process.exit(1); }
-const hosted = await hostedVersion();
-if (!hosted) console.error('::warning::deploy-version: the hosted MCP health check could not be read, so the repo version is used (CIV-5773).');
+const unreachable: string[] = [];
+const hosted = await hostedVersion(unreachable);
+if (!hosted) console.error(`::warning::deploy-version: the hosted MCP health check could not be read (${unreachable.join('; ')}), so the repo version is used (CIV-5773).`);
 console.log(deployVersion(code, hosted));
