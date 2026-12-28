@@ -6,7 +6,7 @@
  */
 import { liveBaselinePointer } from '../releaseDiffBaseline.js';
 import { AGENCY_ARTIFACT_SUFFIXES } from '../runArtifacts.js';
-import { agencyFileKey, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
+import { AGENCY_FILE_SUFFIXES, agencyFileKey, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
 import { readReleaseTimetable } from '../../shared/releaseTimetable.js';
 import { hidesRoute, readRouteCopy, setHidden, shownOncePairs, shownOnceVerdict, type RouteCopy, type ShownOnceAgency, type ShownOncePair, type ShownOnceVerdict } from '../shownOnce.js';
 
@@ -103,18 +103,30 @@ function linkedAgencies<A extends ShownOnceAgency>(agency: A, agencies: readonly
   return agencies.filter(a => slugs.has(a.slug));
 }
 
-/** The live release's timetable for an agency, read before the run: a release from before CIV-7775 holds none, and the shared copy it falls back to is replaced by the run. */
-export async function liveTimetable(slug: string, get: (key: string) => Promise<string | null>): Promise<string | null> {
+/** The agency files a release has no copy of (the trips and the stops' details), so only the shared ones under atlas/ are there. */
+const SHARED_ONLY = AGENCY_ARTIFACT_SUFFIXES.filter(suffix => suffix !== '' && !AGENCY_FILE_SUFFIXES.includes(suffix));
+/** What restoreLiveFiles needs that the run replaces, by suffix. */
+export type SavedFiles = Readonly<Record<string, string | null>>;
+
+/** An agency's files as they are before the run: those a release has no copy of, and its timetable, which a release from before CIV-7775 lacks too. */
+export async function saveBeforeRun(slug: string, get: (key: string) => Promise<string | null>): Promise<SavedFiles> {
   const live = await liveBaselinePointer(get, () => {});
-  return live && readReleaseTimetable(live, slug, get, () => console.log(`  ${slug}: the live map has no timetable of its own, so the shared one is kept in case its files are put back`));
+  if (!live) return {};
+  const timetable = await readReleaseTimetable(live, slug, get, () => console.log(`  ${slug}: the live map has no timetable of its own, so the shared one is kept in case its files are put back`));
+  return Object.fromEntries([[TIMETABLE_SUFFIX, timetable], ...await Promise.all(SHARED_ONLY.map(async suffix => [suffix, await get(`atlas/${slug}${suffix}.json`)] as const))]);
 }
 
-/** Copies an agency's files in the live release over the ones this run wrote. Nothing is written unless every file is there to copy. */
-export async function restoreLiveFiles(slug: string, savedTimetable: string | null, store: { get: (key: string) => Promise<string | null>; put: (key: string, body: string) => Promise<unknown> }): Promise<boolean> {
+/** Copies an agency's files in the live release, and those saved before the run, over the ones this run wrote. Nothing is written unless every file is there to copy. */
+export async function restoreLiveFiles(slug: string, saved: SavedFiles, store: { get: (key: string) => Promise<string | null>; put: (key: string, body: string) => Promise<unknown> }): Promise<boolean> {
   const live = await liveBaselinePointer(store.get, () => {});
   if (!live) return false;
-  const files = await Promise.all(AGENCY_ARTIFACT_SUFFIXES.map(async suffix => ({ suffix, body: suffix === TIMETABLE_SUFFIX ? savedTimetable : await store.get(agencyFileKey(live, slug, suffix)) })));
+  const files = await Promise.all(AGENCY_ARTIFACT_SUFFIXES.map(async suffix => ({ suffix, body: suffix in saved ? saved[suffix] : await store.get(agencyFileKey(live, slug, suffix)) })));
   if (files.some(f => f.body == null)) return false;
   await Promise.all(files.map(f => store.put(`atlas/${slug}${f.suffix}.json`, f.body!)));
   return true;
 }
+
+const HOLD_FIELDS = ['heldFeedStart', 'refusedFeedSha256', 'refusedSince', 'refusedConfigKey', 'feedRefreshStatus', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount'] as const;
+/** What says an agency's newest file is being held. Building again from the file on the map takes it off, though that file is still held. */
+export const holdOf = (agency: Partial<Record<(typeof HOLD_FIELDS)[number], unknown>>): object =>
+  Object.fromEntries(HOLD_FIELDS.filter(field => agency[field] !== undefined).map(field => [field, agency[field]]));
