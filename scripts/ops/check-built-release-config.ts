@@ -5,8 +5,8 @@
  * (cata-state-college, service ended 20261213). This refuses that commit before the publish: every agency file in the
  * release that records the feed it was built from (builtFrom.feed) must match the config's lastFeedContentKey.
  *
- * Read-only: reads the first kilobyte of each agency file in the release (builtFrom is written before the features)
- * and config/agencies in the working tree.
+ * Read-only: reads the start of each agency file in the release, up to its stamp (builtFrom is written before the features,
+ * but after any service carried over from another week, CIV-7783), and config/agencies in the working tree.
  *
  *   npx tsx scripts/ops/check-built-release-config.ts <release-id>
  */
@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 import { fetchHead } from '../../shared/fetchHead';
 import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
+import { readsPastStamp, STAMP_BYTES } from '../../pipeline/releaseCodeVersions';
 
 export interface BuiltStamp { feed?: string; runId?: string }
 
@@ -23,6 +24,27 @@ export function builtStampOf(head: string): BuiltStamp | null {
   const m = head.match(/"builtFrom":(\{[^{}]*\})/);
   if (!m) return null;
   try { return JSON.parse(m[1]) as BuiltStamp; } catch { return null; }
+}
+
+/**
+ * A file's stamp, or null when it has none. CIV-7783: only the first kilobyte was read, so an agency with carried-over service
+ * before its stamp (the TTC, Edmonton) passed unchecked. A file cut off before its stamp and its routes throws, so it is
+ * reported as unread; `status` is set when the file isn't there or refused.
+ */
+export async function readStamp(url: string, head: typeof fetchHead = fetchHead): Promise<{ stamp: BuiltStamp | null } | { status: number }> {
+  for (const bytes of STAMP_BYTES) {
+    const res = await head(url, bytes);
+    if (!res.ok) return { status: res.status };
+    const text = (await res.text()).slice(0, bytes);
+    if (readsPastStamp(text)) return { stamp: builtStampOf(text) };
+  }
+  throw new Error(`no build stamp or routes in the first ${STAMP_BYTES.at(-1)} bytes`);
+}
+
+/** The log line naming the agencies whose file names no feed, so they can't be checked; null when every one does. */
+export function noFeedLine(stamps: ReadonlyMap<string, BuiltStamp | null>): string | null {
+  const none = [...stamps].filter(([, s]) => !s?.feed).map(([slug]) => slug).sort();
+  return none.length ? `${none.length} agency files name no feed, so they weren't checked: ${none.join(', ')}.` : null;
 }
 
 /** Agencies whose release file was built from a feed the config doesn't record (missing key counts: the config is older). */
@@ -64,9 +86,8 @@ async function main(): Promise<void> {
   await Promise.all(Array.from({ length: 12 }, async (_, w) => {
     for (let i = w; i < slugs.length; i += 12) {
       try {
-        const res = await fetchHead(`${base}/${agencyFileKey(pointer, slugs[i])}`, 1024);
-        if (res.ok || res.status === 206) stamps.set(slugs[i], builtStampOf((await res.text()).slice(0, 1024)));
-        else failures.set(slugs[i], String(res.status));
+        const read = await readStamp(`${base}/${agencyFileKey(pointer, slugs[i])}`);
+        if ('stamp' in read) stamps.set(slugs[i], read.stamp); else failures.set(slugs[i], String(read.status));
       } catch (e) {
         failures.set(slugs[i], e instanceof Error ? e.message : String(e));
       }
@@ -77,6 +98,8 @@ async function main(): Promise<void> {
     console.error(`::error::can't check ${releaseId}'s config: ${problem}`);
     process.exit(1);
   }
+  const unchecked = noFeedLine(stamps);
+  if (unchecked) console.log(`::warning::${unchecked}`);
   const keyOf = (slug: string) => (typeof configs.get(slug)?.lastFeedContentKey === 'string' ? configs.get(slug)!.lastFeedContentKey as string : null);
   const bad = configMismatches(stamps, keyOf);
   const stamped = [...stamps.values()].filter(s => s?.feed).length;
@@ -87,7 +110,7 @@ async function main(): Promise<void> {
       + `that built it${runs.length ? ` (run ${runs.join(', ')})` : ''}, not the commit the refresh started from.`);
     process.exit(1);
   }
-  console.log(`config matches ${releaseId}: ${stamped} agency files name their feed, all recorded in this config.`);
+  console.log(`config matches ${releaseId}: ${stamped} agency files name their feed, all of those recorded in this config.`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
