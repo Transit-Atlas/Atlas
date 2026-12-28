@@ -32,10 +32,10 @@
     "Overland Park, Kansas",
     "Shawnee, Kansas"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270102",
+  "expiredFeedCheckExpiry": "20270403",
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,7 +60,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "be81ef0d055d6937",
@@ -76,5 +77,6 @@
   "lastProcessConfigKey": "591d483787904b35",
   "lastRawArchiveKey": "20270102-4e6ccfba96c5c9aa",
   "lastFeedContentKey": "ab39699b14e0ca50",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "heldFeedStart": "20270103"
 }

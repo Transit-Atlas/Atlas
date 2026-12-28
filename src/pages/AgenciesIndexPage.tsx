@@ -45,7 +45,7 @@ function AgencyTags({ live, history }: { live: boolean; history: boolean }) {
 }
 
 const readEmbeddedData = (_: string | undefined, from?: Document) => readEmbeddedJson<AgencyIndexData>(AGENCY_INDEX_DATA_SCRIPT_ID, from);
-const loadDevData = () => import('./agenciesIndexDevData').then(m => m.devAgencyIndexData());
+const loadDevData = import.meta.env.DEV ? () => import('./agenciesIndexDevData').then(m => m.devAgencyIndexData()) : undefined;
 
 /**
  * Every region and agency page in one list. The prerender writes the whole list as plain links, so it works

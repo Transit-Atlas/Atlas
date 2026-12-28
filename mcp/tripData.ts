@@ -17,6 +17,7 @@ import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { DAY_BIT, visitsOf, noPickupOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -417,14 +418,29 @@ async function originsOf(slug: string, routeIds: readonly string[], day: DayType
 }
 
 /** These trips, each with its call at every place one of them starts. */
-async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf>>>, trips: ReadonlyArray<{ i: number; dir: number; from: string }>): Promise<Array<OriginTrip & { dir: number }>> {
+async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf>>>, trips: ReadonlyArray<{ i: number; dir: number; from: string }>): Promise<Array<OriginTrip & { dir: number; i: number }>> {
   const at = new Map<number, Map<string, { pos: number; dep: number }>>(trips.map(t => [t.i, new Map()]));
   for (const [place, visits] of await Promise.all([...new Set(trips.map(t => t.from))].map(async p => [p, await read.visitsAt(p)] as const))) for (const v of visits) {
     const own = at.get(v.trip), seen = own?.get(place);
     // Its own first place: the first visit there is the boarding one (tripOrigins).
     if (own && (!seen || v.pos < seen.pos)) own.set(place, { pos: v.pos, dep: v.dep });
   }
-  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ dir: t.dir, from: t.from, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
+  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ i: t.i, dir: t.dir, from: t.from, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
+}
+
+/** CIV-7740: a trip as the line's hours read it: when it leaves the first stop people can board at, when it ends, its stops, and whether it runs only part of the route or the whole of it (a short branch does neither). */
+export interface BoardableTrip { start: number; end: number; stops: number; part: boolean; whole: boolean }
+
+/** CIV-7740: the routes' trips that day someone can board, and when every trip runs, one that takes no riders too; null where the timetable can't say, or files some of the route's trips that day under another of its IDs. */
+export async function boardableTrips(slug: string, routeIds: readonly string[], day: DayType): Promise<{ boardable: BoardableTrip[]; runs: Array<[start: number, end: number]> } | null> {
+  const read = await originsOf(slug, routeIds, day, () => null);
+  if (!read?.trips.length) return null;
+  const { routes, trips } = read.index, names = new Set(routes.filter(([id]) => routeIds.includes(id)).map(([, name]) => name));
+  const elsewhere = new Set(routes.flatMap(([id, name], i) => (names.has(name) && !routeIds.includes(id) ? [i] : [])));
+  if (elsewhere.size && trips.some(t => t[2] & DAY_BIT[day] && elsewhere.has(t[0]))) return null;
+  const kinds = partRouteTrips(read.index, routeIds, day);
+  const runs = trips.flatMap(([route, , mask, , start, end]): Array<[number, number]> => (mask & DAY_BIT[day] && routeIds.includes(routes[route][0]) && start != null && end != null ? [[start, end]] : []));
+  return { runs, boardable: (await originTrips(read, read.trips)).map(t => ({ start: t.at.get(t.from)!.dep, end: trips[t.i][5] ?? t.at.get(t.from)!.dep, stops: t.stops, part: kinds?.part.has(t.i) ?? false, whole: kinds?.whole.has(t.i) ?? false })) };
 }
 
 /** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */

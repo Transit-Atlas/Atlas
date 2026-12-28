@@ -9,6 +9,7 @@ import { routeDirectionLabels } from '../shared/liveGrouping';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLinesOf, routesOn, summarize, waitsOf } from './atlasData';
 
 import { listLastBuses } from './lastBuses';
+import { hoursOf, lineHours } from './lineHours';
 
 type Files = Array<[string, unknown]>;
 
@@ -31,8 +32,11 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   };
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
-    // CIV-7718: the lists' words end at the last bus people can board, as the route's own answer does.
-    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => summarize(r, a.slug, await listLastBuses(a, r, day))))]);
+    // CIV-7718: the lists' words, and their hours (CIV-7740), end at the last bus people can board, as the route's own answer does.
+    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => {
+      const lastBuses = await listLastBuses(a, r, day), s = summarize(r, a.slug, lastBuses);
+      return { ...s, ...hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null, lastBuses })).span) };
+    }))]);
     for (const r of routes) {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};

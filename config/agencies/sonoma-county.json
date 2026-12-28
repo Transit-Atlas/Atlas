@@ -20,7 +20,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-70/latest.zip",
   "lastFeedExpiry": "20270213",
   "lastFeedVersion": "11/18/2026",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Santa Rosa, California",
     "Rohnert Park, California",
@@ -50,7 +50,7 @@
     "Eldridge, California",
     "Napa, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -80,14 +80,14 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270213-315b89fbde69f5cf",
-  "lastFeedContentKey": "d2c119d3df2b8ca6",
+  "lastRawArchiveKey": "20270213-3d7654d20200ba36",
+  "lastFeedContentKey": "7e05ee63bcdc5143",
   "lastPeekedExpiry": "20270213",
   "lastFeedStart": "20261117",
   "lastServiceWeek": "33be2c6097cc1818",
-  "feedObtainedAt": "20261221",
+  "feedObtainedAt": "20261228",
   "lastTimetableKey": "6ebe7a5264b8106c",
   "timetableChangedAt": "20261221",
   "dataLicense": {
@@ -97,5 +97,6 @@
     "checkedOn": "2026-12-10"
   },
   "lastProcessConfigKey": "67cccc524ffd8bb3",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261118"
 }

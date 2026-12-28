@@ -270,11 +270,11 @@ describe("route_frequency's own first bus", () => {
     expect(said.directionSpans[1]).toMatchObject({ first: serviceClock(347), firstStartsEarlier: MCP_ANSWER_NOTES.firstStartsEarlier(serviceClock(347), 'Stop D', serviceClock(337)) });
     expect(said.service.first).toBe(serviceClock(337));
   });
-  it("and its last is never earlier than a direction's (Edmonton 002: 2:53 AM westbound, not 2:34)", async () => {
+  it("and its last is when the last trip sets off, though a direction's is timed further along (Edmonton 002: 2:35 AM, westbound 2:53; CIV-7740)", async () => {
     // Its last bus sets off from D at 540 and leaves C, the stop named, at 550.
     const said = await ask(['D', 540, 'DCB']);
     expect(said.directionSpans[1].last).toBe(serviceClock(550));
-    expect(said.service.last).toBe(serviceClock(550));
+    expect(said.service.last).toBe(serviceClock(540));
     expect(latestLastGiven([{ direction: null, first: null, last: 'during the 11 PM hour' } as never])).toBeNull();
     // And no earlier than a later trip named beside it (LA Metro 81: 3:55 AM, not 3:49).
     expect(latestLastGiven([{ direction: null, first: null, last: serviceClock(1660), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Figueroa / Pico', serviceClock(1675)) } as never])).toBe(1675);

@@ -12,7 +12,7 @@
   "lastFeedVersion": "1",
   "region": "California",
   "ntdId": "99423",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Glendale, California",
     "Burbank, California",
@@ -22,7 +22,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20271001-c92aadfbd96fbd86",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271001",
@@ -45,7 +45,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 2,
       "routeHeadwayMismatches": 1,
-      "featureCount": 21,
+      "featureCount": 20,
       "feedExpiry": "20271001",
       "routeCount": 11,
       "problemShapes": 0,
@@ -53,9 +53,9 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastServiceWeek": "d60a8d9ef53bf159",
+  "lastServiceWeek": "5ead5c1d1863055e",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260830",
   "lastFeedContentKey": "5421d12650c030c4",
@@ -63,5 +63,6 @@
   "timetableChangedAt": "20261116",
   "lastProcessConfigKey": "b7e837e71a03dfbf",
   "nextResumeDate": "20270105",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260830"
 }

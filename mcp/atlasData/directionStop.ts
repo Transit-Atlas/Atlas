@@ -96,7 +96,7 @@ export const startsGiven = (spans: readonly DirectionSpan[]): Array<{ first: str
 
 /**
  * The latest last a direction gives, in minutes, a later trip from another stop included. It is when a bus leaves the stop named, which can be after the
- * line's last bus set off (Edmonton 002: 2:53 AM, not 2:34; LA Metro 81: 3:55, not 3:49). Null where none is exact.
+ * line's last bus set off (Edmonton 002: 2:53 AM, 2:35 at its first stop), so the line's own last is taken back to a start (withBoardableTrips). Null where none is exact.
  */
 export const latestLastGiven = (spans: readonly DirectionSpan[]): number | null => {
   const lasts = spans.flatMap(s => [s.last, timeSaid(s.laterElsewhere)]).flatMap(at => (at == null ? [] : serviceClockMinutes(at) ?? []));

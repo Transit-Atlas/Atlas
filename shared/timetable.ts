@@ -510,11 +510,20 @@ export function firstsPastShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' 
 }
 
 /** A route's trips on a day by direction, and whether one is a short turn of its direction's longest (SHORT_TURN_LEN_RATIO of its stops). */
-function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
+export function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
   const own = tripsOfRoutes(t, routeIds, day).map(i => ({ trip: i, dir: dirs[i] as number, stops: t.trips[i][3], start: t.trips[i][4] as number }));
   const longest = new Map<number, number>();
   for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
   return { own, isShort: (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO };
+}
+
+/** Whether a direction's longest trips show what the whole route is: they run more than once on some day type or, on a small day, once on another too. */
+export function wholeRouteShown(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: readonly string[], day: DayType) {
+  return (dir: number, longest: number, trips: number): boolean => {
+    const runs = (d: DayType) => tripsOfRoutes(t, routeIds, d).filter(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO).length;
+    const others = (Object.keys(DAY_BIT) as DayType[]).filter(d => d !== day).map(runs);
+    return runs(day) > 1 || others.some(n => n > 1) || (trips < LONE_LONG_TRIP_DAY_TRIPS && others.includes(1));
+  };
 }
 
 /** CIV-6970: what a route's rows say of its first bus: the line's and each direction's, null where they say it only by the hour. */
@@ -539,12 +548,7 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     const earliest = dayFirstAfterNightTail(starts) ?? Math.min(...starts);
     return first == null || (earliest < first && earliest < SPARKLINE_START_HOUR * 60 && !startsMayBeNightTail(starts)) ? earliest : first;
   };
-  /** Whether a direction's longest trips show what the whole route is: they run more than once on some day type or, on a small day, once on another too. */
-  const showsWholeRoute = (dir: number, longest: number, trips: number) => {
-    const runs = (d: DayType) => tripsOfRoutes(t, routeIds, d).filter(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO).length;
-    const others = (Object.keys(DAY_BIT) as DayType[]).filter(d => d !== day).map(runs);
-    return runs(day) > 1 || others.some(n => n > 1) || (trips < LONE_LONG_TRIP_DAY_TRIPS && others.includes(1));
-  };
+  const showsWholeRoute = wholeRouteShown(t, dirs, routeIds, day);
   const shortTurns = new Set(t.shortTurns), alone = new Set<number>();
   for (let k = 0; k < (t.loneRuns?.length ?? 0); k += 2) if (t.loneRuns![k + 1] & DAY_BIT[day]) alone.add(t.loneRuns![k]);
   const said = new Map(rows.directions);
