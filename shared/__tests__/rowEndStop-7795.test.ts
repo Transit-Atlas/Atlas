@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
 import { branchNamesPlace, resolveBranchLabel } from '../format';
-import { dropRowsThatOnlyEnd, endsOnlyAtStation } from '../endOnlyStationLines';
+import { dropRowsThatOnlyEnd } from '../endOnlyStationLines';
 import { lineEndOf, rowEndStopId, rowLoopsBackTo, withStationStops } from '../rowEndStop';
 
 const stops = new Map([['hub', { lat: 44.354, lon: -78.7407 }], ['mid', { lat: 44.36, lon: -78.75 }], ['last', { lat: 44.3525, lon: -78.7415 }], ['far', { lat: 44.4, lon: -78.8 }]]);
@@ -59,7 +59,6 @@ describe('the stop a row ends at (CIV-7795)', () => {
     dropRowsThatOnlyEnd(midday, 'Weekday', 'midday');
     expect([...evening.keys()]).toEqual(['Night 3']);
     expect([...midday.keys()]).toEqual(['F', 'Night 3']);
-    expect(endsOnlyAtStation({ slug: 'starmetro', stopId: 'STARNB' }, 'starmetro', 'F', 'Weekday', 'evening')).toBe(true);
   });
   it('reads where a line ends', () => {
     expect(lineEndOf({ type: 'LineString', coordinates: [[1, 2], [3, 4]] })).toEqual({ lon: 3, lat: 4 });

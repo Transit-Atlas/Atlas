@@ -209,7 +209,7 @@ const stopRouteHead = (slug: string, facts: ReturnType<typeof buildRouteFacts>) 
 const loneKey = (slug: string, p: ShapeProperties) => `${slug}::${p.routeId}::${(p as any).directionId ?? 0}::${p.headsign ?? ''}`;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-type Branch = { stopId?: string; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true };
+type Branch = { stopId?: string; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true };
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
 
@@ -404,10 +404,10 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   // The card's stops and every stop of their station: a bus that ends at another platform goes nowhere from here (Brampton 11 at Lisgar GO).
   const stationStops = new Map<string, Set<string>>();
   const hereAndStation = (slug: string) => stationStops.get(slug) ?? stationStops.set(slug, withStationStops(siblingIdsByAgency[slug], layers[slug]?.features ?? [])).get(slug)!;
-  const rowEnd = (slug: string, p: ShapeProperties, geometry: GeoJSON.Geometry | null): Pick<StopBranch, 'endStopId' | 'loopsHere'> => {
+  const rowEnd = (slug: string, p: ShapeProperties, geometry: GeoJSON.Geometry | null): Pick<Branch, 'endStopId' | 'loopsHere' | 'endsHere'> => {
     if (branchNamesPlace(p.headsign, p.routeShortName ?? '', p.routeLongName ?? null)) return p.stopOrder?.length ? { endStopId: p.endStopId ?? p.stopOrder[p.stopOrder.length - 1] } : {};
     const endStopId = rowEndStopId(p, lineEndOf(geometry), pointsOf(slug), layers[slug].features.map(f => f.properties as unknown as ShapeProperties));
-    return endStopId == null ? {} : { endStopId, ...(rowLoopsBackTo(p, endStopId, hereAndStation(slug)) ? { loopsHere: true as const } : {}) };
+    return endStopId == null ? {} : { endStopId, ...(rowLoopsBackTo(p, endStopId, hereAndStation(slug)) ? { loopsHere: true as const } : hereAndStation(slug).has(endStopId) ? { endsHere: true as const } : {}) };
   };
   const endName = (slug: string, id: string) => {
     const name = hereAndStation(slug).has(id) ? '' : stopNameBySlug.get(slug)?.get(id) ?? '';
@@ -710,7 +710,6 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
   if (period !== 'all') { addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
   guardBroughtRows(routeMap, period);
-  dropRowsThatOnlyEnd(routeMap, day, period);
   // A route that serves the stop but has no trips here in the whole period is left off the card (Ryan, 2026-11-03,
   // reversing CIV-1052's "No trips from" row); if none of the stop's routes run, the card shows N35.
   // #1278: the stop's own route with trips here in the period that got no row (#750: no number in the period) is listed
@@ -742,6 +741,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       }
     }
   }
+  // Last, so a route it takes off isn't brought back as one with no number.
+  dropRowsThatOnlyEnd(routeMap, day, period);
   return [...Array.from(routeMap.entries())
     .sort(([a], [b]) => compareRouteNumber(a, b))
     .map(([, v]) => ({

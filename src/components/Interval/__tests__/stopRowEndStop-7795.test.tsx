@@ -36,6 +36,11 @@ describe('a stop row whose sign names no place (CIV-7795)', () => {
     for (const [id, name] of [['14363', 'Exhibition Loop'], ['2032', 'Dufferin Gate Loop']]) expect(cardAt(id, name, ends).listed).toBe(false);
   });
 
+  it('lists no row at the end of the line though the data doesn\'t mark it, also beside the other direction (Metro-North at New Haven: "to Direction 1")', () => {
+    const card = cardAt('14363', "Exhibition Loop (Princes' Gates)", signed('Dufferin').map(f => ({ ...f, properties: { ...f.properties, endStopId: '14363', arriveOnlyStops: undefined } })));
+    expect(card.route).toBeUndefined();
+  });
+
   it('keeps the name of a sign that gives a place', () => {
     const { route, labels } = cardAt('2013', 'Dufferin St at Wilson Ave', south);
     expect(route.branches.every(b => b.headsign)).toBe(true);

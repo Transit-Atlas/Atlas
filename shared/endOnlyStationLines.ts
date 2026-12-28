@@ -24,7 +24,8 @@ const END_ONLY: ReadonlyArray<{ route: string; stops: readonly string[]; when: r
 /**
  * CIV-7795 (Strategy, 2026-12-28): rows, by name, whose one bus in that part of the day ends at the stop itself (StarMetro F at Appleyard and Jackson
  * Bluff: 7:02 PM is the last one's last stop, and the saved count has it as a trip). Read against the published timetable. These rows came back
- * when a sign that names no place stopped hiding them. REMOVE with the list above.
+ * when a sign that names no place stopped hiding them. REMOVE when CIV-7277 step 3.1
+ * counts each row's own buses; CIV-7449's saved hours settle a row like these only from 2 to 6 AM.
  */
 const END_ONLY_ROWS: typeof END_ONLY = [
   { route: 'starmetro::F', stops: ['STARNB'], when: ['Weekday|evening'] },
@@ -33,7 +34,7 @@ const END_ONLY_ROWS: typeof END_ONLY = [
   { route: 'west-kootenay::46-WKT', stops: ['160057'], when: ['Weekday|amPeak'] },
 ];
 
-const KEYS: ReadonlySet<string> = new Set([...END_ONLY, ...END_ONLY_ROWS].flatMap(l => l.stops.flatMap(stop => l.when.map(when => `${l.route}|${stop}|${when}`))));
+const KEYS: ReadonlySet<string> = new Set(END_ONLY.flatMap(l => l.stops.flatMap(stop => l.when.map(when => `${l.route}|${stop}|${when}`))));
 
 /** Whether the clicked stop's card leaves the route off in the part of the day, because its buses only end at the station then. */
 export function endsOnlyAtStation(clicked: { slug: string; stopId: string } | undefined, slug: string, routeId: string, day: string, period: string): boolean {
@@ -42,11 +43,14 @@ export function endsOnlyAtStation(clicked: { slug: string; stopId: string } | un
 
 const ROW_KEYS: ReadonlySet<string> = new Set(END_ONLY_ROWS.flatMap(l => l.stops.flatMap(stop => l.when.map(when => `${l.route}|${stop}|${when}`))));
 
-/** Takes the rows named above off a stop's routes, and a route with no row left. */
-export function dropRowsThatOnlyEnd(routes: Map<string, { branches: Map<string, { rKey: string; stopId?: string }> }>, day: string, period: string): void {
+/**
+ * Takes off a stop's routes the rows none of whose buses leave from it, and a route with no row left: those named above, and a row whose sign names no
+ * place that ends here (endsHere, CIV-7795: Metro-North's New Haven line read "to Direction 1" at New Haven).
+ */
+export function dropRowsThatOnlyEnd(routes: Map<string, { branches: Map<string, { rKey: string; stopId?: string; endsHere?: true }> }>, day: string, period: string): void {
   for (const [name, { branches }] of routes) {
     const before = branches.size;
-    for (const [key, b] of branches) if (ROW_KEYS.has(`${b.rKey}|${b.stopId}|${day}|${period}`)) branches.delete(key);
+    for (const [key, b] of branches) if (b.endsHere || ROW_KEYS.has(`${b.rKey}|${b.stopId}|${day}|${period}`)) branches.delete(key);
     if (before > 0 && branches.size === 0) routes.delete(name);
   }
 }
