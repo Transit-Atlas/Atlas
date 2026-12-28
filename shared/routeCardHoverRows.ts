@@ -394,7 +394,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     // The same from the other side: in a part of the day whose card counts this row's buses as they set off, the hour says that count (Santa Cruz 2 to
     // Watsonville, Sunday 8 AM: "3 trips from 8-9 AM", not "every 20").
     const setOffParts = followsParts ? [] : CHART_PERIODS.filter(part => part !== period && setsOffIn(row, part));
-    const atRest = row.display(null);
+    const atRest = row.display(null), plainAtRest = !atRest.value.isLimited && atRest.value.headwayLabel == null && atRest.value.edgeText == null;
     // CIV-6952: an hour the row has no figure for keeps the chosen part's words or shows nothing, so the card for that hour's own part says it (Mountain
     // Metro 37 to Airport, Sunday 8 PM: "every 40" from the 3-7 PM card, and no bus runs then).
     const noFigure = SPARKLINE_HOURS.filter(hour => {
@@ -428,7 +428,8 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       ...row,
       display: hour => {
         if (hour == null) return atRest;
-        // CIV-6952: in the chosen part itself a row that shows a wait keeps it, never another card's (Winnipeg 444, weekday 8 AM: every 36, not 18).
+        // CIV-6952: in the chosen part itself a row that shows a plain wait keeps it, never another card's (Winnipeg 444, weekday 8 AM: every 36, not 18).
+        // One with a start or end time still reads the hour from another card (TTC 12D to U of T Scarborough, weekday 8 AM: "every 24", as on every card).
         // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
         if (!followsParts && reads(hour)) return row.display(hour);
         const part = periodKeyForHour(hour) as PeriodKey;
@@ -437,7 +438,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
         const several = part !== period && samePlace.length === 1 ? rowsToThePlace(cardIn(part), row) : [];
         const covering = several.length > 1 ? several.filter(r => coversHour(r, hour)) : [];
         if (covering.length === 1) return covering[0].display(readsHour(covering[0], hour) ? hour : null);
-        const there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && !atRest.value.isLimited)) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
+        const there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && plainAtRest)) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
       },

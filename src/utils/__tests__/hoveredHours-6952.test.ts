@@ -70,6 +70,12 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(at(18)).toEqual(new Set(['every 8']));
   });
 
+  it('TTC 12D to U of T Scarborough, weekday 8 AM: its AM card starts at 6:47 AM, and the hour says the same there as on every other card', () => {
+    const said = saidAt('ttc|12|Weekday', '12D · to U of T Scarborough', 8);
+    expect(Object.keys(said)).toEqual(expect.arrayContaining(['amPeak', 'midday', 'pmPeak']));
+    expect(new Set(Object.values(said))).toEqual(new Set(['every 24']));
+  });
+
   it('NYC 6 to Brooklyn Bridge, weekday 9 AM: of the midday card’s two rows, the 6X’s runs then and the 6’s starts at 12:19 PM', () => {
     const { midday, ...others } = saidAt('nyct-subway|6|Weekday', 'to Brooklyn Bridge-City Hall', 9, '6');
     expect(new Set(Object.values(others))).toEqual(new Set(['every 9']));
