@@ -17,8 +17,8 @@ export function dayTypeOfDow(dow: number): DayType {
 /** The day type of a service date (YYYY-MM-DD), read at noon UTC so no time zone moves it to another day. */
 export const dayTypeOfDate = (ymd: string): DayType => dayTypeOfDow(new Date(`${ymd}T12:00:00Z`).getUTCDay());
 
-/** The Monday of the calendar week a date is in (Monday to Sunday), both YYYY-MM-DD. */
-export const mondayOf = (ymd: string): string => {
+/** The Monday of the calendar week a date is in (Monday to Sunday), both YYYY-MM-DD (YYYYMMDD: mondayOf, pipeline/ordinaryService.ts). */
+export const weekMonday = (ymd: string): string => {
   const noon = Date.parse(`${ymd}T12:00:00Z`);
   return new Date(noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
 };

@@ -4,7 +4,7 @@
  * feeds them. The same functions describe this week and last week, so a comparison never mixes two ways of counting.
  */
 import { median, percentile } from './segmentDelay.js';
-import { mondayOf } from './rules/days.js';
+import { weekMonday } from './rules/days.js';
 import { LIVE_MIN_HEALTHY_DAYS_PER_WEEK, LIVE_MIN_SAME_TYPE_DAYS, LIVE_WINDOW_DAYS } from './rules/live.js';
 
 /** A day counts only when the archive holds at least this share of the snapshots a normal day has. */
@@ -191,7 +191,7 @@ export function weekSplit(dates: readonly string[], health: readonly DayHealth[]
 export function trendWeekSplit(dates: readonly string[], health: readonly DayHealth[], recorded: Iterable<string>): Array<{ week: string; dates: string[]; healthy: string[] }> {
   const has = new Set(dates), ok = new Set(health.filter(h => h.healthy).map(h => h.date));
   const whole = new Set([...new Set(recorded)].sort().slice(1));
-  return [...new Set([...whole].map(mondayOf))].sort().reverse().flatMap(week => {
+  return [...new Set([...whole].map(weekMonday))].sort().reverse().flatMap(week => {
     const days = weekEndingOn(daysAfter(week, LIVE_WINDOW_DAYS - 1));
     const own = days.filter(d => has.has(d));
     return days.every(d => whole.has(d)) && own.length && dates.some(d => d < week) ? [{ week, dates: own, healthy: own.filter(d => ok.has(d)) }] : [];

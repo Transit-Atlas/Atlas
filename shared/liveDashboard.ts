@@ -18,7 +18,7 @@ import { percentText, countText } from './numberText.js';
 import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
 import { nearNormalSpacingLateText } from './noticeCopy/nearNormalSpacingLate.js';
 import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
-import { DAY_TYPES, dayTypeOfDate, mondayOf, type DayType } from './rules/days.js';
+import { DAY_TYPES, dayTypeOfDate, weekMonday, type DayType } from './rules/days.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -112,7 +112,7 @@ function calendarWeeks(trend: readonly LiveTrendWeek[]): Array<LiveTrendWeek & {
   const runsOn = new Set(trend.flatMap(w => w.dates.map(dow)));
   return trend.flatMap(w => {
     if (w.week) return [{ ...w, week: w.week }];
-    const [week, ...others] = new Set(w.dates.map(mondayOf));
+    const [week, ...others] = new Set(w.dates.map(weekMonday));
     return week && !others.length && new Set(w.dates.map(dow)).size === runsOn.size ? [{ ...w, week }] : [];
   });
 }

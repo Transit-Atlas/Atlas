@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { trendWeekSplit } from '../routeMetrics';
 import { mergeTrend, publishedTrend, type LiveTrendWeek } from '../liveDashboard';
 import { LIVE_TREND_MAX_WEEKS } from '../rules/live';
-import { mondayOf } from '../rules/days';
+import { weekMonday } from '../rules/days';
 
 // CIV-6241 (Strategy): "The saved trend has one entry for each calendar week, Monday to Sunday. A week is added once it has ended, and an
 // entry never overlaps another." Each morning's run reads 15 service dates.
@@ -20,7 +20,7 @@ const weeks = (t: LiveTrendWeek[] | undefined) => t?.map(w => `${w.week} ${w.dat
 
 describe('CIV-6241: Live\'s saved trend has one entry per calendar week', () => {
   it('knows the Monday of any date', () => {
-    expect(['2026-12-27', '2026-12-28', '2027-01-01', '2027-01-03'].map(mondayOf)).toEqual(['2026-12-21', '2026-12-28', '2026-12-28', '2026-12-28']);
+    expect(['2026-12-27', '2026-12-28', '2027-01-01', '2027-01-03'].map(weekMonday)).toEqual(['2026-12-21', '2026-12-28', '2026-12-28', '2026-12-28']);
   });
   it('adds only Monday-to-Sunday weeks wholly inside the days read, and always finds one in a daily run', () => {
     expect(weeks(run('2026-12-12'))).toEqual(['2026-12-14 2026-12-14 7']); // to Saturday the 26th: the week of the 21st hasn't ended
