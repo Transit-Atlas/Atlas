@@ -28,28 +28,26 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   const afterTail = dayFirstAfterNightTail(list.map(t => t.start)), given = exactFirstMinutes(span);
   const dayFirst = afterTail != null && afterTail < MINUTES_PER_DAY / 2 && (given == null || list.every(t => t.start >= afterTail || t.start < given)) ? afterTail : null, isTail = (t: BoardableTrip) => dayFirst != null && t.start < dayFirst;
   const day = list.filter(t => !isTail(t)), tail = list.filter(isTail);
-  const at = (minutes: number) => (t: BoardableTrip) => t.leaves.some(m => said(m) === minutes);
-  const from = (minutes: number) => (t: BoardableTrip) => said(t.start) === minutes;
-  const running = (minutes: number) => runs.some(([start, end]) => [minutes, minutes - MINUTES_PER_DAY].some(m => Math.floor(start) <= m && m <= Math.ceil(end)));
+  const from = (minutes: number) => (t: BoardableTrip) => said(t.start) === minutes, after = (minutes: number) => minutes - MINUTES_PER_DAY;
+  const onItsWay = (minutes: number) => (t: BoardableTrip) => said(t.start) <= minutes && minutes <= Math.ceil(t.end);
+  const running = (minutes: number) => runs.some(([start, end]) => [minutes, after(minutes)].some(m => Math.floor(start) <= m && m <= Math.ceil(end)));
+  // A first no trip starts at is a stop further along: it goes back to when that trip starts, or on to the first people can board.
   const first = given, earliest = said(Math.min(...day.map(t => t.start)));
-  const boarded = first != null && first < earliest && !day.some(at(first)) && running(first) ? earliest : first;
-  const passing = boarded == null || day.some(from(boarded)) ? [] : day.filter(at(boarded));
-  const opens = passing.length ? said(Math.min(...passing.map(t => t.start))) : boarded;
+  const passing = first == null || day.some(from(first)) ? [] : day.filter(onItsWay(first));
+  const opens = passing.length ? said(Math.min(...passing.map(t => t.start))) : first != null && first < earliest && running(first) ? earliest : first;
   const last = span.last == null ? null : serviceClockMinutes(span.last);
-  // A last after midnight can be a trip the file writes as 0:xx.
-  const after = (minutes: number) => minutes - MINUTES_PER_DAY;
-  const nightTrips = last != null && last >= MINUTES_PER_DAY ? list.filter(at(after(last))) : [];
-  const latest = said(Math.max(...day.map(t => t.start), ...tail.map(t => t.start + MINUTES_PER_DAY)));
-  const leaves = last != null && last > latest && !nightTrips.length && !list.some(at(last)) && !nextDay.some(at(after(last))) && running(last) ? latest : last;
   // This night's trips: the day's own, and the early ones of the next day's timetable (this day's, written as 0:xx, where that has none).
   const early = nextDay.length ? nextDay : tail;
   const starting = (minutes: number) => [...list.filter(from(minutes)), ...nextDay.filter(from(after(minutes)))];
-  const underWay = leaves != null && !starting(leaves).length && !list.some(from(after(leaves))) && (list.some(at(leaves)) || nightTrips.length > 0 || nextDay.some(at(after(leaves))));
-  const ends = underWay ? Math.max(...[...day.map(t => said(t.start)), ...early.map(t => said(t.start) + MINUTES_PER_DAY)].filter(m => m <= leaves!)) : leaves;
+  // A last no trip starts at is a stop further along, or where a bus only gets in: it is when this night's last trip starts. Written after
+  // midnight, that trip is among the next day's early ones (CTA 8A on weekdays: 12:20 AM, not 12:15).
+  const underWay = last != null && !starting(last).length && !list.some(from(after(last))) && (running(last) || nextDay.some(onItsWay(after(last))));
+  const morning = last != null && last >= MINUTES_PER_DAY ? dayFirstAfterNightTail(nextDay.map(t => t.start)) : null, night = morning != null && morning < MINUTES_PER_DAY / 2 ? morning : 0;
+  const ends = underWay ? Math.max(...day.map(t => said(t.start)), ...early.filter(t => t.start < night || said(t.start) + MINUTES_PER_DAY <= last!).map(t => said(t.start) + MINUTES_PER_DAY)) : last;
   const { shorterTripsFirst, firstIsShort, lastIsShort: _last, ...rest } = span;
   const shorter = opens == null ? shorterTripsFirst : shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < opens);
   // A sentence the rows gave can be the other direction's (London 10 on weekends: 20 stops at 6:43 AM, though a full-length bus leaves at 6:34).
-  const opening = opens == null ? [] : day.filter(at(opens));
+  const opening = opens == null ? [] : day.filter(from(opens));
   const short = opening.some(t => t.whole) ? null : (opens == null ? null : partOnly(opening, day.filter(t => t.whole && said(t.start) > opens), 'first')) ?? (opens === first ? firstIsShort : null);
   // The buses leaving then: this day's, the next day's early ones, or this day's written as 0:xx where neither has any.
   const then = ends == null ? [] : starting(ends), closing = then.length || ends == null ? then : list.filter(from(after(ends)));

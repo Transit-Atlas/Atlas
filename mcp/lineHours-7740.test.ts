@@ -18,7 +18,7 @@ import { routeServiceSpan } from './routeSpanTools';
 import { handlers } from './tools';
 import { boardableTrips, type BoardableTrip } from './tripData';
 
-const trip = (start: number, more: Partial<BoardableTrip> = {}): BoardableTrip => ({ start, leaves: [start], stops: 20, part: false, whole: !more.part, ...more });
+const trip = (start: number, more: Partial<BoardableTrip> = {}): BoardableTrip => ({ start, end: start + 1, stops: 20, part: false, whole: !more.part, ...more });
 const runs = (list: readonly BoardableTrip[], ride = 25): Array<[number, number]> => list.map(t => [t.start, t.start + ride]);
 const span = (first: number, last: number) => ({ first: serviceClock(first), last: serviceClock(last), breaks: [] });
 
@@ -58,20 +58,28 @@ describe('a line\'s first and last are trips people can board', () => {
     const list = [trip(10), trip(40), trip(300), trip(1400)];
     const read = [...runs(list)] as Array<[number, number]>;
     expect(withBoardableTrips(span(298, 60 + 1440), [...list], [...read, [298, 330]])).toMatchObject({ first: '5 AM', last: '12:40 AM (after midnight)' });
-    expect(withBoardableTrips(span(301, 1400), list, read).first).toBe('5:01 AM');
+    expect(withBoardableTrips(span(301, 1400), list, read).first).toBe('5 AM');
+    expect(withBoardableTrips(span(302, 1400), list, runs(list, 1)).first).toBe('5:02 AM');
   });
   it('a time in seconds is read as the minute it is given as (TTC Line 1 on Sunday: 7:50:30 is 7:51)', () => {
     const list = [trip(465.3), trip(470.5), trip(1300.5)];
     expect(withBoardableTrips(span(465.3, 1300.5), list, runs(list))).toEqual(span(465.3, 1300.5));
   });
   it('a time a bus leaves a stop further along is taken back to when a trip starts (REM A1 on Saturday: 1:26 AM, not 1:44; Edmonton 009)', () => {
-    const list = [trip(300, { leaves: [300, 312] }), trip(1200, { leaves: [1200, 1246] }), trip(1230)];
+    const list = [trip(300, { end: 340 }), trip(1200, { end: 1250 }), trip(1230)];
     expect(withBoardableTrips(span(300, 1230), list, runs(list))).toEqual(span(300, 1230));
     // Two are on their way then: the last to set off is the last, whichever of them the time was read from.
     expect(withBoardableTrips(span(312, 1246), list, runs(list))).toEqual(span(300, 1230));
   });
+  it('and on to the night\'s last trip, written after midnight, where a time only passes a stop (CTA 8A on weekdays: 12:20 AM, not 12:15 or 11:59 PM)', () => {
+    const list = [trip(20, { end: 52 }), trip(326, { end: 353 }), trip(1420, { end: 1455 }), trip(1439, { end: 1471 })];
+    expect(withBoardableTrips(span(326, 1455), list, runs(list, 32)).last).toBe('12:20 AM (after midnight)');
+    // The first morning trip is the next day's, not this night's.
+    const early = [trip(300, { end: 330 }), trip(1380, { end: 1450 })];
+    expect(withBoardableTrips(span(300, 1445), early, runs(early, 70)).last).toBe('11 PM');
+  });
   it('on Saturday night too, from the next day\'s timetable, never Friday night\'s bus', () => {
-    const list = [trip(80), trip(300), trip(1400)], next = [trip(86, { leaves: [86, 104] }), trip(330)];
+    const list = [trip(80), trip(300), trip(1400)], next = [trip(86, { end: 110 }), trip(330)];
     expect(withBoardableTrips(span(300, 104 + 1440), list, runs(list), next).last).toBe('1:26 AM (after midnight)');
     const real = [trip(231), trip(235)];
     expect(withBoardableTrips(span(300, 235 + 1440), list, runs(list), real).last).toBe('3:55 AM (after midnight)');
