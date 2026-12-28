@@ -630,3 +630,4 @@ scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
 mcp/hostedVersion-7862.test.ts
 scripts/__tests__/versionUnread-7868.test.ts
+scripts/__tests__/siteFirst-7852.test.ts

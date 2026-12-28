@@ -101,7 +101,8 @@ describe('the workflows', () => {
     expect(step("Publish the on-demand zones' beta release").if).toContain('!inputs.between');
     expect(step('Deploy the Live recorder Worker').if).toContain('!inputs.between');
     expect(site.jobs['mcp-files'].if).toContain('!inputs.between');
-    expect(step('Deploy the Live recorder when its files changed').if).not.toContain('between');
+    const recorder = site.jobs['live-recorder'];
+    for (const s of [recorder, recorder.steps.find(s => s.name === 'Deploy the Live recorder when its files changed')!]) expect(s.if).not.toContain('between');
     for (const name of ['Call the atlas Deploy Hook (production, main)', 'Deploy the MCP Worker', 'Deploy the atlas-live-read Worker']) expect(step(name).if, name).not.toContain('between');
   });
 });

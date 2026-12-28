@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 const workflow = (name: string) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8');
 
 describe('an unread version opens the failure issue without holding the waiting map release (CIV-7868)', () => {
-  const steps = (load(workflow('vercel-daily-deploy.yml')) as { jobs: Record<string, { steps: Array<{ name?: string; env?: Record<string, string>; run?: string }> }> }).jobs.deploy.steps;
+  const jobs = (load(workflow('vercel-daily-deploy.yml')) as { jobs: Record<string, { outputs?: Record<string, string>; steps?: Array<{ name?: string; env?: Record<string, string>; run?: string }> }> }).jobs;
+  const steps = Object.values(jobs).flatMap(j => j.steps ?? []);
   const report = steps.find(s => s.name === 'Report a failed daily deploy')!;
   /** The report step as the workflow has it, with a stand-in `gh` that prints what it was asked to do. */
   const run = (env: Record<string, string>, open = '') => {
@@ -20,7 +21,8 @@ describe('an unread version opens the failure issue without holding the waiting 
   };
   it('no step fails the run over it, so it ends green, which is what the waiting release needs', () => {
     expect(steps.filter(s => /version_unread/.test(JSON.stringify(s))).map(s => s.name)).toEqual(['Deploy the MCP Worker', 'Report a failed daily deploy']);
-    expect(report.env!.VERSION_UNREAD).toBe("${{ steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread }}");
+    expect(jobs.deploy.outputs!.version_unread).toBe("${{ steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread }}");
+    expect(report.env!.VERSION_UNREAD).toBe('${{ needs.deploy.outputs.version_unread }}');
     expect(workflow('publish-pending-release.yml')).toContain("github.event.workflow_run.conclusion == 'success'");
   });
   it('the issue opens and names it, stays open while it lasts, and closes once it is read', () => {
