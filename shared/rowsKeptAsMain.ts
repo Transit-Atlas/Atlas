@@ -30,5 +30,5 @@ export function keepNamedRows<R extends { feature: ShapeProperties }, G extends 
  * Of those, the ones main reads with no Shared stretch line above them (Staten Island S74, weekday 3-7 PM: under a line its own few buses give
  * "every 1–34 min", CIV-7580). Only the row's earlier words are read this way; the card keeps its line.
  */
-const READ_WITHOUT_LINE: ReadonlySet<string> = new Set(['nyct-bus-si::S74::1|BRICKTOWN MALL via AR KILL RD|Weekday|pmPeak']);
+export const READ_WITHOUT_LINE: ReadonlySet<string> = new Set(['nyct-bus-si::S74::1|BRICKTOWN MALL via AR KILL RD|Weekday|pmPeak']);
 export const rowReadsWithoutLine = (rows: readonly ShapeProperties[], period: TimePeriod): boolean => rows.some(d => READ_WITHOUT_LINE.has(rowName(d, period)));

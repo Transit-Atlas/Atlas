@@ -1,0 +1,117 @@
+/**
+ * CIV-7015, CIV-7017 (Atlas-Internal#2184; Strategy, 2026-12-23): each stop gives its own longest wait, and the line's never stands in
+ * for it. stop_frequency gave a typical wait and a count, so answers borrowed another stop's gap or said Atlas has none (Tracy A at Ace
+ * Hardware, weekday 3-7 PM: 30 min). Read for each destination row in each part of the day from the departures at the stop, from the
+ * published timetable. The wait before the first bus and after the last never counts.
+ * Strategy, 2026-12-25: none where it is shorter than the row's own figure, since a usual wait can't be longer than the longest one, and
+ * a row left with a figure and no longest wait is said so once, so another stop's isn't used instead.
+ */
+import { stopMatchText } from '../shared/stopNameText';
+import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../shared/config';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { departureMerge, longestWaitIn, onPeriodClock, type DirectionTrip } from './tripData';
+
+interface Destination { towards?: string | null; direction?: number; periods?: Record<string, string> }
+interface StopRoute { route: string; destinations: readonly unknown[]; allDestinations?: Record<string, string> }
+type Sides = ReadonlyArray<{ trips?: readonly DirectionTrip[] }>;
+
+/** The minutes in a row's own figure for a part of the day ("Every 45 min from …"; a range's longer end), where it has one. */
+const figureIn = (words: string | undefined): number | undefined => {
+  const found = /^Every ([\d.]+)(?:\u2013([\d.]+))?/.exec(words ?? '');
+  return found ? Number(found[2] ?? found[1]) : undefined;
+};
+
+/** The trips a row's own words count for a part of the day ("3 trips from 3–7 PM"), where they count them. */
+const tripsIn = (words: string | undefined): number | undefined => {
+  const found = /^(\d+) trips?\b/.exec(words ?? '');
+  return found ? Number(found[1]) : undefined;
+};
+
+/** A sign's place without its path ("Kennedy via Mount Dennis" is Kennedy). */
+const placeOf = (text: string): string => text.split(/\s+via\s+/i)[0];
+
+/** The wait in one part of the day, in words, where all the trips leave from one side of the street or platform: two sides are two places to wait. */
+function waitIn(sides: readonly (readonly DirectionTrip[])[], key: (typeof PERIOD_KEYS)[number], figure: string | undefined): string | undefined {
+  const leaving = sides.filter(s => s.length), { start, end } = PERIOD_MINUTES[key];
+  if (leaving.length !== 1) return undefined;
+  const starts = leaving[0].map(t => onPeriodClock(t.start)), { trips, departures } = departureMerge(starts, start, end), counted = tripsIn(figure);
+  if (counted != null && counted !== trips && counted !== departures) return undefined;
+  // A gap that may be the night break is named as that, by CIV-7296's rule (TTC 168: 2:09 to 5:56 AM).
+  const { longestWaitMinutes, longestWaitBetween, nightBreak } = longestWaitIn(starts, start, end, figure);
+  if (nightBreak) return nightBreak;
+  if (!longestWaitMinutes || longestWaitMinutes < (figureIn(figure) ?? 0)) return undefined;
+  // Two trips have one wait, never called the longest (CIV-7296; Strategy, 2026-12-27).
+  // Where the longest is the wait to the first bus after these hours, the two are not that far apart.
+  const inside = starts.filter(t => t >= start && t < end), apart = Math.round(Math.max(...inside) - Math.min(...inside));
+  return departures === 2 && apart === longestWaitMinutes ? MCP_ANSWER_NOTES.twoTripsApart(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), longestWaitMinutes) : MCP_ANSWER_NOTES.stopLongestWait(longestWaitMinutes, longestWaitBetween!);
+}
+/**
+ * The longest wait in each of these parts of the day. `readings`: the trips that could be the row's, each as the stop's sides. Where the timetable's
+ * signs leave more than one, a wait is given only where every reading that fits the row's own trip count has the same one: Bettendorf 1 said
+ * "3 trips" beside "2 trips, 60 min apart". `figures`: the row's own words for each part of the day.
+ */
+function waitsOf(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>, labels: Iterable<string>, figures: Record<string, string> = {}): Record<string, string> {
+  const wanted = new Set(labels), out: Record<string, string> = {};
+  for (const key of PERIOD_KEYS) {
+    const label = periodWithHours(key), figure = figures[label], counted = tripsIn(figure);
+    if (!wanted.has(label)) continue;
+    const { start, end } = PERIOD_MINUTES[key];
+    const fits = readings.filter(sides => counted == null || sides.some(s => { const m = departureMerge(s.map(t => onPeriodClock(t.start)), start, end); return m.trips === counted || m.departures === counted; }));
+    const said = new Set(fits.map(sides => waitIn(sides, key, figure)));
+    const [only] = said;
+    if (said.size === 1 && only) out[label] = only;
+  }
+  return out;
+}
+
+/** Whether a row with a figure is left with no longest wait: a destination's, or every destination together's (one row alone in a part of the day says it for both). */
+function lacksWait(routes: readonly StopRoute[]): boolean {
+  const lacks = (words: Record<string, string> | undefined, waits: Record<string, string> | undefined) =>
+    Object.entries(words ?? {}).some(([label, text]) => figureIn(text) != null && waits?.[label] == null);
+  return routes.some(r => {
+    const rows = r.destinations as ReadonlyArray<Destination & { longestWaits?: Record<string, string> }>;
+    const together = Object.fromEntries(Object.entries(r.allDestinations ?? {}).filter(([label]) => rows.filter(row => row.periods?.[label] != null).length !== 1));
+    return rows.some(row => lacks(row.periods, row.longestWaits)) || lacks(together, (r as { allDestinationsLongestWaits?: Record<string, string> }).allDestinationsLongestWaits);
+  });
+}
+
+/** `timetableRoutes`: the timetable's name for each route on the card (timetableRouteNames). A row whose trips can't be told from another's gets no longest wait. */
+export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T, departures: Sides | null, timetableRoutes: ReadonlyMap<string, string> | null): T & { longestWaitsNote?: string; noLongestWaitNote?: string } {
+  if (!card.routes) return card;
+  let any = false;
+  const add = (waits: Record<string, string>) => { if (!Object.keys(waits).length) return {}; any = true; return { longestWaits: waits }; };
+  const routes = card.routes.map(r => {
+    const name = timetableRoutes?.get(r.route);
+    if (!departures || name == null) return r;
+    const sides = departures.map(d => (d.trips ?? []).filter(t => t.route === name));
+    const rows = r.destinations as readonly Destination[];
+    const destinations = rows.map(row => {
+      const mine = sides.map(s => s.filter(t => t.direction === row.direction)), text = stopMatchText(row.towards ?? '');
+      const onlyRow = rows.filter(x => x.direction === row.direction).length === 1, alone = onlyRow && new Set(mine.flat().map(t => stopMatchText(t.towards)).filter(Boolean)).size <= 1;
+      const signed = mine.map(s => s.filter(t => text && stopMatchText(t.towards) === text));
+      // Buses to the same place by another path can be the row's or not (TTC 334 to Kennedy, Sunday 6-9 AM: 73 min, with three signed "Kennedy via Mount Dennis" in it).
+      const samePlace = mine.map(s => s.filter(t => text && placeOf(stopMatchText(t.towards)) === placeOf(text)));
+      // A trip whose sign names no place could be any row's: where there are several, none gets a wait that may have skipped it (PVPTA's Silver, 4:52 PM).
+      if (!alone && mine.flat().some(t => !stopMatchText(t.towards))) return row;
+      return { ...row, ...add(waitsOf(alone ? [mine] : onlyRow ? [signed, mine] : [signed, samePlace], Object.keys(row.periods ?? {}), row.periods)) };
+    });
+    // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
+    // every 60 together), and only where they all go one way.
+    // Not where one row has that part of the day and every trip then goes to one place: that row's own, said twice.
+    const shared = PERIOD_KEYS.flatMap(k => {
+      const label = periodWithHours(k), own = rows.filter(row => row.periods?.[label] != null).length;
+      const places = new Set(sides.flat().filter(t => { const at = onPeriodClock(t.start); return at >= PERIOD_MINUTES[k].start && at < PERIOD_MINUTES[k].end; }).map(t => stopMatchText(t.towards)));
+      return own > 1 || (r.allDestinations?.[label] != null && !(own === 1 && places.size === 1)) ? [label] : [];
+    });
+    // A timetable that doesn't say which way its trips go can't show they go one way (the saved answers' timetables of December 11).
+    const ways = [...new Set(sides.flat().map(t => t.direction))], oneWay = ways.length === 1 && ways[0] != null;
+    const together = oneWay ? waitsOf([sides], shared, r.allDestinations) : {};
+    if (Object.keys(together).length) any = true;
+    return { ...r, destinations, ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
+  });
+  return {
+    ...card, routes,
+    ...(any ? { longestWaitsNote: MCP_ANSWER_NOTES.stopLongestWaits } : {}),
+    ...(lacksWait(routes) ? { noLongestWaitNote: MCP_ANSWER_NOTES.stopNoLongestWait } : {}),
+  };
+}

@@ -161,6 +161,7 @@ ok: true
    }
   }
  ],
+ "noLongestWaitNote": "Where a row here has a figure and no longest wait, Atlas gives no longest wait for this stop then. Don't use another stop's instead.",
  "allRoutes": {
   "stops": [
    {

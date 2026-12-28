@@ -12,13 +12,13 @@
   "feedUrl": "https://bus.wichitatransit.org/InfoPoint/gtfs-zip.ashx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-395/latest.zip",
   "lastFeedExpiry": "20270521",
-  "lastFeedVersion": "20261217",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "20261223",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Wichita, Kansas",
     "Oaklawn-Sunview, Kansas"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270521",
@@ -30,32 +30,35 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bus.wichitatransit.org/InfoPoint/gtfs-zip.ashx",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "review",
+    "score": 96,
+    "reasons": [
+      "12 route shapes needed adjustment before display."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 28,
+      "shapeAnomalies": 30,
       "routeHeadwayMismatches": 0,
       "featureCount": 95,
       "feedExpiry": "20270521",
       "routeCount": 23,
-      "problemShapes": 0,
-      "problemShapeRoutes": 0,
+      "problemShapes": 12,
+      "problemShapeRoutes": 1,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastPeekedExpiry": "20270521",
-  "lastServiceWeek": "41324ef3f11532a4",
-  "feedObtainedAt": "20261217",
-  "lastFeedStart": "20261217",
-  "lastTimetableKey": "2e7401341134f3f0",
-  "timetableChangedAt": "20261217",
+  "lastServiceWeek": "dc0054bae4858737",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261223",
+  "lastTimetableKey": "097be7357fcb8cba",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "2ac165fd86190713",
-  "lastRawArchiveKey": "20270521-a29abdda501b2164",
-  "lastFeedContentKey": "1b9111115fc790df",
-  "historyWaiting": "holiday"
+  "lastRawArchiveKey": "20270521-5d8a949357990813",
+  "lastFeedContentKey": "97b5ec5751390834",
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261223"
 }

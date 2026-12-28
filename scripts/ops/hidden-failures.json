@@ -26,7 +26,8 @@
   "daily-feed-check.yml": {
     "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
     "List held agencies ending soon or held over 14 days": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
-    "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
+    "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
+    "Compare listed direction names with the buses' signs": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
   },
   "data-landed-check.yml": {
     "Read the live data pointer through the R2 API": { "hides": 1, "why": "The check that follows says when it could not read the pointer." }
@@ -173,7 +174,12 @@
   "worker-check-tag.yml": {
     "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." },
     "Keep the release files it read": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." },
-    "Share them with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." }
+    "Share them with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." },
+    "Find the list it made": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7745)." },
+    "Share the list with later jobs": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7745)." },
+    "Pack the timetables it had to read": { "hides": 1, "why": "Only saves later jobs from reading the same timetables again. Without it they read them from storage, as every job did before (CIV-7761)." },
+    "Share the timetables with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same timetables again. Without it they read them from storage, as every job did before (CIV-7761)." },
+    "Share the second list with later jobs": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7761)." }
   },
   "worker-routes.yml": {
     "job read": { "hides": 1, "why": "Soft only in the daily deploy (report_only). The uptime check alerts when the saved list is missing or over 26 hours old. A hand run fails." }

@@ -9,9 +9,9 @@
     -123.3656
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
-  "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedExpiry": "20270411",
+  "lastFeedVersion": "202612280/20261227 21:00:00/20261228 04:00:00",
+  "lastRefreshedAt": "2026-12-28",
   "websiteUrl": "https://www.bctransit.com/",
   "cities": [
     "Saanich, British Columbia",
@@ -36,30 +36,31 @@
     "Union Bay 4, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2571/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270411",
   "feedQuality": {
     "status": "review",
-    "score": 99,
+    "score": 89,
     "reasons": [
+      "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 0,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 347,
-      "feedExpiry": "20270103",
+      "featureCount": 349,
+      "feedExpiry": "20270411",
       "routeCount": 68,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -68,20 +69,22 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "b4bc941dbb06e521",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270103-abe3c2ef2bbadc28",
-  "lastFeedContentKey": "493a7a3d89f09f69",
+  "lastPeekedExpiry": "20270411",
+  "lastServiceWeek": "bb627b88ffc79511",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20270411-41efbafd2cfec845",
+  "lastFeedContentKey": "41960749e2b4f091",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
     "attribution": "required",
     "name": "BC Transit Open Data Terms of Use",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "ad1d1aa2210215fb",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "d7042ed4b0b7cb91",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "242f1fbb71b5444d",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226",
+  "nextResumeDate": "20270108"
 }

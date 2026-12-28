@@ -15,6 +15,8 @@ export function readRecord(item: string): AskRecord | null {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as AskRecord : null;
 }
 
+export const branchExists = (branch: string): boolean => { try { git('rev-parse', '--verify', '--quiet', `${branch}^{commit}`); return true; } catch { return false; } };
+
 export interface BranchChange { commit: string; /** The files that can show on the site. */ files: string[]; /** Those that can change a figure. */ figures: string[]; /** The site files' diff against main, with no context lines. */ diff: string; commits: BranchCommit[]; items: string[]; /** The items a `Part of:` line names. */ umbrellas: string[]; patch: string }
 
 /**

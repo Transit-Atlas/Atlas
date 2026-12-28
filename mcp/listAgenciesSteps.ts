@@ -40,7 +40,7 @@ export async function matchAgencies(c: { q: string; query: unknown; all: ListedA
   // A mode typed beyond the agency's names ("County Transit Rail") keeps only agencies that may run it, by their ranking rows.
   const rankRows = !byWords.length && q ? new Map(((await data.rankAgencies().catch(() => null)) ?? []).map(x => [x.slug, x])) : null;
   const tie = !byWords.length && q ? await data.agenciesMatching(String(query), all, slug => { const r = rankRows?.get(slug); return r ? data.modesMaybeRun(r) : null; }) : { agencies: [] };
-  const hitGroups = tie.agencies.length ? entries.filter(g => g.members.some(m => tie.agencies.includes(m)) && groupInPlace(g)) : byWords;
+  const hitGroups = tie.agencies.length ? entries.filter(g => g.members.some(m => tie.agencies.includes(m)) && groupInPlace(g)) : q ? closestNamedFirst(byWords, q, namesOf) : byWords;
   return { operator, namedBy, matches, rankRows, tie, hitGroups };
 }
 
@@ -141,4 +141,20 @@ export async function listNotes(c: { q: string; reg: string; ctry: string; query
   const inRouteNamesCut = inRouteNames.length ? cutList(inRouteNames, ROUTE_NAME_AGENCIES_SHOWN) : null;
   const inRoutesNote = inRouteNamesCut ? { alsoInRouteNames: inRouteNamesCut.rows, alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRouteNames.length, ROUTE_NAME_AGENCIES_SHOWN) } : {};
   return { othersNote, heldMatching, endedNote, endedRecentlyNote, onDemandNote, totals, inRoutesNote };
+}
+
+/**
+ * CIV-5279: a name search's rows, closest first, so the agency meant isn't far down a list of others that serve the place
+ * ("Richmond" had Richmond, Virginia's agency 16th of 18): one named exactly so, then one with the words in its own name, then one
+ * whose main place it is, then the rest; among equals, a parent of more feeds first (New York for "MTA").
+ */
+function closestNamedFirst(groups: readonly ListedGroup[], q: string, namesOf: ReadonlyMap<string, string[]>): ListedGroup[] {
+  const query = data.withoutAccents(q);
+  const place = (g: ListedGroup) => {
+    const own = [...(g.parent ? [g.parent.slug, g.parent.name] : []), ...g.members.flatMap(a => [a.slug, a.name, ...(namesOf.get(a.slug) ?? [])])].map(data.withoutAccents);
+    if (own.some(n => n.toLowerCase() === query)) return 0;
+    if (own.some(n => data.hasWordsAt(n, query))) return 1;
+    return g.members.some(a => data.hasWordsAt(data.withoutAccents(a.cities?.[0] ?? ''), query)) ? 2 : 3;
+  };
+  return groups.map(g => ({ g, place: place(g) })).sort((x, y) => x.place - y.place || y.g.members.length - x.g.members.length).map(x => x.g);
 }

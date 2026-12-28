@@ -95,6 +95,8 @@ export interface GtfsShapePoint {
 export interface GtfsShape {
     id: string;
     points: [number, number][];
+    /** CIV-7637: the shapes a trip joined at a stated stop (joinSplitTripWaits) was made of. Shape selection reads the longest as its length. */
+    joinedFrom?: string[];
 }
 
 export interface GtfsFrequency {

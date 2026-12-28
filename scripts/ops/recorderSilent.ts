@@ -43,8 +43,8 @@ export const SERVICE_HOUR_MIN_SHARE = 0.5;
 /** How far back a gap is measured (a feed silent longer is simply silent: 24 h of minutes is plenty to pass the bar). */
 export const MEASURE_BACK_SEC = 24 * 3600;
 
-/** The local hours (0-23) the feed was recording in, from listed snapshots (with vehicles only) covering its last SERVICE_HOURS_DAYS local days before `nowSec`'s local day. */
-export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone: string, nowSec: number): boolean[] {
+/** The local hours (0-23) the feed was recording in, from listed snapshots (with vehicles only) covering its last SERVICE_HOURS_DAYS local days before `nowSec`'s local day; `minDays` of them must have it. */
+export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone: string, nowSec: number, minDays = SERVICE_HOURS_MIN_DAYS): boolean[] {
   const today = localDate(nowSec * 1000, timeZone);
   const days = new Set(Array.from({ length: SERVICE_HOURS_DAYS }, (_, i) => daysAfter(today, -(i + 1))));
   const counts = new Map<string, { all: number; withVehicles: number }>();
@@ -69,7 +69,7 @@ export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone
   }
   return Array.from({ length: 24 }, (_, h) => {
     const known = [...days].filter(day => hourKey(day, h) < stoppedIn).length;
-    return (seen.get(h)?.size ?? 0) >= Math.min(SERVICE_HOURS_MIN_DAYS, known);
+    return (seen.get(h)?.size ?? 0) >= Math.min(minDays, known);
   });
 }
 

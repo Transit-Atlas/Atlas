@@ -273,7 +273,7 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => 
       // CIV-7613: a release's files, past the first listing (R2's real list and head answers), then rewritten under the job.
       const file = async (n: number) => { const r = await fetch(`${at}atlas/releases/r1/mcp/agencies/a/rows/${n}.json`); return [r.status, await r.text()]; };
       for (let n = 0; n < 40; n++) expect(await file(n)).toEqual([200, `row ${n}`]);
-      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. From earlier jobs' copy instead: 0 files\. Reads that failed: 1 \(always-cut\/rows-1\.pack, WrongBytes\)\.\n$/);
+      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. From earlier jobs' copy instead: 0 files\. The copy was not used for everything: earlier jobs' files not found \(NoneKept\)\. Reads that failed: 1 \(always-cut\/rows-1\.pack, WrongBytes\)\.\n$/);
       await fetch(`${at}rewrite`);
       expect((await file(41))[0]).toBe(409);
       expect(await (await fetch(at)).text()).toContain('STOPPED: ');

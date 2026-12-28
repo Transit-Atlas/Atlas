@@ -1,3 +1,4 @@
+import { routeByNickname } from '../../shared/routeNicknames';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { routeName as mapRouteName } from '../routeName';
 import { readsFullRouteFirst, rowFullFirsts, type RowFirsts } from '../../shared/timetable';
@@ -223,6 +224,19 @@ export function exactRouteMatches<R extends Pick<RouteRows, 'shortName' | 'name'
   return routes.filter(r => [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(n => n === q || (!!n && withoutLine(n) === withoutLine(q))));
 }
 
+/**
+ * CIV-5279: the routes whose names all begin with the words typed, where none is exactly that name (the MBTA's "Green Line" is its
+ * B, C, D and E), so a tool asks which is meant and never answers for the first. "Blue" is lines called Blue before a Blue Island
+ * bus, as findRoute reads it. Empty for a number, an id's few letters, or a name only one route begins with.
+ */
+export function routesBeginning<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(routes: readonly R[], query: string): R[] {
+  const q = nameWords(query).join(' ');
+  if (q.length < 3 || /\d/.test(q)) return [];
+  const begin = (words: string) => routes.filter(r => [r.shortName, r.name, r.longName ?? ''].some(n => `${nameWords(n).join(' ')} `.startsWith(`${words} `)));
+  const lines = begin(`${q} line`), all = lines.length ? lines : begin(q);
+  return all.length > 1 ? all : [];
+}
+
 /** A route name without a leading or trailing word "Line" ("finch west line" and "line finch west" are "finch west"). */
 function withoutLine(name: string): string {
   return name.trim().replace(/\s+line$/, '').replace(/^line\s+/, '');
@@ -243,7 +257,7 @@ export function letterVariants<R extends Pick<RouteRows, 'shortName' | 'name'>>(
  * on any day. Only an exact name settles which of several agencies was meant; findRoute's looser search does not.
  */
 export async function runsRouteNamed(agency: CatalogAgency, route: string): Promise<boolean> {
-  const q = route.trim().toLowerCase();
+  const q = (routeByNickname(agency.slug, route) ?? route).trim().toLowerCase();
   if (!q) return false;
   for (const day of DAY_TYPES) {
     const list = await routeList(agency, day).catch(() => []);
@@ -326,10 +340,10 @@ function afterLinePrefix<R extends Pick<RouteRows, 'shortName' | 'name' | 'longN
 }
 
 /** #1816: a word that is all digits, without its leading zeros ("02" is "2"); any other word as it is. */
-const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
+export const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
 
 /** Words people put around a route's number or name ("the 504 streetcar", "Route 29"), which name no other route. */
-const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
+export const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
 
 /** #1580: the system names typed in front of a line that afterLinePrefix drops ("SkyTrain Expo Line", "O-Train Line 1"), as words. */
 const SYSTEM_PREFIXES: ReadonlyArray<readonly string[]> = [['skytrain'], ['ctrain'], ['o', 'train'], ['metro', 'rail'], ['link']];
