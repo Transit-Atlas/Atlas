@@ -160,6 +160,12 @@ describe('leavingHoursByStop (CIV-7449)', () => {
     expect(marks([[1200, 1 | LIST_BIT.Friday, 0], [1500, 1 | LIST_BIT.Friday, 0], [1562, 1 | LIST_BIT.Friday, 0], [310, 1, 1], [339, 1, 1]])[LEFT_OUT]).toBeUndefined();
     // MBTA 39 at 175: Saturday morning has the 2:00 AM bus only a Friday runs, and three of its own.
     expect(marks([[319, 2, 1], [334, 2, 1], [349, 2, 1], [1560, LIST_BIT.Friday, 0]])[LEFT_OUT]).toBe(stopRoutePeriodBit('Saturday', 'overnight').toString(36));
+    // Houston 800 at 25054 (CIV-7863): Sunday's early buses are Saturday's night, and Monday's start Monday, so Sunday's hours hold none though some leave either morning.
+    const houston = marks([[1200, 2, 0], [1590, 2, 0], [1640, 2, 0], [219, 4, 0], [237, 4, 0], [1200, 4, 0], [222, LIST_BIT.Monday, 0], [240, LIST_BIT.Monday, 0]]);
+    expect(leavingHoursIn(houston[2], 'overnight')).toEqual({});
+    expect(parseInt(houston[LEFT_OUT], 36) & stopRoutePeriodBit('Sunday', 'overnight')).not.toBe(0);
+    // With buses on only one of the two mornings, none is the other's own answer.
+    expect(marks([[1200, 4, 0], [310, LIST_BIT.Monday, 0]])[LEFT_OUT]).toBeUndefined();
   });
   it('counts trips alike in every stop and time once, and two directions at one minute as two buses', () => {
     const way = (direction: number) => (direction ? [2, 420, 420, 1, 430, 430, 0, 440, 440] : [0, 420, 420, 1, 430, 430, 2, 440, 440]);

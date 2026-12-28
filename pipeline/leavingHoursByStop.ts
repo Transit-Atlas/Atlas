@@ -136,6 +136,8 @@ const AFTER_MIDNIGHT = TIME_PERIODS.filter(p => p.endHour * 60 > MINUTES_PER_DAY
 /**
  * The periods after midnight in which a day's hours at a stop are neither of its two mornings' buses: a Saturday's can hold its own 5 AM buses beside
  * its night's 2 AM ones (MiWay 48 at 0057: 3, with 2 on Sunday morning). No card gives a number for those (Strategy, 2026-12-27).
+ * No bus at all is neither morning's where both have some (CIV-7863): at Houston 800's stop 25054, Sunday's 3:39 AM buses are Saturday night's and
+ * Monday's 3:42 ones start Monday, so Sunday's hours held none, and nothing said that 8 leave either morning.
  * `counted`: minutes on the day's clock. Trips alike in direction, stops and minute are one bus, as in the count.
  */
 function neitherMorning(day: DayType, counted: readonly number[], byRun: ReadonlyMap<Run, readonly number[]>, whole: (list: TripList) => boolean): PeriodKey[] {
@@ -151,7 +153,7 @@ function neitherMorning(day: DayType, counted: readonly number[], byRun: Readonl
     ...busesOn(day, minute => minute >= PERIOD_MINUTES.amPeak.start && minute < MINUTES_PER_DAY, 0),
   ]).values()];
   const { before, after } = besides(day, whole), mornings = [morning(before, day), morning(day, after)];
-  return AFTER_MIDNIGHT.filter(period => { const own = hoursIn(counted, period); return own !== '' && !mornings.some(buses => hoursIn(buses, period) === own); });
+  return AFTER_MIDNIGHT.filter(period => { const own = hoursIn(counted, period); return !mornings.some(buses => hoursIn(buses, period) === own); });
 }
 
 /**
