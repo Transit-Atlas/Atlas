@@ -15,7 +15,6 @@ import { routeCardDirectionOrder } from './routeCardRoute';
 import { sharedShownFigure } from './routeCardRowHelpers';
 import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, CardSharedRow, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
 import { ownTripsWords } from './routeCardRowValue';
-import { routeCardPeriodShapeEdge } from './periodEdgeWords';
 import { noOwnBusProven, otherPlaceWords, ownBusWords, setOffRowsOf } from './routeCardSetOffRows';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
@@ -172,16 +171,18 @@ const rangeWritten = (text: string) => (writtenRanges ??= new Map(Array.from({ l
 const hoursNamed = (words: string | undefined) => /^\d+ trips? from (.+)$/.exec(words ?? '')?.[1].split(/, and |, | and /).map(rangeWritten);
 const holdsHour = (range: readonly [number, number], hour: number) => (hour - range[0] + 24) % 24 < range[1] - range[0];
 
-/** The start or end time in a row's resting words, in minutes from the start of the hour, and whether buses also run beyond it; undefined for no such time. */
+/**
+ * The start or end time in a row's resting words, in minutes from the start of the hour, and whether buses also run beyond it; undefined for no such
+ * time. Read back from the words, since a row can take the time from its stretch's edge, its tail's or its own trips' (AC Transit 40, SEPTA 40).
+ */
 function edgeFromHour(row: CardRow, hour: number): { from?: number; until?: number; runsBefore: boolean; runsAfter: boolean } | undefined {
-  const { value } = row.display(null), part = periodKeyForHour(hour) as PeriodKey;
-  const edge = value.headwayLabel != null || value.edgeText != null ? routeCardPeriodShapeEdge(row.feature, part) : undefined;
-  if (!edge) return undefined;
-  const { start } = PERIOD_MINUTES[part], inPart = (minute: number) => (minute < start ? minute + MINUTES_PER_DAY : minute), at = inPart((hour % 24) * 60);
-  return {
-    ...(edge.from != null ? { from: inPart(edge.from) - at } : {}), ...(edge.until != null ? { until: inPart(edge.until) - at } : {}),
-    runsBefore: edge.before != null || !!edge.early, runsAfter: edge.then != null,
-  };
+  const { value, limitedLabel } = row.display(null);
+  const words = (value.headwayLabel ?? value.edgeText ?? limitedLabel ?? '').replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '');
+  const times = /^(every|At) |, then every /.test(words) ? [...words.matchAll(/(from|until) (\d+)(?::(\d\d))? ([AP]M)/g)] : [];
+  if (!times.length) return undefined;
+  const { start } = PERIOD_MINUTES[periodKeyForHour(hour) as PeriodKey], inPart = (minute: number) => (minute < start ? minute + MINUTES_PER_DAY : minute);
+  const at = inPart((hour % 24) * 60), minutes = Object.fromEntries(times.map(([, side, h, m, half]) => [side, inPart(((Number(h) % 12) + (half === 'PM' ? 12 : 0)) * 60 + Number(m ?? 0)) - at]));
+  return { ...minutes, runsBefore: /then every [\d–]+ (min )?from/.test(words), runsAfter: /until [^,]*, then/.test(words) };
 }
 
 /** Whether a row's own words, with no hour pointed at, say something of the hour: a wait it doesn't start after or end before, or trips that name it. */
@@ -455,7 +456,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
         const several = part !== period && samePlace.length === 1 ? rowsToThePlace(cardIn(part), row) : [];
         const covering = several.length > 1 ? several.filter(r => coversHour(r, hour)) : [];
         if (covering.length === 1) return covering[0].display(readsHour(covering[0], hour) ? hour : null);
-        const there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && (plainAtRest || partOfTheHour(row, hour)))) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
+        const there = sames.get(part) ?? (part === period && (row.setOff || partOfTheHour(row, hour) || (!followsParts && plainAtRest)) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
       },

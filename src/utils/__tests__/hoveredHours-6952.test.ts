@@ -77,6 +77,10 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(at(6).amPeak).toBe('every 24 min from 6:47 AM');
   });
 
+  it('SEPTA 40 to Conshohocken-Monument, weekday 6 AM: the start time comes from the row’s own trips, not its stretch, and its AM card keeps it', () => {
+    expect(saidAt('septa|40|Weekday', 'to Conshohocken-Monument', 6).amPeak).toBe('every 21 min from 6:38 AM');
+  });
+
   it('Sonoma County to South, weekday 7 AM: two rows of the AM card cover the hour, so the midday card’s row keeps to its own route', () => {
     expect(saidAt('sonoma-county|6951|Weekday', 'to South', 7).midday).toBe('every 38 min from 7:32 AM');
   });
