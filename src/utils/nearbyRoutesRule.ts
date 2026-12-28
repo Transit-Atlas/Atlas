@@ -7,7 +7,9 @@
 import { NEARBY_ROUTES_MAX, NEARBY_ROUTES_METERS } from '../../shared/connections';
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { isHourInPeriod, type PeriodKey } from '../../shared/rules/periods';
+import type { DayType } from '../../shared/dayTypes';
 import { hasTripInPeriod } from '../../shared/routeRuns';
+import { noTripsInPeriod } from '../../shared/stopRoutePeriods';
 import { noRowBusesLeave } from '../../shared/stopOwnTripsRows';
 import { compareHeadwayThenNumber, compareNullableAscending } from './sortCompare';
 
@@ -43,15 +45,27 @@ function rowLeavesInPeriod(row: ShapeProperties, stopId: string, period: PeriodK
   return own ? (own[period] ?? 0) > 0 : hasTripInPeriod([row], period);
 }
 
+/** One of a route's stops near the person. `periodBits` is the stop point's own mark for that route (shared/stopRoutePeriods.ts), when it has one. */
+export interface NearStop { stopId: string; routeId: string; distanceMeters: number; periodBits?: number }
+
+/** The stop point's mark for one of its routes, from its two parallel lists. */
+export function periodBitsFor(point: { routeIds?: readonly string[]; routePeriodBits?: unknown }, routeId: string): number | undefined {
+  const bits: unknown = Array.isArray(point.routePeriodBits) ? point.routePeriodBits[point.routeIds?.indexOf(routeId) ?? -1] : undefined;
+  return typeof bits === 'number' ? bits : undefined;
+}
+
 /**
  * CIV-7749 (Strategy, December 28, 2026): a route listed only because it has a trip or two in the period is nearby where one of them leaves,
- * not where they only end. `stops` are the route's stops near the person; those past NEARBY_ROUTES_METERS don't count.
+ * not where they only end, nor where they never come (Akron 61 at W. Market & Miller, weekday 3-7 PM: only the other direction runs then).
+ * The stop's own mark, made from the timetable, settles that; the rows' counts answer for the rest. `stops` are the route's stops near the
+ * person; those past NEARBY_ROUTES_METERS don't count.
  */
 export function nearbyReading<T extends { noRegular?: boolean; tripsOnly?: true }>(
-  reading: T, rows: readonly ShapeProperties[], stops: ReadonlyArray<{ stopId: string; distanceMeters: number }>, period: TimePeriod,
+  reading: T, rows: readonly ShapeProperties[], stops: readonly NearStop[], day: DayType, period: TimePeriod,
 ): T {
   if (!reading.tripsOnly || period === 'all') return reading;
-  const leaves = stops.some(s => s.distanceMeters <= NEARBY_ROUTES_METERS && rows.some(row => rowLeavesInPeriod(row, s.stopId, period)));
+  const leaves = stops.some(s => s.distanceMeters <= NEARBY_ROUTES_METERS && noTripsInPeriod([s.periodBits], day, period) !== true
+    && rows.some(row => row.routeId === s.routeId && rowLeavesInPeriod(row, s.stopId, period)));
   return leaves ? reading : { ...reading, noRegular: false, tripsOnly: undefined };
 }
 

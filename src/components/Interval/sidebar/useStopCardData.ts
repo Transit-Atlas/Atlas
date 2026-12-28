@@ -5,7 +5,7 @@ import type { Agency } from '../../../App';
 import { agencyNames } from '../../../../shared/agencyName';
 import { routeReading } from '../../../../shared/routeReading';
 import { collectStopHubSiblings, nearbyRouteClosestStops, stopHubCandidates } from '../../../utils/stopHub';
-import { applyNearbyRoutesRule, nearbyReading } from '../../../utils/nearbyRoutesRule';
+import { applyNearbyRoutesRule, nearbyReading, type NearStop } from '../../../utils/nearbyRoutesRule';
 import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
 import { FEATURES } from '../../../../shared/config';
 import { buildStopRoutes, stopCardAgencies, stopRoutePeriodBits } from '../../../../shared/stopRoutes';
@@ -192,7 +192,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
 
     const seen = new Map<string, TransferEntry>();
     const connectionRows = new Map<string, ShapeProperties[]>();
-    const connectionStops = new Map<string, { stopId: string; distanceMeters: number }[]>();
+    const connectionStops = new Map<string, NearStop[]>();
 
     for (const [slug, fc] of Object.entries(layers)) {
       // Routes at stops within walking distance, other than the card's own stops and routes (CIV-1305, CIV-1345, #1117).
@@ -246,7 +246,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
 
     // The same reading the other route lists use (CIV-1447: the route card's own range), not the best branch.
     for (const [mapKey, rows] of connectionRows) {
-      const display = nearbyReading(routeReading(rows, period).list, rows, connectionStops.get(mapKey)!, period);
+      const display = nearbyReading(routeReading(rows, period).list, rows, connectionStops.get(mapKey)!, currentDay, period);
       Object.assign(seen.get(mapKey)!, { headway: display.headway, sharedHeadway: display.sharedHeadway, wideRange: display.wideRange, colorHeadway: display.colorHeadway, edgeText: display.edgeText, estimated: display.estimated, limited: display.limited, noRegular: display.noRegular, tripsOnly: display.tripsOnly, tripsText: display.tripsText });
     }
 

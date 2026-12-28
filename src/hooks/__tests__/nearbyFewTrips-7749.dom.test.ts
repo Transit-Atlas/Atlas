@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NEARBY_ROUTES_MAX } from '../../../shared/connections';
+import { stopRoutePeriodBit } from '../../../shared/stopRoutePeriods';
 import { mergeNearbyRouteReading } from '../../utils/nearbyRouteMerge';
 import { applyNearbyRoutesRule, nearbyReading } from '../../utils/nearbyRoutesRule';
 import { useNearbyRoutes } from '../useNearbyRoutes';
@@ -9,7 +10,7 @@ import { useNearbyRoutes } from '../useNearbyRoutes';
 // wait, and only where one of those trips leaves. Made-up routes near one point; HERE is by it, FAR about 300 m away.
 type Props = Record<string, unknown>;
 const HERE = { lat: 43, lon: -79 };
-const point = (stopId: string, routeIds: string[], lat = HERE.lat): GeoJSON.Feature => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [HERE.lon, lat] }, properties: { stopId, stopName: stopId, routeIds } });
+const point = (stopId: string, routeIds: string[], lat = HERE.lat, over: Props = {}): GeoJSON.Feature => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [HERE.lon, lat] }, properties: { stopId, stopName: stopId, routeIds, ...over } });
 const row = (routeId: string, over: Props = {}): GeoJSON.Feature => ({
   type: 'Feature', geometry: { type: 'LineString', coordinates: [[-79, 43], [-79, 43.01]] },
   properties: { routeId, routeShortName: routeId, routeType: 3, day: 'Weekday', agencyName: 'T', directionId: 0, headsign: 'Downtown', ...over },
@@ -66,8 +67,23 @@ describe('Near you and a route with a trip or two (CIV-7749)', () => {
     expect(nearYou([point('HERE', ['1']), bare(['START', 'HERE'])])).toEqual([]);
     expect(nearYou([point('HERE', ['1']), bare(['HERE', 'END'])])).toEqual(['1']);
   });
+  // The direction through the stop has no trip then; the other one does, and says nothing at a stop it was never counted at.
+  const elsewhere = [row('1', oneTrip({ stopOwnDepartures: { HERE: { amPeak: 2 } }, departuresByHour: { 7: 2 } })), row('1', oneTrip({ directionId: 1, stopOrder: ['X', 'Y'], stopOwnDepartures: { X: { midday: 1 } } }))];
+  const marked = (...periods: Parameters<typeof stopRoutePeriodBit>[1][]) => ({ routePeriodBits: [periods.reduce((n, p) => n | stopRoutePeriodBit('Weekday', p), 0)] });
+  it('leaves it out where its trips never come in that part of the day (Akron 61 at W. Market & Miller, 3-7 PM; Bee-Line 28 at Central Plaza, 9 AM-3 PM)', () => {
+    expect(nearYou([point('HERE', ['1'], HERE.lat, marked('amPeak')), ...elsewhere])).toEqual([]);
+  });
+  it('keeps it where the stop is marked for that part of the day, or has no mark to go by', () => {
+    expect(nearYou([point('HERE', ['1'], HERE.lat, marked('amPeak', 'midday')), ...elsewhere])).toEqual(['1']);
+    expect(nearYou([point('HERE', ['1']), ...elsewhere])).toEqual(['1']);
+  });
+  it('names the nearest stop one of its trips leaves from', () => {
+    const near = [point('HERE', ['1'], HERE.lat, marked('amPeak')), point('NEXT', ['1'], HERE.lat + 0.0003, marked('midday'))];
+    const layers = { t: { type: 'FeatureCollection' as const, features: [...near, row('1', oneTrip({ stopOrder: ['NEXT', 'END'], stopOwnDepartures: { NEXT: { midday: 1 } } }))] } };
+    expect(renderHook(() => useNearbyRoutes(HERE, layers, 'Weekday', 'midday')).result.current.map(r => r.nearestStopName)).toEqual(['NEXT']);
+  });
   it('changes no route that has a wait or was "Irregular" before', () => {
-    const stops = [{ stopId: 'HERE', distanceMeters: 10 }];
-    for (const reading of [{ headway: 10 }, { headway: null, noRegular: true }]) expect(nearbyReading(reading, [], stops, 'midday')).toBe(reading);
+    const stops = [{ stopId: 'HERE', routeId: '1', distanceMeters: 10 }];
+    for (const reading of [{ headway: 10 }, { headway: null, noRegular: true }]) expect(nearbyReading(reading, [], stops, 'Weekday', 'midday')).toBe(reading);
   });
 });

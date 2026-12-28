@@ -56,7 +56,9 @@ export function mergeNearbyRouteReading(existing: NearbyRoute, reading: NearbyRo
   next.limited = holdsWords && (next.limited || reading.limited);
   next.noRegular = holdsWords && (next.noRegular === true || reading.noRegular === true);
   next.tripsText = holdsWords && next.tripsText === reading.tripsText ? next.tripsText : undefined;
-  if (stop.distanceMeters < next.distanceMeters) {
+  // CIV-7749: a route listed for a trip or two names the nearest stop one of them leaves from, not one they never come to.
+  const firstWithTrip = reading.tripsOnly && existing.headway == null && !existing.limited && !existing.noRegular;
+  if (firstWithTrip || stop.distanceMeters < next.distanceMeters) {
     next.distanceMeters = stop.distanceMeters;
     next.nearestStopName = stop.stopName;
   }

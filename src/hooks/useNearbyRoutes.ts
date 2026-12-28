@@ -7,7 +7,7 @@ import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { NEARBY_SEARCH_METERS } from '../../shared/rules/limits';
 import { nearbyRouteGroupId } from '../utils/nearbyRouteGroups';
 import { mergeNearbyRouteReading, sortNearbyRoutes, type NearbyRouteReading } from '../utils/nearbyRouteMerge';
-import { applyNearbyRoutesRule, nearbyReading } from '../utils/nearbyRoutesRule';
+import { applyNearbyRoutesRule, nearbyReading, periodBitsFor } from '../utils/nearbyRoutesRule';
 
 
 export interface NearbyRoute extends NearbyRouteReading {
@@ -39,6 +39,7 @@ export function useNearbyRoutes(
       stopId: string;
       stopName: string;
       routeIds: string[];
+      routePeriodBits?: unknown;
       distanceMeters: number;
     };
     const nearbyStops: NearbyStop[] = [];
@@ -56,6 +57,7 @@ export function useNearbyRoutes(
           stopId: p.stopId,
           stopName: p.stopName ?? '',
           routeIds: (p as any).routeIds as string[],
+          routePeriodBits: (p as any).routePeriodBits,
           distanceMeters: d,
         });
       }
@@ -107,7 +109,8 @@ export function useNearbyRoutes(
               (candidateProps.day === undefined || candidateProps.day === currentDay);
           })
           .map(candidate => candidate.properties as unknown as ShapeProperties);
-        const reading = nearbyReading(routeReading(routeFeatures, period).list, routeFeatures, [stop], period);
+        const reading = nearbyReading(routeReading(routeFeatures, period).list, routeFeatures,
+          [{ stopId: stop.stopId, routeId: p.routeId, distanceMeters: stop.distanceMeters, periodBits: periodBitsFor(stop, p.routeId) }], currentDay, period);
         const { headway, limited, sharedHeadway, wideRange, noRegular, edgeText, estimated, colorHeadway, tripsOnly } = reading;
 
         if (!routeMap.has(mapKey)) {
