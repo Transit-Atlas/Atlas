@@ -5,7 +5,7 @@
  *
  * Each run adds lines to ATLAS_READS_LOG (/tmp/atlas-reads.jsonl) and says its total by kind when it ends: on stderr, or in a
  * GitHub job straight in the step's log, since many steps send a script's output to a file nobody sees.
- * `node scripts/ops/count-reads.mjs [day]` prints a day's readers, largest first.
+ * `node shared/count-reads.mjs [day]` prints a day's readers, largest first.
  */
 import { appendFileSync, existsSync, readFileSync, writeSync } from 'node:fs';
 import { subscribe } from 'node:diagnostics_channel';

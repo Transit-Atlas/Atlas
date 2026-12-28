@@ -110,7 +110,7 @@ const server = http.createServer((q, a) => a.end('{}')).listen(0, '127.0.0.1', (
   const r = http.request({ host: 'atlas.${ACCOUNT}', port: server.address().port, path: '/atlas/release.json', lookup: (h, o, cb) => (o.all ? cb(null, [{ address: '127.0.0.1', family: 4 }]) : cb(null, '127.0.0.1', 4)) });
   r.on('response', a => a.resume().on('end', () => { server.closeAllConnections(); server.close(); })); r.end();
 });\n`);
-      execFileSync('node', [script], { env: { ...process.env, VITEST: '', ATLAS_READS_LOG: log, NODE_OPTIONS: `--import=file://${resolve('scripts/ops/count-reads.mjs')}` }, stdio: 'pipe' });
+      execFileSync('node', [script], { env: { ...process.env, VITEST: '', GITHUB_ACTIONS: '' /* its made-up read stays out of this job's log */, ATLAS_READS_LOG: log, NODE_OPTIONS: `--import=file://${resolve('shared/count-reads.mjs')}` }, stdio: 'pipe' });
       expect(JSON.parse(readFileSync(log, 'utf8'))).toMatchObject({ script: 'made-up.mjs', counts: [{ bucket: 'atlas', op: 'read', n: 1 }] });
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
