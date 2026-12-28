@@ -8,6 +8,11 @@ export type DayType = 'Weekday' | 'Saturday' | 'Sunday';
 
 export const DAY_TYPES = ['Weekday', 'Saturday', 'Sunday'] as const satisfies readonly DayType[];
 
+/** The day whose night holds a day's own early buses (CIV-7522): Saturday's 4 AM bus is in Friday's night. */
+export const NIGHT_BEFORE: Record<DayType, DayType> = { Weekday: 'Weekday', Saturday: 'Weekday', Sunday: 'Saturday' };
+/** The day after it, whose own early buses run in its night: Sunday's 4 AM bus is in Saturday's night. */
+export const NIGHT_AFTER: Record<DayType, DayType> = { Weekday: 'Weekday', Saturday: 'Sunday', Sunday: 'Weekday' };
+
 /** The day type of a day of the week numbered as Date.getDay() numbers it (0 Sunday to 6 Saturday). */
 export function dayTypeOfDow(dow: number): DayType {
   if (dow === 0) return 'Sunday';
