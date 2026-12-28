@@ -46,7 +46,7 @@ export function studioFile(name: string): string | null {
   return null;
 }
 
-type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }>; stoppedRoutes?: McpStoppedRoute[]; ordinaryService?: OrdinaryService };
+type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }>; stoppedRoutes?: McpStoppedRoute[]; ordinaryService?: OrdinaryService; routeLastDates?: Record<string, string> };
 
 /**
  * Each agency with a route file on disk, and where it is. `releaseCache: false` leaves out the release cache
@@ -128,6 +128,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
   const features = new Map<string, RouteFile['features']>();
   const stopped = new Map<string, McpStoppedRoute[]>();
   const ordinary = new Map<string, Record<string, DayType[]> | null>();
+  const lastDays = new Map<string, Record<string, string> | null>();
   /** A route file read once. Features and stops come from one read, as before. */
   const read = (slug: string): RouteFile['features'] | null => {
     if (!features.has(slug)) {
@@ -136,6 +137,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       const j = JSON.parse(readFileSync(file, 'utf8')) as RouteFile;
       features.set(slug, j.features);
       stopped.set(slug, j.stoppedRoutes ?? []);
+      lastDays.set(slug, j.routeLastDates ?? null);
       ordinary.set(slug, j.ordinaryService ? ordinaryDaysOf(j.ordinaryService) : null);
     }
     return features.get(slug)!;
@@ -167,6 +169,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     },
     async stoppedRoutes(slug) { read(slug); return stopped.get(slug) ?? null; },
     async ordinaryDays(slug) { read(slug); return ordinary.get(slug) ?? null; },
+    async routeLastDays(slug) { read(slug); return lastDays.get(slug) ?? null; },
     async index() {
       if (index) return index;
       const file = indexFile();
