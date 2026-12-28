@@ -9,6 +9,9 @@ import type { ShorterTrip } from '../../shared/mcpStore';
 import type { BoardableTrip } from '../tripData';
 import { exactFirstMinutes, serviceClock, serviceClockMinutes } from './serviceSpan';
 
+/** The minute a time is given as: the TTC's times carry seconds (Line 1 on Sunday leaves at 7:50:30 and reads 7:51). */
+const said = (minutes: number): number => serviceClockMinutes(serviceClock(minutes)) ?? Math.floor(minutes);
+
 interface Span { first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string; lastIsShort?: string }
 
 /**
@@ -22,20 +25,20 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   const afterTail = dayFirstAfterNightTail(list.map(t => t.start)), given = exactFirstMinutes(span);
   const dayFirst = afterTail != null && afterTail < MINUTES_PER_DAY / 2 && (given == null || list.every(t => t.start >= afterTail || t.start < given)) ? afterTail : null, isTail = (t: BoardableTrip) => dayFirst != null && t.start < dayFirst;
   const day = list.filter(t => !isTail(t)), tail = list.filter(isTail);
-  const at = (minutes: number) => (t: BoardableTrip) => t.leaves.some(m => Math.floor(m) === minutes);
+  const at = (minutes: number) => (t: BoardableTrip) => t.leaves.some(m => said(m) === minutes);
   const running = (minutes: number) => runs.some(([start, end]) => [minutes, minutes - MINUTES_PER_DAY].some(m => Math.floor(start) <= m && m <= Math.ceil(end)));
-  const first = given, earliest = Math.floor(Math.min(...day.map(t => t.start)));
+  const first = given, earliest = said(Math.min(...day.map(t => t.start)));
   const opens = first != null && first < earliest && !day.some(at(first)) && running(first) ? earliest : first;
   const last = span.last == null ? null : serviceClockMinutes(span.last);
   // A last after midnight can be a trip the file writes as 0:xx.
   const nightTrips = last != null && last >= MINUTES_PER_DAY ? list.filter(at(last - MINUTES_PER_DAY)) : [];
-  const latest = Math.floor(Math.max(...day.map(t => t.start), ...tail.map(t => t.start + MINUTES_PER_DAY)));
+  const latest = said(Math.max(...day.map(t => t.start), ...tail.map(t => t.start + MINUTES_PER_DAY)));
   const ends = last != null && last > latest && !nightTrips.length && !list.some(at(last)) && running(last) ? latest : last;
   const { shorterTripsFirst, firstIsShort, lastIsShort: _last, ...rest } = span;
   const shorter = opens == null ? shorterTripsFirst : shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < opens);
-  const short = firstIsShort && opens === first ? firstIsShort : opens == null ? null : partOnly(day.filter(at(opens)), day.filter(t => t.whole && t.start > opens), 'first');
+  const short = firstIsShort && opens === first ? firstIsShort : opens == null ? null : partOnly(day.filter(at(opens)), day.filter(t => t.whole && said(t.start) > opens), 'first');
   const closing = ends == null ? [] : [...list.filter(at(ends)), ...list.filter(at(ends - MINUTES_PER_DAY))];
-  const full = [...day.map(t => ({ ...t, end: t.start })), ...tail.map(t => ({ ...t, end: t.start + MINUTES_PER_DAY }))].filter(t => t.whole && ends != null && t.end < ends);
+  const full = [...day.map(t => ({ ...t, end: t.start })), ...tail.map(t => ({ ...t, end: t.start + MINUTES_PER_DAY }))].filter(t => t.whole && ends != null && said(t.end) < ends);
   const shortLast = partOnly(closing, full.map(t => ({ ...t, start: t.end })), 'last');
   return { ...rest, first: opens === first ? span.first : serviceClock(opens!), last: ends === last ? span.last : serviceClock(ends!),
     ...(shorter?.length ? { shorterTripsFirst: shorter } : {}), ...(short ? { firstIsShort: short } : {}), ...(shortLast ? { lastIsShort: shortLast } : {}) } as S;

@@ -53,6 +53,10 @@ describe('a line\'s first and last are trips people can board', () => {
     expect(withBoardableTrips(span(298, 60 + 1440), [...list], [...read, [298, 330]])).toMatchObject({ first: '5 AM', last: '12:40 AM (after midnight)' });
     expect(withBoardableTrips(span(301, 1400), list, read).first).toBe('5:01 AM');
   });
+  it('a time in seconds is read as the minute it is given as (TTC Line 1 on Sunday: 7:50:30 is 7:51)', () => {
+    const list = [trip(465.3), trip(470.5), trip(1300.5)];
+    expect(withBoardableTrips(span(465.3, 1300.5), list, runs(list))).toEqual(span(465.3, 1300.5));
+  });
   it('true times don\'t change, nor a last read where the bus passes a named stop later (Edmonton 002)', () => {
     const list = [trip(300), trip(1200, { leaves: [1200, 1219] })];
     expect(withBoardableTrips(span(300, 1219), list, runs(list))).toEqual(span(300, 1219));
