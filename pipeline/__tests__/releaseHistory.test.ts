@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { previousReleaseId } from '../../scripts/records/change-record';
 import { appendReleaseHistory, markWentBackPast, parseReleaseHistory, releaseHistoryFromText } from '../../shared/releaseHistory';
 
 const a = { releaseId: 'release-a', generatedAt: '2026-10-01T00:00:00.000Z' };
@@ -26,7 +27,17 @@ describe('release history', () => {
     expect(marked).toEqual([a, { ...b, wentBackPast: true }, c]);
     expect(markWentBackPast(appendReleaseHistory(marked, d), 'release-c', 'release-d')).toEqual([a, { ...b, wentBackPast: true }, c, d]);
     expect(markWentBackPast(marked, 'release-c', 'release-b')).toEqual([a, b, c]); // published again
+    // Back to b after c: b was live until d, so it is a way back again, and c is the one gone back past.
+    expect(markWentBackPast(appendReleaseHistory(marked, d), 'release-b', 'release-d')).toEqual([a, b, { ...c, wentBackPast: true }, d]);
     expect(markWentBackPast([a, b], undefined, 'release-b')).toEqual([a, b]);
+  });
+
+  it('compares a release with the one it replaced, not one Atlas had gone back past (CIV-7822)', () => {
+    const c = { releaseId: 'release-c', generatedAt: '2026-10-20T00:00:00.000Z' };
+    expect(previousReleaseId([a, b, c], 'release-c')).toBe('release-b');
+    expect(previousReleaseId([a, { ...b, wentBackPast: true }, c], 'release-c')).toBe('release-a');
+    expect(previousReleaseId([a, { ...b, wentBackPast: true }], 'release-b')).toBe('release-a');
+    expect(previousReleaseId([a, b], 'release-new')).toBe('release-b');
   });
 
   it('ignores malformed entries and non-array files', () => {

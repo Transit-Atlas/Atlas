@@ -43,9 +43,9 @@ export function appendReleaseHistory(existing: unknown, ...added: Array<Partial<
   return [...byId.values()].sort((a, b) => Date.parse(a.generatedAt) - Date.parse(b.generatedAt));
 }
 
-/** CIV-7822: a release on the list that is newer than the one being replaced was live and then gone back from. `published` itself never is. */
+/** CIV-7822: a release on the list that is newer than the one being replaced was live and then gone back from. Neither the replaced one, live until now, nor the published one is. */
 export function markWentBackPast(history: readonly ReleaseHistoryEntry[], replacedId: string | undefined, publishedId: string): ReleaseHistoryEntry[] {
   const replaced = history.find(e => e.releaseId === replacedId);
-  return history.map(({ wentBackPast, ...entry }) => entry.releaseId !== publishedId && (wentBackPast || (replaced && Date.parse(entry.generatedAt) > Date.parse(replaced.generatedAt)))
+  return history.map(({ wentBackPast, ...entry }) => entry.releaseId !== publishedId && entry.releaseId !== replacedId && (wentBackPast || (replaced && Date.parse(entry.generatedAt) > Date.parse(replaced.generatedAt)))
     ? { ...entry, wentBackPast: true } : entry);
 }
