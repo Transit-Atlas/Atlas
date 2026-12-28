@@ -1,4 +1,5 @@
 import type { GtfsData } from '../../types/gtfs.js';
+import { stopPlace } from '../../shared/stopPlace.js';
 import { haversineDistance } from '../utils.js';
 import { stopTimesByTripId } from '../stopTimesByTripId.js';
 
@@ -44,9 +45,9 @@ export function mergeTerminalBays(gtfs: GtfsData): { gtfs: GtfsData; mergedTrips
     if (!sa || !sb) return false;
     const pa = sa.parent_station?.trim() ?? '', pb = sb.parent_station?.trim() ?? '';
     if (pa !== pb) return false;
-    const lat1 = Number(sa.stop_lat), lon1 = Number(sa.stop_lon), lat2 = Number(sb.stop_lat), lon2 = Number(sb.stop_lon);
-    if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return false;
-    return haversineDistance(lat1, lon1, lat2, lon2) <= TERMINAL_BAY_MAX_METERS;
+    const at = stopPlace({ lat: sa.stop_lat, lon: sa.stop_lon }), bt = stopPlace({ lat: sb.stop_lat, lon: sb.stop_lon });
+    if (!at || !bt) return false;
+    return haversineDistance(at.lat, at.lon, bt.lat, bt.lon) <= TERMINAL_BAY_MAX_METERS;
   };
   // The shape a joining trip takes: the one most of the larger pattern's trips on the same
   // service use (feeds like TriMet's give each service period its own shape ids). When the

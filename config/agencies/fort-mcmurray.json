@@ -22,7 +22,7 @@
   "timezone": "America/Edmonton",
   "lastFeedExpiry": "20270318",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedQuality": {
     "status": "review",
     "score": 97,
@@ -42,9 +42,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270318",
@@ -55,13 +55,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rmwb-gtfsrt.civilia.ca/gtfs",
   "lastPeekedExpiry": "20270318",
-  "lastServiceWeek": "e043d2400108ecf0",
+  "lastServiceWeek": "5f24f03b0ff3cbcd",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261218",
-  "lastRawArchiveKey": "20270318-06b787b757dada15",
+  "lastRawArchiveKey": "20270318-b51caba977133332",
   "lastFeedContentKey": "1bedab6194516b7b",
   "lastTimetableKey": "49ffa3a57d70d909",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "e806deb7bc9d4f6c",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261218"
 }

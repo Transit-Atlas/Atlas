@@ -10,14 +10,14 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-1979/latest.zip",
   "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "12/11/2026,12/17/2026",
+  "lastFeedVersion": "12/11/2026",
   "region": "Arizona",
   "ntdId": "90219",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Flagstaff, Arizona"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -33,29 +33,29 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 39,
-      "feedExpiry": "20281221",
-      "routeCount": 9,
+      "featureCount": 45,
+      "feedExpiry": "20281228",
+      "routeCount": 10,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
-  "lastFeedStart": "20261216",
-  "lastServiceWeek": "ce497281e37a9dd9",
-  "feedObtainedAt": "20261221",
-  "lastRawArchiveKey": "unknown-3ef9a182b0ab0819",
-  "lastFeedContentKey": "e1250a38f30587ab",
+  "lastFeedStart": "20261224",
+  "lastServiceWeek": "696038f700dbfd73",
+  "feedObtainedAt": "20261228",
+  "lastRawArchiveKey": "unknown-45a6cfe98246f10e",
+  "lastFeedContentKey": "63b7f45bf8d27662",
   "noFeedEnd": true,
-  "lastTimetableKey": "6c4a1b9b828759ca",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "2230766f4174225a",
+  "timetableChangedAt": "20261228",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
@@ -64,5 +64,6 @@
     }
   },
   "lastProcessConfigKey": "198de2949ea2a8c2",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261225"
 }

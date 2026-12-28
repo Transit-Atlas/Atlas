@@ -10,8 +10,8 @@
   ],
   "feedUrl": "https://wave.connexionz.net/rtt/public/resource/gtfs.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261214",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "20261227",
+  "lastRefreshedAt": "2026-12-28",
   "region": "North Carolina",
   "ntdId": "40006",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3536/latest.zip",
@@ -26,7 +26,7 @@
     "Myrtle Grove, North Carolina",
     "Silver Lake, North Carolina"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,19 +51,20 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4692867576c73989",
-  "feedObtainedAt": "20261215",
-  "lastFeedStart": "20261211",
-  "lastRawArchiveKey": "20271231-abdf9aee87148f89",
-  "lastFeedContentKey": "fe0c7af72542f430",
-  "lastTimetableKey": "d193d6faeeb2fa10",
-  "timetableChangedAt": "20261215",
+  "lastServiceWeek": "3d4a522de0ca498e",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20271231-6606f932e7b3d59f",
+  "lastFeedContentKey": "6c4cb51c28adb7cc",
+  "lastTimetableKey": "c04d190169e7e3d1",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "675c7682fba5464c",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226"
 }

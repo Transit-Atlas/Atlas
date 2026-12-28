@@ -35,7 +35,7 @@
     "Davis, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -56,10 +56,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -80,5 +81,8 @@
   },
   "lastProcessConfigKey": "2ebbff59c6404214",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "refusedFeedSha256": "c55bb5e21b4b524687ed905fd92d4094400513bb75b46174e69353891356b4d4",
+  "refusedSince": "20261227",
+  "refusedConfigKey": "5af67bb30b96fd46"
 }
