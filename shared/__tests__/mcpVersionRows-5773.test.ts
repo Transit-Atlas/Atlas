@@ -67,6 +67,7 @@ describe('the deploy bumps the version for new MCP code (CIV-5773)', () => {
     expect(src('../../mcp/deploy-version.ts')).toMatch(/if \(!hosted\) \{[^}]*\}[^}]*appendFileSync\(process\.env\.GITHUB_OUTPUT, 'version_unread=true\\n'\)/);
     // Unread, it prints nothing and the Worker keeps its number: the repo's may be lower, and a later deploy would use one twice.
     expect(src('../../mcp/deploy-version.ts')).toContain("console.log(hosted ? deployVersion(code, hosted) : '')");
+    expect(src('../../mcp/deploy-version.ts')).toContain('await readMcpHealth(() => hostedVersion(');
     const yml = src('../../.github/workflows/vercel-daily-deploy.yml');
     expect(yml).toContain('version=(--var "MCP_VERSION:$mcp_version"); [ -n "$mcp_version" ] || version=(--keep-vars)');
     expect(yml).toMatch(/wrangler@[\d.]+ deploy -c wrangler\.jsonc --var "BUILD_SHA:\$BUILD_SHA" --var "CODE_HASH:\$code_hash" "\$\{version\[@\]\}"/);

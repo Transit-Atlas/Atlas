@@ -278,7 +278,7 @@ jobs:
       # CIV-7862: with the live number unread, changed MCP code went out under an old number, and 45 passing deploys only warned.
       # The Worker still deploys (a broken one must be replaceable), and the run then fails here, so the step below reports it.
       - name: Fail when the live MCP's version couldn't be read
-        if: ${{ !cancelled() && steps.mcpdeploy.outputs.version_unread == 'true' }}
+        if: ${{ !cancelled() && steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread == 'true' }}
         run: |
           echo "::error::The MCP deployed under the version number it already had, because that number couldn't be read and raised. If its code changed, two builds share a number."
           exit 1
