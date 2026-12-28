@@ -5,7 +5,7 @@
  * it prepares and posts the block on the item; the manager runs --waiting when items move to Waiting on Ryan.
  * Reads Linear with find-rule's read-only key (keychain service atlas-find-rule-linear; never printed). Posts nothing.
  *
- * `--post` (the hourly cloud job, decision-check.yml): skips items that already carry a check and, with
+ * `--post` (the cloud job, decision-check.yml, off the schedule for now: CIV-6451): skips items that already carry a check and, with
  * DECISION_CHECK_POST=on, posts the block as a comment on each of the rest; otherwise prints what it would post.
  */
 import { resolve } from 'node:path';

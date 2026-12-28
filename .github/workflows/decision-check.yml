@@ -1,9 +1,11 @@
 name: "Ops: past-decision check on items waiting for Ryan"
 
 # CIV-5841 (Ryan, 2026-12-14, picked "Yes to 3": an automatic check against past decisions before any question reaches
-# him). Every hour (started by the Cloudflare cron, workers/daily-deploy-cron/src/timedJobs.ts) it runs decision-check
-# --waiting --post: each CIV item in Waiting on Ryan without a check gets one comment listing the settled rules,
-# decisions and recorded answers that match it, so Questions reads them before asking.
+# him). Nothing starts it for now: it has no key, so its hourly runs did nothing, and the manager runs decision-check by
+# hand (Strategy, 2026-12-25, CIV-6451). To bring it back, store the key and add it to TIMED_JOBS
+# (workers/daily-deploy-cron/src/timedJobs.ts). It runs decision-check --waiting --post: each CIV item in Waiting on Ryan
+# without a check gets one comment listing the settled rules, decisions and recorded answers that match it, so Questions
+# reads them before asking.
 # Switches: the job does nothing until the LINEAR_API_KEY_DECISION_CHECK secret exists (CIV-6451, Ryan's yes), and
 # prints what it would post until the repo variable DECISION_CHECK_POST is "on".
 

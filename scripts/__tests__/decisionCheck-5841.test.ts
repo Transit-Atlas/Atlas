@@ -42,7 +42,7 @@ describe('CIV-5841: the hourly check posts once per item, and stays off until it
     expect(alreadyChecked(['Mentions **Past-decision check (CIV-5841, find-rule)** in passing'])).toBe(false);
   });
 
-  it('the workflow runs from the Cloudflare cron, skips without the key and posts only when switched on', async () => {
+  it('the workflow is on no schedule (CIV-6451), skips without the key and posts only when switched on', async () => {
     const { readFileSync } = await import('node:fs');
     const wf = readFileSync('.github/workflows/decision-check.yml', 'utf8');
     expect(wf).not.toMatch(/^\s*schedule:/m);
@@ -50,7 +50,7 @@ describe('CIV-5841: the hourly check posts once per item, and stays off until it
     expect(wf).toContain('DECISION_CHECK_POST: ${{ vars.DECISION_CHECK_POST }}');
     expect(wf).toContain('decision-check -- --waiting --post');
     const { TIMED_JOBS } = await import('../../workers/daily-deploy-cron/src/timedJobs');
-    expect(TIMED_JOBS.find(j => j.workflow === 'decision-check.yml')?.hours).toHaveLength(24);
+    expect(TIMED_JOBS.some(j => j.workflow === 'decision-check.yml')).toBe(false);
     const cli = readFileSync('scripts/ops/decision-check.ts', 'utf8');
     expect(cli).toContain("process.env.DECISION_CHECK_POST === 'on'");
   });
