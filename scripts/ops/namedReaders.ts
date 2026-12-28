@@ -9,6 +9,8 @@ import { strFromU8, unzipSync } from 'fflate';
 import { CHAT_JOB_READS } from './cloudJobData.ts';
 
 export interface LoggedRun { id: number; name: string; path: string; head_branch: string | null; created_at: string; updated_at: string }
+/** Paid requests by what they do. */
+export interface Ops { read: number; write: number; list: number }
 export interface JobReads { job: string; runs: number; read: number; write: number; list: number; kinds: Record<string, number> }
 
 /** The chats' own cloud jobs run in the same workflow as their code checks, told apart by the tag. */
@@ -67,13 +69,20 @@ export async function jobReads(runs: readonly LoggedRun[], day: string, log: (id
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US');
-export function readerLines({ jobs, unread, checks }: Awaited<ReturnType<typeof jobReads>>, total: number, day: string): string[] {
+export function readerLines({ jobs, unread, checks }: Awaited<ReturnType<typeof jobReads>>, { read: total, ...others }: Ops, day: string): string[] {
   const named = jobs.reduce((s, j) => s + j.read, 0), left = total - named;
+  /** Listings cost as much as writes, over ten times a read, so what has no name is said for both. */
+  const other = (op: 'write' | 'list', word: string): string => {
+    const counted = jobs.reduce((s, j) => s + j[op], 0), most = jobs.filter(j => j[op]).sort((a, b) => b[op] - a[op]).slice(0, 5);
+    return `  ${word}: ${fmt(counted)} of ${fmt(others[op])} counted, ${fmt(others[op] - counted)} not named${most.length ? `. Most: ${most.map(j => `${j.job} ${fmt(j[op])}`).join(', ')}` : ''}`;
+  };
   return [
     `Who read storage on ${day}: cloud jobs counted ${fmt(named)} of ${fmt(total)} reads (${total ? Math.round(100 * named / total) : 0}%).`,
     ...jobs.map(j => `  ${fmt(j.read)}  ${j.job}, ${j.runs} run${j.runs === 1 ? '' : 's'}: ${Object.entries(j.kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(', ') || 'kinds not said'}; ${fmt(j.write)} writes, ${fmt(j.list)} lists`),
     left >= 0 ? `  ${fmt(left)}  not named: the hosted Workers, visitors, and scripts and test browsers on the Mac don't report here yet, nor does a job that was killed or run again`
       : `  ${fmt(-left)} more counted than Cloudflare has: something is counted twice, or its figures aren't complete yet`,
+    other('list', 'Listings'),
+    other('write', 'Writes'),
     ...(unread ? [`  ${unread} run${unread === 1 ? "'s log" : "s' logs"} could not be read, so their reads are among those not named.`] : []),
     `  ${fmt(checks)} runs that only test code or watch GitHub weren't looked at.`,
   ];
