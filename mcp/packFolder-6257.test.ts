@@ -61,7 +61,7 @@ it('reads a pack\'s files only once the pack before it is written, and never rea
 it('has 8 GB in every run that packs a whole release, as a second safety', () => {
   for (const [file, runs] of [['refresh-feeds.yml', 1], ['vercel-daily-deploy.yml', 1], ['rebuild-release.yml', 2]] as const) {
     const text = readFileSync(join(import.meta.dirname, '../.github/workflows', file), 'utf8');
-    const steps = text.split(/\n {6}- /).filter(step => /npx tsx mcp\/releaseMcpFiles\.ts/.test(step));
+    const steps = text.split(/\n {6}- /).filter(step => /npx tsx mcp\/releaseMcpFiles\.ts/.test(step) && !step.includes('--upload-built')); // which only sends what the build step packed
     expect(steps, file).toHaveLength(runs);
     // The rebuild sets it for each whole job.
     const jobWide = text.match(/^ {6}NODE_OPTIONS: --max-old-space-size=8192$/gm)?.length ?? 0;

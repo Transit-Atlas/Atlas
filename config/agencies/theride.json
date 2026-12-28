@@ -20,13 +20,13 @@
   "feedUrl": "https://www.theride.org/sites/default/files/google/google_transit.zip",
   "lastFeedExpiry": "20270123",
   "lastFeedVersion": "S1000304",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Ann Arbor, Michigan",
     "Ypsilanti, Michigan",
     "Canton, Michigan"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270123",
@@ -42,28 +42,37 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 155,
+      "featureCount": 134,
       "feedExpiry": "20270123",
-      "routeCount": 30,
+      "routeCount": 24,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastPeekedExpiry": "20270123",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "380ac789b81b61f1",
+  "lastServiceWeek": "b53e96f03f4725a7",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261115",
   "lastRawArchiveKey": "20270123-9c51bf75a481fa3c",
   "lastFeedContentKey": "6ee95bcb4c69af4c",
   "lastTimetableKey": "3b42780606dd2ac9",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "e1b6cde83d75f041"
+  "lastProcessConfigKey": "e1b6cde83d75f041",
+  "calendarSwitchMatch": {
+    "live": "380ac789b81b61f1",
+    "next": "b53e96f03f4725a7",
+    "refreshedAt": "2026-12-28"
+  },
+  "lastServiceStart": "20261115",
+  "nextResumeDate": "20270104",
+  "temporaryService": true,
+  "temporaryUntil": "2027-01-03",
+  "historyWaiting": "holiday"
 }

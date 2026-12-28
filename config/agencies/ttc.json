@@ -267,7 +267,7 @@
     "20191123": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20190928/gtfs.zip",
     "20201121": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20201001/gtfs.zip"
   },
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Toronto, Ontario",
     "Markham, Ontario",
@@ -280,7 +280,7 @@
     "Willowdale, Ontario"
   ],
   "timezone": "America/Toronto",
-  "lastRawArchiveKey": "20270102-51edb9702aef248f",
+  "lastRawArchiveKey": "20270102-5f31680b378b95b6",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -289,8 +289,8 @@
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 1834,
+      "routeHeadwayMismatches": 3,
+      "featureCount": 1855,
       "feedExpiry": "20270102",
       "routeCount": 224,
       "problemShapes": 0,
@@ -298,9 +298,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -311,10 +311,10 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "2474e32f85361b7b",
-  "feedObtainedAt": "20261221",
+  "lastServiceWeek": "00b6970aeb64f409",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20261220",
-  "lastFeedContentKey": "a05c1b76e8fa1a76",
+  "lastFeedContentKey": "3e4223f8debadbb9",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -335,8 +335,8 @@
     "29",
     "929"
   ],
-  "lastTimetableKey": "0656e38b520e5473",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "1990aaa36ae6ee5f",
+  "timetableChangedAt": "20261228",
   "branchEnds": [
     {
       "route": "501",
@@ -383,18 +383,22 @@
   ],
   "joinSplitTripWaits": [
     {
-      "routes": ["52"],
+      "routes": [
+        "52"
+      ],
       "stopId": "14278",
       "minutes": 30,
       "weekdaysOnly": true
     },
     {
-      "routes": ["54"],
+      "routes": [
+        "54"
+      ],
       "stopId": "13068",
       "minutes": 30
     }
   ],
-  "lastProcessConfigKey": "97b6602cf7acbff0",
+  "lastProcessConfigKey": "3763a7f02ade97b7",
   "lastServiceStart": "20261220",
   "historyWaiting": "holiday"
 }

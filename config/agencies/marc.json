@@ -37,7 +37,7 @@
   ],
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Baltimore, Maryland",
     "Arbutus, Maryland",
@@ -81,7 +81,7 @@
     "Ellicott City, Maryland",
     "Downtown DC, District of Columbia"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -108,19 +108,20 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a0208979fc355f76",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "d3bccac2dfd04b21",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20221114",
-  "lastRawArchiveKey": "20271231-6296d8e7b7548952",
-  "lastFeedContentKey": "a1a1b29f33197a19",
+  "lastRawArchiveKey": "20271231-b093e63b33c42489",
+  "lastFeedContentKey": "dec5c46665bc0a62",
   "lastTimetableKey": "30d2c8d5e87e598f",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "373e2f6154edeebf"
+  "lastProcessConfigKey": "373e2f6154edeebf",
+  "lastServiceStart": "20221114",
+  "historyWaiting": "holiday"
 }

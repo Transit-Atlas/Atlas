@@ -24,8 +24,12 @@ scripts/build/*
 !scripts/vercel-ignore-build.sh
 # vite.config.ts imports it to write /flags.json (CIV-1402).
 !scripts/featureFlags.ts
+# CIV-7753: vite.config.ts loads the check that keeps dev-only data out of the build.
+!scripts/devOnlyData.ts
 # CIV-5082: vite.config.ts loads the research-draft plugin (it serves no draft on a build).
 !scripts/editorialDrafts.ts
+# vite.config.ts loads the dev server's kept release files (CIV-7770; no build uses them).
+!scripts/devReleaseFiles.ts
 # vite.config.ts imports it for the dev server's review-folder links (CIV-3882).
 !scripts/reviewIndexPath.ts
 # reviewIndexPath.ts imports it to refuse review pages over the picture cap (CIV-5104).

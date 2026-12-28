@@ -26,7 +26,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/fourcounty-va-us/fourcounty-va-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -49,7 +49,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastRawArchiveKey": "20270430-83629fb327d005b5",
   "lastFeedContentKey": "fc945255c32e6c51",
@@ -57,12 +57,12 @@
   "lastPeekedExpiry": "20270430",
   "lastFeedStart": "20261001",
   "lastFeedVersion": "UTC: 01-Oct-2026 05:45",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "615efdc55781fa5f",
+  "lastServiceWeek": "00a212728a7fbc66",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "be6fb6ffc0e0a495",
   "timetableChangedAt": "20261127",
@@ -93,5 +93,6 @@
     "Kingsport, Tennessee"
   ],
   "nextResumeDate": "20270108",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20220901"
 }

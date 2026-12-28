@@ -191,12 +191,13 @@ if (stillBlocked.length) {
 // Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
 // older commit's tree without the module. A failure leaves the count out and never blocks the publish.
 try {
+  const { fetchHead } = await import('../shared/fetchHead.js');
   const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp, STAMP_BYTES } = await import('./releaseCodeVersions.js');
   const noFile: string[] = [];
   const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
     const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
     for (const bytes of STAMP_BYTES) {
-      const read = () => fetch(url, { headers: { Range: `bytes=0-${bytes - 1}` }, signal: AbortSignal.timeout(20_000) });
+      const read = () => fetchHead(url, bytes, { signal: AbortSignal.timeout(20_000) });
       // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
       let response = await read().catch(() => null);
       if (!response || response.status === 429 || response.status >= 500) response = await read();

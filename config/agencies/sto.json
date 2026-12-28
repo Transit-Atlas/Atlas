@@ -27,10 +27,10 @@
     -75.39
   ],
   "feedUrl": "https://contenu.sto.ca/GTFS/GTFS.zip",
-  "lastFeedExpiry": "20270214",
+  "lastFeedExpiry": "20270221",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-740/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Gatineau, Quebec",
     "Ottawa, Ontario",
@@ -39,10 +39,10 @@
     "Hull, Quebec",
     "Orléans, Ontario"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270214",
+  "expiredFeedCheckExpiry": "20270221",
   "feedQuality": {
     "status": "review",
     "score": 98,
@@ -55,14 +55,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 216,
-      "feedExpiry": "20270214",
+      "feedExpiry": "20270221",
       "routeCount": 61,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
@@ -71,15 +71,16 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://contenu.sto.ca/GTFS/GTFS.zip",
-  "lastPeekedExpiry": "20270214",
-  "lastServiceWeek": "044aa301bae628a6",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261220",
-  "lastRawArchiveKey": "20270214-cf809eb7245518aa",
-  "lastFeedContentKey": "04cb79ca6435f32e",
-  "lastTimetableKey": "9a6f675fba15dc77",
-  "timetableChangedAt": "20261221",
+  "lastPeekedExpiry": "20270221",
+  "lastServiceWeek": "fcc8de99ae98a430",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261227",
+  "lastRawArchiveKey": "20270221-56fa30d2501cd385",
+  "lastFeedContentKey": "def98d6a712c1225",
+  "lastTimetableKey": "af37e1b0031ddd67",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "ba2bd85bdc56c239",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261227"
 }

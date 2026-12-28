@@ -18,7 +18,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-994/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -39,24 +39,24 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270103-1e198152fdabaa8c",
-  "lastFeedContentKey": "f2e1c15126e19bef",
+  "lastRawArchiveKey": "20270103-85e1e7158acc0859",
+  "lastFeedContentKey": "aab3933b9d7f3fab",
   "lastFeedExpiry": "20270103",
   "noFeedEndFor": "20301231",
   "lastPeekedExpiry": "20270103",
-  "lastFeedStart": "20251231",
-  "lastFeedVersion": "Holiday,Holiday Schedule,New Import File,New Import File,New Import File",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedStart": "20261224",
+  "lastFeedVersion": "Holiday,New Import File,New Import File",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a2326968da62602b",
-  "feedObtainedAt": "20261221",
-  "lastTimetableKey": "888a6276e804f2ca",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "0a08b1336f5d06c9",
+  "feedObtainedAt": "20261228",
+  "lastTimetableKey": "dba32bb0d60eebaa",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "46903678c60af2be",
   "cities": [
     "Commerce, California",
@@ -69,5 +69,6 @@
     "Pico Rivera, California",
     "Monterey Park, California"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261225"
 }
