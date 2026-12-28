@@ -132,8 +132,9 @@ async function main() {
   for (const a of preview) {
     const old = prevBySlug.get(a.slug);
     if (old) results.set(a.slug, { ...old, ...identityFor(a) });
-    console.log(`skipped (preview) ${a.slug}: not in the public release${old ? '; kept its previous entry' : ''}`);
   }
+  // Counted, not named (CIV-7857): the publish's log is public and these agencies aren't.
+  if (preview.length) console.log(`skipped ${preview.length} agencies that aren't in the public release`);
   const stopsCache = new Map<string, AgencyStops>();
   const failed: string[] = [];
   const kept: string[] = [];

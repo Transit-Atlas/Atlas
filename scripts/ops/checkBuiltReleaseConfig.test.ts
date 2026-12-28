@@ -92,6 +92,13 @@ describe('its log is public, so an agency that is not on the public site is only
     const script = readFileSync('scripts/ops/check-built-release-config.ts', 'utf8');
     expect(script.slice(script.indexOf('async function main()'))).not.toMatch(/(missing|unread|bad|unrecorded|none)\.join/);
   });
+
+  it('in the publish step that builds the agency pages, too', () => {
+    const script = readFileSync('scripts/build/build-agency-page-summaries.ts', 'utf8');
+    const skipping = script.slice(script.indexOf('for (const a of preview)'), script.indexOf('const stopsCache'));
+    expect(skipping).toContain('skipped ${preview.length} agencies');
+    expect(skipping).not.toMatch(/console\.\w+\([^\n]*(slug|displayName)/);
+  });
 });
 
 describe('the feed named past the first kilobyte (CIV-7783)', () => {
