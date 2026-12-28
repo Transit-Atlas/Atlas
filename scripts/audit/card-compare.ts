@@ -21,6 +21,7 @@
  * replace it first. Exit 1 on any difference, error, agency not compared, or kind with nothing compared. An agency the release
  * doesn't list yet is named and passes (CIV-7205).
  */
+import '../ops/count-reads.mjs';
 import { spawn } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

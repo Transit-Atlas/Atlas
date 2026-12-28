@@ -4,6 +4,7 @@
  * liveReadKeysFile, CIV-5732; the write keys never enter this process). Without them it throws: a reader that quietly answered
  * "nothing" would look like missing data, not a missing key.
  */
+import '../scripts/ops/count-reads.mjs';
 import { s3Text, partText, type StoredPart } from '../shared/storedText.js';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { r2ReadClient } from '../shared/r2ReadClient.js';

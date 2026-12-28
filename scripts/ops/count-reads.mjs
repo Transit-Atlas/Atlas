@@ -1,9 +1,9 @@
 /**
- * CIV-7818: counts what a script asks of our Cloudflare storage, so every paid read has a name. Loaded before the script
- * (NODE_OPTIONS=--import, set by _tools/run-heavy.sh on the Mac), it watches Node's own request events, so any script is
- * counted, ours or a scratch one. Counts and kinds of file only, never a file's name: a cloud job's log is public.
+ * CIV-7818: counts what a script asks of our Cloudflare storage, so every paid read has a name. It watches Node's own request events,
+ * so it counts every request of a script it is loaded in. Whatever reads storage imports it (scripts/__tests__/countReads-7818.test.ts
+ * finds one that doesn't), and _tools/run-heavy.sh loads it into any script on the Mac, a scratch one too (NODE_OPTIONS=--import). Counts and kinds of file only, never a file's name: a cloud job's log is public.
  *
- * Each run adds lines to ATLAS_READS_LOG (/tmp/atlas-reads.jsonl) and says its total on stderr when it ends.
+ * Each run adds lines to ATLAS_READS_LOG (/tmp/atlas-reads.jsonl) and says its total by kind on stderr when it ends.
  * `node scripts/ops/count-reads.mjs [day]` prints a day's readers, largest first.
  */
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -54,6 +54,14 @@ export function fromCopy(headers) {
 /** The script that is running, without its folder: npx and tsx name the file they were given. */
 const scriptName = () => basename(process.argv[1] ?? 'node');
 
+const say = n => n.toLocaleString('en-US');
+/** The one line a run ends with; null when it asked storage for nothing billed. `ops` is each op's count, `kinds` the reads' by kind. */
+export function endLine(script, ops, kinds) {
+  if (!ops.read && !ops.write && !ops.list) return null;
+  const by = Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${say(n)}`).join(', ');
+  return `Storage reads by ${script}: ${say(ops.read)}${by ? ` (${by})` : ''}; ${say(ops.write)} writes, ${say(ops.list)} lists`;
+}
+
 /** The day's lines added up by script and folder, largest first. */
 export function readers(lines, day) {
   const by = new Map();
@@ -68,13 +76,13 @@ export function readers(lines, day) {
 }
 
 function watch() {
-  const counts = new Map();
-  let total = 0;
+  const counts = new Map(), ops = { read: 0, write: 0, list: 0 }, kinds = {};
   const add = hit => {
     if (!hit) return;
     const key = JSON.stringify([hit.bucket, hit.op, hit.kind]);
     counts.set(key, (counts.get(key) ?? 0) + 1);
-    if (hit.op === 'read') total++;
+    ops[hit.op]++;
+    if (hit.op === 'read') kinds[hit.kind] = (kinds[hit.kind] ?? 0) + 1;
   };
   // A request over http or https (the S3 client's), as it goes out.
   subscribe('http.client.request.start', ({ request }) => add(billed(request.method, request.host ?? request.getHeader?.('host'), request.path)));
@@ -87,7 +95,7 @@ function watch() {
     try { appendFileSync(logFile(), `${JSON.stringify(line)}\n`); } catch { /* a count never stops the script it counts */ }
   };
   setInterval(save, SAVE_MS).unref();
-  process.on('exit', () => { save(); if (total) process.stderr.write(`Storage reads by ${scriptName()}: ${total.toLocaleString('en-US')}\n`); });
+  process.on('exit', () => { save(); const line = endLine(scriptName(), ops, kinds); if (line) process.stderr.write(`${line}\n`); });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

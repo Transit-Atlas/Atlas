@@ -6,6 +6,7 @@
  * else, on the Mac, ~/.config/atlas/cf-r2-read.env (CLOUDFLARE_ACCOUNT_ID, R2_ADMIN_READ_*). The buckets are R2's own
  * list when the key may list buckets, else R2_INVENTORY_BUCKETS (space-separated).
  */
+import './count-reads.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

@@ -12,6 +12,7 @@
  * Pins change only through --update or --roll; a commit that changes a pin says why on an "MCP-pins:" line
  * (.githooks/commit-msg), and the reviewer reads `git diff main -- mcp/gate/pins` (one file per answer, CIV-5200).
  */
+import '../../scripts/ops/count-reads.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

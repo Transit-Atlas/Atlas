@@ -9,6 +9,7 @@
  *
  *   nice -n 15 npx tsx scripts/build/build-frequent-weekend-counts.ts
  */
+import '../ops/count-reads.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

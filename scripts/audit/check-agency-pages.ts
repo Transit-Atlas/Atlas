@@ -9,6 +9,7 @@
  * only catch up after a publish and a red check would block unrelated pushes. In GitHub Actions the
  * warning is a workflow annotation. Without network the check says it was skipped and passes.
  */
+import '../ops/count-reads.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { R2_PUBLIC_URL } from '../../shared/config.js';

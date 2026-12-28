@@ -47,6 +47,7 @@
  * locally, then reports the merged file's size, feature counts and changed
  * layers, and stops: no R2 write.
  */
+import '../scripts/ops/count-reads.mjs';
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';

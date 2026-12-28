@@ -3,6 +3,7 @@
  * text inside #root and its own title, canonical and robots tags. The app still mounts over it.
  * Run after `vite build` and `vite build --ssr src/prerender.tsx --outDir .prerender`.
  */
+import './ops/count-reads.mjs';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

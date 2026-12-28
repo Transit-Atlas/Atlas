@@ -26,6 +26,7 @@
  * Read-only on R2. Needs the R2
  * keys in .env.local. Heavy on the network (about 1,400 snapshots a day): run it during the day, one copy at a time.
  */
+import '../ops/count-reads.mjs';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { createHash } from 'crypto';

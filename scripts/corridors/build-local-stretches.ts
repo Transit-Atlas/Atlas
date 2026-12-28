@@ -6,6 +6,7 @@
  * Usage: npx tsx scripts/corridors/build-local-stretches.ts <slug> [<slug>...]
  * Writes public/data/<slug>-corridors.json (git-ignored), one FeatureCollection with every day type's stretches.
  */
+import '../ops/count-reads.mjs';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { agencyStretches, type RouteLineFeature } from '../../pipeline/combinedStretches';

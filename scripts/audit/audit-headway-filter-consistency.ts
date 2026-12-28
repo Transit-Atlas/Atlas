@@ -12,6 +12,7 @@
  *     PATH holds <slug>/<slug>.json (reprocess-derived-artifacts output) or <slug>.json files;
  *     without slugs every agency found there is audited. The index.json and the release are not read.
  */
+import '../ops/count-reads.mjs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

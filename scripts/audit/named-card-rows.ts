@@ -9,6 +9,7 @@
  * --dates lists every name with the day it was last read against a timetable. scripts/ops/named-cards-check.ts runs the same check after each refresh.
  * Exits 1 when a name matches nothing or an agency's file can't be read.
  */
+import '../ops/count-reads.mjs';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';

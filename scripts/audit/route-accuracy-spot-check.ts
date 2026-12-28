@@ -10,6 +10,7 @@
  * Usage:
  *   npm run audit:route-accuracy -- --seed=20260926
  */
+import '../ops/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
