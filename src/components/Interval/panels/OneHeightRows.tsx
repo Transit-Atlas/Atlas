@@ -60,7 +60,8 @@ export function OneHeightRows({ model, hoveredHour, spacerRef, rowsAt }: {
   });
 
   return (
-    <div className="relative">
+    // Drawn with no rows too (72L overnight, which says only "No trips"): pressing such an hour must not forget the height kept so far.
+    <div className="relative" hidden={model.groups.length === 0}>
       <div ref={rowsRef}><SidebarCardList>{rowsAt(hoveredHour, sizes, false)}</SidebarCardList></div>
       {pointing && (
         <div ref={copiesRef} aria-hidden="true" data-testid="hour-copies" className="invisible pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden">

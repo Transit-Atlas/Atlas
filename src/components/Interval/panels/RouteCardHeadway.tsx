@@ -389,27 +389,25 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
       })()}
       {rowsHeading && <SidebarCardSection label={rowsHeading.label} end={rowsHeading.end}>{null}</SidebarCardSection>}
       <SidebarCardList>
-        {model.groups.length > 0 && (
-          <OneHeightRows
-            model={model}
-            hoveredHour={hoveredHour}
-            spacerRef={spareRef}
-            rowsAt={(hour, heldSizes, copy) => (
-              <RouteCardRows
-                model={model}
-                directionNotices={notices.directions}
-                hoveredBranch={copy ? null : hoveredBranch}
-                setHoveredBranch={setHoveredBranch}
-                hoveredHour={hour}
-                heldSizes={heldSizes}
-                reportRef={reportRef}
-                rowLive={rowLive}
-                sharedLive={sharedLive}
-                directionExtra={directionExtra}
-              />
-            )}
-          />
-        )}
+        <OneHeightRows
+          model={model}
+          hoveredHour={hoveredHour}
+          spacerRef={spareRef}
+          rowsAt={(hour, heldSizes, copy) => (
+            <RouteCardRows
+              model={model}
+              directionNotices={notices.directions}
+              hoveredBranch={copy ? null : hoveredBranch}
+              setHoveredBranch={setHoveredBranch}
+              hoveredHour={hour}
+              heldSizes={heldSizes}
+              reportRef={reportRef}
+              rowLive={rowLive}
+              sharedLive={sharedLive}
+              directionExtra={directionExtra}
+            />
+          )}
+        />
         {notices.filter && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
             <CardHelpNotice

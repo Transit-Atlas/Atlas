@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const draw = () => {
-  const { container } = render(
+  const cardAt = (period: 'amPeak' | 'overnight', groups = [{ dirId: 1, realTier: [west], span: [] }, { dirId: 0, realTier: [east], span: [] }]) => (
     <RouteCardHeadway
       currentRoute={{ routeShortName: '20', routeLongName: null, directions: [west, east] }}
       routeSlug="marta"
@@ -39,21 +39,23 @@ const draw = () => {
       setSelectedAgencySlug={undefined}
       setSelectedRoute={() => {}}
       maxHeadway={Infinity}
-      period="amPeak"
+      period={period}
       setPeriod={() => {}}
-      directionGroups={[{ dirId: 1, realTier: [west], span: [] }, { dirId: 0, realTier: [east], span: [] }]}
+      directionGroups={groups}
       hideSpan={false}
       routeIsStale={false}
       selectedRouteOutOfFilter={false}
       expDateStr=""
       hoveredBranch={null}
       setHoveredBranch={() => {}}
-    />,
+    />
   );
+  const { container, rerender } = render(cardAt('amPeak'));
   const card = container.firstElementChild as HTMLElement, chart = container.querySelector('.relative.z-10.flex > div') as HTMLElement;
   const rows = () => [...card.querySelectorAll('.text-xs.rounded-lg')].filter(el => !el.closest('[data-testid="hour-copies"]'));
   return {
     card,
+    openPartWithNoRows: () => rerender(cardAt('overnight', [])),
     pointAt: (hour: number) => fireEvent.mouseMove(chart, { clientX: SPARKLINE_HOURS.indexOf(hour) * 10 + 5 }),
     leave: () => fireEvent.mouseOut(chart, { relatedTarget: document.body }),
     height: () => heightOf(card),
@@ -73,6 +75,15 @@ describe('the card keeps one height while an hour of its chart is pointed at (CI
     card.leave();
     expect(card.height()).toBe(rest);
     expect(document.querySelector('[data-testid="hour-copies"]')).toBeNull();
+  });
+
+  it('keeps that height when pressing an hour opens a part of the day with no rows', () => {
+    const card = draw();
+    card.pointAt(7);
+    const kept = card.height();
+    card.openPartWithNoRows();
+    expect(card.words()).not.toContain('Five Points');
+    expect(card.height()).toBe(kept);
   });
 
   it('puts the spare space at the bottom of the card, and hides the copies from everyone', () => {
