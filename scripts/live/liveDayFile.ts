@@ -3,10 +3,11 @@
  * half-minute by itself, though it is nearly the same as the one before; an hour compressed together came out about five times
  * smaller (13 agencies, one hour on December 28, 2026). A reader then also makes one read a day, not 24.
  *
- * Format: "ALD1", a 4-byte big-endian header length, the header (JSON), then each hour that has recordings: the hour's snapshots as
+ * Format: "ALD1", a 4-byte big-endian header length, the first 16 bytes of the header's SHA-256, the header (JSON), then each hour that has recordings: the hour's snapshots as
  * text in a pack's own framing (shared/liveArchivePack.ts), compressed with zstd, whose checksum refuses damaged bytes. The text is
  * exactly what the recorder stored; only its own gzip wrapping is gone.
  */
+import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { constants, gunzipSync, zstdCompress, zstdDecompress } from 'node:zlib';
 import { packFrames, dayHours, unpackFrames } from '../../shared/liveArchivePack';
@@ -15,7 +16,8 @@ import { packFrames, dayHours, unpackFrames } from '../../shared/liveArchivePack
 export const LIVE_DAY_PREFIX = 'day-files/';
 export const liveDayKey = (slug: string, day: string): string => `${LIVE_DAY_PREFIX}${slug}/${day}.bin`;
 
-const MAGIC = 'ALD1', HEAD = 8;
+const MAGIC = 'ALD1', SUM = 16, HEAD = 8 + SUM;
+const headerSum = (header: Uint8Array): Buffer => createHash('sha256').update(header).digest().subarray(0, SUM);
 /** Level 19 took 49 seconds for a TTC hour and level 9 two, for a file a quarter bigger: a cloud job's time is free, storage isn't. */
 const LEVEL = 19;
 /** 128 MB, enough to look back over a whole hour; also the most Node unpacks without being told. */
@@ -26,8 +28,11 @@ const compress = promisify(zstdCompress), decompress = promisify(zstdDecompress)
 
 interface Header { slug: string; day: string; hours: Array<[startSec: number, snapshots: number, bytes: number]> }
 
-/** A snapshot as the recorder wrote it, without the gzip it is stored in. */
-export const snapshotText = (stored: Uint8Array): Uint8Array => (stored[0] === 0x1f && stored[1] === 0x8b ? gunzipSync(stored) : stored);
+/** A snapshot as the recorder wrote it, without the gzip it is stored in. One whose gzip is broken is kept as stored: a reader counts it as unreadable, as it does from the pack. */
+export function snapshotText(stored: Uint8Array): Uint8Array {
+  if (stored[0] !== 0x1f || stored[1] !== 0x8b) return stored;
+  try { return gunzipSync(stored); } catch { return stored; }
+}
 
 /** A whole day's file from each hour's stored snapshots. Throws unless every hour unpacks to exactly what went in. */
 export async function makeDayFile(slug: string, day: string, hour: (startSec: number) => Promise<readonly Uint8Array[]>, level = LEVEL): Promise<{ file: Buffer; snapshots: number; packedBefore: number }> {
@@ -49,6 +54,7 @@ export async function makeDayFile(slug: string, day: string, hour: (startSec: nu
   const header = Buffer.from(JSON.stringify({ slug, day, hours } satisfies Header)), head = Buffer.alloc(HEAD);
   head.write(MAGIC, 0, 'latin1');
   head.writeUInt32BE(header.length, 4);
+  headerSum(header).copy(head, 8);
   return { file: Buffer.concat([head, header, ...parts]), snapshots, packedBefore };
 }
 
@@ -58,6 +64,7 @@ export function openDayFile(bytes: Uint8Array, slug: string, day: string): { sna
   if (file.length < HEAD || file.toString('latin1', 0, 4) !== MAGIC) throw new Error('not a Live day file');
   const from = HEAD + file.readUInt32BE(4);
   if (from > file.length) throw new Error('truncated Live day file');
+  if (!headerSum(file.subarray(HEAD, from)).equals(file.subarray(8, HEAD))) throw new Error('damaged Live day file');
   const header = JSON.parse(file.toString('utf8', HEAD, from)) as Header;
   if (header.slug !== slug || header.day !== day) throw new Error('another day\'s Live file');
   const at = new Map<number, { snapshots: number; start: number; end: number }>();
