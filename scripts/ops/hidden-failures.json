@@ -72,11 +72,13 @@
   },
   "live-report-refresh.yml": {
     "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
-    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." },
     "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." },
     "Encrypt the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. Nothing is handed on, so the trip-record job fails and shows it." },
     "Download the trip record files (none when a route was not analysed)": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." },
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." }
+  },
+  "live-day-files.yml": {
+    "Make the day files": { "hides": 1, "why": "\"Say when the day files were not made\" opens an issue after a daily run, and the last step fails the run." }
   },
   "live-trip-record.yml": {
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue after a daily run, and the last step fails the run." }
@@ -108,6 +110,12 @@
     "Summarize the trips files": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Record the build settings": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Build Atlas Studio's buses-needed and schedule-change files (dry run)": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
+    "Serve the release files earlier dry runs kept": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Say how many storage reads the kept release files left": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Pack the release files it had to read": { "hides": 3, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share them with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share every folder's list with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share the list of them with later runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
     "Build the Atlas Studio MCP files (dry run)": { "hides": 1, "why": "Dry run only: the run page shows a warning." },
     "Warn while the refresh safety stop is on": { "hides": 1, "why": "Only a warning: whoever starts the rebuild decides." },
     "Move the stamps onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },

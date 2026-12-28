@@ -26,3 +26,10 @@ export const boundText = async (obj: BoundStored): Promise<string> => {
   const encoding = obj.httpMetadata?.contentEncoding;
   return encoding ? storedText(new Uint8Array(await obj.arrayBuffer!()), encoding) : obj.text();
 };
+
+/** One file's bytes in an object that joins several (CIV-7705); with `br` they are compressed on their own. */
+export interface StoredPart { offset: number; length: number; br?: true }
+export function partText(bytes: Uint8Array, part: StoredPart): string {
+  if (bytes.length !== part.length) throw new Error(`Asked for ${part.length} bytes of a joined file and got ${bytes.length}.`);
+  return storedText(bytes, part.br ? 'br' : null);
+}

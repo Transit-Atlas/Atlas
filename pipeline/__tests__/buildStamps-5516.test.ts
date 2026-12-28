@@ -1,3 +1,4 @@
+import { stampRebuiltFrom } from '../feedRecord';
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
@@ -28,7 +29,12 @@ describe('build stamps (CIV-5516)', () => {
   });
   it('the full rebuild records the settings key it built with, in the meta and the agency config', () => {
     const src = readFileSync('pipeline/reprocess-derived-artifacts.ts', 'utf8');
-    expect(src).toMatch(/agency\.lastProcessConfigKey = configKey;/);
-    expect(src).toMatch(/source\.lastProcessConfigKey = configKey;/);
+    // CIV-7788: one function stamps both, with the feed they were built from beside the settings (feedRecord.ts).
+    expect(src).toMatch(/const from = \{ .*configKey: processConfigKey\(agency\), contentKey: dates\.contentKey, mapFeed: gateInputs\.get\(row\.slug\)\?\.live\?\.builtFeed/);
+    expect(src).toMatch(/stampRebuiltFrom\(agency, from\);/);
+    expect(src).toMatch(/stampRebuiltFrom\(source, from\);/);
+    const target: { slug: string; lastProcessConfigKey?: string } = { slug: 'example' };
+    stampRebuiltFrom(target, { feedQuality: undefined, configKey: 'k9', contentKey: null, mapFeed: null, feedVersion: null, fileDate: null });
+    expect(target.lastProcessConfigKey).toBe('k9');
   });
 });

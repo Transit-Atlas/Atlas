@@ -14,6 +14,7 @@ import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, Del
 import { Upload } from '@aws-sdk/lib-storage';
 import { s3Text } from '../shared/storedText.js';
 import { createHash } from 'node:crypto';
+import { keptReleaseText } from './keptReleaseReads.js';
 import { appendFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { stagingBucketProblem } from './stagingGuard.js';
@@ -318,6 +319,8 @@ export async function r2PutArchiveJson(key: string, body: string): Promise<void>
 }
 
 async function r2GetRaw(key: string, bucket: string): Promise<string | null> {
+  const kept = process.env.ATLAS_KEPT_RELEASE && bucket === publicBucketName() ? await keptReleaseText(key) : null; // CIV-7773: dry runs only
+  if (kept !== null) return kept;
   const client = getR2Client();
   return withR2Retries(async () => {
     try {

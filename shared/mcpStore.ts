@@ -173,6 +173,8 @@ export interface AtlasStore {
    * by slug, for list_agencies near. A store without it makes them from routeFeatures and stops.
    */
   agencyPlaces?(): Promise<Record<string, Array<[number, number]>> | null>;
+  /** CIV-7818: its files are on this machine's disk or in memory, so opening every agency's costs nothing. */
+  freeReads?: true;
   /** Frees an agency's loaded route data (the index build holds one agency at a time). */
   evict?(slug: string): void;
 }
