@@ -9,13 +9,12 @@ import { lastOrdinaryWeek, serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { noteAgencyIds } from '../leftOutAgencyIds.js';
-import { skippedFeedDiffers } from '../feedRecord.js';
+import { builtFeedNamed, mapHasOtherFeed, noteFeedChange } from '../feedRecord.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, timetableContentKey, zipContentKey } from '../feedPeek.js';
 import { refusalSettingsKey } from '../feedExpiryCheck.js';
 import { todayUtcIsoDate } from '../utils.js';
-import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog, formatOverrideResolvedLog, reconcileExcludeRouteShortNames, routeShortNamesInGtfsZip, upstreamFeedChanged } from '../overrideAudit.js';
+import { formatOverrideUserFacingClearedLog, formatOverrideResolvedLog, reconcileExcludeRouteShortNames, routeShortNamesInGtfsZip } from '../overrideAudit.js';
 import { configNames } from '../agencyIdentity.js';
-import { readFeedReviewHistory, reviewStatusForNewFeed } from '../feedReview.js';
 import { compareStopSnapshots, formatStopAuditLog, type AuditedStop } from '../stopAudit.js';
 import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, feedServiceEnd, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, isRollingFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
@@ -266,17 +265,20 @@ export async function refreshAgency(
     // skip-if-unchanged preserve an artifact that the PMTiles builder cannot
     // safely consume.
     let artifactNeedsReprocess = false;
+    let builtFeed: string | null = null;
     try {
       const artifact = await r2Get(`atlas/${agency.slug}.json`);
       if (!artifact) {
         artifactNeedsReprocess = true;
       } else {
         const parsed = JSON.parse(artifact) as { atlasSchemaVersion?: number; builtFrom?: unknown };
-        artifactNeedsReprocess = parsed.atlasSchemaVersion !== ROUTE_ARTIFACT_SCHEMA_VERSION || skippedFeedDiffers(agency, parsed, feedContentKey, writeLog);
+        artifactNeedsReprocess = parsed.atlasSchemaVersion !== ROUTE_ARTIFACT_SCHEMA_VERSION;
+        builtFeed = builtFeedNamed(parsed);
       }
     } catch {
       artifactNeedsReprocess = true;
     }
+    if (mapHasOtherFeed(agency, builtFeed, feedContentKey, writeLog)) return refreshAgency(agency, manualBaseFareOverride, logger, nightServiceCollector);
     if (!artifactNeedsReprocess) {
       await tryArchiveUnchangedFeed(agency.slug, buf, peekedExpiry, peekedVersion, writeLog);
       // The feed is unchanged, but the expiry rule may not be (CIV-443): record what it gives now.
@@ -291,18 +293,12 @@ export async function refreshAgency(
       stampTimetableChange(agency, timetableKey, runDate, feedObtainedAt);
       return { summary: skipDecision.reason };
     }
-    writeLog(`\n  ${agency.slug.padEnd(12)} ... reprocessing (current feed; its route artifact is legacy, missing or built from another file)\n`);
+    writeLog(`\n  ${agency.slug.padEnd(12)} ... reprocessing (current feed, legacy or missing route artifact)\n`);
   }
 
   // A drop-guard refusal must leave the agency's metadata exactly as it was.
   const agencyBeforeRebuild = structuredClone(agency);
-  const clearedOverrideNote = clearOverrideUserFacingOnFeedChange(agency, peekedExpiry, peekedVersion, contentsChanged);
-  const feedChanged = upstreamFeedChanged(agency, peekedExpiry, peekedVersion, contentsChanged);
-  if (feedChanged) {
-    agency.feedReviewStatus = reviewStatusForNewFeed(readFeedReviewHistory().agencies[agency.slug] ?? [], agency.reviewFeedVersion, peekedVersion);
-    // CIV-828: the hand-set version is for one file; a different file retires it.
-    if (agency.reviewFeedVersion && agency.reviewFeedVersion !== peekedVersion) delete agency.reviewFeedVersion;
-  }
+  const clearedOverrideNote = noteFeedChange(agency, peekedExpiry, peekedVersion, contentsChanged);
   if (clearedOverrideNote) {
     writeLog(`\n  ${formatOverrideUserFacingClearedLog(agency.slug)}\n  `);
   }
