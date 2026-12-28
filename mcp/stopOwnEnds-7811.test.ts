@@ -35,6 +35,10 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     expect(read(words, trips('Steeles', every(at(14, 11), at(17, 59), 38))).periods).toEqual(words);
     expect(read(words, trips('Steeles', every(at(15, 0), at(18, 48), 38))).periods).toEqual({ [PM]: 'Every 38 min from 5:40 PM to 6:48 PM' });
   });
+  it('gives no start past the words\' own end: Metro Transit 4 at 3375 on Sunday, "to 6:07 PM" with this row\'s first at 6:10', () => {
+    const words = { 'PM peak (3–7 PM)': 'Every 30 min from 3 PM to 6:07 PM' };
+    expect(read(words, trips('Steeles', every(at(18, 10), at(22, 40), 30))).periods).toEqual(words);
+  });
   it('keeps words that already end before the part does, and those of a row whose buses can\'t be told from another\'s', () => {
     const night = trips('Steeles', every(at(1, 35), at(4, 35), 30)), until = { [NIGHT]: 'Every 30 min from 2 AM to 4:05 AM' }, whole = { [NIGHT]: 'Every 30 min from 2 AM to 6 AM' };
     expect(read(until, night).periods).toEqual(until);

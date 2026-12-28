@@ -84,12 +84,13 @@ function wordsToOwnEnds(readings: ReadonlyArray<readonly (readonly DirectionTrip
     // Both inside one part of the day: buses run at each end of it, with the night between.
     if (every == null || said.includes(';') || gap <= every + EDGE_GAP_ALLOWANCE_MINUTES || (starts && stops && last < first)) continue;
     const from = ` from ${clockTime(start)} `, to = ` to ${clockTime(end)}`;
-    const opened = starts ? said.replace(from, ` from ${clockTime(first)} `) : said;
-    out[label] = opened;
-    if (!stops || !opened.endsWith(to)) continue;
-    // The words' own start can be another bus's (GO 33, "every 38 min from 5:40 PM" with this row's last at 5:35): an end less than one wait after it stays the part's.
-    const named = serviceClockMinutes(/ from (\d{1,2}(?::\d{2})? [AP]M) to /.exec(opened)?.[1] ?? ''), begins = named == null ? null : named < start - 1 ? named + MINUTES_PER_DAY : named;
-    if (begins != null && last - begins >= every) out[label] = `${opened.slice(0, -to.length)} to ${clockTime(last)}`;
+    // The words' own start or end can be another bus's (GO 33, "every 38 min from 5:40 PM" with this row's last at 5:35), so a start past
+    // the end, or an end less than one wait after the start, stays the part's.
+    const clock = (words: string, at: RegExp) => { const m = serviceClockMinutes(at.exec(words)?.[1] ?? ''); return m == null ? null : m < start - 1 ? m + MINUTES_PER_DAY : m; };
+    const ends = clock(said, / to (\d{1,2}(?::\d{2})? [AP]M)$/);
+    if (starts && ends != null && first < ends) out[label] = said.replace(from, ` from ${clockTime(first)} `);
+    const begins = clock(out[label], / from (\d{1,2}(?::\d{2})? [AP]M) to /);
+    if (stops && out[label].endsWith(to) && begins != null && last - begins >= every) out[label] = `${out[label].slice(0, -to.length)} to ${clockTime(last)}`;
   }
   return out;
 }
