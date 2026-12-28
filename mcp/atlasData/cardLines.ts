@@ -141,6 +141,8 @@ export interface LastBuses {
    * to 4:10 PM"), or that none does, with those stops. `stops`: only trips that call at one of them, else the whole direction's. Null where a start isn't known.
    */
   trips?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => { value: string; stops: string[] } | null;
+  /** For a list: when the buses that way leave in that part of the day, at the first of those stops people can board at; with no stops, when each leaves its first stop. Null where it isn't known. */
+  leaveTimes?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => number[] | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
   /** The last bus people can board that way at a stop, following from a time with no wait longer than `most`. Null where the stop's times aren't read. */
@@ -302,6 +304,12 @@ export function serviceEndsIn(r: Pick<RouteRows, 'rows'>, period: PeriodKey, bus
   const ends = days.map(d => (d!.last > part.start && d!.last < part.end ? d!.last : part.end));
   if (starts.every(t => t === part.start) && ends.every(t => t === part.end)) return null;
   return { start: [Math.min(...starts), Math.max(...starts)], end: [Math.min(...ends), Math.max(...ends)] };
+}
+
+/** CIV-7718: when the buses leave each way in a part of the day, for a list that gives the route's own lines: a direction given as `trips` from its first stops, any other at the stop its line is read at. Null where one isn't known. */
+export function busesEachWay(r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses: LastBuses, trips: ReadonlySet<string | number>): Array<{ at: number[] }> | null {
+  const ways = cardDirectionsFor(r, period).map(d => buses.leaveTimes?.(d.dirId, trips.has(d.dirId) ? null : d.lineStops[0] ?? [], PERIOD_MINUTES[period]) ?? null);
+  return ways.length && ways.every(at => at != null) ? ways.map(at => ({ at: at! })) : null;
 }
 
 /** What a schedule line calls a direction's line: the direction, and the line's own name where it has several. */

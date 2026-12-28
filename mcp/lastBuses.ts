@@ -124,10 +124,13 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   }));
   // CIV-7718: a list's words can be read at any of these stops, and don't say which; a time there can be an arrival also where people can board other trips
   // (San Francisco Bay Ferry to Vallejo: 11:25 AM is the 10:25 getting in, though evening boats go on from there).
+  const opensAt = new Map<string, number[]>();
   const listed = !forList ? [] : (await Promise.all(readStops.map(async ({ dirId, stop }) => {
     const visits = await visitsAt(stop);
     if (!visits) return [];
-    const open = boardingsAt(index, visits, day, ids), can = new Set(open.map(c => c.trip));
+    const open = boardingsAt(index, visits, day, ids);
+    opensAt.set(`${dirId}|${stop}`, open.filter(c => c.direction === dirId).map(c => c.at));
+    const can = new Set(open.map(c => c.trip));
     const gets = firstCallsAt(index, visits, day, ids).filter(c => c.direction === dirId && !can.has(c.trip) && opens(c.trip) < c.pos).map(c => c.arr);
     return [{ dirId, gets, ends: await startsOf(dirId, stop, visits) }];
   }))).flat();
@@ -178,6 +181,10 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     for (const { stop } of readStops.filter(o => o.dirId === dirId)) calling.set(`${dirId}|${stop}`, new Set(firstCallsAt(index, await visitsAt(stop) ?? [], day, ids).filter(c => c.direction === dirId).map(c => c.trip)));
   }));
   return {
+    leaveTimes: (dirId, stops, part) => {
+      const from = stops ? stops.map(s => opensAt.get(`${dirId}|${s}`)).find(at => at?.length) : wayTrips.get(Number(dirId))?.map(t => t.start);
+      return from?.flatMap(t => [t, t + MINUTES_PER_DAY]).filter(t => t >= part.start && t < part.end).map(Math.floor).sort((x, y) => x - y) ?? null;
+    },
     trips: (dirId, stops, part) => {
       const all = wayTrips.get(Number(dirId)), at = stops?.map(s => calling.get(`${dirId}|${s}`)).filter(s => s?.size);
       if (!all?.length || (at && !at.length)) return null;

@@ -14,7 +14,7 @@ import { frequencyShown } from '../../shared/frequencyDisplay';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type LastBuses, listWordsLeaving, serviceEndsIn, type CardDirectionContext } from './cardLines';
+import { busesEachWay, cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type LastBuses, listWordsLeaving, serviceEndsIn, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -316,8 +316,8 @@ export function periodScheduleFirst(f: ReturnType<typeof periodForAnswer>, sched
  * keeps the route at (readingKeptAt), in place of the edge-wait bitmask a model can't read. The summary keeps the reading
  * whole, for figurePasses.
  */
-export function periodForAnswer(f: PeriodFigure): Omit<PeriodFigure, 'filter'> & { filter?: { wait: number | null; keptAt: number | null } } {
-  const { filter, ...rest } = f;
+export function periodForAnswer(f: PeriodFigure): Omit<PeriodFigure, 'filter' | 'leaves'> & { filter?: { wait: number | null; keptAt: number | null } } {
+  const { filter, leaves: _leaves, ...rest } = f;
   const keptAt = filter ? readingKeptAt(filter) : null;
   // CIV-3847 (#2120): the map's filter can keep a route at a tier where the route has no wait of its own (Wichita 13
   // Saturday AM peak: kept at 60, shown "Irregular"); the answer says the two disagree, as the waitMinutes warning does.
@@ -380,7 +380,8 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses): 
   // Strategy, 2026-12-27: where a line gives its trips, so does the list, and every direction gives its own line.
   if (words?.trips) {
     const lines = cardPeriodFor(r, period, undefined, undefined, { ...buses!, later: () => null }, words.trips).schedule;
-    if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: lines };
+    const leaves = busesEachWay(r, period, buses!, words.trips);
+    if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: lines, ...(leaves ? { leaves } : {}) };
   }
   // A list row has no room for the buses that leave later from other stops; the route's own answer names them.
   const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period, undefined, undefined, buses && { ...buses, later: () => null }).schedule, period)

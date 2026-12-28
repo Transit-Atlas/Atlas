@@ -51,6 +51,8 @@ export interface PeriodFigure {
   period: string; hours: string; waitMinutes: number | null; shown: string; meaning?: string; warning?: string; filter?: RouteFilterReading;
   /** CIV-5687: a list row's schedule where directions end at different times inside the period, with both ends (shown names one direction's). Absent otherwise, and in files built before it. */
   schedule?: string;
+  /** CIV-7718: when the buses leave each way, in minutes, where a list gives the route's trips instead of its wait, so the list tests their waits. Absent otherwise, and never in an answer. */
+  leaves?: Array<{ at: number[] }>;
 }
 
 /** CIV-6783: a bus that runs only part of the route, before its first full-route bus (Decatur 52): when it leaves and its stop count. */

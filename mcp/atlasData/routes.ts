@@ -26,6 +26,7 @@ import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
 import type { LastBuses } from './cardLines';
+import { figureMeets, partMeets } from './listWaits';
 import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shorterTripsOf, shownMeets, startsOrEndsPartway } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, nightOnPartOfRoute, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
@@ -562,14 +563,16 @@ export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKe
   const figures = all.map(r => ({ route: r.name, longName: r.longName, mode: r.mode, ...r.figures[period] }));
   const running = figures.filter(hasPeriodWait);
   // CIV-5196 (#1538): a route meeting the bar is one of the routes running (the share's base), so a share never passes 100%.
-  const meeting = running.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
+  // CIV-7718: one whose trips run within the bar for only part of the period (Pace 855, 6:12 to 7:15 AM) meets it for that part.
+  const partly = running.filter(f => figurePasses(f, every) && !figureMeets(f, every) && partMeets(f, every));
+  const meeting = running.filter(f => figurePasses(f, every) && !partly.includes(f)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);
   // Atlas-Internal#2077: TTC 989's evening has no wait on the map but its words give one ("every 16 min until 7:38 PM"): where
   // that meets the bar it runs so for part of the period, and is never "no regular frequency" too.
-  const partWithoutWait = figures.filter(f => hasSomeTripsOnly(f) && shownMeets(f.shown, every));
-  const partOfPeriod = [...running.filter(f => !figurePasses(f, every) && !leftOutByRule(f, every) && shownMeets(f.shown, every) && startsOrEndsPartway(f)), ...partWithoutWait];
+  const partWithoutWait = figures.filter(f => hasSomeTripsOnly(f) && (partMeets(f, every) ?? shownMeets(f.shown, every)));
+  const partOfPeriod = [...partly, ...running.filter(f => !figurePasses(f, every) && !leftOutByRule(f, every) && (partMeets(f, every) ?? (shownMeets(f.shown, every) && startsOrEndsPartway(f)))), ...partWithoutWait];
   // Atlas-Internal#2088: Kingston 6 (every 61 against a bar of 60) was counted as running and in no list.
   const slower = running.filter(f => !meeting.includes(f) && !leftOutByRule(f, every) && !partOfPeriod.includes(f)).sort((a, b) => (a.waitMinutes as number) - (b.waitMinutes as number));
   return { routesOnDay: all.length, routesRunningInPeriod: running.length, slower, someTripsOnly: figures.filter(f => hasSomeTripsOnly(f) && !partWithoutWait.includes(f)).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)),
@@ -660,7 +663,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     const why: string[] = [];
     const leftOut = figs.some(({ f }) => leftOutByRule(f, every)) ? await scheduleOf(r) : null;
     const tested = figs.map(({ k, f }) => {
-      const meets = figurePasses(f, every) && shownMeets(f.shown, every);
+      const meets = figurePasses(f, every) && figureMeets(f, every);
       if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every), periodForAnswer(f).filter?.keptAt ?? null, leftOut?.(k) ?? null));
       return { period: f.period, hours: formatPeriodRange(k), waitMinutes: f.waitMinutes, shown: f.shown, meets };
     });
