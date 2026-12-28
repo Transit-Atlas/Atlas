@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1321 config exceptions across 414 agencies (317 with reason, link and date); 181 in code.
+1321 config exceptions across 414 agencies (317 with reason, link and date); 184 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -262,6 +262,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | sfmta | `shared/routeVariants.ts` | keeps Muni 38R as its own card, not a branch | Muni's lettered Rapid and Express routes are their own services (38R beside 38) | CIV-3994 | — |
 | thebus | `shared/routeVariants.ts` | excludes TheBus 1 and 1L from branch-variant folding | TheBus 1 and 1L are separate routes | https://github.com/Transit-Atlas/Atlas/issues/303 | — |
 | thunder-bay | `shared/routeVariants.ts` | excludes 3M from branch-variant folding | 3M shares only 3 terminal stops with 3C/3J, so it is left out of that family | CIV-115 | — |
+| ycat | `pipeline/lateStartStops.ts` | stop 79 of route 4 reads its own late start on weekdays ("every 60 min from 4:32 PM") | two of the twelve buses miss the stop, and a stop's from / until words come from the stop its row is measured at, which has none | https://linear.app/civic-minds/issue/CIV-7598 | 2026-12-27 |
+| cta | `shared/frequencySegments.ts` | the Pink Line's stations read the slower of their two platforms when the frequency filter draws part of the line | each trip runs out and back, so a station has both platforms at one place, and every 12 toward the Loop beside every 10 toward 54th/Cermak drew it as dashes; stays by name, because at other agencies the slower of two stops at one place would hide good service (CIV-7715) | https://linear.app/civic-minds/issue/CIV-7670 | 2026-12-27 |
+| ycat | `pipeline/stretchWithNoRow.ts` | stop 509 of route 5 is no stretch of its own on weekdays and Saturdays, so the row keeps the end times of its other stops ("until 5:37 PM") and 509 its own trip count | only every other bus serves 509, and with the file's stops in order it became the row's own stretch | https://linear.app/civic-minds/issue/CIV-7670 | 2026-12-27 |
 | windsor | `shared/routeVariants.ts` | excludes Transway 1A and 1C from branch-variant folding | Transway 1A and 1C are separate routes sharing only a short downtown segment | — | — |
 | bart | `src/components/Interval/sidebar/useSuggestedRoutes.ts` | applies BART's direction-suffix grouping to suggested-route keys and labels | same BART one-route-per-direction naming (see routeSuggestion.ts) | — | — |
 | bart | `src/utils/routeSuggestion.ts` | strips the -N/-S suffix so BART directions group as one suggested route | BART publishes one route per direction with a -N/-S suffix | — | — |

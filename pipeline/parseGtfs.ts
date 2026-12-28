@@ -2,9 +2,10 @@ import './pipelineTimeZone.js';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
 import { StringDecoder } from 'node:string_decoder';
-import { GtfsData, GtfsShape, GtfsCalendar, GtfsCalendarDate, ShapeAnomaly } from '../types/gtfs';
+import { GtfsData, GtfsShape, GtfsCalendar, GtfsCalendarDate, GtfsStopTime, ShapeAnomaly } from '../types/gtfs';
 import { haversineDistance, bearing, bearingDiff } from './utils.js';
 import { dayNumber } from './service-days/days.js';
+import { orderTripStops } from './tripStopOrder.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
 
 /**
@@ -645,6 +646,8 @@ export const parseGtfsZip = async (
     }
 
     dropFeedSeconds(gtfsData, options.secondsRoutes);
+    const reordered = orderTripStops((gtfsData.stopTimes ?? []) as GtfsStopTime[]);
+    if (reordered > 0) onStatus?.(`Put the stops of ${reordered} trip(s) in stop_sequence order; stop_times.txt lists them out of order (CIV-7670).`);
 
     if (rawShapes) {
         // Agency opt-in: rural highway shapes can have several multi-kilometre steps between
