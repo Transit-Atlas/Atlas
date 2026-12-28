@@ -1,7 +1,8 @@
 /**
  * CIV-7876 (Ryan, 2026-12-28, picked 1): each Worker keeps a count of its own storage reads, listings and writes, because Cloudflare's
- * figures never say which program asked. One record a run, only for a run that used storage, in Cloudflare's Analytics Engine; the
- * daily storage check adds them up (scripts/ops/workerStorage.ts). It holds the Worker's name and numbers: no file, visitor or address.
+ * figures never say which program asked. A run that used storage saves a record in Cloudflare's Analytics Engine, and the daily storage
+ * check adds them up (scripts/ops/workerStorage.ts). Runs at the same moment share the numbers, so one record can hold more than one
+ * run's; the totals are right all the same. It holds the Worker's name and numbers: no file, visitor or address.
  */
 export const STORAGE_COUNTS_DATASET = 'atlas_storage_counts';
 /** The storage each binding reads, as the wrangler files name it (storageCounts-7876.test.ts compares them). */

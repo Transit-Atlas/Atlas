@@ -55,8 +55,8 @@ describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => 
     // Cloudflare writes whole numbers as text.
     const rows = workerRows({ data: [{ worker: 'made-up', runs: '40', n0: '900', n1: 60, n2: 0, n3: 5, n4: '7' }] });
     const lines = readerLines({ jobs: rows, unread: 0, checks: 0 }, { read: 1_000, write: 7, list: 5, listsIn: {} }, DAY);
-    expect(lines).toContain('  960  Worker made-up, 40 runs: atlas 900, atlas-live 60; 7 writes, 5 lists');
-    expect(lines.find(l => l.includes('not named: '))).toMatch(/^  40  not named: visitors/);
+    expect(lines).toContain('  960  Worker made-up, 40 records: atlas 900, atlas-live 60; 7 writes, 5 lists');
+    expect(lines.find(l => l.includes('not named: '))).toMatch(/^  40  not named: any hosted Worker with no line above, visitors/);
     expect(workerStorageQuery('2026-12-31')).toContain("timestamp >= toDateTime('2026-12-31 00:00:00') AND timestamp < toDateTime('2027-01-01 00:00:00')");
   });
 
