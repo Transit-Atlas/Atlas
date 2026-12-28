@@ -50,7 +50,7 @@ export function laterPasses(trips: Iterable<readonly StopTime[] | undefined>, pa
     const ordered = [...(stops ?? [])].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
     const seen = new Set<string>();
     ordered.forEach((st, i) => {
-      const minutes = t2m(st.departure_time || st.arrival_time);
+      const minutes = t2m(st.departure_time || st.arrival_time || '');
       for (const id of [st.stop_id, parentOf.get(st.stop_id)]) {
         if (id == null) continue;
         if (seen.has(id) && i < ordered.length - 1 && minutes != null && boardsAt(st)) (out.get(id) ?? out.set(id, []).get(id)!).push(minutes);
