@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { BUCKET_OF, COUNTED, STORAGE_COUNTS_DATASET, withStorageCounts } from '../storageCounts';
+import { BUCKET_OF, COUNTED, STORAGE_COUNTS_DATASET, withStorageCounts } from '../../workers/storageCounts';
 
 const bucket = () => ({ held: new Map([['a', 'x']]), async get(key: string) { return this.held.get(key) ?? null; }, async head() { return null; }, async put() {}, async list() { return []; }, async delete() {} });
 const store = () => { const points: Array<{ blobs: string[]; doubles: number[] }> = []; return { points, writeDataPoint: (p: { indexes: string[]; blobs: string[]; doubles: number[] }) => { points.push(p); } }; };
@@ -34,7 +34,7 @@ describe('each Worker counts its own storage reads (CIV-7876)', () => {
     expect(said).toHaveBeenCalledOnce();
     said.mockRestore();
     // Without the binding the Worker gets its own buckets, untouched.
-    expect(await withStorageCounts({ ATLAS_DATA } as { ATLAS_DATA: typeof ATLAS_DATA }, 'made-up', async own => own.ATLAS_DATA)).toBe(ATLAS_DATA);
+    expect(await withStorageCounts({ ATLAS_DATA, STORAGE_COUNTS: undefined }, 'made-up', async own => own.ATLAS_DATA)).toBe(ATLAS_DATA);
   });
 
   it('is on in the test copy of the site alone until Cloudflare has taken it there, with each bucket and name as the settings give them', () => {
