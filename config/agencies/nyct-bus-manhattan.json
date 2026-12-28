@@ -81,6 +81,19 @@
   "lastFeedStart": "20261012",
   "lastTimetableKey": "1fd10a08d7aeb261",
   "timetableChangedAt": "20261128",
+  "bareEndTimes": [
+    {
+      "route": "M7",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "401093"
+      ],
+      "reason": "The time would be 12:59 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "da540ea9243b7ab4",
   "lastRawArchiveKey": "20270102-90ec42315b57b218",
   "lastFeedContentKey": "4fc59c1cf6793f5f",
