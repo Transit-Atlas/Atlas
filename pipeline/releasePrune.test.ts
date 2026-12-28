@@ -42,6 +42,13 @@ describe('planReleasePrune', () => {
     expect(plan.delete).toEqual(['release-a0', 'release-a1']);
   });
 
+  it('keeps a release Atlas went back past only when nothing better is left (CIV-7822)', () => {
+    const past = history.map(e => ['release-a2', 'release-a3'].includes(e.releaseId) ? { ...e, wentBackPast: true as const } : e);
+    expect(planReleasePrune({ existingIds: ['release-a0', 'release-a1', 'release-a2', 'release-a3', 'release-a4'], liveId: 'release-a4', history: [h('release-a0', '2026-09-30T00:00:00Z'), ...past] }))
+      .toMatchObject({ keep: ['release-a0', 'release-a1', 'release-a4'], delete: ['release-a2', 'release-a3'] });
+    expect(planReleasePrune({ existingIds: ['release-a1', 'release-a2', 'release-a3', 'release-a4'], liveId: 'release-a4', history: past }).keep).toEqual(['release-a3', 'release-a1', 'release-a4']);
+  });
+
   it('skips history entries whose prefix is gone when picking the previous releases', () => {
     const plan = planReleasePrune({ existingIds: ['release-a1', 'release-a3', 'release-a4'], liveId: 'release-a4', history });
     expect(plan.keep).toEqual(['release-a1', 'release-a3', 'release-a4']);

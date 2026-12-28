@@ -27,7 +27,7 @@ import './loadEnv.js';
 import { r2DeleteKeys, r2Get, r2ListObjects, r2Put } from './r2.js';
 import { pruneOldReleases } from './pruneReleases.js';
 import { pruneSearchIndex } from './searchPrune.js';
-import { RELEASE_HISTORY_KEY, appendReleaseHistory, releaseHistoryFromText } from '../shared/releaseHistory.js';
+import { RELEASE_HISTORY_KEY, appendReleaseHistory, markWentBackPast, releaseHistoryFromText } from '../shared/releaseHistory.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { R2_PUBLIC_URL } from '../shared/config.js';
@@ -237,7 +237,7 @@ try {
   const history = releaseHistoryFromText(await r2Get(RELEASE_HISTORY_KEY));
   const replaced = { releaseId: currentRelease?.releaseId, generatedAt: currentRelease?.generatedAt };
   await r2Put(RELEASE_HISTORY_KEY, JSON.stringify(
-    appendReleaseHistory(history, replaced, { releaseId: manifest.releaseId, generatedAt: manifest.generatedAt }), null, 2));
+    markWentBackPast(appendReleaseHistory(history, replaced, { releaseId: manifest.releaseId, generatedAt: manifest.generatedAt }), replaced.releaseId, manifest.releaseId), null, 2));
 } catch (err) {
   listProblem = `The list of past releases (${RELEASE_HISTORY_KEY}) was not updated: ${err instanceof Error ? err.message : err}`;
 }
