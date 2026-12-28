@@ -13,7 +13,7 @@ export interface JobReads { job: string; runs: number; read: number; write: numb
 
 /** The chats' own cloud jobs run in the same workflow as their code checks, told apart by the tag. */
 const isChatJob = (run: Pick<LoggedRun, 'head_branch'>): boolean => run.head_branch?.startsWith('wcheck/job-') ?? false;
-/** Runs of these only test code or watch GitHub, with no way to storage, and are half a day's: their logs aren't fetched, and the table says how many there were. */
+/** Runs of these only test code or watch GitHub, hold no storage keys (a test build asks the public address for a few files, which refuses GitHub's machines), and are half a day's: their logs aren't fetched, and the table says how many there were. */
 const CODE_CHECKS = /\/(?:worker-check-tag|merge-check-tag|batch-check|decision-check|close-internal-fixes|schedule-watch|r2-ops-check)\.yml$|codeql|dependabot/;
 export const isCodeCheck = (run: Pick<LoggedRun, 'path' | 'head_branch'>): boolean => CODE_CHECKS.test(run.path) && !isChatJob(run);
 

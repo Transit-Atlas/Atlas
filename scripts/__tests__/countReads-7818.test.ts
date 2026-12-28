@@ -24,6 +24,8 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
     expect(billed('DELETE', `atlas.${ACCOUNT}`, '/atlas/x.json')).toBeNull();
     expect(billed('POST', `atlas.${ACCOUNT}`, '/?delete')).toBeNull();
     expect(billed('GET', 'example.com', '/atlas/x.json')).toBeNull();
+    // An odd address, on any site, never throws: that would stop the script being counted.
+    for (const path of ['//', '//a:b.zip', '/%', 'x y', '*']) for (const host of ['example.com', `atlas.${ACCOUNT}`]) expect(() => billed('GET', host, path)).not.toThrow();
     expect(fromCopy(['CF-Cache-Status', 'HIT'].map(s => Buffer.from(s)))).toBe(true);
     expect(fromCopy(['cf-cache-status', 'DYNAMIC'].map(s => Buffer.from(s)))).toBe(false);
   });

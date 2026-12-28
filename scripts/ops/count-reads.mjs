@@ -34,9 +34,11 @@ export function kindOf(key) {
 
 /** One request as storage bills it: { bucket, op: 'read' | 'write' | 'list', kind }, or null when it isn't ours or is free. */
 export function billed(method, host, path) {
-  const name = String(host ?? '').replace(/:\d+$/, ''), url = new URL(path || '/', 'https://x'), key = url.pathname.slice(1);
-  if (PUBLIC.includes(name)) return method === 'GET' || method === 'HEAD' ? { bucket: 'public address', op: 'read', kind: kindOf(key) } : null;
-  if (!name.endsWith(STORAGE)) return null;
+  const name = String(host ?? '').replace(/:\d+$/, ''), pub = PUBLIC.includes(name);
+  if (!pub && !name.endsWith(STORAGE)) return null;
+  // Joined, not resolved: a path that starts with // would be taken for another site's address.
+  const url = new URL(`https://x${/^\//.test(path) ? '' : '/'}${path ?? ''}`), key = url.pathname.slice(1);
+  if (pub) return method === 'GET' || method === 'HEAD' ? { bucket: 'public address', op: 'read', kind: kindOf(key) } : null;
   // <bucket>.<account>.r2… or <account>.r2…/<bucket>/<key>.
   const before = name.slice(0, -STORAGE.length).split('.'), inHost = before.length > 1;
   const bucket = inHost ? before[0] : key.split('/')[0], file = inHost ? key : key.split('/').slice(1).join('/');
@@ -93,7 +95,9 @@ function tell(line) {
 
 function watch() {
   const counts = new Map(), ops = { read: 0, write: 0, list: 0 }, kinds = {};
-  const add = hit => {
+  const add = (method, host, path) => {
+    let hit = null;
+    try { hit = billed(method, host, path); } catch { /* an address it can't read never stops the script it counts */ }
     if (!hit) return;
     const key = JSON.stringify([hit.bucket, hit.op, hit.kind]);
     counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -101,9 +105,9 @@ function watch() {
     if (hit.op === 'read') kinds[hit.kind] = (kinds[hit.kind] ?? 0) + 1;
   };
   // A request over http or https (the S3 client's), as it goes out.
-  subscribe('http.client.request.start', ({ request }) => add(billed(request.method, request.host ?? request.getHeader?.('host'), request.path)));
-  // fetch: counted on its answer, which says whether Cloudflare's own copy gave it; one that never answers isn't counted.
-  subscribe('undici:request:headers', ({ request, response }) => { if (!fromCopy(response.headers)) add(billed(request.method, new URL(String(request.origin)).host, request.path)); });
+  subscribe('http.client.request.start', ({ request }) => add(request.method, request.host ?? request.getHeader?.('host'), request.path));
+  // fetch: counted on its answer. One Cloudflare gave from its own copy, or refused (as it does GitHub's machines), reads no storage.
+  subscribe('undici:request:headers', ({ request, response }) => { if (!fromCopy(response.headers) && response.statusCode !== 401 && response.statusCode !== 403) add(request.method, String(request.origin).replace(/^https?:\/\//, ''), request.path); });
   const save = () => {
     if (!counts.size) return;
     const line = { at: new Date().toISOString(), script: scriptName(), dir: basename(process.cwd()), counts: [...counts].map(([k, n]) => { const [bucket, op, kind] = JSON.parse(k); return { bucket, op, kind, n }; }) };
