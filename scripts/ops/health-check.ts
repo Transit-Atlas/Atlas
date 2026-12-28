@@ -22,6 +22,7 @@ import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
 import { WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
 import { nextFeedRefreshRun } from '../../shared/feedRefresh.ts';
+import { parseReleaseHistory } from '../../shared/releaseHistory.ts';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.ts';
 import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index.ts';
 import { CODE_REPO, ISSUES_REPO } from '../agents/lib/github.ts';
@@ -223,6 +224,27 @@ async function readMissingRecords(now: number): Promise<string[] | string> {
   }
 }
 
+/** CIV-7815: the live release when the public list of releases doesn't name it. The clean-up deletes by that list, so it stops until it does. */
+export function liveNotListed(liveId: string | undefined, history: unknown): string | null {
+  return liveId && !parseReleaseHistory(history).some(r => r.releaseId === liveId) ? `The list of past releases (atlas/release-history.json) doesn't name the live release ${liveId}, so old releases aren't being cleaned up. The next publish adds it, unless the file is damaged` : null;
+}
+
+/** The same, read from the public files; null when either can't be read, which readMissingRecords already says for the list. */
+async function readLiveNotListed(): Promise<string | null> {
+  try {
+    const [live, history] = await Promise.all(['release.json', 'release-history.json'].map(async name => {
+      const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/${name}`, timed());
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.text();
+    }));
+    let list: unknown;
+    try { list = JSON.parse(history); } catch { /* a damaged list names nothing */ }
+    return liveNotListed((JSON.parse(live) as { releaseId?: string }).releaseId, list);
+  } catch {
+    return null;
+  }
+}
+
 export function recordLine(missing: readonly string[] | string): string {
   if (typeof missing === 'string') return `Release change records: ${missing}.`;
   return missing.length ? `Release change records: none for ${missing.join(', ')}.` : 'Release change records: every kept release has one.';
@@ -380,10 +402,11 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
-  const [errors, results, missingRecords, missed] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now), readMissedStarts(now)]);
+  const [errors, results, missingRecords, missed, unlisted] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now), readMissedStarts(now), readLiveNotListed()]);
   const problems = [
     ...(typeof errors !== 'string' && errors.spike ? [`Site server errors spiked: ${errors.last24h} in the last 24 hours, against ${errors.priorDailyAverage.toFixed(1)} a day the week before`] : []),
     ...(typeof missingRecords === 'string' ? [] : missingRecords.map(id => `${id} has no change record, and can't get one once it is pruned`)),
+    ...(unlisted ? [unlisted] : []),
     ...missed.problems,
     ...results.map(r => credentialProblem(r, now)).filter((p): p is string => p !== null),
   ];

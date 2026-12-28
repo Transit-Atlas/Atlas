@@ -40,13 +40,13 @@
     "Modesto, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-886/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270123",
   "timezone": "America/Juneau",
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "http://sjrtd.com/RTD-GTFS/RTD-GTFS.zip",
+  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-886/latest.zip",
   "lastPeekedExpiry": "20270123",
   "feedQuality": {
     "status": "healthy",
@@ -66,7 +66,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "scoredAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

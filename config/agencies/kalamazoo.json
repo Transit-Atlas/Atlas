@@ -12,8 +12,8 @@
   "ntdId": "50035",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-674/latest.zip",
   "lastFeedExpiry": "20270329",
-  "lastFeedVersion": "20261217",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "20261222",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Kalamazoo, Michigan",
     "Portage, Michigan",
@@ -22,7 +22,7 @@
     "Comstock Northwest, Michigan",
     "Parchment, Michigan"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270329",
@@ -35,7 +35,7 @@
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 24,
+      "shapeAnomalies": 16,
       "routeHeadwayMismatches": 1,
       "featureCount": 96,
       "feedExpiry": "20270329",
@@ -45,7 +45,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Detroit",
   "feedRefreshStatus": "current",
@@ -55,49 +55,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://trackmybus.kmetro.org/InfoPoint/GTFS-Zip.ashx",
   "lastPeekedExpiry": "20270329",
-  "lastServiceWeek": "37c5bb64c7da51a6",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261217",
-  "lastRawArchiveKey": "20270329-0d297bc326ad70f1",
-  "lastFeedContentKey": "a1aa87673aa05a76",
-  "lastTimetableKey": "0cdc2744351463b9",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "2cf84b322112b7bb",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261222",
+  "lastRawArchiveKey": "20270329-54968872a6706dbf",
+  "lastFeedContentKey": "35e5cd672a64acbc",
+  "lastTimetableKey": "c5d06912fa7fdacd",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "6f7d11da34106716",
-  "sameWeekDrop": {
-    "feed": "gtfs/archive/kalamazoo/20270329-c7b4e6b1b3fee555.zip",
-    "weekStart": "20261221",
-    "counts": {
-      "stops": 681,
-      "stopPoints": 701,
-      "routes": 18,
-      "lines": 18,
-      "stopsServed": {
-        "Weekday": 672,
-        "Saturday": 582,
-        "Sunday": 582
-      },
-      "departures": {
-        "Weekday": 736,
-        "Saturday": 506,
-        "Sunday": 256
-      }
-    },
-    "forCounts": {
-      "stops": 682,
-      "stopPoints": 702,
-      "routes": 18,
-      "lines": 18,
-      "stopsServed": {
-        "Weekday": 673,
-        "Saturday": 583,
-        "Sunday": 583
-      },
-      "departures": {
-        "Weekday": 736,
-        "Saturday": 506,
-        "Sunday": 256
-      }
-    }
-  },
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261222"
 }

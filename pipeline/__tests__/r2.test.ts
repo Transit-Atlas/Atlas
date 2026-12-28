@@ -73,6 +73,7 @@ describe('getR2Client', () => {
 describe('release object Cache-Control (#840)', () => {
   it('adds Cache-Control only when asked', () => {
     expect(r2ObjectHeaders('application/json')).toEqual({ ContentType: 'application/json' });
+    expect(r2ObjectHeaders('application/json', { contentEncoding: 'br' })).toEqual({ ContentType: 'application/json', ContentEncoding: 'br' });
     expect(r2ObjectHeaders('application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL }))
       .toEqual({ ContentType: 'application/octet-stream', CacheControl: 'public, max-age=31536000, immutable' });
   });

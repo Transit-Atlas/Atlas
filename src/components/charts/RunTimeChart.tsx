@@ -106,7 +106,7 @@ export default function RunTimeChart({ hours, scale, ariaLabel, minN = 5, height
             {!compact && <text x={0} y={10} className={CHART_LABEL} fill="var(--text-dim)">min</text>}
             {runs.map((r, k) => r.length > 1 && <path key={`s${k}`} d={path(r, p => p.scheduledMin)} fill="none" stroke="var(--text-secondary)" strokeWidth={1.5} strokeDasharray="4 3" />)}
             {runs.map((r, k) => r.length > 1 && <path key={`u${k}`} d={path(r, p => p.typicalMin)} fill="none" stroke="var(--text-primary)" strokeWidth={2} strokeLinejoin="round" />)}
-            {pts.map(p => <circle key={p.i} cx={x(p.i)} cy={y(p.typicalMin)} r={3.5} fill="var(--text-primary)" stroke="var(--bg-panel)" strokeWidth={1.5} opacity={p.n >= minN ? 1 : 0.35} />)}
+            {pts.map(p => <circle key={p.i} cx={x(p.i)} cy={y(p.typicalMin)} r={3.5} fill="var(--text-primary)" stroke="var(--bg-card)" strokeWidth={1.5} opacity={p.n >= minN ? 1 : 0.35} />)}
             {!compact && last && ends.map(l => (
               <line key={`lead${l.key}`} x1={x(last.i) + 6} y1={l.y} x2={AXIS_W + plotW + 6} y2={l.top + 7} stroke="var(--text-dim)" strokeWidth={1} opacity={0.5} />
             ))}

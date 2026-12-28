@@ -13,6 +13,7 @@ import { shiftDay } from '../../shared/mcpTesters';
 import { figuresUpdatedLine, monthDay, recentDateTimeText } from '../../shared/dateText';
 import { buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, toolsByUse, type BuildStatsResponse, type BuildStatsTool, type TokenCounts } from '../../shared/buildStats';
 import PageLoadState from '../components/ui/PageLoadState';
+import Card from '../components/ui/Card';
 
 /**
  * CIV-5812: the internal Build stats page. First pass (Ryan asked for tokens first): AI tokens from the chats' logs on this
@@ -125,9 +126,9 @@ export default function BuildStatsPage() {
                 <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">{C.smallToolsNote}</p>
               </PageSection>
               <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
-                <div className="mt-4">
+                <Card tone="surface" padding="tight" className="mt-4">
                   <ScatterPlot label={SECTIONS[2].label} xTitle={C.columns.total} yTitle={C.columns.output} formatX={compactCountShort} formatY={compactCountShort} xLog labelDots points={chatDots} />
-                </div>
+                </Card>
               </PageSection>
             </>
           )}

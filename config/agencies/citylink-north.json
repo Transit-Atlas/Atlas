@@ -41,12 +41,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -59,10 +59,10 @@
   "lastFeedSourceUrl": "https://passio3.com/kootenai/passioTransit/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "4ef348f9ed0cb650",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261220",
-  "lastRawArchiveKey": "20270120-35556b2868de2065",
-  "lastFeedContentKey": "1396169dfd78081c",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20270126-6ff7dc5716c8b705",
+  "lastFeedContentKey": "9eca0e24dff0835d",
   "lastTimetableKey": "b00f34ca3103050b",
   "timetableChangedAt": "20261123",
   "noFeedEndRolling": true,
@@ -75,5 +75,6 @@
     }
   },
   "lastProcessConfigKey": "0be7c4838738cd4d",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20250101"
 }

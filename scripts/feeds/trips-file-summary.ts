@@ -60,6 +60,8 @@ async function liveSize(url: string): Promise<number | null> {
   try {
     // Uncompressed, so the server reports the file's own size (a compressed reply carries no content-length).
     const res = await fetch(url, { method: 'HEAD', headers: { 'accept-encoding': 'identity' } });
+    // Stored compressed (CIV-7760), the size told is the compressed one: the file is fetched and measured.
+    if (res.ok && res.headers.get('content-encoding')) return (await (await fetch(url)).arrayBuffer()).byteLength;
     const length = res.ok ? res.headers.get('content-length') : null;
     return length != null ? Number(length) : null;
   } catch {

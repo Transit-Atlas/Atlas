@@ -26,7 +26,7 @@
   "lastFeedExpiry": "20270221",
   "lastFeedVersion": "2",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-730/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Mississauga, Ontario",
     "Toronto, Ontario",
@@ -35,7 +35,7 @@
     "Etobicoke, Ontario",
     "Milton, Ontario"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270221",
@@ -171,6 +171,11 @@
       "reason": "Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs say 10 N and 10 S). Each route here takes the compass word its own signs carry in both directions. The list is written by scripts/audit/check-sign-directions.ts, never by hand, and the daily feed check compares it with the signs.",
       "issue": "https://linear.app/civic-minds/issue/CIV-7708",
       "date": "2026-12-27"
+    },
+    "directionsFromSigns": {
+      "reason": "This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs where every sign each way gives one compass word and the two are opposites; elsewhere the shape still decides. Set per agency, because some agencies' signs start with a place's name (MARTA's West End).",
+      "issue": "https://linear.app/civic-minds/issue/CIV-7708",
+      "date": "2026-12-27"
     }
   },
   "lastFeedSourceKind": "configured",
@@ -194,14 +199,14 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270221",
-  "lastServiceWeek": "3e6956137575bf40",
+  "lastServiceWeek": "5d31994d04542ab7",
   "feedObtainedAt": "20261123",
   "lastFeedStart": "20261117",
   "lastRawArchiveKey": "20270221-af0de74e60baccc4",
@@ -210,5 +215,7 @@
   "timetableChangedAt": "20261123",
   "lastProcessConfigKey": "e5c4c8d9f09b528a",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261117",
+  "directionsFromSigns": true
 }

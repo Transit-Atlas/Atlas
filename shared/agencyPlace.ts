@@ -6,6 +6,7 @@
  * (pipeline/releaseDiff.ts) and Atlas Studio's `list_agencies near` (mcp/atlasData.ts).
  */
 import { metresBetween } from './geoDistance.js';
+import { stopPlace } from './stopPlace.js';
 
 /** [lat, lon]. */
 export type LatLon = readonly [number, number];
@@ -38,9 +39,8 @@ export function stopPointsOf(features: Iterable<PlaceFeature>): LatLon[] {
   for (const f of features) {
     const g = f.geometry;
     if (g?.type !== 'Point' || f.properties?.stopId == null || !Array.isArray(g.coordinates)) continue;
-    const lat = Number(g.coordinates[1]);
-    const lon = Number(g.coordinates[0]);
-    if (Number.isFinite(lat) && Number.isFinite(lon)) out.push([lat, lon]);
+    const at = stopPlace({ lat: g.coordinates[1], lon: g.coordinates[0] });
+    if (at) out.push([at.lat, at.lon]);
   }
   return out;
 }

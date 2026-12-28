@@ -67,7 +67,7 @@ git switch --quiet --detach "$before" || { echo "stop the base $before is not in
 if [ "${CHECK_ONLY:-0}" = 1 ]; then
   # One group on the whole batch, no bisect.
   # shellcheck disable=SC2086
-  build ${MERGE_ONLY:-${!B[@]}} || { echo "stop merging failed: see the run log" > "$result"; exit 1; }
+  build ${MERGE_ONLY:-${!B[@]}} || { echo "stop merging failed${STOP_WHY:+: $STOP_WHY}: see the run log" > "$result"; exit 1; }
   after_build || { echo "stop setup failed (install or agency data): see the run log" > "$result"; echo "::error::Setup failed: install or agency data" >&2; exit 1; }
   # CIV-7655: the files this group checked, so four passes count as one only when they are of the same files.
   checked_tree="$(git rev-parse 'HEAD^{tree}')"

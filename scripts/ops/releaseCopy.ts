@@ -6,21 +6,40 @@
  * A kept file is used only while R2's own listing gives that key the same ETag, and only if its bytes still hash to it. So a
  * copy can't answer for another release, for a file rewritten since, or with bytes R2 never served. The ETag of a file sent in
  * one piece is its MD5; one sent in several (100 MB and over) has no such check and is always read from R2.
+ *
+ * CIV-7745: that listing is kept too (about 46 billed requests for one MCP folder, 45 jobs a day). Its name holds when the
+ * folder's manifest was written, and a rebuild writes its manifest last, so a list is only ever found for the build it is of.
+ * CIV-7761: so is the list of a release's agency files, which the release's own manifest is written after.
+ *
+ * CIV-7761: public agencies' timetables (atlas/<slug>-timetable.json) are kept too, apart from the release's files. A refresh
+ * rewrites them one at a time and nothing says when, so theirs is always R2's own listing, at most MCP_FILE_CACHE_SECONDS old.
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { listedHash, MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
 import { isPackFile, splitPaths } from '../../shared/mcpSplitStore.js';
-import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths.js';
+import { releaseAgenciesPrefix, releaseMcpPrefix, releasePrefixOf } from '../../shared/rules/paths.js';
 import type { StoredObject } from './cloudJobData.js';
 
 export const SHARED_FILES = 'cloud-job-release-files';
+export const SHARED_TIMETABLES = 'cloud-job-timetable-files';
+/** Where the agencies' timetables are: a folder to this file, though much else is in it. */
+export const TIMETABLES = 'atlas';
+const TIMETABLE = new RegExp(`^${TIMETABLES}/([a-z0-9][a-z0-9-]*)-timetable\\.json$`);
+/** The agency a timetable is of; null for any other key. */
+export const timetableSlug = (key: string): string | null => TIMETABLE.exec(key)?.[1] ?? null;
+/** This code: a job runs its own branch's, and a list is believed as it stands, so only jobs with the same code share one. */
+const CODE = ['releaseCopy.ts', 'cloud-job-data.ts'].map(name => readFileSync(join(import.meta.dirname, name), 'utf8')).join('\n');
+/** The name a folder's kept list goes by: the folder, when its manifest was written, and the code that made the list. */
+export const listName = (folder: string, stamp: string, code = CODE): string => `cloud-job-release-list-${createHash('md5').update([folder, stamp, code].join('\n')).digest('hex')}`;
 /** Reads of one folder before its listing and the shared files are fetched: a job after a few files costs less without them. */
 export const LIST_AFTER = 25;
-/** The most earlier jobs' files one job fetches. */
-const MOST_PARTS = 8;
+/** The same for the timetables, whose listing (about ten billed requests) is made again every five minutes they are read. */
+export const TIMETABLES_AFTER = 60;
+/** The most earlier jobs' files one job fetches. With 8, small ones crowded out the big one before them (CIV-7761). */
+const MOST_PARTS = 20;
 /** A folder counts as covered with this share of its files at hand, so no more earlier jobs' files are fetched for it. */
 const COVERED = 0.98;
 /** The longest one read waits for the listing and earlier jobs' files before R2 answers it: MCP reads give up after 30 seconds. */
@@ -52,9 +71,16 @@ export const isDiskError = (error: unknown): boolean => ['ENOSPC', 'EDQUOT', 'EI
 /** Worth another try: anything but a missing file, a refusal or a full disk. */
 const passing = (error: unknown): boolean => { const status = statusOf(error); return !isDiskError(error) && !(status && status >= 400 && status < 500 && status !== 408 && status !== 429); };
 
+const MCP_END = releaseMcpPrefix('').slice(releasePrefixOf({ releaseId: '' }).length);
 const FOLDERS = [releaseMcpPrefix, releaseAgenciesPrefix].map(folder => new RegExp(`^${folder('[^/]+')}(?=/)`));
 /** The release folder a key is in (its MCP files or its agencies' files): the only files kept. All are on the public address already. */
 export const releaseFolderOf = (key: string): string | null => FOLDERS.map(rule => rule.exec(key)?.[0]).find(Boolean) ?? null;
+const isMcp = (folder: string): boolean => folder.endsWith(MCP_END);
+/** The file written after everything in a folder: its time names the build a list is of. Null for the timetables, which have none. */
+const markerOf = (folder: string): string | null => {
+  if (folder === TIMETABLES) return null;
+  return isMcp(folder) ? `${folder}/${splitPaths.manifest}` : `${releasePrefixOf({ releaseId: folder.split('/').at(-2)! })}/manifest.json`;
+};
 
 /** An ETag that is the file's MD5; null for a file sent in several pieces. */
 const md5Of = (etag: string | null | undefined): string | null => listedHash({ size: null, etag: etag?.replace(/"/g, '') });
@@ -67,14 +93,18 @@ export interface Part { size: number; load(into: string): Promise<void> }
 export interface Listed { etag: string; written: number }
 
 export interface CopySource {
-  /** Holds `new` (what this job read) and `shared` (what earlier jobs did). */
+  /** Holds `new` and `new-timetables` (what this job read), `shared` (what earlier jobs did) and `lists` (the folders it listed). */
   dir: string;
+  /** The agencies whose timetables may be kept: the public ones. */
+  publicSlugs?: ReadonlySet<string>;
   /** Every key in a folder with its ETag and when it was last written, as R2 has it now. */
   list(folder: string): Promise<Map<string, Listed>>;
   /** When a file was last written; null when it isn't there. */
   written(key: string): Promise<string | null>;
-  /** Earlier jobs' files, newest first. */
-  parts(): Promise<Part[]>;
+  /** The list an earlier job kept under this name (listName), as it was written; null when there is none. */
+  kept?(name: string): Promise<string | null>;
+  /** Earlier jobs' files under one name (SHARED_FILES or SHARED_TIMETABLES), newest first. */
+  parts(name: string): Promise<Part[]>;
   /** Saves a whole file from R2. */
   download(key: string, to: string): Promise<StoredObject>;
   /** The live release's MCP folder: the one the morning deploy rebuilds. */
@@ -85,11 +115,17 @@ export interface CopySource {
   waitMs?: number;
   waitAllMs?: number;
   retryMs?: number;
+  /** Reads of one folder before its listing and the shared files are fetched. */
+  listAfter?: number;
+  /** CIV-7818: what this job leaves is a whole copy: the earlier jobs' files its folders still list go with those it read. */
+  carry?: boolean;
 }
 
-export function releaseCopy({ dir, list, written, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS }: CopySource) {
-  const own = join(dir, 'new'), shared = join(dir, 'shared');
-  for (const d of [own, shared]) mkdirSync(d, { recursive: true });
+export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS, listAfter = LIST_AFTER, carry = false }: CopySource) {
+  const own = join(dir, 'new'), ownTimetables = join(dir, 'new-timetables'), shared = join(dir, 'shared'), lists = join(dir, 'lists');
+  /** The folder a kept file belongs to; null for one that is never kept. */
+  const folderOf = (key: string): string | null => releaseFolderOf(key) ?? (publicSlugs.has(timetableSlug(key) ?? '') ? TIMETABLES : null);
+  for (const d of [own, ownTimetables, shared, lists]) mkdirSync(d, { recursive: true });
   const index = new Map<string, KeptFile>(); // by key and MD5
   const packs = new Map<string, KeptFile>(), pending = new Map<string, Promise<KeptFile | null>>(), checked = new Set<string>();
   const at = (key: string, md5: string) => `${key}\n${md5}`;
@@ -103,17 +139,35 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
         let e: Entry;
         try { e = JSON.parse(line) as Entry; } catch { continue; } // the blank last line, or one cut short
         const file = md5Of(e.md5) && join(from, e.md5);
-        if (!file || !releaseFolderOf(e.key) || !existsSync(file) || index.has(at(e.key, e.md5))) continue;
+        if (!file || !folderOf(e.key) || !existsSync(file) || index.has(at(e.key, e.md5))) continue;
         index.set(at(e.key, e.md5), { file, size: statSync(file).size, ETag: `"${e.md5}"`, ContentType: e.ContentType, ContentEncoding: e.ContentEncoding });
       }
     }
   }
 
-  let waiting: Promise<Part[]> | null = null, turn: Promise<void> = Promise.resolve();
+  const carried = new Set<string>();
+  /** Puts the earlier jobs' files a folder still lists beside this job's own, in carried.jsonl (cloud-job-share.sh packs both). */
+  function carryOn(etags: Map<string, string>): void {
+    for (const [key, etag] of etags) {
+      const md5 = md5Of(etag), kept = md5 && index.get(at(key, md5));
+      if (!md5 || !kept || kept.file.startsWith(own) || carried.has(at(key, md5))) continue;
+      try {
+        if (!existsSync(join(own, md5))) linkSync(kept.file, join(own, md5));
+        appendFileSync(join(own, 'carried.jsonl'), `${JSON.stringify({ key, md5, ContentType: kept.ContentType, ContentEncoding: kept.ContentEncoding } satisfies Entry)}\n`);
+        carried.add(at(key, md5));
+      } catch (error) { problem(`an earlier job's files not passed on (${why(error)})`); return; }
+    }
+  }
+
+  const waiting = new Map<string, Promise<Part[]>>();
+  let turn: Promise<void> = Promise.resolve();
   /** Fetches earlier jobs' files, newest first, until the folder is covered. One folder at a time. */
-  function cover(etags: Map<string, string>): Promise<void> {
+  function cover(folder: string, etags: Map<string, string>): Promise<void> {
     turn = turn.then(async () => {
-      const left = await (waiting ??= parts().then(all => all.slice(0, MOST_PARTS)));
+      const name = folder === TIMETABLES ? SHARED_TIMETABLES : SHARED_FILES;
+      const asked = waiting.get(name) ?? parts(name).then(all => all.slice(0, MOST_PARTS));
+      waiting.set(name, asked);
+      const left = await asked;
       const covered = () => [...etags].filter(([key, etag]) => index.has(at(key, md5Of(etag) ?? ''))).length >= etags.size * COVERED;
       while (left.length && !covered()) {
         const part = left.shift()!;
@@ -129,6 +183,7 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
           rmSync(into, { recursive: true, force: true });
         }
       }
+      if (carry && folder !== TIMETABLES) carryOn(etags);
     }).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
     return turn;
   }
@@ -137,46 +192,104 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     reads: number; stamp?: string | null; checkedAt: number;
     /** What this job has been given, by ETag. */
     served: Map<string, string>;
+    /** Timetables read from R2 itself, with when: newer than a listing asked for before that. */
+    direct: Map<string, { etag: string; at: number }>;
     /** The newest listing that arrived, the one being asked for, and when earlier jobs' files for it are at hand. */
-    now: Map<string, string> | null; listing: Promise<void> | null; ready: Promise<void>;
+    now: Map<string, string> | null;
+    /** When the timetables' last good listing was asked for: past MCP_FILE_CACHE_SECONDS it says nothing about what is there now. */
+    listedAt: number;
+    /** The listing is of a whole release's agency files, which never change: a file not in it doesn't exist. */
+    all: boolean; listing: Promise<void> | null; ready: Promise<void>;
     /** When this folder's reads began to wait; null while nothing is being waited for. */
     waitingSince: number | null;
   }
   const folders = new Map<string, Folder>();
   const folderAt = (folder: string): Folder => {
-    const f = folders.get(folder) ?? { reads: 0, checkedAt: 0, served: new Map(), now: null, listing: null, ready: Promise.resolve(), waitingSince: null };
+    const f = folders.get(folder) ?? { reads: 0, checkedAt: 0, served: new Map(), direct: new Map(), now: null, listedAt: 0, all: false, listing: null, ready: Promise.resolve(), waitingSince: null };
     folders.set(folder, f);
     return f;
   };
   const REWRITTEN = "the release's files were rewritten while this job ran, so its figures would mix old and new files. Run it again";
   const UNFINISHED = "a rebuild of the release's MCP files is under way or stopped before its end, so its files are part old and part new. Run it again once a rebuild has finished";
 
-  /** Asks R2 what the folder holds. Stops the job unless that is one whole build, and every file it was given is part of it. */
-  async function relist(folder: string, f: Folder): Promise<void> {
-    const stamp = await written(`${folder}/${splitPaths.manifest}`), files = await list(folder);
+  /** The list an earlier job kept of this same build, or null. One that can't be read, or isn't what its name says, isn't used. */
+  async function keptList(folder: string, stamp: string): Promise<Map<string, string> | null> {
+    try {
+      const text = await keptText(listName(folder, stamp));
+      if (text === null) return null;
+      const { folder: of, stamp: at, etags } = JSON.parse(text) as { folder?: string; stamp?: string; etags?: Array<[string, string]> };
+      const files = new Map(etags);
+      if (of !== folder || at !== stamp || !(isMcp(folder) ? files.has(splitPaths.manifest) : files.size)) throw Object.assign(new Error(), { name: 'WrongList' });
+      return new Map([...files].map(([name, etag]) => [`${folder}/${name}`, etag]));
+    } catch (error) { problem(`an earlier job's list not read (${why(error)})`); return null; }
+  }
+  /** Keeps a list for later jobs, under its whole name only once it is all there. */
+  function keepList(folder: string, stamp: string, etags: Map<string, string>): void {
+    const file = join(lists, `${listName(folder, stamp)}.json`);
+    try {
+      writeFileSync(`${file}.part`, JSON.stringify({ folder, stamp, etags: [...etags].map(([key, etag]) => [key.slice(folder.length + 1), etag]) }));
+      renameSync(`${file}.part`, file);
+    } catch (error) { problem(`the list not kept (${why(error)})`); }
+  }
+
+  /**
+   * Finds what the folder holds: from the list an earlier job kept of this build, else (`fresh`, or none kept) from R2. Stops the
+   * job unless that is one whole build, and every file it was given is part of it. A kept list is of a whole build, but doesn't
+   * show that a newer one is under way: the job then works from the last whole one, and stops at the first newer file it meets.
+   */
+  async function relist(folder: string, f: Folder, fresh: boolean): Promise<void> {
+    if (folder === TIMETABLES) {
+      const from = now(), listed = new Map([...await list(folder)].filter(([key]) => folderOf(key)).map(([key, file]) => [key, file.etag]));
+      for (const [key, read] of f.direct) if (read.at >= from) listed.set(key, read.etag);
+      f.now = listed;
+      f.listedAt = from;
+      f.ready = cover(folder, listed);
+      return;
+    }
+    const stamp = await written(markerOf(folder)!);
+    const same = stamp !== null && !fresh ? await keptList(folder, stamp) : null;
+    if (same) {
+      f.now = same;
+      f.all = !isMcp(folder);
+      f.stamp = stamp;
+      if ([...f.served].some(([key, etag]) => same.get(key) !== etag)) stopped ??= REWRITTEN;
+      if (!stopped) f.ready = cover(folder, same);
+      return;
+    }
+    const files = await list(folder);
     const etags = new Map([...files].map(([key, file]) => [key, file.etag]));
     if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
     // A rebuild sends its manifest last (mcp/releaseMcpFiles.ts), so in the live release a file newer than that is from one
     // that hasn't finished. An older release isn't rebuilt, and a rebuild that stopped on its last day says nothing now.
     const manifest = files.get(`${folder}/${splitPaths.manifest}`)?.written;
-    if (manifest !== undefined && [...files.values()].some(file => file.written > manifest) && folder === await live()) stopped ??= UNFINISHED;
+    const whole = manifest !== undefined && ![...files.values()].some(file => file.written > manifest);
+    if (manifest !== undefined && !whole && folder === await live()) stopped ??= UNFINISHED;
+    // Kept only as the list of the build its manifest finished: R2 gives one file's time in whole seconds, a list's in thousandths.
+    const second = (ms: number) => Math.floor(ms / 1000);
+    const finished = isMcp(folder) ? whole && second(manifest) === second(Number(stamp)) : files.size > 0 && [...files.values()].every(file => second(file.written) <= second(Number(stamp)));
+    if (stamp !== null && finished) keepList(folder, stamp, etags);
+    f.all = !isMcp(folder) && stamp !== null && finished;
     // Last, so a check that couldn't be finished is made again. A file given out meanwhile is held against the new listing in `saw`.
     f.now = etags;
     f.stamp = stamp;
     if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
-    if (!stopped) f.ready = cover(f.now);
+    if (!stopped) f.ready = cover(folder, f.now);
   }
+  /** What the folder is known to hold; null when nothing good says so, and storage has to be asked. */
+  const known = (folder: string, f: Folder): Map<string, string> | null => (folder === TIMETABLES && now() - f.listedAt >= MCP_FILE_CACHE_SECONDS * 1000 ? null : f.now);
   /** Keeps the folder's listing current. Nothing is asked for a job after a few files. */
   function refresh(folder: string, f: Folder, must = false): Promise<void> {
-    if (f.reads <= LIST_AFTER) return Promise.resolve();
+    if (f.reads <= (folder === TIMETABLES ? TIMETABLES_AFTER : listAfter)) return Promise.resolve();
     if (f.listing) return f.listing;
     if (!must && f.checkedAt && now() - f.checkedAt < MCP_FILE_CACHE_SECONDS * 1000) return Promise.resolve();
     f.checkedAt = now();
     // The morning deploy rewrites the live release's MCP files in place, its manifest last. So the manifest is asked for as
     // often as the public address would refresh a file, and a newer one means a new listing.
     return f.listing = (async () => {
-      if (!must && f.now && await written(`${folder}/${splitPaths.manifest}`) === f.stamp) return;
-      await relist(folder, f);
+      if (!must && f.all) return; // a whole release's agency files never change (CIV-7818)
+      const marker = markerOf(folder);
+      if (!must && f.now && marker && await written(marker) === f.stamp) return;
+      await relist(folder, f, must);
     })().catch(error => {
       problem(`a folder not listed (${why(error)}), so files rewritten meanwhile would not be noticed`);
       f.checkedAt = now() - MCP_FILE_CACHE_SECONDS * 1000 + RETRY_MS;
@@ -192,10 +305,12 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     await Promise.race([ready, new Promise<void>(done => { timer = setTimeout(done, Math.max(0, left)); })]);
     clearTimeout(timer);
   }
+  /** Whether a file is here already by a listing still good, so nothing need be waited for (more of earlier jobs' files may be on their way). */
+  const atHand = (key: string, folder: string, f: Folder): boolean => !f.listing && now() - f.checkedAt < MCP_FILE_CACHE_SECONDS * 1000 && index.has(at(key, md5Of(known(folder, f)?.get(key)) ?? ''));
   /** Notes a file the job is about to be given. One that isn't as listed means files are being rewritten. */
   async function saw(key: string, etag: string | null | undefined): Promise<void> {
-    const folder = releaseFolderOf(key), tag = etag?.replace(/"/g, '');
-    if (!folder || !tag || isPackFile(key)) return; // a pack's name is its content
+    const folder = folderOf(key), tag = etag?.replace(/"/g, '');
+    if (!folder || !tag || isPackFile(key) || folder === TIMETABLES) return; // a pack's name is its content; timetables change one by one
     const f = folderAt(folder), before = f.served.get(key);
     if (before && before !== tag) stopped ??= REWRITTEN;
     f.served.set(key, tag);
@@ -214,19 +329,30 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     return right;
   };
 
+  /** Files this job read itself, with when: before a listing, one asked for again (a second page load) isn't read from R2 again. */
+  const lately = new Map<string, { kept: KeptFile; at: number }>();
+
   /** One download, or null when its bytes aren't those R2 gave the ETag of. */
   async function fetchOnce(key: string): Promise<KeptFile | null> {
-    const part = join(own, `${downloads++}.part`);
+    const part = join(own, `${downloads++}.part`), asked = now();
     try {
       const { ContentLength, ContentType, ContentEncoding, ETag } = await download(key, part), { size } = statSync(part), md5 = md5Of(ETag);
       const kept: KeptFile = { file: part, size, ContentType, ContentEncoding, ETag };
       if ((ContentLength !== undefined && size !== ContentLength) || (md5 && !await intact(kept))) { rmSync(part, { force: true }); return null; }
-      if (md5 && releaseFolderOf(key)) {
-        kept.file = join(own, md5);
+      const folder = folderOf(key);
+      if (md5 && folder) {
+        const into = folder === TIMETABLES ? ownTimetables : own;
+        kept.file = join(into, md5);
         renameSync(part, kept.file);
         checked.add(kept.file);
         index.set(at(key, md5), kept);
-        appendFileSync(join(own, 'index.jsonl'), `${JSON.stringify({ key, md5, ContentType, ContentEncoding } satisfies Entry)}\n`);
+        appendFileSync(join(into, 'index.jsonl'), `${JSON.stringify({ key, md5, ContentType, ContentEncoding } satisfies Entry)}\n`);
+        lately.set(key, { kept, at: asked });
+        if (folder === TIMETABLES) {
+          const f = folderAt(folder);
+          f.direct.set(key, { etag: md5, at: asked });
+          f.now?.set(key, md5);
+        }
       }
       return kept;
     } catch (error) { rmSync(part, { force: true }); throw error; }
@@ -251,16 +377,20 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     if (stopped) throw new ReleaseChanged(stopped);
     const mine = packs.get(key);
     if (mine) return mine;
-    const folder = releaseFolderOf(key), f = folder && folderAt(folder);
+    const folder = folderOf(key), f = folder && folderAt(folder);
     if (f) {
       f.reads++;
       // The MCP asks for the manifest with a 5-second limit, so that one never waits.
-      if (key === `${folder}/${splitPaths.manifest}`) void refresh(folder, f); else await soon(folder, f);
+      if (key === `${folder}/${splitPaths.manifest}`) void refresh(folder, f); else if (!atHand(key, folder!, f)) await soon(folder, f);
       if (stopped) throw new ReleaseChanged(stopped);
+      if (f.all && !f.now!.has(key)) throw Object.assign(new Error('NoSuchKey'), { name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } });
     }
-    const md5 = md5Of(f && f.now?.get(key)), kept = md5 && index.get(at(key, md5));
+    const listed = f && known(folder!, f), md5 = md5Of(listed?.get(key)), kept = md5 && index.get(at(key, md5));
     let got = kept && await intact(kept).catch(() => false) ? kept : null;
+    if (kept && !got) problem("an earlier job's file damaged, so read from storage");
+    const again = f && !listed && lately.get(key);
     if (got) answered++;
+    else if (again && now() - again.at < MCP_FILE_CACHE_SECONDS * 1000 && await intact(again.kept).catch(() => false)) got = again.kept;
     else {
       if (room() < KEEP_FREE) { problem('no room to keep more files'); return null; }
       got = await fetched(key);
@@ -285,6 +415,8 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
       return copy;
     },
     saw,
+    /** Whether a file is one this keeps. */
+    keeps: (key: string): boolean => folderOf(key) !== null,
     /** How many files came from the copy instead of R2, why the job must stop, what went wrong, and the reads tried again by reason. */
     counts: () => ({ answered, stopped, retried: [...retried], problems: [...problems].map(([text, times]) => (times > 1 ? `${text}, ${times} times` : text)) }),
   };

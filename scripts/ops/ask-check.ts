@@ -4,7 +4,7 @@
  *
  *   npm run ask-check -- CIV-123 [branch]            (branch: the one checked out here)
  *   npm run ask-check -- CIV-123 --merged            an item that is already on main
- *   npm run ask-check -- CIV-123 [branch] --replace  starts over, wiping a record that is already filled in
+ *   npm run ask-check -- CIV-123 [branch] --replace  starts over, wiping a record that is already filled in; its outcomes are kept beside the new one (CIV-7734)
  *   npm run ask-check -- CIV-123 [branch] --diff     a second, short review of only what changed since the full one passed (CIV-7314)
  *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks (branch: the record's own)
  *   npm run ask-check -- --carry CIV-123 <branch>    moves the record to the branch's new commit, when its own lines didn't change
@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, rereadRecord, sourceText, stillOpen } from './askCheck';
 import { branchChange, branchExists, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
+import { earlierOutcomes, keepOutcomes } from './askCheckEarlier';
 import { readItem, openStates } from './askCheckLinear';
 import { aloneProblems, changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortFindings, shortHasAnswers } from './askCheckShort';
 
@@ -63,7 +64,7 @@ if (status) {
   const open = [...left(record), ...(short ? left(short) : [])];
   if (alone) console.log(`${item}: its check is of ${saved.branch} at ${saved.commit.slice(0, 7)}. ${branchExists(saved.branch) ? 'This reads the record as it was saved' : "That branch isn't here any more"}, so whether anything changed after it can't be told.\n`);
   const verdict = open.length ? `the check is complete, still open: ${open.join('; ')}. Keep it In Progress.` : 'the check is complete.';
-  console.log(problems.length ? `${item} isn't ready:\n${problems.map(p => `- ${p}`).join('\n')}` : `${item}: ${verdict}\n\n${recordComment(record)}${short ? `\n${shortComment(short)}` : ''}`);
+  console.log(problems.length ? `${item} isn't ready:\n${problems.map(p => `- ${p}`).join('\n')}${earlierOutcomes(item, [...record.differences, ...(short?.differences ?? [])])}` : `${item}: ${verdict}\n\n${recordComment(record)}${short ? `\n${shortComment(short)}` : ''}`);
   process.exit(problems.length ? 1 : 0);
 }
 
@@ -109,9 +110,10 @@ const source = await readItem(item);
 const record = newRecord(source, { name: branch, commit: change.commit, patch: change.patch }, new Date().toISOString());
 mkdirSync(recordsDir(), { recursive: true });
 const file = recordFile(item), brief = file.replace(/\.json$/, '.md');
+const kept = before ? keepOutcomes(item, before, readShort(item)) : 0;
 writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
 // CIV-7314: what a second review found is told to the next full one, or a pass here would let it be wiped unseen.
 const found = shortFindings(readShort(item));
 writeFileSync(brief, briefOf(record, file, (record.source.match(/!\[|<linear-image/g) ?? []).length)
   + (found.length ? `\n## Look at these again\n\nAn earlier short review found them. Write each one that is still there under "differences".\n\n${found.map(f => `- ${f}`).join('\n')}\n` : ''));
-console.log(`${item}: ${record.quotes.length} quote${record.quotes.length === 1 ? '' : 's'} to check.\nBrief for the reviewer: ${brief}\nRecord it fills in: ${file}`);
+console.log(`${item}: ${record.quotes.length} quote${record.quotes.length === 1 ? '' : 's'} to check.\nBrief for the reviewer: ${brief}\nRecord it fills in: ${file}${kept ? `\n${kept} outcome${kept === 1 ? '' : 's'} kept from the old review: --status lists them once the new differences are in. None is applied.` : ''}`);

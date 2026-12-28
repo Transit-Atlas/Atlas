@@ -33,7 +33,7 @@ function readEmbeddedData(slug: string | undefined, from?: Document): RegionPage
 }
 
 /** Dev server only: no prerendered HTML there, so the page's numbers are built from the summaries. */
-const loadDevData = (slug: string | undefined) => import('./regionPageDevData').then(m => m.devRegionPageData(slug));
+const loadDevData = import.meta.env.DEV ? (slug: string | undefined) => import('./regionPageDevData').then(m => m.devRegionPageData(slug)) : undefined;
 
 /** One state or province (CIV-976): its agencies side by side, laid out as an area page. */
 export default function RegionPage({ data: dataProp }: { data?: RegionPageData }) {

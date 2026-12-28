@@ -28,7 +28,7 @@ const reports = dryRunReports(message, existsSync).map(path => JSON.parse(readFi
 let fromRun = 0;
 for (const { feed, name, sha256, fromRun: pinned } of feedsToRead(feedRequests(message), reports)) {
   const prefix = `gtfs/archive/${feed}/`;
-  let key = `${prefix}${name}.zip`;
+  let key = `${prefix}${name}.zip`, picked: Buffer | undefined;
   if (!name) {
     const agency = agencies.get(feed);
     if (!agency) throw new Error(`No agency ${feed} in config/agencies`);
@@ -36,8 +36,9 @@ for (const { feed, name, sha256, fromRun: pinned } of feedsToRead(feedRequests(m
     if (!pick) throw new Error(`${feed} has no archived feed`);
     if ('refuse' in pick) throw new Error(`${feed}: ${pick.refuse}`);
     key = pick.key;
+    picked = pick.body;
   }
-  const body = await r2GetArchiveBuffer(key);
+  const body = picked ?? await r2GetArchiveBuffer(key);
   if (!body) throw new Error(pinned ? "A timetable the dry run read is not in the archive any more" : `${key} is not in the archive`);
   if (sha256 && createHash('sha256').update(body).digest('hex') !== sha256) throw new Error("An archived timetable is not the file the dry run read: its contents changed");
   mkdirSync('tmp/feeds', { recursive: true });
