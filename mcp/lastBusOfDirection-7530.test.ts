@@ -144,6 +144,14 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(ends()?.[0]).toBe(1000);
     expect(ends(Infinity)?.[0]).not.toBe(1000);
   });
+  it('gives a list the buses that leave later from other stops, in the route\'s own words (Muni\'s T on Saturday: to 11:36 PM, and trains until 12:49 AM)', async () => {
+    const buses = await busesOf([['Far End', last - 30, last], ['Garage', last + 15, null]]), r = { rows: rows.cta6, key: '6', name: '6', shortName: '6', longName: null, mode: 'bus' } as unknown as RouteRows;
+    const own = cardPeriodFor(r, 'late', undefined, id => id, buses), list = listFigure(r, 'late', buses).schedule!;
+    expect(own.others).toMatch(/^\. Other buses on this route leave later from other stops, toward Garage/);
+    expect(list.endsWith(own.others!)).toBe(true);
+    expect(list.split('Other buses')).toHaveLength(2);
+    expect(listFigure(r, 'late', { ...buses, later: () => null }).schedule ?? '').not.toContain('Other buses');
+  });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {
       const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', stop, 'End'], routes: [['6', '6']], headsigns: ['X'], tripDirections: [...starts, 0].map(() => dirId),

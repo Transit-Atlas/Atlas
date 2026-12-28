@@ -403,9 +403,16 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
     const leaves = busesEachWay(r, period, buses!, words.trips);
     if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: lines, ...(leaves ? { leaves } : {}) };
   }
-  // A list row has no room for the buses that leave later from other stops; the route's own answer names them.
-  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period, undefined, undefined, buses && { ...buses, later: () => null }).schedule, period)
-    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period, buses)) : null;
+  const line = cardPeriodFor(r, period, undefined, undefined, buses), ownLine = line.schedule?.replace(line.others ?? '', '') ?? null;
+  const evenWays = !!ownLine?.split('; ').every(l => /(?:^|: )Every [\d–]+ min from [^,]+ to [^,]+$/.test(l));
+  const ends = /^every /.test(f.shown) ? serviceEndsIn(r, period, buses) : null, plain = /^(every [\d–]+ min) until \d{1,2}(?::\d{2})? [AP]M$/.exec(f.shown)?.[1];
+  const everyEnd = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(ownLine, period)
+    // Two ways at their own paces: the words' one end can be only one way's (Pace 505 on Saturday: 4:37 PM, and the other way runs to 5:10).
+    // Not where a way gives trips: Winnipeg 74's two to the university aren't every 33 minutes until 2 AM.
+    ?? (plain && evenWays && ends && clockTime(ends.end[0]) !== clockTime(ends.end[1]) ? scheduleToItsEnds(plain, ends) : null)
+    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, ends) : null;
+  // The buses that leave later from other stops are said as the route's own answer says them (Muni's T on Saturday: to 11:36 PM, and trains until 12:49 AM).
+  const schedule = line.others && /^every /.test(f.shown) ? `${everyEnd ?? scheduleInPeriod(f.shown, period)}${line.others}` : everyEnd;
   // The map still counts the time to a start or end the words no longer name (QM24, weekday 3–7 PM: "from 4:03 PM" was a bus getting in), so its buses say how often it runs.
   const leaves = f !== read && edgeWait(read.shown, read.waitMinutes) && !edgeWait(f.shown, f.waitMinutes) ? busesEachWay(r, period, buses!, new Set()) : null;
   return { ...f, ...(schedule ? { schedule } : {}), ...(leaves ? { leaves } : {}) };
