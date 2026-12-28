@@ -83,6 +83,9 @@ describe('CIV-6241: Live\'s saved trend has one entry per calendar week', () => 
     // The 56-day re-read: weeks saved after the one first recorded in don't vouch for it.
     const reread = run('2026-11-22', 57, d => d >= '2026-11-25');
     expect(mergeTrend([entry(days('2026-11-30', 7))], reread)?.at(-1)?.week).toBe('2026-11-30');
+    // A week left out doesn't change which older entries count as whole, or the publish check would refuse the file.
+    const andSaturday = run('2026-12-26', 16, d => d >= '2027-01-04' && d !== '2027-01-10');
+    expect(weeks(mergeTrend([entry(days('2026-12-14', 5))], andSaturday))).toEqual(['2027-01-04 2027-01-04 6', '2026-12-14 2026-12-14 5']);
     // The same week again, as the run's days move on: its new figures.
     expect(mergeTrend(saved, run('2026-12-27', 16, school, 0.3))![0].bands.all?.late?.share).toBe(0.3);
   });

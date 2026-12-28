@@ -109,7 +109,8 @@ const mapTrend = (t: LiveTrendWeek[] | undefined, f: (x: TrendFigures) => TrendF
  */
 function calendarWeeks(trend: readonly LiveTrendWeek[]): Array<LiveTrendWeek & { week: string }> {
   const dow = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
-  const runsOn = new Set(trend.flatMap(w => w.dates.map(dow)));
+  // An unproven week may be left out, and the publish check, which reads the built file, couldn't count its days (CIV-7855).
+  const runsOn = new Set(trend.filter(w => !w.unproven).flatMap(w => w.dates.map(dow)));
   return trend.flatMap(w => {
     if (w.week) return [{ ...w, week: w.week }];
     const [week, ...others] = new Set(w.dates.map(weekMonday));
