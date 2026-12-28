@@ -10,6 +10,7 @@ import { PERIOD_KEYS, type PeriodKey } from '../shared/rules/periods.js';
 import { edgeClockMinutes, type PeriodEdge } from '../shared/periodEdge.js';
 import { allStretches, directionStretch, rowOwnStop, tailStretches } from '../shared/measuringStop.js';
 import type { RouteDepartureSpan } from '../shared/routeProperties.js';
+import type { StopLeavingValues } from '../shared/stopLeavingValues.js';
 import type { StopEdgesByPeriod } from '../shared/stopEdges.js';
 
 /** group key -> stop -> minute -> whether every departure at that minute was estimated (stopDepartureIndex's estimatedDeps). */
@@ -72,7 +73,9 @@ export function annotateRowEstimated(p: Props, estimatedDeps: EstimatedDeps, gro
   const ref = rowOwnStop(meta as never);
   for (const edge of Object.values((p.rowMeasuringStopEdge as EdgeMap | undefined) ?? {})) markEdge(edge, ref ? byHeadsign?.get(ref) : undefined);
   for (const edge of Object.values((p.rowSubstituteEdge as Record<string, PeriodEdge & { stop?: string }> | undefined) ?? {})) markEdge(edge, edge.stop ? byHeadsign?.get(edge.stop) : undefined);
-  for (const [stopId, entry] of Object.entries((p.stopPeriodEdges as Record<string, StopEdgesByPeriod> | undefined) ?? {})) {
+  // CIV-7591: and the stop card's copy at stops where some of the row's buses end.
+  const leaving = Object.entries((p.stopLeavingValues as Record<string, StopLeavingValues> | undefined) ?? {}).flatMap(([id, v]) => (v.edges ? [[id, v.edges] as const] : []));
+  for (const [stopId, entry] of [...Object.entries((p.stopPeriodEdges as Record<string, StopEdgesByPeriod> | undefined) ?? {}), ...leaving]) {
     const minutes = byHeadsign?.get(stopId);
     for (const pk of PERIOD_KEYS) {
       const span = entry[pk];

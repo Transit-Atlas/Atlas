@@ -10,12 +10,16 @@ describe('whether a trip takes riders on from a stop (CIV-6453)', () => {
     expect(ridesOn('t', '1')).toBe(true);
     expect(ridesOn('t', '2')).toBe(false);
   });
-  it('a trip that calls at one bay and ends at another bay of the station leaves the stops before it, not the station', () => {
+  it('a trip that calls at one bay and ends at another bay of the station leaves the stops before it, not the station or its bays', () => {
     const calls = (...stops: string[]) => stops.map((stop_id, i) => ({ stop_id, stop_sequence: i + 1 }));
     const ridesOn = makeRidesOn(new Map([['ends', calls('A', 'S1', 'S2')], ['through', calls('A', 'S1', 'S2', 'B')], ['loop', calls('S1', 'A', 'S2')], ['shuttle', calls('S1', 'S2', 'S2')], ['layover', [...calls('S1', 'S2'), { stop_id: 'Garage', stop_sequence: 3, pickup_type: '1', drop_off_type: '1' }]]]), new Map([['S1', 'S'], ['S2', 'S']]));
     expect(ridesOn('ends', 1, 'A')).toBe(true);
     expect(ridesOn('ends', 2, 'S')).toBe(false);
-    expect(ridesOn('ends', 2, 'S1')).toBe(true);
+    // VTA 70 at Milpitas BART: every bus at the first bay pulls ahead to the next one and ends there, so the bay gives no line either (CIV-7591).
+    expect(ridesOn('ends', 2, 'S1')).toBe(false);
+    expect(ridesOn('through', 2, 'S1')).toBe(true);
+    expect(ridesOn('loop', 1, 'S1')).toBe(true);
+    expect(ridesOn('shuttle', 1, 'S1')).toBe(true);
     expect(ridesOn('ends', 3, 'S')).toBe(false);
     expect(ridesOn('through', 2, 'S')).toBe(true);
     expect(ridesOn('loop', 1, 'S')).toBe(true);
