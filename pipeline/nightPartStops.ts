@@ -38,7 +38,8 @@ export function nightStopServed(d: DirectionStretches, gap: number, stop: string
 
 /**
  * The stops of one drawn line that have night service, given each stop's answer in travel order. A stop no trip counts at (null: a
- * station's own id) goes with the stop before it, and fewer than NIGHT_PART_MIN_STOPS unserved stops in a row are kept, so the line
+ * station's own id) is kept only between kept stops, so the line never runs on to a station the night trains skip (New York's 2 stops at
+ * Franklin Av, not Nostrand Av), and fewer than NIGHT_PART_MIN_STOPS unserved stops in a row are kept, so the line
  * isn't cut at them. `gap`: whether a longer run is left out.
  */
 export function nightPart(stops: readonly string[], served: readonly (boolean | null)[]): { stops: string[]; gap: boolean } {
@@ -51,11 +52,11 @@ export function nightPart(stops: readonly string[], served: readonly (boolean | 
     if (to - from >= NIGHT_PART_MIN_STOPS) for (let k = from; k < to; k++) out.add(known[k]);
     from = to;
   }
-  const kept: string[] = [];
-  let last = known.length > 0 && !out.has(known[0]);
-  stops.forEach((stop, i) => {
-    if (served[i] != null) last = !out.has(i);
-    if (last) kept.push(stop);
+  let next = 0;
+  const kept = stops.filter((_, i) => {
+    while (next < known.length && known[next] < i) next++;
+    const beside = served[i] == null ? [known[next - 1], known[next]].filter(k => k != null) : [i];
+    return beside.length > 0 && beside.every(k => !out.has(k));
   });
   return { stops: kept, gap: out.size > 0 };
 }

@@ -45,7 +45,10 @@ describe('CIV-7356: the stops a route\'s night buses serve', () => {
 
   it('one stop alone never cuts the line, and a stop with no trips goes with the one before', () => {
     expect(nightPart(['a', 'b', 'c', 'd'], [true, false, true, true])).toEqual({ stops: ['a', 'b', 'c', 'd'], gap: false });
-    expect(nightPart(['a', 'station', 'b', 'c'], [true, null, false, false])).toEqual({ stops: ['a', 'station'], gap: true });
+    expect(nightPart(['a', 'station', 'b', 'c'], [true, null, false, false])).toEqual({ stops: ['a'], gap: true });
+    // New York's 2 at night: past Franklin Av the next station's own id comes before its platform, where only the 4 stops.
+    expect(nightPart(['station a', 'a', 'station b', 'b', 'station c', 'c', 'd'], [null, true, null, true, null, false, false]))
+      .toEqual({ stops: ['station a', 'a', 'station b', 'b'], gap: true });
   });
 
   it('counts a next morning\'s bus only at the stops that bus serves', () => {
