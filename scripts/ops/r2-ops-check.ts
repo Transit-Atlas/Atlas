@@ -21,7 +21,7 @@
 import { CODE_REPO } from '../../shared/codeRepo.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
-import { workerErrorLines, workerRuns } from './workerErrors.ts';
+import { workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const R2_OPS_ISSUE_TITLE = 'R2 operations above normal';
@@ -367,6 +367,8 @@ async function main(): Promise<void> {
   // CIV-7781: the Workers' failures, by kind and hour: the day's, or a hand run's last 7 days. Only for the log, as the sizes are.
   const workersFrom = dryRun ? new Date(Date.parse(`${day}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : day;
   console.log(await workerRuns(graphql, account, workersFrom, day).then(got => workerErrorLines(got, workersFrom, day).join('\n'), (e: unknown) => `Worker failures not read: ${e instanceof Error ? e.message : e}`));
+  // CIV-7779: a Worker's reads look like any other in the storage counts; its own hours help tell them apart, though what they count as requests isn't reads alone. Hand runs only.
+  if (dryRun) console.log(await workerHours(graphql, account, day).then(got => workerHourLines(got, day).join('\n'), (e: unknown) => `Workers by hour not read: ${e instanceof Error ? e.message : e}`));
   const pace = budgetPace(rows, day, opClass);
   console.log(budgetLine(pace));
   const runs = spikes.length || pace.over ? await runsOn(day) : [];

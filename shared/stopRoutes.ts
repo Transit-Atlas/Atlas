@@ -10,10 +10,13 @@ import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './str
 import { overnightRowNumber } from './routeCardRowValue';
 import { ownOvernightTripsAt } from './stopOvernightOwn';
 import { agencyNames } from './agencyName';
+import { branchNamesPlace } from './format';
+import { lonLatPoint, type LatLon } from './geoDistance';
+import { lineEndOf, rowEndStopId, rowLoopsBackTo, withStationStops } from './rowEndStop';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
 import { noTripsInPeriod } from './stopRoutePeriods';
-import { endsOnlyAtStation } from './endOnlyStationLines';
+import { dropRowsThatOnlyEnd, endsOnlyAtStation } from './endOnlyStationLines';
 import { routeCardNoNumberWords } from './routeCardNotices';
 import type { DayType } from './dayTypes';
 import type { PeriodKey } from './config';
@@ -206,7 +209,7 @@ const stopRouteHead = (slug: string, facts: ReturnType<typeof buildRouteFacts>) 
 const loneKey = (slug: string, p: ShapeProperties) => `${slug}::${p.routeId}::${(p as any).directionId ?? 0}::${p.headsign ?? ''}`;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-type Branch = { stopId?: string; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string };
+type Branch = { stopId?: string; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true };
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
 
@@ -394,8 +397,20 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   const stopNameBySlug = new Map(Object.entries(layers).map(([slug, fc]) => [slug, new Map(fc.features
     .filter(f => f.geometry?.type === 'Point' && (f.properties as { stopId?: unknown })?.stopId != null)
     .map(f => [String((f.properties as { stopId: unknown }).stopId), String((f.properties as { stopName?: unknown }).stopName ?? '')] as const))]));
+  // CIV-7795: the stop a row ends at; read from its line only where the sign names no place, as only those rows are named after it.
+  const stopPoints = new Map<string, Map<string, LatLon>>();
+  const pointsOf = (slug: string) => stopPoints.get(slug) ?? stopPoints.set(slug, new Map(layers[slug].features.flatMap(f => f.geometry?.type === 'Point' && f.properties?.stopId != null
+    ? [[String(f.properties.stopId), lonLatPoint(f.geometry.coordinates)] as const] : []))).get(slug)!;
+  // The card's stops and every stop of their station: a bus that ends at another platform goes nowhere from here (Brampton 11 at Lisgar GO).
+  const stationStops = new Map<string, Set<string>>();
+  const hereAndStation = (slug: string) => stationStops.get(slug) ?? stationStops.set(slug, withStationStops(siblingIdsByAgency[slug], layers[slug]?.features ?? [])).get(slug)!;
+  const rowEnd = (slug: string, p: ShapeProperties, geometry: GeoJSON.Geometry | null): Pick<Branch, 'endStopId' | 'loopsHere' | 'endsHere'> => {
+    if (branchNamesPlace(p.headsign, p.routeShortName ?? '', p.routeLongName ?? null)) return p.stopOrder?.length ? { endStopId: p.endStopId ?? p.stopOrder[p.stopOrder.length - 1] } : {};
+    const endStopId = rowEndStopId(p, lineEndOf(geometry), pointsOf(slug), layers[slug].features.map(f => f.properties as unknown as ShapeProperties));
+    return endStopId == null ? {} : { endStopId, ...(rowLoopsBackTo(p, endStopId, hereAndStation(slug)) ? { loopsHere: true as const } : hereAndStation(slug).has(endStopId) ? { endsHere: true as const } : {}) };
+  };
   const endName = (slug: string, id: string) => {
-    const name = siblingIdsByAgency[slug]?.has(id) ? '' : stopNameBySlug.get(slug)?.get(id) ?? '';
+    const name = hereAndStation(slug).has(id) ? '' : stopNameBySlug.get(slug)?.get(id) ?? '';
     return name ? { endStopName: name } : {};
   };
   const sharedIndexBySlug = new Map(Object.entries(layers).map(([slug, fc]) => [slug, buildSharedStopIndex(fc.features)]));
@@ -418,7 +433,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   // last trip and at its stops"): each route direction's lone trips at the stop (RouteProperties.stopLoneDepartures), by
   // destination. CIV-4659: the pipeline already counts them in the row's own stop figures (stopPeriodHeadways and the rest), so
   // they join only the trip words a row with no figure reads (StopRouteGroup shows the words only then), never a figure here.
-  const lone = new Map<string, { slug: string; p: ShapeProperties; stopId: string; minutes: Set<number> }>();
+  const lone = new Map<string, { slug: string; p: ShapeProperties; geometry: GeoJSON.Geometry | null; stopId: string; minutes: Set<number> }>();
   if (period !== 'all') {
     for (const [slug, fc] of Object.entries(layers)) {
       const siblingIds = siblingIdsByAgency[slug] || new Set<string>();
@@ -430,7 +445,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           const minutes = p.stopLoneDepartures[sId];
           if (!minutes?.length) continue;
           const key = loneKey(slug, p);
-          const entry = lone.get(key) ?? lone.set(key, { slug, p, stopId: sId, minutes: new Set() }).get(key)!;
+          const entry = lone.get(key) ?? lone.set(key, { slug, p, geometry: f.geometry, stopId: sId, minutes: new Set() }).get(key)!;
           for (const m of minutes) entry.minutes.add(m);
         }
       }
@@ -616,7 +631,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         entry.branches.set(branchKey, {
           rKey: facts.key,
           headsign: p.headsign ?? null,
-          ...(((p.stopOrder as string[] | undefined) ?? []).length ? { endStopId: (p.endStopId as string | undefined) ?? (p.stopOrder as string[])[(p.stopOrder as string[]).length - 1] } : {}),
+          ...rowEnd(slug, p, f.geometry),
           service: service.value == null && standIn != null && !periodText
             ? { ...service, value: standIn, provenance: 'all-day-summary' }
             : service,
@@ -660,7 +675,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   }
   // CIV-4537: a stop whose only service for a route's direction is lone trips has no row above; it gets one with no figure that
   // reads those trips ("1 trip from 4–5 AM"), unless the period has none of them.
-  for (const { slug, p, stopId, minutes } of lone.values()) {
+  for (const { slug, p, geometry, stopId, minutes } of lone.values()) {
     const dirId = (p as any).directionId ?? 0;
     const facts = buildRouteFacts(p, slug);
     const existing = routeMap.get(facts.shortName);
@@ -676,6 +691,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
     entry.branches.set(`${dirId}::${p.headsign ?? ''}`, {
       rKey: facts.key,
       headsign: p.headsign ?? null,
+      ...rowEnd(slug, p, geometry),
       service: { value: null, provenance: 'none' },
       rowHeadway: null,
       directionId: dirId,
@@ -725,6 +741,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       }
     }
   }
+  // Last, so a route it takes off isn't brought back as one with no number.
+  dropRowsThatOnlyEnd(routeMap, day, period);
   return [...Array.from(routeMap.entries())
     .sort(([a], [b]) => compareRouteNumber(a, b))
     .map(([, v]) => ({
@@ -736,7 +754,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       routeType: v.routeType,
       branches: Array.from(v.branches.values())
         .sort((a, b) => a.directionId - b.directionId || (a.service.value ?? Infinity) - (b.service.value ?? Infinity))
-        .map(b => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}) })),
+        .map(b => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}), ...(b.loopsHere ? { loopsHere: b.loopsHere } : {}) })),
     })), ...[...noNumber.values()].sort((a, b) => compareRouteNumber(a.shortName, b.shortName))];
 }
 

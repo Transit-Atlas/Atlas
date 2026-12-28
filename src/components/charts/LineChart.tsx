@@ -141,7 +141,7 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
               const pts = r.filter(p => secondOf.has(p));
               return pts.length > 1 && <path key={`s${k}`} d={pts.map((p, i) => `${i ? 'L' : 'M'}${px(p.x)},${py(secondOf.get(p)!)}`).join('')} fill="none" stroke={SECOND_LINE_COLOR} strokeWidth={2} strokeLinejoin="round" />;
             })}
-            {!bars && real.map((p, i) => secondOf.has(p) && <circle key={`s${i}`} cx={px(p.x)} cy={py(secondOf.get(p)!)} r={3.5} fill={SECOND_LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
+            {!bars && real.map((p, i) => secondOf.has(p) && <circle key={`s${i}`} cx={px(p.x)} cy={py(secondOf.get(p)!)} r={3.5} fill={SECOND_LINE_COLOR} stroke="var(--bg-card)" strokeWidth={1.5} />)}
             {bars && real.map((p, i) => {
               const w = Math.max(2, Math.min(colW * BAR_SHARE, BAR_MAX_W)), lower = stackOf.get(p) ?? 0;
               return (
@@ -156,11 +156,11 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
               const pts = r.filter(p => secondOf.has(p));
               return pts.length > 1 && <path key={`sb${k}`} d={pts.map((p, i) => `${i ? 'L' : 'M'}${px(p.x)},${py(secondOf.get(p)!)}`).join('')} fill="none" stroke={SECOND_LINE_COLOR} strokeWidth={2} strokeLinejoin="round" />;
             })}
-            {bars && real.map((p, i) => secondOf.has(p) && <circle key={`sb${i}`} cx={px(p.x)} cy={py(secondOf.get(p)!)} r={3.5} fill={SECOND_LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
+            {bars && real.map((p, i) => secondOf.has(p) && <circle key={`sb${i}`} cx={px(p.x)} cy={py(secondOf.get(p)!)} r={3.5} fill={SECOND_LINE_COLOR} stroke="var(--bg-card)" strokeWidth={1.5} />)}
             {!bars && runs.map((r, k) => r.length > 1 && (
               <path key={k} d={r.map((p, i) => `${i ? 'L' : 'M'}${px(p.x)},${py(p.y)}`).join('')} fill="none" stroke={LINE_COLOR} strokeWidth={2} strokeLinejoin="round" />
             ))}
-            {!bars && real.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={3.5} fill={LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
+            {!bars && real.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={3.5} fill={LINE_COLOR} stroke="var(--bg-card)" strokeWidth={1.5} />)}
             {labelled && (
               <text data-point-label x={px(labelled.x)} y={py(labelled.y) - 10} textAnchor={anchorAt(px(labelled.x), PAD.left, PAD.left + plotW)} className={CHART_LABEL} fill="var(--text-primary)">
                 <tspan className="font-bold">{formatY(labelled.y)}</tspan> {labelled.label}

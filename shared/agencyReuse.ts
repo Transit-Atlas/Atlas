@@ -47,8 +47,11 @@ export function agencyReuseHolders(pointer: Partial<AgencyFilePointer> | null | 
   return [...new Set(Object.values(pointer?.agencyReuse ?? {}))].filter(id => id !== own).sort();
 }
 
+/** What follows the slug in a timetable file's name (CIV-7775: a release holds these too; read through releaseTimetable.ts). */
+export const TIMETABLE_SUFFIX = '-timetable';
+
 /** What can follow a slug in an agency file's name (before `.json`), other than nothing (the route file). */
-export const AGENCY_FILE_SUFFIXES: readonly string[] = ['-stops', '-corridors', '-sections', '-stop-edges', STRETCHES_SUFFIX, ...AGENCY_DAY_SUFFIXES];
+export const AGENCY_FILE_SUFFIXES: readonly string[] = ['-stops', '-corridors', '-sections', '-stop-edges', TIMETABLE_SUFFIX, STRETCHES_SUFFIX, ...AGENCY_DAY_SUFFIXES];
 
 /** The agency an agencies/ folder file belongs to (`<slug>-day-weekday.json` -> `<slug>`), or null for a name that isn't `<slug><suffix>.json`. */
 export function agencySlugOfFile(name: string): string | null {

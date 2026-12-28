@@ -13,7 +13,8 @@ import { SITE_URL } from '../shared/rules/paths';
 import { MAP_URL } from '../shared/urlSchema';
 import { AGENCIES_PARAM } from '../shared/shareUrlState';
 import { buildRouteKey } from '../shared/routeKey';
-import { isoDate } from '../shared/dateText';
+import { isoDate, longDate } from '../shared/dateText';
+import { endDateWithListingEnd, listingEndOf, listingEndsNamed, routeEndedWords } from './listingEnd';
 import { noEndDateValidThrough } from '../shared/agencyPages';
 import { NO_END_DATE_SHORT, ROLLING_END_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
@@ -105,9 +106,9 @@ export const figuresHiddenNote = (end: string): string =>
   `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
 const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source'];
 /** An answer for an ended-long agency without its figures: only what it was asked about, the end date and the note. */
-function withoutFigures(answer: object, end: string): object {
+function withoutFigures(answer: object, end: string, note = figuresHiddenNote(end)): object {
   const kept = Object.fromEntries(Object.entries(answer).filter(([k]) => KEPT_WHEN_HIDDEN.includes(k)));
-  return { ...kept, scheduleEnded: figuresHiddenNote(end), figuresHidden: true };
+  return { ...kept, scheduleEnded: note, figuresHidden: true };
 }
 
 /** CIV-5153 (#1584): the answer's end date with the note to give it, placed right after scheduleValidThrough. */
@@ -244,6 +245,29 @@ export async function withTemporarySchedule(result: unknown, args: Args, tool: s
   return until ? { ...result, temporarySchedule: temporaryScheduleNotice(found ? 'route' : 'agency', until), temporaryScheduleNote: MCP_ANSWER_NOTES.temporarySchedule } : result;
 }
 
+/** CIV-7090: one agency's answer with its listing end said, and the route's own last day where the file's comes later. A route past its last day says so, and shows no figures over ENDED_SCHEDULE_HIDE_DAYS days after it; a tool that reads other dates (READS_MAP_WEEK) only says it, since its figures are not that week's. */
+async function withListingEnd(result: unknown, args: Args, tool: string, named: Awaited<ReturnType<typeof namedAgency>>, today: string, used: readonly string[] = []): Promise<unknown> {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return scheduleEndsSoon(result, today);
+  const answered = (result as { agency?: unknown }).agency;
+  const a = named ?? (typeof answered === 'string' ? (await data.publicAgencies()).find(x => x.name === answered) : null);
+  const ownFigures = READS_MAP_WEEK.has(tool) || tool === 'routes_near', listing = await listingEndOf(a, args, result, ownFigures);
+  if (!listing || endedLongIso((result as { scheduleValidThrough?: unknown }).scheduleValidThrough, today)) {
+    const out = scheduleEndsSoon(result, today);
+    return { ...(out as object), ...(listing ? {} : await listingEndsNamed(out as object, [...agencyNamesIn(out), ...used])) };
+  }
+  const { own, lastDay, fields } = listing, dated = lastDay ? { ...result, scheduleValidThrough: lastDay } : result;
+  if (own && own.lastDay < today) {
+    if (!ownFigures) return { ...dated, routeEnded: MCP_ANSWER_NOTES.routeLastDay(own.route, longDate(own.lastDay)!), ...fields };
+    const { words, hidden } = routeEndedWords(own, today);
+    return { ...(hidden ? withoutFigures(dated, own.lastDay, words) : { ...dated, routeEnded: words }), ...fields };
+  }
+  // Every route compared has ended: each row says so, and the date is the last of theirs, already past.
+  if (lastDay && lastDay < today) return { ...dated, ...fields };
+  const out = scheduleEndsSoon(dated, today) as Record<string, unknown>, end = out.scheduleValidThrough;
+  const whole = !lastDay && 'scheduleValidThroughNote' in out && typeof end === 'string' ? endDateWithListingEnd(a, end) : null;
+  return { ...out, ...(whole ? { scheduleValidThroughNote: MCP_ANSWER_NOTES.giveEndDateLine(whole) } : {}), ...fields };
+}
+
 /** #1591: answers that use no agency's data (find_route's closest guesses), so they carry no feed credit. */
 const UNCREDITED = new WeakSet<object>();
 export const withoutCredit = <T extends object>(answer: T): T => { UNCREDITED.add(answer); return answer; };
@@ -261,12 +285,12 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     const raw = await h(args);
     // A one-agency answer's end-date wording reads that agency's own today, as the site does; multi-agency
     // answers keep the UTC default until each row can carry its zone.
-    const named = await namedAgency(args);
-    const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
+    const named = await namedAgency(args), used = raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined;
+    const out = await withTemporarySchedule(await withListingEnd(await withAgencyScheduleEnd(raw, args, named), args, name, named, agencyTodayIso(named?.slug, named?.timezone), used), args, name, named);
     // CIV-5279: an agency found by a place it serves is named as such, so its answer never reads as another agency's.
     const place = named && out && typeof out === 'object' && !Array.isArray(out) ? await data.foundByPlace(named, String(args.agency)) : null;
     const byPlace = named && place ? { ...(out as object), agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace(String(args.agency), named.name, place) } : out;
-    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? byPlace : withFeedCredits(byPlace, raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined);
+    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? byPlace : withFeedCredits(byPlace, used);
   }])) as T;
 }
 export const SOURCE = "Atlas's published schedule data for this agency.";

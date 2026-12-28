@@ -5,7 +5,8 @@
 
 /** The operations a month may reach, from the billing month starting `from` (the plan on CIV-6370, 2026-12-26). The one place they are set. */
 export const MONTH_LIMITS = [
-  { from: '2026-12-18', A: 3_000_000, B: 16_000_000 },
+  // 2 million writes, not 3 (CIV-7818): each started million costs $4.50, and since the savings the month can end under the second.
+  { from: '2026-12-18', A: 2_000_000, B: 16_000_000 },
   // The free operations: past either, the month costs more than the plan, storage and CPU.
   { from: '2027-01-18', A: 1_000_000, B: 10_000_000 },
 ] as const;
@@ -44,6 +45,8 @@ export function monthBill(ops: { A: number; B: number }): number {
 
 export interface BudgetPace {
   from: string; day: number; days: number;
+  /** The days the pace is taken from, first and last. */
+  paceFrom: string; paceTo: string;
   soFar: { A: number; B: number }; pace: { A: number; B: number };
   billSoFar: number; bill: number;
   limits: { A: number; B: number };
@@ -74,7 +77,7 @@ export function budgetPace(rows: readonly DayCount[], day: string, classOf: (act
   const price = (c: { cls: 'A' | 'B'; count: number }) => c.count * R2_PRICE[c.cls].perMillion;
   const causes = [...by.values()].sort((a, b) => price(b) - price(a)).slice(0, 2);
   const limits = limitsFor(from), overIn = (['A', 'B'] as const).filter(cls => pace[cls] > limits[cls]);
-  return { from, day: done, days, soFar, pace, billSoFar: monthBill(soFar), bill, limits, overIn, over: overIn.length > 0, causes };
+  return { from, day: done, days, paceFrom: recent, paceTo: day, soFar, pace, billSoFar: monthBill(soFar), bill, limits, overIn, over: overIn.length > 0, causes };
 }
 
 const n = (x: number) => x.toLocaleString('en-US');
@@ -85,7 +88,7 @@ const opsText = (p: BudgetPace, cls: 'A' | 'B') =>
 
 /** The one line the log prints every day. */
 export const budgetLine = (p: BudgetPace) =>
-  `Cloudflare bill, month from ${p.from}, day ${p.day} of ${p.days}: ${usd(p.billSoFar)} so far, and ${usd(p.bill)} before tax if the days left run like the last ${PACE_DAYS}. ${opsText(p, 'A')}; ${opsText(p, 'B')}.`;
+  `Cloudflare bill, month from ${p.from}, day ${p.day} of ${p.days}: ${usd(p.billSoFar)} so far, and ${usd(p.bill)} before tax if the days left run like the last ${PACE_DAYS} (${p.paceFrom} to ${p.paceTo}; one busy day among them keeps this high until it drops out). ${opsText(p, 'A')}; ${opsText(p, 'B')}.`;
 
 /** What the issue's marker says of the budget: it changes with the month, the class over its limit and each further $10, not every day. */
 export const budgetMarks = (p: BudgetPace): string[] => (p.over ? [`budget ${p.from} ${p.overIn.join('+')} over ${usd(Math.floor(p.bill / 10) * 10)}`] : []);
