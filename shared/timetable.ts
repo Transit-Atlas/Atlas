@@ -421,24 +421,6 @@ export function dayFirstAfterNightTail(list: readonly number[]): number | null {
 }
 
 /**
- * CIV-7752: the next day's early starts (0:xx) that are the end of this day's service, a day later: each no more than PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN
- * after the one before it, from this day's last (CTA 12 on Saturday: Sunday's file runs to 1:18 AM, then from 3:48). None where the next day's
- * begin after a longer break. Null where they never break before the morning, so the night and the next day can't be told apart.
- */
-export function nightStartsAfter(day: readonly number[], next: readonly number[]): number[] | null {
-  if (!day.length) return [];
-  const night: number[] = [];
-  let last = Math.max(...day);
-  for (const start of next.map(s => s + MINUTES_PER_DAY).sort((a, b) => a - b)) {
-    if (start - last > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN) return night;
-    if (start >= MINUTES_PER_DAY + PERIOD_MINUTES.amPeak.start) return null;
-    night.push(start);
-    last = Math.max(last, start);
-  }
-  return night;
-}
-
-/**
  * CIV-6783: a trip this many stops shorter than its direction's full-route bus is still a normal trip (one terminal more or
  * less: TTC 21's Sunday trips call at 44 or 45 stops); any shorter is a short trip.
  */

@@ -55,11 +55,20 @@ describe('a line\'s first and last are trips people can board', () => {
     expect(withBoardableTrips(span(226, 36 + 1440), list, runs(list), next).last).toBe('1:18 AM (after midnight)');
     expect(withBoardableTrips(span(226, 82 + 1440), list, runs(list), [trip(400), trip(700)]).last).toBe('11:54 PM');
   });
-  it('one the timetable has no bus for stays (a bus that runs only on Mondays), and so does one 70 minutes after the other way\'s last (LIRR Montauk: 12:40 AM)', () => {
+  it('and that night\'s bus is no first of the next day, one direction at a time (NJ Transit 139 on Sunday: 3:39 AM, not 2:07)', () => {
+    const list = [trip(127), trip(219), trip(1200), trip(240, { dir: 1 }), trip(300, { dir: 1 }), trip(1590, { dir: 1 })];
+    const before = new Map([[0, [400, 1481]], [1, [400, 1590]]]);
+    expect(withBoardableTrips(span(127, 1590), list, runs(list), [trip(400), trip(400, { dir: 1 })], [], before).first).toBe('3:39 AM');
+  });
+  it('a route whose buses run through to the morning keeps its first (NJ Transit 501 on Saturday: 4:30 AM, not 8:21; made-up times)', () => {
+    const list = [trip(200), trip(270), trip(325), trip(390), trip(501), trip(1430)];
+    expect(withBoardableTrips(span(270, 1430), list, runs(list), [trip(400)], [], new Map([[0, [400, 1435, 1560]]])).first).toBe('4:30 AM');
+  });
+  it('one the timetable has no bus for stays (a bus that runs only on Mondays), and so does one before 2 AM, however long the wait before it (LIRR Montauk\'s 12:40 AM, 107 minutes after the 10:53 PM; made-up times)', () => {
     const list = [trip(300), trip(1434)];
     expect(withBoardableTrips(span(300, 50 + 1440), list, runs(list), [trip(8), trip(400)]).last).toBe('12:50 AM (after midnight)');
-    const both = [trip(40, { dir: 1 }), trip(250, { dir: 1 }), trip(300), trip(1373, { dir: 1 }), trip(1410)];
-    expect(withBoardableTrips(span(250, 40 + 1440), both, runs(both)).last).toBe('12:40 AM (after midnight)');
+    const late = [trip(40), trip(250), trip(1373)];
+    expect(withBoardableTrips(span(250, 40 + 1440), late, runs(late), late, [], new Map([[0, [40, 250, 1373]]]))).toMatchObject({ first: '4:10 AM', last: '12:40 AM (after midnight)' });
   });
   it('a gap in the middle of the day is no night before: the first bus stays (GO 31 at 4 AM, TransLink N19 on Saturday at 4:34)', () => {
     const early = [trip(240), trip(245), trip(655), trip(1600)];

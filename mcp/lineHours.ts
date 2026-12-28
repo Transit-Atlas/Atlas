@@ -35,7 +35,8 @@ export async function lineHours(agency: { slug: string }, r: RouteRows, found: R
   // Friday's is Saturday's file, which a weekday's last can come from.
   const last = data.serviceClockMinutes(given?.last ?? ''), early = last == null ? null : last - MINUTES_PER_DAY;
   const saturday = day === 'Weekday' && early != null && early >= 0 && !boardable?.runs.some(([start, end]) => Math.floor(start) <= early && early <= Math.ceil(end)) ? (await trips.boardableTrips(slug, ids, 'Saturday').catch(() => null))?.boardable : undefined;
-  return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay, saturday) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
+  const before = await trips.startsDayBefore(slug, ids, day).catch(() => null);
+  return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay, saturday, before) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
 }
 
 /** The directions that give a last, or a later trip from another stop, after the line's own last trip has set off; null where none does. */

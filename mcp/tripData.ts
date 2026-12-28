@@ -16,6 +16,7 @@ import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
+import { nightStartsAfter } from '../shared/nightStarts';
 import { DAY_BIT, visitsOf, noPickupOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
@@ -420,10 +421,16 @@ async function originsOf(slug: string, routeIds: readonly string[], day: DayType
 /** CIV-7752: the day whose file holds a day's buses after midnight, where they are written as 0:xx: a weekday stands for its own next morning (CIV-7522). */
 export const dayAfter = (day: DayType): DayType => (day === 'Saturday' ? 'Sunday' : 'Weekday');
 
-/** CIV-7752: the routes' trips on the day after a Saturday or Sunday; null on a weekday, whose own file has its night, and where the timetable has no service that day. */
+/** When each direction's trips set off the day before, whose last buses this day's file starts with; null where the timetable has no service that day. */
+export async function startsDayBefore(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<number, number[]> | null> {
+  const before = day === 'Sunday' ? 'Saturday' : 'Weekday', index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index?.trips.some(t => t[2] & DAY_BIT[before]) ? routeStartsByDirection(slug, routeIds, before) : null;
+}
+
+/** CIV-7752: the routes' trips on the day after; null where the timetable has no service that day. */
 async function nextNightOf(slug: string, routeIds: readonly string[], day: DayType, index: TimetableIndex) {
-  if (day === 'Weekday' || !index.trips.some(t => t[2] & DAY_BIT[dayAfter(day)])) return null;
-  return (await originsOf(slug, routeIds, dayAfter(day), () => null))?.trips ?? null;
+  if (!index.trips.some(t => t[2] & DAY_BIT[dayAfter(day)])) return null;
+  return (await originsOf(slug, routeIds, dayAfter(day), () => null))?.trips ?? [];
 }
 
 /** These trips, each with its call at every place one of them starts. */
@@ -460,7 +467,11 @@ export async function spansAtOneStop(slug: string, routeIds: readonly string[], 
   const trips = calls.filter(t => !t.next), early = next && calls.filter(t => t.next);
   // directionSpansFor's own order: the card rows' directions, by id.
   const dirs = [...new Set(cardRows(rows).map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
-  return spans.map((span, k) => timedAtOneStop(span, trips.filter(t => t.dir === dirs[k]), read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null, day === 'Weekday', early && nightTrips(trips.filter(t => t.dir === dirs[k]), early.filter(t => t.dir === dirs[k]))));
+  const beforeStarts = await startsDayBefore(slug, routeIds, day);
+  return spans.map((span, k) => {
+    const own = trips.filter(t => t.dir === dirs[k]), before = beforeStarts && nightStartsAfter(beforeStarts.get(dirs[k]) ?? [], own.map(t => t.at.get(t.from)!.dep));
+    return timedAtOneStop(span, own, read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null, day === 'Weekday', early && nightTrips(own, early.filter(t => t.dir === dirs[k])), before);
+  });
 }
 
 /**
