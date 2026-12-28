@@ -17,9 +17,9 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=41",
   "lastFeedExpiry": "20270410",
-  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
+  "lastFeedVersion": "202612280/20261227 21:00:00/20261228 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2473/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Nanaimo, British Columbia",
     "Parksville, British Columbia",
@@ -39,7 +39,7 @@
     "Oyster Bay 12, British Columbia",
     "Saanich, British Columbia"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
@@ -60,7 +60,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -70,14 +70,15 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=41",
   "lastPeekedExpiry": "20270410",
-  "lastServiceWeek": "4067e7121c1ad9a0",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270410-7c6933e06d0dc49b",
-  "lastFeedContentKey": "38f61a467e2c760a",
-  "lastTimetableKey": "0ead006a190b7cd1",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "5dfda5d46d4489f0",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20270410-902932f3cf7b4523",
+  "lastFeedContentKey": "f4674a351f3303fe",
+  "lastTimetableKey": "3f1820a950b9ca4d",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "dd827c66b666728c",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226"
 }

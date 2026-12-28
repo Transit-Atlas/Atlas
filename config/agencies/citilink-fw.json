@@ -19,12 +19,12 @@
   "ntdId": "50044",
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": "Updated: Dec 22, 2026, 1:40 PM",
-  "lastRefreshedAt": "2026-12-24",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Fort Wayne, Indiana",
     "New Haven, Indiana"
   ],
-  "lastFeedCheckAt": "20261224",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -39,15 +39,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 76,
+      "featureCount": 74,
       "feedExpiry": "20270131",
-      "routeCount": 21,
+      "routeCount": 20,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-24"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2266/latest.zip",
@@ -56,7 +56,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "16f61fdf0760b0a9",
+  "lastServiceWeek": "d068084d5082c400",
   "feedObtainedAt": "20261224",
   "lastFeedStart": "20260302",
   "lastTimetableKey": "6afeb8400adcb377",

@@ -472,7 +472,7 @@ async function runShard(shard: Shard, env: Env, scheduledTime: number): Promise<
   if ('v2Slugs' in shard) {
     const feeds = shard.v2Slugs.map(liveRecorderFeed).filter((f): f is LiveRecorderFeed => f != null);
     const v2Env = env as unknown as Parameters<typeof recordRun>[1];
-    // #1815: and the hour before's pack for one agency, in the first minutes of each hour.
+    // #1815: and the hour before's pack for one group of agencies, in the first minutes of each hour.
     // #1959: recordRun logs each slot as it lands, so only the pack's results are left for the end-of-run log.
     const [, packed] = await Promise.all([recordRun(feeds, v2Env, scheduledTime), packRun(feeds, v2Env, scheduledTime)]);
     return packed;

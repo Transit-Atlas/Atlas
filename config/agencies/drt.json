@@ -15,10 +15,10 @@
     -78.58
   ],
   "feedUrl": "https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip",
-  "lastFeedExpiry": "20270103",
+  "lastFeedExpiry": "20270221",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-726/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Oshawa, Ontario",
     "Whitby, Ontario",
@@ -34,10 +34,10 @@
     "Newmarket, Ontario",
     "Barrie, Ontario"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270221",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -45,17 +45,17 @@
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 2,
+      "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
       "featureCount": 203,
-      "feedExpiry": "20270103",
+      "feedExpiry": "20270221",
       "routeCount": 36,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Toronto",
   "lastFeedSourceKind": "configured",
@@ -64,14 +64,14 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "75308319bae03faf",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261130",
-  "lastRawArchiveKey": "20270103-536b2ac65f0054bd",
-  "lastFeedContentKey": "d9bcc5f495755625",
-  "lastTimetableKey": "c0ff61cefde60157",
-  "timetableChangedAt": "20261208",
+  "lastPeekedExpiry": "20270221",
+  "lastServiceWeek": "737d43b4988de490",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261221",
+  "lastRawArchiveKey": "20270221-ba8b861d43aa7b35",
+  "lastFeedContentKey": "236890b943d84797",
+  "lastTimetableKey": "d78ddae0be2ef55d",
+  "timetableChangedAt": "20261228",
   "dataLicense": {
     "url": "https://www.durham.ca/en/regional-government/open-data.aspx",
     "attribution": "optional",
@@ -79,5 +79,7 @@
     "checkedOn": "2026-12-12"
   },
   "lastProcessConfigKey": "71069ca7eda00a1d",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261221",
+  "nextResumeDate": "20270104"
 }
