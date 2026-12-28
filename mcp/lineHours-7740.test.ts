@@ -3,7 +3,8 @@
  * and one that runs only part of the route says so. Made-up trips in the shapes of the item's examples.
  */
 import { describe, expect, it } from 'vitest';
-import { partRouteTrips, splitTimetable, type Timetable } from '../shared/timetable';
+import { splitTimetable, type Timetable } from '../shared/timetable';
+import { partRouteTrips } from '../shared/partRouteTrips';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitPaths } from '../shared/mcpSplitStore';
 import type { RouteSummary } from '../shared/mcpStore';

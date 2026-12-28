@@ -506,7 +506,7 @@ export function firstsPastShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' 
 }
 
 /** A route's trips on a day by direction, and whether one is a short turn of its direction's longest (SHORT_TURN_LEN_RATIO of its stops). */
-function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
+export function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
   const own = tripsOf(t, routeIds, day).map(i => ({ trip: i, dir: dirs[i] as number, stops: t.trips[i][3], start: t.trips[i][4] as number }));
   const longest = new Map<number, number>();
   for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
@@ -514,25 +514,12 @@ function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: rea
 }
 
 /** Whether a direction's longest trips show what the whole route is: they run more than once on some day type or, on a small day, once on another too. */
-function wholeRouteShown(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: readonly string[], day: DayType) {
+export function wholeRouteShown(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: readonly string[], day: DayType) {
   return (dir: number, longest: number, trips: number): boolean => {
     const runs = (d: DayType) => tripsOf(t, routeIds, d).filter(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO).length;
     const others = (Object.keys(DAY_BIT) as DayType[]).filter(d => d !== day).map(runs);
     return runs(day) > 1 || others.some(n => n > 1) || (trips < LONE_LONG_TRIP_DAY_TRIPS && others.includes(1));
   };
-}
-
-/**
- * CIV-7740: the day's trips that run only part of the route, by the test the listed shorter trips use: under SHORT_TURN_LEN_RATIO of the
- * stops of their direction's longest, a short turn of it and not a branch, where that longest trip shows what the whole route is. Null
- * where the index can't say. `whole`: the trips long enough by that test to run the whole route; a short branch is neither (Kingston 6's 3 stops).
- */
-export function partRouteTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'shortTurns'>, routeIds: readonly string[], day: DayType): { part: ReadonlySet<number>; whole: ReadonlySet<number> } | null {
-  const dirs = t.tripDirections;
-  if (!dirs || dirs.length !== t.trips.length || !t.shortTurns) return null;
-  const { own, isShort } = dayTripsByLength(t, dirs, routeIds, day), shown = wholeRouteShown(t, dirs, routeIds, day), turns = new Set(t.shortTurns);
-  const says = new Map([...new Set(own.map(x => x.dir))].map(dir => { const mine = own.filter(x => x.dir === dir); return [dir, shown(dir, Math.max(...mine.map(x => x.stops)), mine.length)] as const; }));
-  return { part: new Set(own.filter(x => isShort(x) && turns.has(x.trip) && says.get(x.dir)).map(x => x.trip)), whole: new Set(own.filter(x => !isShort(x)).map(x => x.trip)) };
 }
 
 /** CIV-6970: what a route's rows say of its first bus: the line's and each direction's, null where they say it only by the hour. */
