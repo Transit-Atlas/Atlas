@@ -10,7 +10,7 @@
  * CIV-7596: it also prints the month's bill at the current pace every day (cloudflareBudget.ts), and the same issue opens,
  * naming the two biggest causes, while its writes or reads are on pace to pass the month's limit.
  *
- * CIV-7781: its log also gives each Worker's failed runs by kind and hour (workerErrors.ts), so one that ran out of memory or time is named.
+ * CIV-7781: its log also gives each Worker's failed runs by kind and hour (workerErrors.ts), so one that Cloudflare marked as over a limit is named.
  *
  *   npx tsx scripts/ops/r2-ops-check.ts [--dry-run] [--day YYYY-MM-DD]   (--dry-run: print the report and what it would
  *   post; post nothing. --day: check that day instead of yesterday)
