@@ -17,7 +17,7 @@ export interface HeldRun {
   prefix: string;
   /** The agencies written, refused and failed ones left out. */
   slugs: string[];
-  /** The files each has that go up (the timetable only when its upload is on). */
+  /** The files each has that go up. */
   suffixes: string[];
   /** When they were made (RunFilesMark). */
   madeAt: string;

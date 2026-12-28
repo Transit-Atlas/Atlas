@@ -12,10 +12,11 @@ import { agencyStretches, type RouteLineFeature } from '../../pipeline/combinedS
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, localCorridorsFile } from '../../shared/rules/paths';
 import type { Timetable } from '../../shared/timetable';
 import { agencyFileKey } from '../../shared/agencyReuse';
+import { publicBucketGetter } from '../../pipeline/releaseDiffBaseline';
 import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../../shared/releaseTimetable';
 
 const base = (process.env.VITE_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
-const getText = async (key: string): Promise<string | null> => { const r = await fetch(`${base}/${key}`); if (r.status === 404) return null; if (!r.ok) throw new Error(`${key}: HTTP ${r.status}`); return r.text(); };
+const getText = publicBucketGetter(base);
 const get = async <T>(key: string): Promise<T> => {
   const res = await fetch(`${base}/${key}`);
   if (!res.ok) throw new Error(`${key}: HTTP ${res.status}`);
