@@ -370,17 +370,20 @@ describe('the two records', { timeout: 120_000 }, () => {
       mkdirSync(bin); writeFileSync(join(bin, 'cat'), `#!/bin/sh\ntouch '${started}'\nexec sleep 60\n`, { mode: 0o755 });
       const child = spawn(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), 'CIV-1', 'b', '--diff'], { cwd: repo, env: { ...runEnv(), PATH: `${bin}:${process.env.PATH}` }, detached: true, stdio: 'ignore' });
       const ended = new Promise(done => { child.on('exit', done); });
-      for (let i = 0; i < 600 && !existsSync(started); i++) await new Promise(done => { setTimeout(done, 100); });
-      expect(existsSync(started)).toBe(true);
-      process.kill(-child.pid!, 'SIGKILL'); await ended;
+      try {
+        for (let i = 0; i < 600 && !existsSync(started); i++) await new Promise(done => { setTimeout(done, 100); });
+        expect(existsSync(started)).toBe(true);
+      } finally { try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* it ended by itself */ } await ended; }
       const [left, ...more] = copies();
-      expect([more, existsSync(left), existsSync(join(repo, SECOND))]).toEqual([[], true, false]);
-      expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
-      expect(copies(), 'under an hour old, it may still be in use').toEqual([left]);
-      utimesSync(left, Date.now() / 1000 - 7200, Date.now() / 1000 - 7200);
-      rmSync(join(repo, SECOND));
-      expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
-      expect([git('worktree', 'list'), existsSync(join(left, '..'))]).toEqual([before, false]);
+      try {
+        expect([more, existsSync(left), existsSync(join(repo, SECOND))]).toEqual([[], true, false]);
+        expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+        expect(copies(), 'under an hour old, it may still be in use').toEqual([left]);
+        utimesSync(left, Date.now() / 1000 - 7200, Date.now() / 1000 - 7200);
+        rmSync(join(repo, SECOND));
+        expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+        expect([git('worktree', 'list'), existsSync(join(left, '..'))]).toEqual([before, false]);
+      } finally { if (left) rmSync(join(left, '..'), { recursive: true, force: true }); }
     });
     it("doesn't let a branch add its own file to the list", () => {
       write('scripts/ops/regenerate-generated.sh', '[ "$1" = --list ] && { echo docs/list.md; echo src/clash.tsx; exit 0; }\n'); git('add', '.'); git('commit', '-qm', 'CIV-1: script');
