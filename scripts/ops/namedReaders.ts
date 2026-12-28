@@ -1,12 +1,13 @@
 /**
  * CIV-7818: who read our storage. Cloudflare's figures name the file, never the reader, so each cloud job's scripts say at their end
  * what they read (count-reads.mjs), and the daily storage check adds those lines up by job here and sets them beside Cloudflare's
- * total. A chat's own cloud job (run-heavy.sh --cloud) says it in one line of its own (cloudJobData.ts). What is left has no name yet:
- * the hosted Workers, visitors, scripts and test browsers on the Mac, a job that was killed, and an earlier try of one run again.
+ * total, with what each Worker counted of its own (workerStorage.ts, CIV-7876). A chat's own cloud job (run-heavy.sh --cloud) says it in one line of its own (cloudJobData.ts). What is left has no name yet:
+ * a hosted Worker whose count isn't on, visitors, scripts and test browsers on the Mac, a job that was killed, and an earlier try of one run again.
  */
 import { basename } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { CHAT_JOB_READS } from './cloudJobData.ts';
+import { WORKER_ROW } from './workerStorage.ts';
 
 export interface LoggedRun { id: number; name: string; path: string; head_branch: string | null; created_at: string; updated_at: string }
 /** Paid requests by what they do. */
@@ -78,9 +79,9 @@ export function readerLines({ jobs, unread, checks }: Awaited<ReturnType<typeof 
     return `  ${word}: ${fmt(counted)} of ${fmt(others[op])} counted, ${gap >= 0 ? `${fmt(gap)} not named` : `${fmt(-gap)} more than Cloudflare has`}${most.length ? `. Most: ${most.map(j => `${j.job} ${fmt(j[op])}`).join(', ')}` : ''}`;
   };
   return [
-    `Who read storage on ${day}: cloud jobs counted ${fmt(named)} of ${fmt(total)} reads (${total ? Math.round(100 * named / total) : 0}%).`,
-    ...jobs.map(j => `  ${fmt(j.read)}  ${j.job}, ${j.runs} run${j.runs === 1 ? '' : 's'}: ${Object.entries(j.kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(', ') || 'kinds not said'}; ${fmt(j.write)} writes, ${fmt(j.list)} lists`),
-    left >= 0 ? `  ${fmt(left)}  not named: the hosted Workers, visitors, and scripts and test browsers on the Mac don't report here yet, nor does a job that was killed or run again`
+    `Who read storage on ${day}: our jobs and Workers counted ${fmt(named)} of ${fmt(total)} reads (${total ? Math.round(100 * named / total) : 0}%).`,
+    ...jobs.map(j => `  ${fmt(j.read)}  ${j.job}, ${j.runs} ${j.job.startsWith(WORKER_ROW) ? 'record' : 'run'}${j.runs === 1 ? '' : 's'}: ${Object.entries(j.kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(', ') || 'kinds not said'}; ${fmt(j.write)} writes, ${fmt(j.list)} lists`),
+    left >= 0 ? `  ${fmt(left)}  not named: any hosted Worker with no line above, visitors, and scripts and test browsers on the Mac don't report here yet, nor does a job that was killed or run again`
       : `  ${fmt(-left)} more counted than Cloudflare has: something is counted twice, or its figures aren't complete yet`,
     other('list', 'Listings'),
     `    by bucket, as Cloudflare has them: ${Object.entries(listsIn).sort((a, b) => b[1] - a[1]).map(([b, n]) => `${b} ${fmt(n)}`).join(', ') || 'none'}`,

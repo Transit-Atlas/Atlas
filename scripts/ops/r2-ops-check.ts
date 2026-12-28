@@ -24,6 +24,7 @@ import { CODE_REPO } from '../../shared/codeRepo.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
 import { jobReads, readerLines, type LoggedRun, type Ops } from './namedReaders.ts';
+import { workerStorage } from './workerStorage.ts';
 import { workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
@@ -401,8 +402,9 @@ async function main(): Promise<void> {
   if (dryRun) console.log(await readsByKind(account, day).then(got => readKindLines(...got).join('\n'), (e: unknown) => `Reads by kind of file not split: ${e instanceof Error ? e.message : e}`));
   // CIV-7777: which files, so a job nobody thought of can be named. 24 questions, so hand runs only.
   if (dryRun) console.log(await readsByName(account, day).then(({ rows, cut }) => [`The ${MAIN_BUCKET} reads by name${cut.length ? `, less the least read files of hours ${cut.join(', ')}` : ''}:`, ...readNameLines(rows)].join('\n'), (e: unknown) => `Reads by name not split: ${e instanceof Error ? e.message : e}`));
-  // CIV-7818: the reads each cloud job counted. Only for the log.
-  if (process.env.GITHUB_TOKEN) console.log(await runsDuring(day).then(runs => jobReads(runs, day, runLog)).then(got => readerLines(got, atlasOps(rows, day), day).join('\n'), (e: unknown) => `Readers not named: ${e instanceof Error ? e.message : e}`));
+  // CIV-7818: the reads each cloud job counted, and each Worker (CIV-7876). Only for the log.
+  const byWorker = await workerStorage(account, day).catch((e: unknown) => { console.log(`Workers' own storage counts not read: ${e instanceof Error ? e.message : e}`); return []; });
+  if (process.env.GITHUB_TOKEN) console.log(await runsDuring(day).then(runs => jobReads(runs, day, runLog)).then(got => readerLines({ ...got, jobs: [...got.jobs, ...byWorker].sort((a, b) => b.read - a.read) }, atlasOps(rows, day), day).join('\n'), (e: unknown) => `Readers not named: ${e instanceof Error ? e.message : e}`));
   // CIV-7781: the Workers' failures, by kind and hour: the day's, or a hand run's last 7 days. Only for the log, as the sizes are.
   const workersFrom = dryRun ? new Date(Date.parse(`${day}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : day;
   console.log(await workerRuns(graphql, account, workersFrom, day).then(got => workerErrorLines(got, workersFrom, day).join('\n'), (e: unknown) => `Worker failures not read: ${e instanceof Error ? e.message : e}`));
