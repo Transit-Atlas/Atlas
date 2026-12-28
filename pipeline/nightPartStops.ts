@@ -18,14 +18,12 @@ export const NIGHT_PART_MIN_STOPS = 2;
 /** Whether a next morning's bus that leaves `refStop` at `minutes` also serves `stop`. `next` is the morning's place in Stretch.nextDays. */
 export type NextMorningServes = (next: number, refStop: string, minutes: number, stop: string) => boolean;
 
-/** Whether the direction's night buses serve `stop` at `gap` (see the file's rule). null: no trip of the direction serves it, that day or the next morning. */
+/** Whether the direction's night buses serve `stop` at `gap` (see the file's rule). null: no trip of the direction serves it. */
 export function nightStopServed(d: DirectionStretches, gap: number, stop: string, morningServes: NextMorningServes): boolean | null {
   const at = d.timesAtStop;
   if (!at) return null;
   const here = at(stop);
-  // A stop only the next morning's buses call at is one the night buses pass by (YRT 77 on Centre Street, whose first Sunday-night bus is at
-  // 4:13 AM). A station's own id has calls of the day itself, but no trip counted under it, so nothing is said of it.
-  if (here.tripCount === 0) return d.calledThatDay?.(stop) === false && d.nextDaysAt?.(stop).some(next => next !== 'own' && next.times.length > 0) ? false : null;
+  if (here.tripCount === 0) return null;
   if (directionNightVerdict(d, gap) === 'fail') return false;
   const alone: Stretch = { kind: 'main', stops: [stop], refStop: stop, lengthKm: 0, ...here, handover: d.handoverAt?.(stop), nextDays: d.nextDaysAt?.(stop) };
   if (stretchNight(alone, gap) === true) return true;
