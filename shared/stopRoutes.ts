@@ -4,6 +4,7 @@ import { buildSharedStopIndex } from './sharedStops';
 import { partPeriodText, periodEdgeText, type PeriodEdge } from './effectiveHeadway';
 import { stopBranchReading } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
+import { PERIOD_MINUTES } from './config';
 import { noNumberRowLabel } from './noticeCopy';
 import { routeCardSharedStretchEdge } from './routeCardRows';
 import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './stretchCard';
@@ -249,6 +250,12 @@ function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
 
 /** CIV-7590: whether any of a row's own buses leave one of these stops before the edge's first time or after its last; true where they can't be told. */
 function leavesOutside(p: ShapeProperties, stopIds: Iterable<string>, period: PeriodKey, edge: PeriodEdge): boolean {
+  // A row with no stops of its own in the data (NORTA 3's Saturday night trips) may call here: its trips by the hour tell.
+  if (p.stopOwnDepartures == null && !p.stopOrder?.length) {
+    const { start, end } = PERIOD_MINUTES[period];
+    return Object.keys(p.departuresByHour ?? {}).map(h => Number(h) * 60).some(at => at + 60 > start && at < end
+      && ((edge.from != null && at < edge.from - edge.every) || (edge.until != null && at + 60 > edge.until + edge.every)));
+  }
   return [...stopIds].some(id => {
     const span = p.stopPeriodEdges?.[id]?.[period];
     if (noRowBusesLeave(p, id) || (!span && !((ownTripsAtStop(p, id, period) ?? 0) > 0))) return false;

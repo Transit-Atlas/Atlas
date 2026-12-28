@@ -126,5 +126,13 @@ describe('Oakville 11 to Clarkson GO at stop 342, weekday Evening (CIV-7590)', (
     };
     expect(unlisted(at(22, 30))).toEqual([['Clarkson GO', undefined, 60]]);
     expect(unlisted(at(20, 50))).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 23), every: 60 }), null]]);
+    // The same where the data has no stops for that row, only its trips by the hour (NORTA 3 on Saturdays).
+    const noStops = (hour: number) => {
+      const { routeId: id, day, directionId } = features.find(x => (x.properties as unknown as ShapeProperties).stopHeadways?.['342'] != null)!.properties as unknown as ShapeProperties;
+      const f = { type: 'Feature', geometry: null, properties: { routeId: id, routeShortName: '11', day, directionId, headsign: 'Clarkson GO via Night', stretchRole: 'variant', departuresByHour: { [hour]: 1 } } };
+      return card([...features, f] as unknown as GeoJSON.Feature[]);
+    };
+    expect(noStops(22)).toEqual([['Clarkson GO', undefined, 60]]);
+    expect(noStops(8)).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 23), every: 60 }), null]]);
   }, 120_000);
 });
