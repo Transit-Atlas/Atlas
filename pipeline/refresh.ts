@@ -48,7 +48,7 @@ import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAge
 import { slugsToHold } from './refreshSafetyStop.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import { shownOncePairs } from './shownOnce.js';
-import { restoreLiveFiles, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
+import { liveTimetable, restoreLiveFiles, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
 
 const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
@@ -131,7 +131,7 @@ async function main() {
   const refreshedHiddenRoutes = new Map<string, HiddenRouteRecord[]>();
   for (const pair of shownOncePairs(index.agencies)) for (const slug of [pair.usual, pair.other]) shownOnceZips.set(slug, null);
   const sharedBefore = new Map(await Promise.all(index.agencies.filter(a => shownOnceZips.has(a.slug)).map(async a =>
-    [a.slug, { agency: structuredClone(a), timetable: await r2Get(`atlas/${a.slug}-timetable.json`).catch(() => null) }] as const)));
+    [a.slug, { agency: structuredClone(a), timetable: await liveTimetable(a.slug, r2Get).catch(() => null) }] as const)));
   const tasks = targets.map(agency => async () => {
     let logBuffer = '';
     const logger = {
