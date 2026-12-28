@@ -44,6 +44,7 @@ import type { StackedTimetables } from './stackedTimetables.js';
 import { MAP_WEEK } from './serviceDays.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
 import { keepSharedStopWords } from './splitPathWords.js';
+import { stampSignDirections } from './signDirections.js';
 import { stampTimetableFile } from '../shared/listsKeptAsMain.js';
 import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
@@ -80,6 +81,8 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   branchLinesUnderNoNumberTrunk?: string[];
   /** CIV-6260 (Ryan, 2026-12-16, picked 2): the Shared stretch line and the hour chart's key name the branches they count ("Shared stretch of 504 and 504C"). On everywhere; false turns it off for one agency, with a reason. */
   sharedLineNamesBranches?: boolean;
+  /** CIV-7708: route cards name this agency's directions as its buses are signed (shared/signDirection.ts). */
+  directionsFromSigns?: boolean;
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
@@ -258,6 +261,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     bareEndTimes: agency.bareEndTimes,
     branchLinesUnderNoNumberTrunk: agency.branchLinesUnderNoNumberTrunk,
     sharedLineNamesBranches: agency.sharedLineNamesBranches,
+    directionsFromSigns: agency.directionsFromSigns,
     stopValuesOwnDestination: agency.stopValuesOwnDestination,
     unratedTieMoreTrips: agency.unratedTieMoreTrips,
     unratedPatternStopRoutes: agency.unratedPatternStopRoutes,
@@ -457,6 +461,7 @@ export async function processAgencyFeeds(
   // CIV-7592: before anything is worded from the rows.
   const builtFeed = builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf));
   stampTimetableFile(features as never, agency.slug, builtFeed.feed);
+  if (agency.directionsFromSigns) onProgress?.(`Directions named from the signs on ${stampSignDirections(features as never, timetable)} feature(s) (CIV-7708)`);
   // CIV-6520: before the headline is stamped, so it reads the lines this keeps.
   const keptShared = keepSharedStopWords(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
   if (keptShared.length) onProgress?.(`Shared stop's words kept (CIV-6520): ${keptShared.map(k => `${k.route} ${k.day} ${k.period} d${k.direction}${k.line === 'stretch' ? ' (Shared stretch line only)' : ''}`).join(', ')}`);

@@ -4,20 +4,25 @@
  * uploads here in another, so the write keys never run the analysis.
  *
  *   npx tsx scripts/live/live-publish-upload.ts ttc --from <dir of built files> --backup <dir>            save the current files only
- *   npx tsx scripts/live/live-publish-upload.ts ttc --from <dir of built files> --backup <dir> --upload   then upload
+ *   npx tsx scripts/live/live-publish-upload.ts ttc --from <dir of built files> --backup <dir> --upload   save, then upload
+ *   npx tsx scripts/live/live-publish-upload.ts ttc --from <dir of built files> --saved <that backup dir> --upload   upload after a save already made
  *
  * --from holds <route>.json, agency.json and manifest.json, exactly as live-publish.ts wrote them. Only keys under
  * atlas/live/<agency>/ are read or written, and only the names in --from. Refuses files that are not the report set
  * (no manifest, no weeks, a listed route without a file) and refuses to replace newer data with older (the published
- * manifest's this-week end date is later than the new one) unless --allow-older.
+ * manifest's this-week end date is later than the new one), or a route file that lost trend weeks the published one has
+ * (CIV-7821), unless --allow-older.
  * Stops, before writing anything, when it could not save a single published file or the published manifest is missing:
  * that is either a first publish (pass --first-publish, by hand only) or a read that went wrong.
+ * --saved reads one published file, the manifest, instead of all of them again (CIV-7821): only the report's own publish writes these
+ * files and its runs wait for each other, so a manifest that still matches the saved one means nothing was published in between.
  * To undo an upload: run this again with --from <the backup dir> --allow-older --upload (the BACKUP.json note in a
  * backup folder is ignored).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
+import { mergeTrend, type LiveTrendWeek } from '../../shared/liveDashboard';
 
 export interface ReportManifest { schema: number; agency: string; generatedAt?: string; thisWeek: { from: string; to: string } | null; lastWeek: { from: string; to: string } | null; routes: string[] }
 
@@ -69,9 +74,32 @@ export function wouldGoBackwards(publishedManifest: string | null, next: ReportM
   } catch { return false; }
 }
 
+/**
+ * CIV-7821: the files whose published trend has weeks the new file lacks, other than the oldest ones past the most a trend
+ * keeps. Weeks are compared by their last day, not counted: a run always adds new ones, which would hide the lost ones.
+ */
+export function lostTrendWeeks(published: ReadonlyMap<string, string>, next: ReadonlyMap<string, string>): string[] {
+  const trend = (text: string | undefined) => (text ? (JSON.parse(text) as { v3?: { trend?: LiveTrendWeek[] } }).v3?.trend : undefined) ?? [];
+  const end = (w: LiveTrendWeek) => w.dates.at(-1);
+  return [...next].filter(([name, text]) => {
+    const now = trend(text), kept = new Set(now.map(end));
+    return (mergeTrend(trend(published.get(name)), now) ?? []).some(w => !kept.has(end(w)));
+  }).map(([name]) => name);
+}
+
+/** The published files as a save just before left them, and what the folder's note says; stops when the save isn't of these files or a report was published since. */
+export function savedCopy(dir: string, prefix: string, files: readonly string[], manifestNow: string | null): { published: Map<string, string>; saved: string[] } {
+  const note = JSON.parse(readFileSync(join(dir, BACKUP_NOTE), 'utf8')) as { prefix: string; saved: string[]; notPublishedBefore: string[] };
+  if (note.prefix !== prefix || [...note.saved, ...note.notPublishedBefore].sort().join() !== [...files].sort().join()) throw new Error(`live-publish-upload: refusing: ${dir} is not a save of the files to be replaced.`);
+  const texts = readReportFolder(dir), missing = note.saved.filter(name => !texts.has(name));
+  if (missing.length) throw new Error(`live-publish-upload: refusing: the save lacks ${missing.join(', ')}.`);
+  if ((texts.get('manifest.json') ?? null) !== manifestNow) throw new Error('live-publish-upload: refusing: a report was published after the save. Run the whole report again.');
+  return { published: texts, saved: note.saved };
+}
+
 async function main() {
   await import('../../pipeline/loadEnv.js');
-  assertKnownFlags(process.argv.slice(2), { '--upload': 'flag', '--allow-older': 'flag', '--first-publish': 'flag', '--from': 'value', '--backup': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+  assertKnownFlags(process.argv.slice(2), { '--upload': 'flag', '--allow-older': 'flag', '--first-publish': 'flag', '--from': 'value', '--backup': 'value', '--saved': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
   const argv = process.argv.slice(2);
   const flags = new Set<string>(argv.filter(a => a === '--upload' || a === '--allow-older' || a === '--first-publish'));
   const args: Record<string, string> = {};
@@ -79,8 +107,8 @@ async function main() {
   // The agency is the first argument when it is not an option.
   const agency = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'ttc';
   if (!/^[a-z0-9-]+$/.test(agency)) throw new Error(`live-publish-upload: bad agency "${agency}"`);
-  if (!args.from || !args.backup) throw new Error('live-publish-upload: give --from <dir of built files> and --backup <dir>');
-  const from = resolve(args.from), backup = resolve(args.backup);
+  if (!args.from || !args.backup === !args.saved) throw new Error('live-publish-upload: give --from <dir of built files>, and either --backup <dir> or --saved <dir>');
+  const from = resolve(args.from);
   if (!existsSync(from)) throw new Error(`live-publish-upload: no folder at ${from}`);
   const PREFIX = `atlas/live/${agency}/`;
 
@@ -89,26 +117,33 @@ async function main() {
   if ('problem' in set) throw new Error(`live-publish-upload: refusing ${from}: ${set.problem}`);
   const manifest = JSON.parse(texts.get('manifest.json')!) as ReportManifest;
 
-  // Save what is published now, every file, before anything is written.
+  // Save what is published now, every file, before anything is written; or use the save a run just made.
   const { r2Get, r2PutFile } = await import('../../pipeline/r2.js');
-  mkdirSync(backup, { recursive: true });
-  const saved: string[] = [], fresh: string[] = [];
-  let publishedManifest: string | null = null;
-  for (const name of set.files) {
-    const cur = await r2Get(`${PREFIX}${name}`);
-    if (name === 'manifest.json') publishedManifest = cur;
-    if (cur == null) { fresh.push(name); continue; }
-    writeFileSync(join(backup, name), cur);
-    saved.push(name);
+  let published = new Map<string, string>(), saved: string[] = [];
+  if (args.saved) {
+    ({ published, saved } = savedCopy(resolve(args.saved), PREFIX, set.files, await r2Get(`${PREFIX}manifest.json`)));
+    console.log(`live-publish-upload: using the ${saved.length} published file(s) already saved in ${args.saved}`);
+  } else {
+    const backup = resolve(args.backup), fresh: string[] = [];
+    mkdirSync(backup, { recursive: true });
+    for (const name of set.files) {
+      const cur = await r2Get(`${PREFIX}${name}`);
+      if (cur == null) { fresh.push(name); continue; }
+      writeFileSync(join(backup, name), cur);
+      saved.push(name);
+      published.set(name, cur);
+    }
+    writeFileSync(join(backup, BACKUP_NOTE), JSON.stringify({ prefix: PREFIX, savedAt: new Date().toISOString(), saved, notPublishedBefore: fresh }, null, 2));
+    console.log(`live-publish-upload: saved ${saved.length} published file(s) to ${backup}${fresh.length ? `; not published before: ${fresh.join(', ')}` : ''}`);
   }
-  writeFileSync(join(backup, BACKUP_NOTE), JSON.stringify({ prefix: PREFIX, savedAt: new Date().toISOString(), saved, notPublishedBefore: fresh }, null, 2));
-  console.log(`live-publish-upload: saved ${saved.length} published file(s) to ${backup}${fresh.length ? `; not published before: ${fresh.join(', ')}` : ''}`);
 
   const noUndo = backupProblem(saved, flags.has('--first-publish'));
   if (noUndo) throw new Error(`live-publish-upload: refusing: ${noUndo}`);
-  if (wouldGoBackwards(publishedManifest, manifest) && !flags.has('--allow-older')) {
+  if (wouldGoBackwards(published.get('manifest.json') ?? null, manifest) && !flags.has('--allow-older')) {
     throw new Error(`live-publish-upload: refusing: the published data ends later than this (${manifest.thisWeek?.to}). Pass --allow-older to restore a backup.`);
   }
+  const lost = flags.has('--allow-older') ? [] : lostTrendWeeks(published, texts);
+  if (lost.length) throw new Error(`live-publish-upload: refusing: ${lost.length} file(s) would lose trend weeks that are published now: ${lost.join(', ')}. Pass --allow-older to restore a backup.`);
   if (!flags.has('--upload')) { console.log(`live-publish-upload: no --upload, nothing written. Would upload ${set.files.length} files to ${PREFIX}`); return; }
   for (const name of set.files) {
     const key = `${PREFIX}${name}`;

@@ -21,9 +21,9 @@ import { cliArg } from './cliArg.js';
 import { buildChangeRecord, feedIdentity, type ReleaseRef } from './changeRecord.js';
 import { agencyPrefixFor, type AgencyFilePointer } from '../../shared/agencyReuse.js';
 
-/** The release listed just before `toId` in release-history.json (oldest first); the last one when `toId` isn't listed yet. */
-export function previousReleaseId(history: Array<{ releaseId?: unknown }>, toId: string): string | null {
-  const ids = history.map(h => h.releaseId).filter((id): id is string => typeof id === 'string');
+/** The release listed just before `toId` in release-history.json (oldest first); the last one when `toId` isn't listed yet. One Atlas had gone back past wasn't the one replaced (CIV-7822). */
+export function previousReleaseId(history: Array<{ releaseId?: unknown; wentBackPast?: unknown }>, toId: string): string | null {
+  const ids = history.filter(h => h.wentBackPast !== true || h.releaseId === toId).map(h => h.releaseId).filter((id): id is string => typeof id === 'string');
   const at = ids.indexOf(toId);
   return (at === -1 ? ids.at(-1) : ids[at - 1]) ?? null;
 }

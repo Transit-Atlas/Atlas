@@ -15,7 +15,7 @@
  * rewrites them one at a time and nothing says when, so theirs is always R2's own listing, at most MCP_FILE_CACHE_SECONDS old.
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { listedHash, MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
@@ -115,9 +115,13 @@ export interface CopySource {
   waitMs?: number;
   waitAllMs?: number;
   retryMs?: number;
+  /** Reads of one folder before its listing and the shared files are fetched. */
+  listAfter?: number;
+  /** CIV-7818: what this job leaves is a whole copy: the earlier jobs' files its folders still list go with those it read. */
+  carry?: boolean;
 }
 
-export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS }: CopySource) {
+export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS, listAfter = LIST_AFTER, carry = false }: CopySource) {
   const own = join(dir, 'new'), ownTimetables = join(dir, 'new-timetables'), shared = join(dir, 'shared'), lists = join(dir, 'lists');
   /** The folder a kept file belongs to; null for one that is never kept. */
   const folderOf = (key: string): string | null => releaseFolderOf(key) ?? (publicSlugs.has(timetableSlug(key) ?? '') ? TIMETABLES : null);
@@ -138,6 +142,20 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
         if (!file || !folderOf(e.key) || !existsSync(file) || index.has(at(e.key, e.md5))) continue;
         index.set(at(e.key, e.md5), { file, size: statSync(file).size, ETag: `"${e.md5}"`, ContentType: e.ContentType, ContentEncoding: e.ContentEncoding });
       }
+    }
+  }
+
+  const carried = new Set<string>();
+  /** Puts the earlier jobs' files a folder still lists beside this job's own, in carried.jsonl (cloud-job-share.sh packs both). */
+  function carryOn(etags: Map<string, string>): void {
+    for (const [key, etag] of etags) {
+      const md5 = md5Of(etag), kept = md5 && index.get(at(key, md5));
+      if (!md5 || !kept || kept.file.startsWith(own) || carried.has(at(key, md5))) continue;
+      try {
+        if (!existsSync(join(own, md5))) linkSync(kept.file, join(own, md5));
+        appendFileSync(join(own, 'carried.jsonl'), `${JSON.stringify({ key, md5, ContentType: kept.ContentType, ContentEncoding: kept.ContentEncoding } satisfies Entry)}\n`);
+        carried.add(at(key, md5));
+      } catch (error) { problem(`an earlier job's files not passed on (${why(error)})`); return; }
     }
   }
 
@@ -165,6 +183,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
           rmSync(into, { recursive: true, force: true });
         }
       }
+      if (carry && folder !== TIMETABLES) carryOn(etags);
     }).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
     return turn;
   }
@@ -260,13 +279,14 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
   const known = (folder: string, f: Folder): Map<string, string> | null => (folder === TIMETABLES && now() - f.listedAt >= MCP_FILE_CACHE_SECONDS * 1000 ? null : f.now);
   /** Keeps the folder's listing current. Nothing is asked for a job after a few files. */
   function refresh(folder: string, f: Folder, must = false): Promise<void> {
-    if (f.reads <= (folder === TIMETABLES ? TIMETABLES_AFTER : LIST_AFTER)) return Promise.resolve();
+    if (f.reads <= (folder === TIMETABLES ? TIMETABLES_AFTER : listAfter)) return Promise.resolve();
     if (f.listing) return f.listing;
     if (!must && f.checkedAt && now() - f.checkedAt < MCP_FILE_CACHE_SECONDS * 1000) return Promise.resolve();
     f.checkedAt = now();
     // The morning deploy rewrites the live release's MCP files in place, its manifest last. So the manifest is asked for as
     // often as the public address would refresh a file, and a newer one means a new listing.
     return f.listing = (async () => {
+      if (!must && f.all) return; // a whole release's agency files never change (CIV-7818)
       const marker = markerOf(folder);
       if (!must && f.now && marker && await written(marker) === f.stamp) return;
       await relist(folder, f, must);
@@ -367,6 +387,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
     }
     const listed = f && known(folder!, f), md5 = md5Of(listed?.get(key)), kept = md5 && index.get(at(key, md5));
     let got = kept && await intact(kept).catch(() => false) ? kept : null;
+    if (kept && !got) problem("an earlier job's file damaged, so read from storage");
     const again = f && !listed && lately.get(key);
     if (got) answered++;
     else if (again && now() - again.at < MCP_FILE_CACHE_SECONDS * 1000 && await intact(again.kept).catch(() => false)) got = again.kept;

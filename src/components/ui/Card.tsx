@@ -1,5 +1,5 @@
 import type { CSSProperties, ElementType, ReactNode } from 'react';
-import { SURFACE } from '../../styles';
+import { CARD_SURFACE } from '../../styles';
 
 /** A pale tint of a frequency colour on the page background: never a dark fill (docs/style/VISUAL.md). */
 export const cardTint = (color: string) => `color-mix(in srgb, ${color} 11%, var(--bg-app))`;
@@ -32,7 +32,7 @@ export default function Card({ as: Tag = 'div', tone, padding = 'none', classNam
   [attr: string]: unknown;
 }) {
   const surface = tone === 'surface';
-  const classes = ['rounded-2xl', surface ? SURFACE : '', CARD_PADDING[padding], className].filter(Boolean).join(' ');
+  const classes = ['rounded-2xl', surface ? CARD_SURFACE : '', CARD_PADDING[padding], className].filter(Boolean).join(' ');
   return (
     <Tag className={classes} style={surface ? style : { ...style, background: cardTint(tone.tint) }} {...rest}>
       {children}

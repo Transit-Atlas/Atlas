@@ -1,5 +1,7 @@
 /** Surfaces shared by the pages, taken from the app's own tokens (see src/styles.ts). */
 
+import { CARD_SURFACE } from '../styles';
+
 export const LINK = 'text-[var(--accent)] hover:underline';
 /** LINK, always underlined: links inside running text and link lists on the pages. */
 export const UNDERLINED_LINK = `${LINK} underline underline-offset-2`;
@@ -12,6 +14,6 @@ export const STORY_PARAGRAPH_GAP = 'space-y-5';
 /** @public Read by the Atlas-Editorial research drafts (CIV-5082). */
 export const STORY_PARAGRAPH = 'mt-5 text-base leading-8 text-[var(--text-muted)]';
 /** A research story's chart panel: wide rounded corners on the panel surface; each page adds its own padding (CIV-1804). */
-export const STORY_CHART_PANEL = 'rounded-[2rem] border border-[var(--border-primary)] bg-[var(--bg-panel)]';
+export const STORY_CHART_PANEL = `rounded-[2rem] ${CARD_SURFACE}`;
 /** CIV-5532: STORY_CHART_PANEL with the padding the internal pages' charts sit in (the Analytics pages, the MCP tools scatter). */
 export const CHART_PANEL_PADDED = `${STORY_CHART_PANEL} p-5 sm:p-8`;

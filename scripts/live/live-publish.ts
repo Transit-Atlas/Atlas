@@ -2,7 +2,7 @@
  * Publish the Live report data as static JSON, so the route and agency pages work on Vercel without any Live endpoint.
  *   npx tsx scripts/live/live-publish.ts ttc            write ../_live-data/publish/atlas/live/ttc/*.json (no upload)
  *   npx tsx scripts/live/live-publish.ts ttc --upload   also upload them to R2 under atlas/live/ttc/ (that prefix only)
- *   ... --previous <dir>   the files published now (plain public downloads): each route keeps its published trend weeks (CIV-5237)
+ *   ... --previous <dir>   the files published now (live-published-files.ts): each route keeps its published trend weeks (CIV-5237)
  * Each file is exactly what the local API answers (local-api/live-dashboard.ts, live-agency.ts), so dev and the
  * published pages read the same thing. manifest.json holds when the data was built and which weeks it covers.
  */
@@ -26,7 +26,8 @@ const previousDir = args.includes('--previous') ? args[args.indexOf('--previous'
 const publishedV3 = (route: string): LiveV3 | null => {
   const f = previousDir && join(previousDir, `${route}.json`);
   if (!f || !existsSync(f)) return null;
-  try { return (JSON.parse(readFileSync(f, 'utf8')) as { v3?: LiveV3 }).v3 ?? null; } catch { return null; }
+  // A copy that doesn't parse stops the report (CIV-7821): building without it would drop the route's older weeks.
+  return (JSON.parse(readFileSync(f, 'utf8')) as { v3?: LiveV3 }).v3 ?? null;
 };
 if (!/^[a-z0-9-]+$/.test(agency)) throw new Error(`live:publish: bad agency "${agency}"`);
 const PREFIX = `atlas/live/${agency}/`;

@@ -6,7 +6,7 @@ import { keepCount } from '../../scripts/ops/agency-id-issues';
 import { generateAgencyIndex } from '../../scripts/agencyIndexGeneration';
 import { canRebuildPmtilesAfterRefresh, dataRefreshGuardError, hashIndex, type DataRefreshMarker, writeRefreshRunResult } from '../dataRefreshMarker';
 
-// Never write the real tmp/atlas-refresh-result.json: refresh-release reads it to decide
+// Never write the real tmp/atlas-refresh-result.json: a running refresh reads it to decide
 // whether PMTiles may be rebuilt.
 const resultDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-refresh-result-'));
 const resultPath = path.join(resultDir, 'atlas-refresh-result.json');
