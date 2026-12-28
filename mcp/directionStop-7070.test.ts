@@ -40,6 +40,10 @@ describe('first and last timed at the main first stop', () => {
     it('is the last, never the first (CTA 28, CTA 6)', async () => {
       expect(await answer([run('A', 25), ...day], [], { first: '5 AM', last: late })).toMatchObject({ from: 'Stop A', first: serviceClock(300), last: late });
     });
+    it('is no shorter trip before the first either (LIRR West Hempstead)', async () => {
+      const shorterTripsFirst = [{ leaves: '12:25 AM', stops: 4 }, { leaves: '4:50 AM', stops: 2 }];
+      expect((await answer([run('A', 25), run('C', 290), ...day], [], { first: '5 AM', last: late, shorterTripsFirst } as never)).shorterTripsFirst).toEqual([shorterTripsFirst[1]]);
+    });
     it('from another stop, it is given with that stop', async () => {
       const span = await answer([run('C', 25), ...day], [], { first: '5 AM', last: late });
       expect(span).toMatchObject({ from: 'Stop A', last: serviceClock(1435), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Stop C', late) });
@@ -54,6 +58,12 @@ describe('first and last timed at the main first stop', () => {
     it('written as 24:25 it reads the same, on any day', async () => {
       for (const d of ['Weekday', 'Saturday'] as const) expect(await answer([...day, run('A', 1465)], [], { first: '5 AM', last: late }, null, d)).toMatchObject({ first: serviceClock(300), last: late });
     });
+  });
+
+  it('a bus from another stop that sets off first but gets here after the first bus is given (TransLink 320 on Sunday, King County 215)', async () => {
+    const span = await answer([[['X', 400], ['A', 440], ['B', 450]], ...usual, [['X', 500], ['A', 541], ['B', 551]]]);
+    expect(span).toMatchObject({ from: 'Stop A', first: serviceClock(420), earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(400)) });
+    expect(span.firstStartsEarlier).toBeUndefined();
   });
 
   it('a short trip that leaves its stop after the main first bus gets there is no earlier one (Bloomington 3)', async () => {
