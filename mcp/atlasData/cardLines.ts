@@ -140,7 +140,7 @@ export interface LastBuses {
    * What a line says where its wait doesn't fit when its buses leave: the trips that leave their first stop in that part of the day ("4 trips from 3:05 PM
    * to 4:10 PM"), or that none does, with those stops. `stops`: only trips that call at one of them, else the whole direction's. Null where a start isn't known.
    */
-  trips?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => { value: string; stops: string[] } | null;
+  trips?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => { value: string; stops: string[]; /** Whether buses go on into the next part of the day, so none of these is a last one. */ runsOn?: true } | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
   /** Those, for every direction whose line ended, as one sentence. */
@@ -180,7 +180,7 @@ function lineDay(d: CardLinesDirection & { dirId: string | number }, rows: Route
 }
 
 /** A direction's day with its last the last bus people can board at the stop it is read at, never a last trip's arrival there, and its first likewise. */
-function boardedDay<D extends { first: number; last: number; firstStop?: string; lastStop?: string; untilMorning?: boolean }>(dirId: string | number, read: D | null | undefined, buses?: LastBuses): (D & { unknown?: number[] }) | null | undefined {
+function boardedDay<D extends { first: number; last: number; firstStop?: string; lastStop?: string; untilMorning?: boolean }>(dirId: string | number, read: D | null | undefined, buses?: LastBuses): (D & { unknown?: number[]; noLast?: number }) | null | undefined {
   const boarded = read && buses && read.lastStop != null && Number.isFinite(read.last) ? buses.boarded(dirId, read.lastStop, read.last) : undefined;
   const leaving = read && read.first > 0 ? buses?.leaving(dirId, read.firstStop) : null, first = leaving ? leavingFor(leaving, read!.first) : null;
   const day = read && leaving ? { ...read, first: first?.at ?? 0, firstStop: first?.stop } : read;
@@ -188,8 +188,14 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
   // A list's: also where people can board other trips at that stop.
   const [from, to] = [ended?.first, ended?.last].map(t => (t != null && t > 0 && Number.isFinite(t) ? buses?.arrival?.(t, dirId) : null));
   // Times whose bus can't be found leaving: the line then gives its trips.
-  const unknown = [...(from === 'unknown' ? [ended!.first] : []), ...(to === 'unknown' ? [ended!.last] : []), ...(boarded === null ? [read!.last] : [])];
-  return ended && { ...ended, ...(unknown.length ? { unknown } : {}), ...(from != null ? { first: from === 'unknown' ? -Infinity : from } : {}), ...(to != null ? { last: to === 'unknown' ? Infinity : to } : {}) };
+  const unknown = [...(from === 'unknown' ? [ended!.first] : []), ...(to === 'unknown' ? [ended!.last] : [])];
+  return ended && { ...ended, ...(unknown.length ? { unknown } : {}), ...(boarded === null ? { noLast: read!.last } : {}), ...(from != null ? { first: from === 'unknown' ? -Infinity : from } : {}), ...(to != null ? { last: to === 'unknown' ? Infinity : to } : {}) };
+}
+
+/** Whether a direction's first and last in a part of the day are known as departures. A last that isn't matters only where service ends then: the Staten Island Ferry runs on past 6 AM. */
+function timesKnown(dirId: string | number, day: { unknown?: number[]; noLast?: number } | null | undefined, part: { start: number; end: number }, buses: LastBuses): boolean {
+  const inside = (t: number | undefined) => t != null && t > part.start && t < part.end;
+  return !day?.unknown?.some(inside) && (!inside(day?.noLast) || buses.trips?.(dirId, null, part)?.runsOn === true);
 }
 
 /**
@@ -201,7 +207,7 @@ function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops
   if (!buses || !/every \d/.test(value)) return null;
   // A line never keeps its wait without its times (Strategy, 2026-12-27): it gives its trips, or stays as it is where the timetable doesn't say when they start.
   const asTrips = () => { const t = buses.trips?.(d.dirId, d.lines.length === 1 ? null : d.lineStops?.[i] ?? [], part); return t ? { ...t, noTimes: true as const } : null; };
-  if (whole && day?.unknown?.some(t => t > part.start && t < part.end)) return asTrips();
+  if (whole && !timesKnown(d.dirId, day, part, buses)) return asTrips();
   const named = timesIn(value, part.start), found = named.length ? buses.leavingLine(d.dirId, d.lineStops?.[i] ?? [], named) : null;
   // With no time of its own, the line's hours are the direction's day, read at its own stops.
   const leaving = named.length ? found : whole ? buses.leaving(d.dirId, read?.lastStop) ?? buses.leaving(d.dirId, read?.firstStop) : null;
@@ -233,7 +239,7 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
   const move = (from: number, time: number) => { const to = Math.max(time, part.start); if (clockTime(from) !== clockTime(to)) moved.set(clockTime(from), Math.max(to, moved.get(clockTime(from)) ?? to)); };
   for (const d of cardDirectionsFor(r, period)) {
     const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses), whole = shared || d.lines.length === 1;
-    if (whole && day?.unknown?.some(t => t > part.start && t < part.end) && buses.trips?.(d.dirId, null, part)) { trips.add(d.dirId); continue; }
+    if (whole && !timesKnown(d.dirId, day, part, buses) && buses.trips?.(d.dirId, null, part)) { trips.add(d.dirId); continue; }
     if (read && day) for (const [was, now] of [[read.last, day.last], [read.first, day.first]]) if (was > 0 && now > 0 && Number.isFinite(was) && Number.isFinite(now)) move(was, now);
     (shared ? d.lines.slice(0, 1) : d.lines).forEach((line, i) => {
       const l = lineLeaving(d, i, read, day, whole, period, buses);

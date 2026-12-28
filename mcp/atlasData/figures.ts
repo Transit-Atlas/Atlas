@@ -371,13 +371,16 @@ export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey)
  * CIV-5687: a list row's figure, with its schedule line wherever scheduleInPeriod's whole part of the day would be wrong. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
  * Saturday Late: until 1:43 AM, while the other way runs to 1:51 AM), so the row's schedule gives every end.
  */
-export function listFigure(r: RouteRows, period: PeriodKey, buses?: LastBuses): PeriodFigure {
+export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses): PeriodFigure {
+  // CIV-7718: a time the route's own line gives is the list's too, so the two never disagree; one that is still an arrival there is CIV-7477's.
+  const own = given?.arrival && new Set(cardPeriodFor(r, period, undefined, undefined, { ...given, arrival: undefined, later: () => null }).schedule?.match(/\d{1,2}(?::\d{2})? [AP]M/g));
+  const buses: LastBuses | undefined = own ? { ...given!, arrival: (time, dirId) => (own.has(clockTime(time)) ? null : given!.arrival!(time, dirId)) } : given;
   const read = periodFigure(r, period), words = buses && /^(?:every|At) /.test(read.shown) ? listWordsLeaving(read.shown, r, period, buses) : null;
   const f = words && words.shown !== read.shown ? { ...read, shown: words.shown } : read;
   // Strategy, 2026-12-27: where a line gives its trips, so does the list, and every direction gives its own line.
   if (words?.trips) {
-    const own = cardPeriodFor(r, period, undefined, undefined, { ...buses!, later: () => null }, words.trips).schedule;
-    if (own) return { ...read, shown: own.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: own };
+    const lines = cardPeriodFor(r, period, undefined, undefined, { ...buses!, later: () => null }, words.trips).schedule;
+    if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: lines };
   }
   // A list row has no room for the buses that leave later from other stops; the route's own answer names them.
   const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period, undefined, undefined, buses && { ...buses, later: () => null }).schedule, period)

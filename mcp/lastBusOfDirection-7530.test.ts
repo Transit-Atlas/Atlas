@@ -210,6 +210,19 @@ describe('the last bus people can board, and the later ones from other stops', (
       const silent = cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, { ...off, trips: () => null, boarded: (_d, at, l) => ({ last: l, stop: at }) });
       expect(silent.schedule).toBe(cardPeriodFor({ rows: rows.cta6 }, 'late').schedule);
     });
+    it('gives the trips where the last is only an arrival and service ends, not where buses go on into the next part of the day (VIA 214; the Staten Island Ferry)', async () => {
+      const buses = await ending(12, 20), said = (runsOn?: true) => cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, undefined, { ...buses, leaving: () => null, boarded: d => (Number(d) === dirId ? null : { last: 1464, stop: 'x' }), later: () => null, trips: () => ({ value: '2 trips from 11:58 PM to 12:58 AM', stops: [], ...(runsOn ? { runsOn } : {}) }) }).schedule;
+      expect(said()).toContain('2 trips from 11:58 PM to 12:58 AM');
+      expect(said(true)).toContain('Every 16 min from 11 PM to 2 AM');
+      expect(buses.trips!(dirId, null, { start: last - 80, end: last - 40 })?.runsOn).toBe(true);
+      expect(buses.trips!(dirId, null, { start: last - 80, end: last })).not.toHaveProperty('runsOn');
+    });
+    it('a list keeps a time the route\'s own line gives, so the two never disagree (Valley Metro SR51: 5:49 PM)', () => {
+      const none = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '' };
+      const read = { rows: rows.cta21Sunday } as never, moved = { ...none, arrival: (t: number) => (Math.round(t) === 1421 ? 1400 : null) };
+      expect(cardPeriodFor(read, 'late', undefined, undefined, none).schedule).toContain('11:41 PM');
+      expect(listFigure(read, 'late', moved).shown).toBe('every 20 min until 11:41 PM');
+    });
     it('says no trip starts then, and until when those already on their way run', async () => {
       const buses = await ending(12, 20), part = (start: number, end: number) => buses.trips!(dirId, null, { start, end })?.value;
       expect(part(last - 11, last + 60)).toBe('no trips start from 1:19 AM to 2:30 AM; buses already on their way run until 1:30 AM');
