@@ -10,6 +10,7 @@
  */
 import type { DayType } from './rules/days';
 import type { ServiceDateTable } from './serviceDates';
+import { unpackOrdinaryDays, type OrdinaryDaysFile } from './ordinaryDays';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { StudioVehiclesFile } from './studioVehicles';
 import type { HistoryNetwork } from './historyNetwork';
@@ -151,6 +152,8 @@ export const splitPaths = {
   places: 'places.json',
   stoppedRoutes: 'stopped-routes.json',
   serviceDates: 'service-dates.json',
+  ordinaryDays: 'ordinary-days.json',
+  routeLastDays: 'route-last-days.json',
   historyIndex: (slug: string) => `history/${slug}/index.json`,
   historyRoute: (slug: string, i: number) => `history/${slug}/${i}.json`,
   historyNetwork: (slug: string) => `history/${slug}/network.json`,
@@ -265,6 +268,8 @@ export function splitStore(read: SplitRead): AtlasStore {
       return stops ? stops.map(([id, name, lon, lat, routeIds, parent, routePeriodBits]): McpStop => ({ id, name, lon, lat, routeIds, ...(parent ? { parent } : {}), ...(routePeriodBits ? { routePeriodBits } : {}) })) : null;
     },
     async stoppedRoutes(slug) { return (await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes))?.[slug] ?? null; },
+    async ordinaryDays(slug) { const lines = (await get<OrdinaryDaysFile>(splitPaths.ordinaryDays))?.[slug]; return lines ? unpackOrdinaryDays(lines) : null; },
+    async routeLastDays(slug) { return (await get<Record<string, Record<string, string>>>(splitPaths.routeLastDays))?.[slug] ?? null; },
     async agenciesWithStopped() { return new Set(Object.keys((await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes)) ?? {})); },
     // CIV-7507: the daily job sends this one after the release's other files, with nothing else changed, so it is read again every so often. A read that fails keeps the last one.
     async serviceDates() {

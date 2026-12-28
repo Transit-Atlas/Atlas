@@ -10,8 +10,8 @@
   ],
   "feedUrl": "https://rideconnecttransit.com/gtfs",
   "lastFeedExpiry": "20281208",
-  "lastFeedVersion": "Christmas Eve,ISU Spring Semester,Winter-Spring 2026/2027 Interim No ISU,Winter-Spring 2026/2027 No ISU",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "ISU Spring Semester,Winter-Spring 2026/2027 Interim No ISU",
+  "lastRefreshedAt": "2026-12-28",
   "region": "Illinois",
   "ntdId": "50047",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2267/latest.zip",
@@ -25,7 +25,7 @@
     "Bloomington, Illinois",
     "Normal, Illinois"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -38,15 +38,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 88,
-      "feedExpiry": "20281221",
+      "featureCount": 87,
+      "feedExpiry": "20281228",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -56,13 +56,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rideconnecttransit.com/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "019422845ea522e7",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "unknown-3047b25ceca47b82",
-  "lastFeedContentKey": "cef155da026b7d0d",
-  "lastTimetableKey": "89d7c233c8c1e70c",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "8b42a1eb2995ef98",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261224",
+  "lastRawArchiveKey": "unknown-2348af5431078a0d",
+  "lastFeedContentKey": "0d18b862097aa0ec",
+  "lastTimetableKey": "1fb2f97fb1732fbf",
+  "timetableChangedAt": "20261228",
   "noFeedEnd": true,
   "exceptionNotes": {
     "noFeedEnd": {
@@ -72,5 +72,6 @@
     }
   },
   "lastProcessConfigKey": "19b0244658901750",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261225"
 }

@@ -19,7 +19,7 @@
   "mdbFeedUrl": "https://s3.amazonaws.com/datatools-511ny/public/Westchester_County_Bee-Line_System.zip",
   "lastFeedExpiry": "20270604",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Yonkers, New York",
     "New Rochelle, New York",
@@ -85,7 +85,7 @@
     "East Harlem, New York"
   ],
   "timezone": "America/New_York",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270604",
@@ -107,8 +107,8 @@
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 277,
+      "routeHeadwayMismatches": 3,
+      "featureCount": 250,
       "feedExpiry": "20270604",
       "routeCount": 57,
       "problemShapes": 0,
@@ -116,9 +116,9 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastServiceWeek": "efb87ae3209cfff3",
+  "lastServiceWeek": "5f1bae1e519b6511",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261207",
   "lastRawArchiveKey": "20270604-9032e876e779fe19",
@@ -132,5 +132,42 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "87b03b494f0ca235",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/beeline/20270604-9032e876e779fe19.zip",
+    "weekStart": "20261228",
+    "counts": {
+      "stops": 2821,
+      "stopPoints": 2836,
+      "routes": 57,
+      "lines": 57,
+      "stopsServed": {
+        "Weekday": 2649,
+        "Saturday": 2267,
+        "Sunday": 1608
+      },
+      "departures": {
+        "Weekday": 2021,
+        "Saturday": 1148,
+        "Sunday": 666
+      }
+    },
+    "forCounts": {
+      "stops": 2821,
+      "stopPoints": 2836,
+      "routes": 57,
+      "lines": 57,
+      "stopsServed": {
+        "Weekday": 2649,
+        "Saturday": 2267,
+        "Sunday": 1608
+      },
+      "departures": {
+        "Weekday": 2021,
+        "Saturday": 1148,
+        "Sunday": 666
+      }
+    }
+  },
+  "lastServiceStart": "20261207"
 }

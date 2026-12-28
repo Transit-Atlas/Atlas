@@ -21,9 +21,9 @@
     "Pullman, Washington"
   ],
   "timezone": "America/Los_Angeles",
-  "lastFeedExpiry": "20281211",
-  "lastFeedVersion": "Winter Break with Sunday and no Friday and no tripper",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedExpiry": "20270508",
+  "lastFeedVersion": "2026 Winter Break,2027 Enhanced Spring Service WSU In Session",
+  "lastRefreshedAt": "2026-12-28",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -34,42 +34,35 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 9,
-      "feedExpiry": "20281221",
+      "feedExpiry": "20270508",
       "routeCount": 7,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20991231",
+  "expiredFeedCheckExpiry": "20270508",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://pullmanbusbeacon.com/gtfs",
-  "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "d90361c2b85b0bdb",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "unknown-e24fce76bb47f246",
-  "lastFeedContentKey": "548a08fcc7cdfc75",
-  "noFeedEnd": true,
-  "lastTimetableKey": "a9fe4d21cdb25832",
-  "timetableChangedAt": "20261221",
-  "exceptionNotes": {
-    "noFeedEnd": {
-      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
-      "issue": "CIV-3115",
-      "date": "2026-12-11"
-    }
-  },
+  "lastPeekedExpiry": "20270508",
+  "lastServiceWeek": "7631ad546163b1d2",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261223",
+  "lastRawArchiveKey": "20270508-1aa0aee171d156b6",
+  "lastFeedContentKey": "368002a474d18988",
+  "lastTimetableKey": "8097a31dc0bdc029",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "5b9c615616ef5cf4",
-  "lastServiceStart": "20261220",
-  "historyWaiting": "holiday"
+  "lastServiceStart": "20261224",
+  "historyWaiting": "holiday",
+  "nextResumeDate": "20270111"
 }

@@ -49,6 +49,11 @@ describe('map overlay changes in the dry-run compare (CIV-4519)', () => {
     expect(own.diffs.filter(d => d.kind === 'map overlays').map(d => d.what)).toEqual(['overlay shape']);
     expect(compareSides(base, change, { base: drawing([A]), change: drawing([A]), sameCode: true }).notes.join(' ')).toContain('no --base-src');
     expect(compareSides(base, change).notes.join(' ')).toContain('Map overlays: not compared');
+    // CIV-7670: as in the app, each row carries its agency's slug, which a line read by name needs.
+    const slugs = new Set<unknown>();
+    const asked: OverlayFn = ((layers, period, max) => { for (const f of layers.ripta.features) slugs.add(f.properties?.agencySlug); return drawing([A])(layers, period, max); }) as OverlayFn;
+    compareSides(base, change, { base: asked, change: asked });
+    expect([...slugs]).toEqual(['ripta']);
   });
 
   it('loads the real overlay code, which draws nothing for a row with no figures', async () => {

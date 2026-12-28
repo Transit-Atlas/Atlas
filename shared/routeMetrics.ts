@@ -4,6 +4,7 @@
  * feeds them. The same functions describe this week and last week, so a comparison never mixes two ways of counting.
  */
 import { median, percentile } from './segmentDelay.js';
+import { weekMonday } from './rules/days.js';
 import { LIVE_MIN_HEALTHY_DAYS_PER_WEEK, LIVE_MIN_SAME_TYPE_DAYS, LIVE_WINDOW_DAYS } from './rules/live.js';
 
 /** A day counts only when the archive holds at least this share of the snapshots a normal day has. */
@@ -181,19 +182,21 @@ export function weekSplit(dates: readonly string[], health: readonly DayHealth[]
 }
 
 /**
- * CIV-5237 (Ryan, "1": "a week-by-week trend"): every calendar week the dates reach, newest first, cut the way weekSplit
- * cuts this week and last (each ends a whole week before the next), so the trend's newest two weeks are those two.
+ * CIV-5237 (Ryan, "1": "a week-by-week trend"): the calendar weeks, Monday to Sunday, that lie wholly inside the days recorded, newest
+ * first (CIV-6241: one entry a week, and none overlaps another). `recorded` is every service date the recordings hold for the whole agency,
+ * so a weekday-only route still has whole weeks. Its first date is left out: a recording starts partway through it. `dates` are the
+ * route's own; a week it didn't run in is skipped. A week with none of its dates before it is marked `unproven`: the route may have been first
+ * recorded partway through that week (November 23, 2026: 10 routes recorded on the Monday, 221 by the Thursday), or be back from a break.
+ * mergeTrend, which has the weeks saved before, tells which (CIV-7855).
  */
-export function trendWeekSplit(dates: readonly string[], health: readonly DayHealth[], lastDay: string | undefined = [...dates].sort().at(-1)): Array<{ dates: string[]; healthy: string[] }> {
-  if (!lastDay) return [];
+export function trendWeekSplit(dates: readonly string[], health: readonly DayHealth[], recorded: Iterable<string>): Array<{ week: string; dates: string[]; healthy: string[]; unproven?: true }> {
   const has = new Set(dates), ok = new Set(health.filter(h => h.healthy).map(h => h.date));
-  const first = [...dates].sort()[0];
-  const out: Array<{ dates: string[]; healthy: string[] }> = [];
-  for (let end = lastDay; first && end >= first; end = daysAfter(end, -LIVE_WINDOW_DAYS)) {
-    const week = weekEndingOn(end).filter(d => has.has(d));
-    if (week.length) out.push({ dates: week, healthy: week.filter(d => ok.has(d)) });
-  }
-  return out;
+  const whole = new Set([...new Set(recorded)].sort().slice(1));
+  return [...new Set([...whole].map(weekMonday))].sort().reverse().flatMap(week => {
+    const days = weekEndingOn(daysAfter(week, LIVE_WINDOW_DAYS - 1));
+    const own = days.filter(d => has.has(d));
+    return days.every(d => whole.has(d)) && own.length ? [{ week, dates: own, healthy: own.filter(d => ok.has(d)), ...(!dates.some(d => d < week) && { unproven: true as const }) }] : [];
+  });
 }
 
 /** The window's dates that are healthy days: the days every Live section counts, in the window's order. Empty when none is healthy. */

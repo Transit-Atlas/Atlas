@@ -1,5 +1,6 @@
 import type { AtlasStore, McpAgency, McpAgencyMeta, McpFeature, McpStop, IndexedAgency, McpHistoryAgency, McpStoppedRoute } from './mcpStore';
 import { stopPeriodBitsOf } from './mcpStore';
+import type { DayType } from './rules/days';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { ServiceDateTable } from './serviceDates';
 import { DAY_TYPES, dayTypeOfDate } from './rules/days';
@@ -21,6 +22,8 @@ export interface MemoryData {
   vehicles?: Record<string, StudioVehiclesFile>;
   stopped?: Record<string, McpStoppedRoute[]>;
   serviceDates?: ServiceDateTable;
+  ordinaryDays?: Record<string, Record<string, DayType[]>>;
+  routeLastDays?: Record<string, Record<string, string>>;
 }
 
 /** A date table where every date from `from` (YYYYMMDD) runs its ordinary day (CIV-7507), for a test that asks about "now". */
@@ -31,6 +34,7 @@ export function ordinaryDates(slug: string, from: string, days = 7): ServiceDate
 
 export function memoryStore(d: MemoryData): AtlasStore {
   return {
+    freeReads: true,
     async catalog() { return d.catalog.filter(a => agencyShows(a.slug, 'map', 'public')); },
     async available() { return new Set(Object.keys(d.files)); },
     async meta() { return new Map(d.catalog.map(a => [a.slug, d.meta?.[a.slug] ?? { shortName: '', parentAgency: null }])); },
@@ -40,6 +44,8 @@ export function memoryStore(d: MemoryData): AtlasStore {
       return all ? all.filter(isStopFeature).map((f): McpStop => ({ id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}), ...stopPeriodBitsOf(f.properties) })) : null;
     },
     async stoppedRoutes(slug) { return d.stopped?.[slug] ?? null; },
+    async ordinaryDays(slug) { return d.ordinaryDays?.[slug] ?? null; },
+    async routeLastDays(slug) { return d.routeLastDays?.[slug] ?? null; },
     async agenciesWithStopped() { return new Set(Object.keys(d.stopped ?? {})); },
     async serviceDates() { return d.serviceDates ?? null; },
     async index() { return d.index ?? null; },

@@ -185,3 +185,34 @@ export function refStopHourDirections(directions: readonly ShapeProperties[]): P
   }
   return out;
 }
+
+/** The buses counted in the hours from `startHour` up to `endHour` (hours past midnight are 24 and up). */
+const busesBetween = (byHour: Record<string, number>, startHour: number, endHour: number): number =>
+  Object.entries(byHour).reduce((sum, [hour, n]) => sum + (periodTripRanges([{ departuresByHour: { [hour]: n } }], startHour, endHour).length > 0 ? n : 0), 0);
+
+/**
+ * CIV-7057 (Strategy): the hours a note names are read from the buses. An hour outside them is added where a direction counts a bus in it
+ * and has trips setting off then or later, so a bus only still under way (CIV-6892: "only from" means setting off) adds none
+ * (RTC 106 Sunday evening read "only from 7–8 PM" with buses setting off after midnight). Data without first and last starts adds none.
+ */
+export function withSetOffHours(ranges: Array<[number, number]>, directions: readonly ShapeProperties[], startHour: number, endHour: number): Array<[number, number]> {
+  if (ranges.length === 0) return ranges;
+  const named = (hour: number) => ranges.some(([from, to]) => hour >= from && hour < to);
+  // The row's own hours are the same buses read at another stop, so they add an hour only where they count more of them than the card's
+  // stop does (exo 383 weekday midday: its 12:42 PM bus is still under way at 1 PM).
+  const readings = new Map(directions.map(d => {
+    const at = (byHour: Record<string, number> | null | undefined) => (byHour ? busesBetween(byHour, startHour, endHour) : 0);
+    return [d, at(d.ownDeparturesByHour) > at(d.departuresByHour) ? [d.departuresByHour, d.ownDeparturesByHour] : [d.departuresByHour]] as const;
+  }));
+  // The published trip starts say it outright, where the file has them (NYC SIM2 weekday midday: buses at 9 AM, 2 PM and 2:30 PM read "only from 9–10 AM").
+  const clockHours = (hour: number) => [hour, ...(hour >= 24 ? [hour - 24] : [])];
+  const startsIn = (d: ShapeProperties, hour: number) => (d.tripStarts?.patterns ?? []).reduce((sum, p) => sum + clockHours(hour).reduce((n, h) => n + (p.n?.[h] ?? 0), 0), 0);
+  const startsAt = (d: ShapeProperties, hour: number) => startsIn(d, hour) > 0 || clockHours(hour).some(h => d.tripStarts?.hours?.includes(h));
+  // Buses counted partway in an hour are only still under way where as many set off the hour before (NJ Transit 871 weekday midday: off at 10:30, counted after 11).
+  const setsOff = (hour: number) => directions.some(d => startsAt(d, hour)) || directions.some(d => d.tripStarts?.patterns != null && d.tripStartLast != null && d.tripStartLast >= hour * 60
+    && (d.tripStartFirst == null || d.tripStartFirst < (hour + 1) * 60)
+    && readings.get(d)!.some(byHour => byHour != null && busesBetween(byHour, hour, hour + 1) > startsIn(d, hour - 1)));
+  const added = new Set<number>();
+  for (let hour = startHour; hour < endHour; hour++) if (!named(hour) && setsOff(hour)) added.add(hour);
+  return added.size === 0 ? ranges : hourRuns(hour => named(hour) || added.has(hour), startHour, endHour);
+}

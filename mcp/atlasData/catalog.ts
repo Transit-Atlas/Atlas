@@ -8,6 +8,7 @@ import { andOthers, joinList } from '../../shared/overflowText';
 import { PARENT_AGENCIES } from '../../shared/parentAgencyList';
 import { mayRedistribute, redistributionExclusion } from '../../shared/rules/redistribution';
 import { agencyCredit } from '../../shared/agencyCredits';
+import { modesByAgency } from './agencyModes';
 import { store } from './state';
 import { McpInputError, inputError } from '../../shared/mcpInputError';
 import { cutList } from '../listCut.js';
@@ -81,7 +82,9 @@ export { escapeRegExp } from '../../shared/escapeRegExp';
 /** True when the text has the words asked at the start of one of its words ("go transit" is not in "Chicago Transit", #1682). */
 export function hasWordsAt(text: string, query: string): boolean {
   const q = query.trim().toLowerCase();
-  return !!q && new RegExp(`(^|[^a-z0-9])${escapeRegExp(q)}`).test(text.toLowerCase());
+  // CIV-5279: a letter on its own is a whole word, never the start of one ("the T" is not "The Transit ...").
+  const end = /(^|[^a-z0-9])[a-z]$/.test(q) ? '($|[^a-z0-9])' : '';
+  return !!q && new RegExp(`(^|[^a-z0-9])${escapeRegExp(q)}${end}`).test(text.toLowerCase());
 }
 /** True when the text has the words asked as whole words ("go transit" is not in "Largo Transit Center"). */
 export function hasWholeWords(text: string, query: string): boolean {
@@ -181,7 +184,27 @@ export function caseExactOwnNameWinner(query: string, hits: CatalogAgency[], sho
   return sameCase.length === 1 ? sameCase[0] : null;
 }
 
-export async function findAgency(query: string, list?: CatalogAgency[]): Promise<CatalogAgency | null> {
+/**
+ * CIV-5279: a search alias that is a name people call the agency ("Wheels" is Livermore's LAVTA), not a place: none of its places
+ * and not in its name. A place alias ("Ottawa") stays a place.
+ */
+function hasNickname(a: CatalogAgency, aliases: readonly string[], q: string): boolean {
+  const plain = (s: string) => withoutAccents(s).toLowerCase();
+  return aliases.some(s => plain(s) === plain(q) && ![a.name, ...(a.cities ?? [])].some(n => hasWholeWords(plain(n), plain(s))));
+}
+
+/** Whether an agency runs every mode typed that its names lack ("Rail" in "VIA Rail"); true where Atlas can't tell. */
+function runsModesTyped(a: CatalogAgency, meta: Awaited<ReturnType<typeof store.meta>>, query: string, modesOf: (slug: string) => ReadonlySet<string> | null): boolean {
+  const asked = modesLeftOver(matchNamesOf(a, meta, true), query);
+  const runs = asked.length ? modesOf(a.slug) : null;
+  return !runs?.size || asked.every(labels => labels.some(l => runs.has(l)));
+}
+
+/**
+ * The agency a name means, or null; a name several answer to throws AgencyChoiceError. CIV-5279: a mode typed that the agency's
+ * names lack must be one it runs ("VIA Rail" is not San Antonio's VIA, which runs only buses); `anyMode` leaves that to the caller.
+ */
+export async function findAgency(query: string, list?: CatalogAgency[], anyMode = false): Promise<CatalogAgency | null> {
   list ??= await availableAgencies();
   const meta = await store.meta();
   const q = query.trim().toLowerCase();
@@ -208,6 +231,12 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   if (winner) return winner;
   if (exact.length > 1) throw several(exact);
   await refuseExcluded(q, true);
+  // CIV-5279: a letter on its own is only an agency people call "the" that letter ("T", "L"), never one with it in its name ("T-Line").
+  if (/^[a-z]$/.test(q)) {
+    const called = list.filter(a => hasNickname(a, meta.get(a.slug)?.searchAliases ?? [], `the ${q}`));
+    if (called.length > 1) throw several(called);
+    return called[0] ?? null;
+  }
   const op = operatorNamed(query, list);
   if (op?.members.length === 1) return op.members[0];
   if (op) throw new AgencyChoiceError(`${op.name} runs several agencies here: ${op.members.map(a => a.name).join('; ')}. Call again with one of them.`, op.members);
@@ -215,7 +244,8 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   // best match starts with the words asked, then has them at a word's start, then anywhere; a tie is asked about.
   // #2049: a former name ("Port Authority", Pittsburgh Regional Transit's) never wins silently over an agency whose own
   // name has those words ("PATH (Port Authority Trans-Hudson)"): both are asked about.
-  const former = list.filter(a => (meta.get(a.slug)?.formerNames ?? []).some(n => hasWordsAt(n, q)));
+  // CIV-5279: nor does a nickname ("Wheels" is LAVTA's, and in "KU on Wheels").
+  const former = list.filter(a => (meta.get(a.slug)?.formerNames ?? []).some(n => hasWordsAt(n, q)) || hasNickname(a, meta.get(a.slug)?.searchAliases ?? [], q));
   if (former.length) {
     const hits = [...new Set([...former, ...list.filter(a => [a.name, ...(meta.get(a.slug)?.fullNames ?? [])].some(n => hasWordsAt(n, q)))])];
     if (hits.length === 1) return hits[0];
@@ -231,7 +261,7 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   // CIV-6268: an agency's full name counts as its name here, accents aside, so "société" asks about the STM beside the
   // agencies whose own name starts with it.
   const bare = withoutAccents(q);
-  for (const tier of [(n: string) => withoutAccents(n).toLowerCase().startsWith(bare), (n: string) => hasWholeWords(withoutAccents(n), bare), (n: string) => hasWordsAt(withoutAccents(n), bare)]) {
+  for (const tier of [(n: string) => withoutAccents(n).toLowerCase().startsWith(bare) && hasWordsAt(withoutAccents(n), bare), (n: string) => hasWholeWords(withoutAccents(n), bare), (n: string) => hasWordsAt(withoutAccents(n), bare)]) {
     const hits = list.filter(a => [a.name, ...(meta.get(a.slug)?.fullNames ?? [])].some(tier));
     const heldHere = held.filter(h => heldNames(h, meta).some(tier));
     if (hits.length && heldHere.length) throw new Error(`"${query}" matches several agencies: ${[severalNames(hits), ...heldHere.map(a => `${a.name} (Atlas can't serve it here: ${redistributionExclusion(a.slug)?.reason ?? ''} ${MAP_STILL_SHOWS})`)].join('; ')}. Call again with the full name.`);
@@ -244,7 +274,9 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   // Its own names before its places, so "MTA NYCT Bus Manhattan" is the Manhattan buses, not the subway that serves Manhattan.
   // #2297: then the same with a mode word left over, for a name typed with its mode ("NJ Transit Bus").
   for (const [withPlaces, modesOptional] of [[false, false], [true, false], [false, true], [true, true]] as const) {
-    const worded = list.filter(a => hasAllNameWords(withPlaces ? namesWithWholePlaces(a, meta, query) : matchNamesOf(a, meta, false), query, modesOptional));
+    const named = list.filter(a => hasAllNameWords(withPlaces ? namesWithWholePlaces(a, meta, query) : matchNamesOf(a, meta, false), query, modesOptional));
+    const modesOf = modesOptional && !anyMode && named.length ? await modesByAgency() : null;
+    const worded = modesOf ? named.filter(a => runsModesTyped(a, meta, query, modesOf)) : named;
     if (worded.length === 1) return worded[0];
     if (worded.length > 1) throw several(worded);
   }
@@ -255,7 +287,14 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   if (initialled.length > 1) throw several(initialled);
   const heldInitials = (await excludedCatalog()).filter(a => hasSameInitials(matchNamesOf(a, meta, false), query));
   if (heldInitials.length === 1) await refuseExcluded(heldInitials[0].name.toLowerCase(), true);
-  return null;
+  // CIV-5279: an agency its data terms leave out, named with its mode ("DC Metro"), says why.
+  const heldWorded = (await excludedCatalog()).filter(a => hasAllNameWords(matchNamesOf(a, meta, false), query, true));
+  if (heldWorded.length === 1) await refuseExcluded(heldWorded[0].name.toLowerCase(), true);
+  // CIV-5279: "the" typed in front of a name ("the Muni"): the rest must be all of one of its names, so "the Loop" is not the Linn-Benton Loop.
+  const bareName = /^the\s+(\S{2,}.*)$/i.exec(query.trim())?.[1], plain = (s: string) => withoutAccents(s).trim().toLowerCase();
+  const called = bareName ? await findAgency(bareName, list, anyMode) : null;
+  const ownNames = called ? [...matchNamesOf(called, meta, false), ...(meta.get(called.slug)?.searchAliases ?? [])].flatMap(n => [n, ...n.split(/\s+[-\u2013]\s+|[()]/)]) : [];
+  return ownNames.some(n => plain(n) === plain(bareName!)) ? called : null;
 }
 
 /**
@@ -277,21 +316,14 @@ export async function agenciesMatching(query: string, list?: CatalogAgency[], mo
   list ??= await availableAgencies();
   let found: CatalogAgency[];
   try {
-    const a = await findAgency(query, list);
+    const a = await findAgency(query, list, true);
     found = a ? [a] : [];
   } catch (e) {
     found = e instanceof AgencyChoiceError ? e.candidates : [];
   }
   if (!modesOf || !found.length) return { agencies: found };
   const meta = await store.meta();
-  const runsModeAsked = (a: CatalogAgency) => {
-    const asked = modesLeftOver(matchNamesOf(a, meta, true), query);
-    if (!asked.length) return true;
-    const runs = modesOf(a.slug);
-    // Where Atlas can't tell an agency's modes, the name alone decides.
-    return !runs?.size || asked.every(labels => labels.some(l => runs.has(l)));
-  };
-  const agencies = found.filter(runsModeAsked);
+  const agencies = found.filter(a => runsModesTyped(a, meta, query, modesOf));
   return { agencies, ...(found.length === 1 && !agencies.length ? { otherMode: found[0] } : {}) };
 }
 
@@ -314,8 +346,35 @@ function matchNamesOf(a: CatalogAgency, meta: Awaited<ReturnType<typeof store.me
 
 /** CIV-4445: the one way every tool says a name matched no agency, with the closest few it may have meant. */
 export async function noAgencyMatching(query: unknown, list?: CatalogAgency[]): Promise<Error> {
+  // CIV-5279: a name that is one agency's but for a mode it doesn't run ("VIA Rail") says so, as list_agencies does.
+  const { otherMode } = await agenciesMatching(String(query ?? ''), list, await modesByAgency());
+  if (otherMode) return inputError(MCP_ANSWER_NOTES.noAgencyOfMode(query, otherMode.name, null));
   const near = await closestAgencies(String(query ?? ''), list);
   return inputError(`No agency matching "${query}" has data here.${MCP_ANSWER_NOTES.closestNames(near.map(x => x.name))} Use find_route or list_agencies to search.`);
+}
+
+/**
+ * CIV-5279: the place, with its state or province, that alone found an agency ("Cochrane" is "Cochrane, Ontario", which Ontario
+ * Northland serves), so the answer says which agency it is about; null where a word typed is in a name of its own.
+ */
+export async function foundByPlace(a: CatalogAgency, query: string): Promise<string | null> {
+  const meta = await store.meta();
+  const own = new Set([...matchNamesOf(a, meta, false), ...(meta.get(a.slug)?.searchAliases ?? [])].flatMap(nameWords));
+  const typed = nameWords(query);
+  if (!typed.length || typed.some(w => own.has(w))) return null;
+  // A place in a county or district names it in between ("Cochrane, Unorganized, North Part, Ontario").
+  const parts = (a.cities ?? []).find(c => hasWholeWords(withoutAccents(c), withoutAccents(query)))?.split(',').map(p => p.trim());
+  return parts ? [...new Set([parts[0], parts[parts.length - 1]])].join(', ') : null;
+}
+
+/** CIV-5279: the agencies the words name by a name of their own, never only by a place they serve: for an agency's name asked as a route. */
+export async function agenciesCalled(query: string): Promise<CatalogAgency[]> {
+  const { agencies } = await agenciesMatching(query, undefined, await modesByAgency());
+  const meta = await store.meta(), plain = (s: string) => withoutAccents(s).trim().toLowerCase(), q = plain(query);
+  // A city it serves is no name of its own, even where its name holds it ("Ottawa" is not what OC Transpo is called).
+  const isCity = (a: CatalogAgency) => (a.cities ?? []).some(c => plain(c.split(',')[0]) === q) && ![a.name, meta.get(a.slug)?.shortName ?? ''].some(n => plain(n) === q);
+  const places = await Promise.all(agencies.map(a => foundByPlace(a, query)));
+  return agencies.filter((a, i) => places[i] == null && !isCity(a));
 }
 
 /** The few agencies closest to a name that matched none, best first (CIV-4445): for "no agency matching" and find_route. */

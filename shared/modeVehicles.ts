@@ -26,6 +26,10 @@ export function vehiclesWord(modes: readonly number[] | undefined): string {
   return (unique.length === 1 && MODE_VEHICLES[unique[0]]) || 'vehicles';
 }
 
+/** CIV-7471: one vehicle of the mode with this name (modeLabel): "train", "bus", "ferry". */
+export const vehicleWordForLabel = (label: string): string =>
+  vehiclesWordForLabels([label]).replace(/ies$/, 'y').replace(/buses$/, 'bus').replace(/([^su])s$/, '$1');
+
 /** CIV-4497 (#2302): the vehicle word for routes known by their mode's name (modeLabel), as the MCP's route lists carry them. */
 export function vehiclesWordForLabels(labels: readonly string[]): string {
   const ids = Object.keys(MODE_VEHICLES).map(Number);

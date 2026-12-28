@@ -50,7 +50,7 @@ describe('where each address leads', () => {
     expect(savedWorkerRoutes(undefined, now)).toEqual({ reason: "the daily deploy's list of where each address leads is missing" });
   });
   it('is saved by the daily deploy, even when the deploy itself fails', () => {
-    const job = /\n  worker-routes:\n([\s\S]*?)\n  mcp-files:/.exec(readFileSync('.github/workflows/vercel-daily-deploy.yml', 'utf8'))![1]!;
+    const job = /\n  worker-routes:\n([\s\S]*?)\n  [a-z-]+:\n/.exec(readFileSync('.github/workflows/vercel-daily-deploy.yml', 'utf8'))![1]!;
     expect(job).toContain('uses: ./.github/workflows/worker-routes.yml');
     expect(job).not.toContain('needs:');
   });

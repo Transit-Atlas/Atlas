@@ -18,7 +18,7 @@
   "timezone": "America/Toronto",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-kawartha.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -39,7 +39,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "lastRawArchiveKey": "20261231-a2e7477a4d748745",
   "lastFeedContentKey": "1be087bfe45697c1",
@@ -48,7 +49,7 @@
   "lastFeedStart": "20261218",
   "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
   "lastRefreshedAt": "2026-12-21",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -61,5 +62,8 @@
     "Kawartha Lakes, Ontario",
     "Peterborough, Ontario"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "refusedFeedSha256": "b571e5cc66a0382fad579b8413edbec2854c84295af0a4aa71d63ec704832c04",
+  "refusedSince": "20261228",
+  "refusedConfigKey": "fbbd0a3aa2d25232"
 }
