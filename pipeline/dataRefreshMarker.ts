@@ -23,8 +23,18 @@ export interface RefreshRunResult {
 
 export const REFRESH_RESULT_PATH = path.resolve('tmp/atlas-refresh-result.json');
 
+/**
+ * What the refresh workflow itself adds to the list between the refresh and the map build: the reported agency ids (agency-id-issues.ts) and
+ * a new agency's city list (backfill-cities.ts). The map build reads neither, so they don't count as a changed list (CIV-7769: the
+ * December 28 refresh stopped on the first).
+ */
+const ADDED_AFTER_REFRESH = ['otherAgencyIdRoutes', 'cities'];
+
+/** The fingerprint of everything else in the agency list. */
 export function hashIndex(indexPath = path.resolve('public/data/index.json')): string {
-  return createHash('sha256').update(fs.readFileSync(indexPath)).digest('hex');
+  const index = JSON.parse(fs.readFileSync(indexPath, 'utf8')) as { agencies: Record<string, unknown>[] };
+  const agencies = index.agencies.map(a => Object.fromEntries(Object.entries(a).filter(([field]) => !ADDED_AFTER_REFRESH.includes(field))));
+  return createHash('sha256').update(JSON.stringify({ ...index, agencies })).digest('hex');
 }
 
 export function writeDataRefreshMarker(

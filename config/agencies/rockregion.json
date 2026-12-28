@@ -13,15 +13,15 @@
   "lastFeedVersion": null,
   "region": "Arkansas",
   "ntdId": "60033",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Little Rock, Arkansas",
     "North Little Rock, Arkansas",
     "McAlmont, Arkansas"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270328-2514ffaa780f44d7",
-  "lastFeedCheckAt": "20261221",
+  "lastRawArchiveKey": "20270328-1ba44750bdcd5b7b",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270328",
@@ -48,15 +48,16 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastPeekedExpiry": "20270328",
-  "lastFeedStart": "20261221",
+  "lastFeedStart": "20261228",
   "lastServiceWeek": "ed634c0fb0d3ed93",
-  "feedObtainedAt": "20261221",
+  "feedObtainedAt": "20261228",
   "lastTimetableKey": "42699fe48e6dd4a5",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "2b9b63a72d2bfb4f",
-  "lastFeedContentKey": "ba841dcb37745c6a",
-  "historyWaiting": "holiday"
+  "lastFeedContentKey": "e29b3fe92304f0c0",
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261228"
 }
