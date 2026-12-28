@@ -28,6 +28,12 @@ describe("a direction's last bus", () => {
   it('CTA 9 overnight: runs all night, so its day ending at 4:52 AM is no last bus', () => {
     expect(line('cta9', 'overnight').schedule).toBe('Every 31 min from 2 AM to 6 AM');
   });
+  it('and keeps its wait where that last is only an arrival: it is where the day\'s count ends (the Staten Island Ferry, every 30 min all night)', () => {
+    // A ride of 25 min: the last counted gets in at 4:52 AM and leaves at 4:27, 93 min before 6 AM.
+    const leaving = { trips: Array.from({ length: 12 }, (_, i) => ({ there: 1732 - 31 * (i - 3), leaves: 1707 - 31 * (i - 3), from: 'Pier' })) };
+    const buses = { boarded: () => null, leaving: () => leaving, leavingLine: () => leaving, later: () => null, trips: () => ({ value: '8 trips from 2 AM to 5:30 AM', stops: ['Pier'], runsOn: true as const }), say: () => '' };
+    expect(cardPeriodFor({ rows: rows.cta9 }, 'overnight', undefined, id => id, buses as never).schedule).toBe('Every 31 min from 2 AM to 6 AM');
+  });
   it('a night route that stops before 5 AM ends at its last bus (TTC 352 to Sunnybrook; made from CTA 9 without its 5 AM hour)', () => {
     const made = JSON.parse(JSON.stringify(rows.cta9), (k, v) => (k === 'departuresByHour' && v ? Object.fromEntries(Object.entries(v).filter(([h]) => h !== '5' && h !== '29')) : v)) as RouteRows['rows'];
     expect(JSON.stringify(made)).not.toBe(JSON.stringify(rows.cta9));

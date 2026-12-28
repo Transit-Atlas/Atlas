@@ -337,7 +337,7 @@ export function firstDepartureOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, ro
 
 const tripsByRoute = new WeakMap<object, Map<number, number[]>>();
 /** CIV-6970: the positions of the routes' trips that run that day, in the file's order. The trips are sorted by route once: a list of routes read the whole file again for each (NJ Transit: 277 routes, 36,359 trips). */
-function tripsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
+export function tripsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
   let byRoute = tripsByRoute.get(t.trips);
   if (!byRoute) {
     byRoute = new Map();
@@ -382,14 +382,6 @@ export function dayStartsByDirectionOf(t: Pick<TimetableIndex, 'routes' | 'trips
   const out = new Map<number, number[]>();
   for (const i of tripsOf(t, routeIds, day)) (out.get(dirs[i]) ?? out.set(dirs[i], []).get(dirs[i])!).push(t.trips[i][4] as number);
   return out;
-}
-
-/** CIV-7530: each trip of the routes that day with a direction: where it starts and ends in time, and its sign. A trip nobody can board at its first stop is left out. */
-export function boardableTripsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'headsigns' | 'noPickup'>, routeIds: Iterable<string>, day: DayType): Array<{ trip: number; direction: number; start: number; end: number | null; toward: string | null }> | null {
-  const dirs = t.tripDirections;
-  if (!dirs || dirs.length !== t.trips.length) return null;
-  const closed = noPickupOf(t);
-  return tripsOf(t, routeIds, day).filter(i => !closed?.get(i)?.has(0)).map(i => ({ trip: i, direction: dirs[i], start: t.trips[i][4] as number, end: t.trips[i][5] ?? null, toward: t.trips[i][1] >= 0 ? t.headsigns[t.trips[i][1]] : null }));
 }
 
 /**
@@ -608,7 +600,7 @@ export interface TimetableRun {
   flaggedLegs?: Array<{ minutes: number; km: number }>;
 }
 
-type Visit = { trip: number; pos: number; dep: number; arr: number };
+export type Visit = { trip: number; pos: number; dep: number; arr: number };
 
 /** #1654: each trip's no-pickup positions (Timetable.noPickup), worked out once per index. */
 const noPickupMemo = new WeakMap<object, Map<number, Set<number>>>();
@@ -691,26 +683,6 @@ export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) 
     if (!first.has(v.trip) || v.pos < first.get(v.trip)!.pos) first.set(v.trip, v);
   }
   return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null, ...(index.tripDirections ? { direction: index.tripDirections[trip] } : {}), ...(visitEstimated(estimated, v) ? { estimated: true as const } : {}) }; }).sort((a, b) => a.start - b.start);
-}
-
-/** CIV-7530: every time people can board one of the routes' trips at a place that day: each of a trip's calls there, as a loop can call twice (departuresFrom gives its first). */
-export function boardingsAt(index: TimetableIndex, visits: readonly number[] | undefined, day: DayType, routeIds: ReadonlySet<string>): Array<{ trip: number; at: number; direction?: number }> {
-  const closed = noPickupOf(index);
-  return [...visitsOf(visits)].filter(v => { const t = index.trips[v.trip]; return t && (t[2] & DAY_BIT[day]) !== 0 && v.pos < t[3] - 1 && routeIds.has(index.routes[t[0]]?.[0] ?? '') && !closed?.get(v.trip)?.has(v.pos); })
-    .map(v => ({ trip: v.trip, at: v.dep, ...(index.tripDirections ? { direction: index.tripDirections[v.trip] } : {}) }));
-}
-
-/** CIV-7530: whether a trip has a stop that only lets people off. */
-export const dropsOffOnly = (index: Pick<TimetableIndex, 'noPickup'>, trip: number): boolean => noPickupOf(index)?.has(trip) ?? false;
-
-/** CIV-7530: each trip of the routes that day at a place, by its first call there, boardable or not. */
-export function firstCallsAt(index: TimetableIndex, visits: readonly number[], day: DayType, routeIds: ReadonlySet<string>): Array<{ trip: number; pos: number; arr: number; dep: number; direction?: number }> {
-  const first = new Map<number, Visit>();
-  for (const v of visitsOf(visits)) {
-    const t = index.trips[v.trip];
-    if (t && (t[2] & DAY_BIT[day]) !== 0 && routeIds.has(index.routes[t[0]]?.[0] ?? '') && !((first.get(v.trip)?.pos ?? Infinity) <= v.pos)) first.set(v.trip, v);
-  }
-  return [...first.values()].map(v => ({ trip: v.trip, pos: v.pos, arr: v.arr, dep: v.dep, ...(index.tripDirections ? { direction: index.tripDirections[v.trip] } : {}) }));
 }
 
 /**

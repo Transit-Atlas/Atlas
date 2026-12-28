@@ -192,6 +192,10 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
   return ended && { ...ended, ...(unknown.length ? { unknown } : {}), ...(boarded === null ? { noLast: read!.last } : {}), ...(from != null ? { first: from === 'unknown' ? -Infinity : from } : {}), ...(to != null ? { last: to === 'unknown' ? Infinity : to } : {}) };
 }
 
+/** A direction's last where it says when service ends: not overnight on one that runs on into the morning. */
+const lastIn = (day: { last: number; untilMorning?: boolean } | null | undefined, period: PeriodKey): number | undefined =>
+  day && Number.isFinite(day.last) && !(period === 'overnight' && day.untilMorning) ? day.last : undefined;
+
 /** Whether a direction's first and last in a part of the day are known as departures. A last that isn't matters only where service ends then: the Staten Island Ferry runs on past 6 AM. */
 function timesKnown(dirId: string | number, day: { unknown?: number[]; noLast?: number } | null | undefined, part: { start: number; end: number }, buses: LastBuses): boolean {
   const inside = (t: number | undefined) => t != null && t > part.start && t < part.end;
@@ -215,12 +219,13 @@ function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops
   if (leaving === 'unknown') return asTrips();
   if (!leaving) return null;
   const inside = (m: number | undefined, otherwise: number) => (whole && m != null && m > part.start && m < part.end ? m : otherwise);
-  const hours = (of: typeof read): [number, number] => [inside(of?.first, part.start), inside(of?.last, part.end)];
+  // Overnight, the rows' last is only where their day ends, at 5 AM, on a direction that runs on (the Staten Island Ferry, every 30 min all night).
+  const hours = (of: typeof read): [number, number] => [inside(of?.first, part.start), inside(lastIn(of, period), part.end)];
   // An end the timetable follows past this last trip (busesAfter) has its waits read to that trip alone.
   const said = leavingWords(value, part, leaving, { there: hours(read), leaves: hours(day) });
   if (!said) return asTrips();
   // The line's own end is the last bus to reach the stop; one that turns back before it can leave later (Eastern Sierra's Purple Line: 4:45 PM, then 5:15).
-  const until = / until (\d{1,2}(?::\d{2})? [AP]M)$/.exec(said.value), arrives = read && Number.isFinite(read.last) ? read.last : null;
+  const until = / until (\d{1,2}(?::\d{2})? [AP]M)$/.exec(said.value), arrives = lastIn(read, period) ?? null;
   const end = !whole || arrives == null || !day ? null : until ? (value.endsWith(clockTime(arrives)) ? timesIn(until[1], part.start)[0] : null) : said.value.includes(' until ') ? null : leavingFor(leaving, arrives)?.at;
   if (end == null || !day || end < part.start || end >= part.end || day.last < end + 1) return said;
   const pace = Math.max(...[...said.value.matchAll(/every (?:\d+–)?(\d+)/g)].map(m => Number(m[1])));
