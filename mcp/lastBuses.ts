@@ -3,7 +3,7 @@
  * a last trip's arrival (Calgary 9, 1:43 AM), and other buses can leave later from stops further along (AC Transit 86: 10:44 PM, then three from 10:57 PM).
  */
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from '../shared/rules/periods';
-import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt, firstOpenCall, shardFor } from '../shared/timetable';
+import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt, firstOpenCall, shardFor, type TimetableIndex } from '../shared/timetable';
 import type { DayType } from '../shared/dayTypes';
 import * as data from './atlasData';
 import { towardsOfDeparture } from './tripData';
@@ -28,6 +28,23 @@ function busesAfter<T extends { start: number }>(buses: readonly T[], after: num
   const next = buses.filter(b => b.start <= after && b.start < MORNING && b.start + MINUTES_PER_DAY > after).map(b => ({ ...b, at: b.start + MINUTES_PER_DAY })).sort((a, b) => a.at - b.at);
   const following = next.filter(b => { if (b.at - end > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN) return false; end = Math.max(end, b.at); return true; });
   return { buses: [...same, ...following], allNight: end >= PERIOD_MINUTES.overnight.end };
+}
+
+/** The minutes people can board some bus of each route and direction, anywhere on it, on each day: read once for an agency's lists. */
+const boardedMinutes = new WeakMap<TimetableIndex, Map<DayType, Promise<Map<string, Set<number>>>>>();
+function minutesBoarded(index: TimetableIndex, slug: string, day: DayType): Promise<Map<string, Set<number>>> {
+  const days = boardedMinutes.get(index) ?? boardedMinutes.set(index, new Map()).get(index)!, store = data.currentStore();
+  if (!days.has(day)) days.set(day, (async () => {
+    const out = new Map<string, Set<number>>(), every = new Set(index.routes.map(([id]) => id));
+    for (let n = 0; n < index.shards; n++) for (const visits of Object.values((await store.timetableShard?.(slug, n)) ?? {})) for (const c of boardingsAt(index, visits, day, every)) {
+      const key = `${index.trips[c.trip][0]}|${c.direction}`;
+      const own = out.get(key) ?? out.set(key, new Set()).get(key)!;
+      // The TTC's times carry seconds, and a line gives them rounded or cut.
+      for (const at of [Math.floor(c.at), Math.round(c.at)]) own.add(at % MINUTES_PER_DAY);
+    }
+    return out;
+  })());
+  return days.get(day)!;
 }
 
 export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows'>, day: DayType, routeIds: Iterable<string>, vehicles: string, forList = false): Promise<LastBuses | undefined> {
@@ -100,8 +117,11 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     if (!visits) return [];
     const open = boardingsAt(index, visits, day, ids), can = new Set(open.map(c => c.trip));
     const gets = firstCallsAt(index, visits, day, ids).filter(c => c.direction === dirId && !can.has(c.trip) && opens(c.trip) < c.pos).map(c => c.arr);
-    return [{ dirId, open: open.map(c => c.at), gets, ends: await startsOf(dirId, stop, visits) }];
+    return [{ dirId, gets, ends: await startsOf(dirId, stop, visits) }];
   }))).flat();
+  // A time at which some bus of the direction can be boarded is left as the route's own line gives it, so the two never disagree (MBTA B on Saturday: 12:54 AM).
+  const minutes = forList && listed.length ? await minutesBoarded(index, a.slug, day) : null, mine = index.routes.flatMap(([id], i) => (ids.has(id) ? [i] : []));
+  const someBoards = (time: number, dirId: number) => mine.some(i => minutes?.get(`${i}|${dirId}`)?.has(Math.floor(time) % MINUTES_PER_DAY));
   for (const { dirId, stop, last } of lastsOfDirections(r.rows)) {
     // Every trip that way ends at the stop, or only lets people off there: the last of them to leave its own first stop.
     const left = leaving.get(`${dirId}|${stop}`);
@@ -131,9 +151,10 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     },
     arrival: (time, dirId) => {
       const own = listed.filter(s => dirId == null || s.dirId === Number(dirId));
-      if (own.some(s => s.open.some(t => sameMinute(t, time)))) return null;
+      if (own.some(s => someBoards(time, s.dirId))) return null;
       const from = own.flatMap(s => (s.ends && leavingFor(s.ends, time)) ?? []);
-      if (from.length) return Math.max(...from.map(f => f.at));
+      // The start found can itself be a stop nobody can board at (Island Transit 1C on Saturday: 5:11 PM, a minute after its one boarding).
+      if (from.length) { const at = Math.max(...from.map(f => f.at)); return own.some(s => someBoards(at, s.dirId)) ? at : 'unknown'; }
       // It gets in then, but the rows don't say where it starts (Duluth 404).
       return own.some(s => s.gets.some(t => sameMinute(t, time))) ? 'unknown' : null;
     },

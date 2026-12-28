@@ -182,7 +182,7 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
   const ended = day && boarded !== undefined ? { ...day, last: boarded?.last ?? Infinity, lastStop: boarded?.stop, untilMorning: day.untilMorning && !boarded?.night } : day;
   // A list's: also where people can board other trips at that stop.
   const [from, to] = [ended?.first, ended?.last].map(t => (t != null && t > 0 && Number.isFinite(t) ? buses?.arrival?.(t, dirId) : null));
-  return ended && { ...ended, ...(typeof from === 'number' ? { first: from } : {}), ...(typeof to === 'number' ? { last: to } : {}) };
+  return ended && { ...ended, ...(from != null ? { first: from === 'unknown' ? -Infinity : from } : {}), ...(to != null ? { last: to === 'unknown' ? Infinity : to } : {}) };
 }
 
 /**

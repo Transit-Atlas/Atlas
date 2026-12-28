@@ -200,8 +200,10 @@ describe('the last bus people can board, and the later ones from other stops', (
     });
     it('for a list, knows an arrival also where people can board other trips at the stop (San Francisco Bay Ferry to Vallejo: 11:25 AM)', async () => {
       // One trip ends at the stop at `last`; another goes on from it 40 minutes before; one ends there from a place the rows don't list.
-      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[0], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [dirId, dirId, dirId],
-        trips: [[0, 0, 1, [1, last - 12, last - 12, 2, last, last]], [0, 0, 1, [1, last - 52, last - 52, 2, last - 40, last - 40, 0, last - 30, last - 30]], [0, 0, 1, [0, last - 80, last - 80, 2, last - 70, last - 70]]] as Timetable['trips'] };
+      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[0], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [dirId, dirId, dirId, dirId, dirId],
+        trips: [[0, 0, 1, [1, last - 12, last - 12, 2, last, last]], [0, 0, 1, [1, last - 52, last - 52, 2, last - 40, last - 40, 0, last - 30, last - 30]], [0, 0, 1, [0, last - 80, last - 80, 2, last - 70, last - 70]],
+          // This one gets in as another can be boarded further back, so the time stays as the route's own line has it.
+          [0, 0, 1, [1, last - 32, last - 32, 2, last - 20, last - 20]], [0, 0, 1, [0, last - 20, last - 20, 1, last - 15, last - 15]]] as Timetable['trips'] };
       const { index, shards } = splitTimetable(t);
       data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
       const of = async (forList: boolean) => (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', [String(rows.cta6[0].routeId), '6'], 'buses', forList))!.arrival!;
@@ -211,6 +213,7 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(arrival(last - 40, dirId)).toBeNull();
       expect(arrival(last - 70, dirId)).toBe('unknown');
       expect(arrival(last - 5, dirId)).toBeNull();
+      expect(arrival(last - 20, dirId)).toBeNull();
       // The route's own answer keeps its own reading.
       expect((await of(false))(last, dirId)).toBeNull();
     });
