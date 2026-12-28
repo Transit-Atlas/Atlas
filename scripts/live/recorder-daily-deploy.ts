@@ -5,7 +5,7 @@
  *   1. only when the files it bundles (scripts/live/recorder-sources.mjs, plus wrangler.recorder.toml) changed since the
  *      build its last deploy is stamped with (an unstamped or unknown build counts as changed);
  *   2. a wrangler dry run first: a bundle that fails is never uploaded;
- *   3. outside the hourly pack minutes (PACK_FIRST_MINUTE, one recording agency a minute, UTC), waiting them out;
+ *   3. outside the hourly pack minutes (packMinutes, UTC), waiting them out;
  *   4. then each recording agency's newest snapshot (in slot files, CIV-7607: the newest slot file) is read until one lands after the deploy; none within
  *      SNAPSHOT_WAIT_MS rolls back to the version that was running and fails the run;
  *   5. run where `npm ci` has installed node_modules (the daily run does it first), since the bundle needs them.

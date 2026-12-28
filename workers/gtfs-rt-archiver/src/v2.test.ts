@@ -442,6 +442,16 @@ describe('one file per slot for every agency (CIV-7607)', () => {
     expect(own.status.filter(x => x === 'rejected')).toHaveLength(1);
   });
 
+  it('packs agencies of different paces in one run, each at its own slots (CIV-7762)', async () => {
+    answer();
+    const b = kept(), mixed = [{ ...feeds[0], paceSec: 60 }, { ...feeds[2], paceSec: 30 }];
+    await run(b, FROM, mixed);
+    expect((await packRun(mixed, { BUCKET: b.BUCKET }, (FROM + 3600 + PACK_FIRST_MINUTE * 60) * 1000)).map(r => r.status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(mixed.map(f => unpackFrames(b.files.get(livePackKey(f.slug, FROM))!).length)).toEqual([1, 2]);
+    const seen = (slug: string) => JSON.parse(new TextDecoder().decode(b.files.get(hourTripsKey(slug, FROM))!)).seen.map((s: number[]) => s[0] - FROM);
+    expect([seen('hamilton'), seen('drt')]).toEqual([[0], [0, 30]]);
+  });
+
   it('packs the hour and counts its trips from slot files, saves what was recorded, then the day\'s list', async () => {
     answer();
     const b = kept(), two = [{ ...feeds[0], paceSec: 60 }, { ...feeds[1], paceSec: 60 }];
@@ -453,7 +463,8 @@ describe('one file per slot for every agency (CIV-7607)', () => {
     const saved = JSON.parse(new TextDecoder().decode(b.files.get(hourTripsKey('ttc', FROM))!));
     expect(saved.seen.map((s: number[]) => s[0])).toEqual([FROM, FROM + 60]);
     expect(saved.seen[0][1]).toBe(size);
-    // Only at the start of the UTC day.
+    // Only at the start of the UTC day, with two free minutes after the last packing run (runs 0 and 1 here).
+    expect(dayListRunAt(packGroups(two).length)).toBe(4);
     expect(await pack(FROM + 2 * 3600 + (PACK_FIRST_MINUTE + dayListRunAt(2)) * 60)).toEqual([]);
     expect((await pack(FROM + 86_400 + (PACK_FIRST_MINUTE + dayListRunAt(2)) * 60)).map(r => r.status)).toEqual(['fulfilled']);
     const day = JSON.parse(new TextDecoder().decode(b.files.get(dayListKey(new Date(FROM * 1000).toISOString().slice(0, 10)))!));
