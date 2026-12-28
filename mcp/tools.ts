@@ -716,9 +716,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-7507: apps read this tool for today's buses, so it says when today isn't the ordinary day.
     const today = await todayLine(a, dayType, route != null && String(route).trim() ? { routeIds: routeIdsRead } : {});
     const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, routeIdsRead, stopIdsRead).catch(() => null);
+    // CIV-7811: a weekend night's buses after midnight are in the next day's file, and the day's own are the night before's.
+    const readOn = (on: typeof dayType) => trips.departuresAtStop(a.slug, res.matched!, on, stopId, routeIdsRead, stopIdsRead).catch(() => null);
+    const nights = dayType === 'Weekday' || !departures ? null : { before: await readOn(dayType === 'Sunday' ? 'Saturday' : 'Weekday'), next: await readOn(trips.dayAfter(dayType)) };
     // CIV-6045 (Atlas-Internal#1868): a part of the day with no number counts the trips that leave this stop, not the route's.
     const timetableNames = await trips.timetableRouteNames(a.slug).catch(() => null);
-    const shown = withStopLongestWaits(stopOwnTrips(card, noNumber, departures, noNumber.length ? timetableNames : null, stopIdsRead.length === 1), departures, timetableNames);
+    const shown = withStopLongestWaits(stopOwnTrips(card, noNumber, departures, noNumber.length ? timetableNames : null, stopIdsRead.length === 1), departures, timetableNames, nights);
     const oneRoute = route != null && String(route).trim() !== '';
     // #2300 (CIV-4486): a one-route reading goes out as thisRoute, never under the every-route key.
     // #1558: with the card's own row for the route here, the reading gives counts only (the card's figure is the frequency).

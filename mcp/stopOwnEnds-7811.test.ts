@@ -44,4 +44,22 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     expect(read(until, night).periods).toEqual(until);
     expect(read(whole, [...night, ...trips('', [at(5, 5)])], [{ towards: 'Kipling', direction: 1, periods: whole }]).periods).toEqual(whole);
   });
+  it('ends a weekend night at that night\'s last bus, from the next day\'s file: CTA 47 at 4607 on Saturday, 1:22 AM and not Friday night\'s 1:20', () => {
+    const words = { [LATE]: 'Every 22 min from 11 PM to 2 AM' }, evening = every(at(5, 40), at(23, 52), 22), file = (tail: number[]) => [{ trips: trips('Steeles', [...tail, ...evening]) }];
+    const saturday = file([at(0, 38), at(1, 0), at(1, 20)]), sunday = file([at(0, 14), at(0, 36), at(1, 22)]), weekday = file([at(0, 36), at(1, 18)]);
+    const late = (day: ReturnType<typeof file>, nights: { before: ReturnType<typeof file> | null; next: ReturnType<typeof file> | null } | null) =>
+      (withStopLongestWaits({ routes: [{ route: '373', destinations: [{ towards: 'Steeles', direction: 1, periods: words }] }] }, day, new Map([['373', '373']]), nights).routes[0].destinations[0] as { periods: Record<string, string> }).periods[LATE];
+    expect(late(saturday, { before: weekday, next: sunday })).toBe('Every 22 min from 11 PM to 1:22 AM');
+    expect(late(sunday, { before: saturday, next: weekday })).toBe('Every 22 min from 11 PM to 1:18 AM');
+    // The next day has no bus here: the night's last is the day's own, before midnight.
+    expect(late(saturday, { before: weekday, next: null })).toBe('Every 22 min from 11 PM to 11:38 PM');
+  });
+  it('never gives every destination together an earlier end than a row that keeps the part\'s own: Hamilton 35 at 356261, "via Garth"', () => {
+    const words = { [LATE]: 'Every 35 min from 11 PM to 2 AM' }, day = [{ trips: [...trips('Steeles via Garth', every(at(6, 0), at(25, 0), 60)), ...trips('Steeles', every(at(6, 26), at(25, 26), 60))] }];
+    const read = (first: Record<string, string>) => withStopLongestWaits({ routes: [{ route: '373', allDestinations: words, destinations: [{ towards: 'Steeles via Garth', direction: 1, periods: first }, { towards: 'Steeles', direction: 1, periods: {} }] }] }, day, new Map([['373', '373']])).routes[0];
+    const row = read({ [LATE]: 'Every 70 min from 11 PM to 2 AM' });
+    expect((row.destinations[0] as { periods: Record<string, string> }).periods[LATE]).toBe('Every 70 min from 11 PM to 2 AM');
+    expect(row.allDestinations![LATE]).toBe(words[LATE]);
+    expect(read({}).allDestinations![LATE]).toMatch(/to 1(:\d\d)? AM$/);
+  });
 });
