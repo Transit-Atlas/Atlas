@@ -47,6 +47,12 @@ describe("CIV-7748: a row's trips in a part of the day are counted once", () => 
     expect([tripsInPeriod(byHour, period), tripsInPeriod(byHour, period)]).toEqual([before, before]);
   });
 
+  it('keeps each part of the day to itself when one list is asked about several, twice', () => {
+    const byHour = { 7: 3, 12: 2, 26: 1 };
+    const ask = () => ['midday', 'amPeak', 'overnight', 'midday'].map(period => tripsInPeriod(byHour, period));
+    expect([ask(), ask()]).toEqual([[2, 3, 1, 2], [2, 3, 1, 2]]);
+  });
+
   it('keeps each list to itself, and counts none for a row without one', () => {
     expect(tripsInPeriod({ 7: 3 }, 'amPeak')).toBe(3);
     expect(tripsInPeriod({ 7: 5 }, 'amPeak')).toBe(5);
