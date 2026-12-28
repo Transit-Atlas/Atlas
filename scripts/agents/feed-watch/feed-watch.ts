@@ -16,7 +16,7 @@
  * Needs ANTHROPIC_API_KEY_FEED_WATCH and LINEAR_API_KEY_FEED_WATCH (not with --dry-run, which prints the evidence
  * and makes no call). Atlas is a public repo: the log and job summary carry only slugs, counts, Linear IDs and cost.
  */
-import '../../ops/count-reads.mjs';
+import '../../../shared/count-reads.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';

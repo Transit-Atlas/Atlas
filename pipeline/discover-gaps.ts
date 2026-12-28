@@ -12,7 +12,7 @@
  *   npx tsx pipeline/discover-gaps.ts --out <path>   (CIV-5834: the weekly job writes the list AGENCY_BACKLOG links to)
  */
 
-import '../scripts/ops/count-reads.mjs';
+import '../shared/count-reads.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { EARTH_RADIUS_KM } from '../shared/rules/limits.js';

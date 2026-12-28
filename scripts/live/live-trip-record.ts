@@ -11,7 +11,7 @@
  *
  * Only `upload` ever writes to R2, and only with the write keys (R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY).
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';

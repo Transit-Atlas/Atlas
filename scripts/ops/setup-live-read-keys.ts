@@ -6,7 +6,7 @@
  *
  *   npx tsx scripts/ops/setup-live-read-keys.ts [--force]
  */
-import './count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { MCP_COVERAGE_ENV_KEYS, mainCheckoutDotenv } from '../../local-api/mcp-coverage.js';

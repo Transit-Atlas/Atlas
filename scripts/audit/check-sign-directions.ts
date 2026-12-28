@@ -7,7 +7,7 @@
  *   npx tsx scripts/audit/check-sign-directions.ts [miway]           fails when a listed route's names differ from its signs
  *   npx tsx scripts/audit/check-sign-directions.ts miway --write     also lists every route whose card says something else
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { buildCurrentRoute } from '../../shared/routeCardRoute';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';

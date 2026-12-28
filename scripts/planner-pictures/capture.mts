@@ -7,7 +7,7 @@
 // CHROME_PATH points at a Playwright browser when the installed one doesn't match. ONLY=compose reruns just the compose
 // step from the captures already in <work-dir>. CARDS=agency,export remakes only those cards' pictures and leaves the rest.
 // Writes the raw captures to <work-dir> and the finished webp files to public/assets/planners/ (needs cwebp).
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { launchBrowser, openPage, waitForMap } from '../lib/headless.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';

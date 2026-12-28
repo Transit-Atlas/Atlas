@@ -11,7 +11,7 @@
  * Usage: npm run audit-agency-identity [-- --names] [--json tmp/agency-identity.json] [--slug <slug>]
  * Writes nothing to R2.
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { agencyIdMatches, agencyIdPickFrom } from '../../pipeline/filterGtfs.js';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { endLine } from '../ops/count-reads.mjs';
+import { endLine } from '../../shared/count-reads.mjs';
 import { jobReadsText } from '../ops/cloudJobData';
 import { jobReads, readerLines, readsInLog, type LoggedRun } from '../ops/namedReaders';
 import { atlasReads, quarters } from '../ops/r2-ops-check';

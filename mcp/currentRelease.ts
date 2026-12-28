@@ -5,7 +5,7 @@
  * the release is live, since each start is billed for every file again (macReadCopy.ts, CIV-7818). The pointer is re-read
  * at most once a minute, so a release published while a server runs is picked up.
  */
-import '../scripts/ops/count-reads.mjs'; // CIV-7818: a script started without run-heavy.sh is counted too
+import '../shared/count-reads.mjs'; // CIV-7818: a script started without run-heavy.sh is counted too
 import * as data from './atlasData';
 import { splitStore, urlReader } from '../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../shared/mcpRelease';

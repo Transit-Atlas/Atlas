@@ -4,7 +4,7 @@
  *   tsx side.ts <data dir> <out dir> <kind,kind> <slug>...
  * Writes <out dir>/<slug>.jsonl.gz, one [kind, key, value] per line.
  */
-import '../../ops/count-reads.mjs';
+import '../../../shared/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';

@@ -14,7 +14,7 @@
  * (local-api/scheduleTrips.ts resolveTripDisplay), and from the realtime direction_id only without one, so a mismatch is
  * informational where the schedule join works.
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';

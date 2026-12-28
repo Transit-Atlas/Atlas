@@ -15,7 +15,7 @@
  * lane, the rest in the other (buildLanes), and an agency that failed is tried again alone. Writes only to --out; nothing goes
  * to R2. Exits 1 when any agency failed (the others are still written).
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

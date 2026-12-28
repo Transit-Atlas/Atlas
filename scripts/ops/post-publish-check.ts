@@ -17,7 +17,7 @@
  * equal counts is a WARN. On-demand zones are checked only when the host publishes them.
  * Exit code 1 on any FAIL.
  */
-import './count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import fs from 'fs';
 import path from 'path';
 import { R2_PUBLIC_URL } from '../../shared/config.js';

@@ -14,7 +14,7 @@
  * --archive-dir reads <slug>.zip for service dates; otherwise the registry's
  * lastFeedExpiry is used. Exits 1 when any agency would be blocked.
  */
-import '../scripts/ops/count-reads.mjs';
+import '../shared/count-reads.mjs';
 import { configNames } from './agencyIdentity.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

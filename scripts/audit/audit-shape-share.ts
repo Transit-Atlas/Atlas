@@ -19,7 +19,7 @@
  * Run:
  *   npm run audit-shape-share -- [--release <id>] [--only-slug <slug> ...] [--feeds-dir <dir>] [--out <file.json>]
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseGtfsZip } from '../../pipeline/parseGtfs.js';

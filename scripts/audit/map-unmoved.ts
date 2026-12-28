@@ -11,7 +11,7 @@
  * --before and --after are checkouts of this repo. Exits 1 when the filter, a colour or a faded line moved, or a running direction
  * says "No trips" (CIV-6218).
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

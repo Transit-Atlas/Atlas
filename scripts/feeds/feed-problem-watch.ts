@@ -10,7 +10,7 @@
  * GITHUB_TOKEN and GITHUB_REPOSITORY are needed to read and post comments (the workflow sets both). --dry-run prints
  * the checks and the comment it would post.
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';

@@ -32,7 +32,7 @@
  * CIV-7680: Cloudflare's bot check answers GitHub's machines at the data's public address too, so there the release pointer is
  * read from the bucket through the site's Worker, and the three files it names are asked for there: four storage reads a run.
  */
-import './count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.ts';

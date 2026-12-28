@@ -8,7 +8,7 @@
  * Run:
  *   npx tsx scripts/feeds/trips-file-summary.ts --dir=tmp/derived-reprocess --out=tmp/derived-reprocess/trips-summary.json [--no-live]
  */
-import '../ops/count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';

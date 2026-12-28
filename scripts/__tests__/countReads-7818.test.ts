@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
-import { billed, endLine, fromCopy, kindOf, readers, stepShell } from '../ops/count-reads.mjs';
+import { billed, endLine, fromCopy, kindOf, readers, stepShell } from '../../shared/count-reads.mjs';
 
 const ACCOUNT = 'acct.r2.cloudflarestorage.com';
 
@@ -64,7 +64,7 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
 
   it('is loaded by every script that reads storage, however it is started', () => {
     const files = execFileSync('git', ['ls-files', '.github/scripts', 'pipeline', 'scripts', 'mcp', 'local-api', 'shared'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|mts|mjs)$/.test(f) && !/__tests__|\.test\.|\.d\.ts$/.test(f));
-    expect(files.filter(f => uncounted(f, readFileSync(f, 'utf8'))), "Add `import '…/scripts/ops/count-reads.mjs';` to these").toEqual([]);
+    expect(files.filter(f => uncounted(f, readFileSync(f, 'utf8'))), "Add `import '…/shared/count-reads.mjs';` to these").toEqual([]);
     expect(uncounted('scripts/made-up.ts', 'await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release.json`)')).toBe(true); // a new one is caught
   });
 
@@ -82,13 +82,13 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
       seen.add(f);
       const all = new Set([f]);
       for (const x of all) for (const d of atStart.get(x) ?? []) all.add(d);
-      if (all.has('scripts/ops/count-reads.mjs')) return false;
+      if (all.has('shared/count-reads.mjs')) return false;
       // The two files that define the address don't make a script a reader.
       if ([...all].some(x => asks.test(code.get(x)!)) && [...all].some(x => !/^shared\/(config|rules\/paths)\.ts$/.test(x) && names.test(code.get(x)!))) return true;
       return [...all].some(x => later.get(x)!.some(d => uncountedIn(d, seen)));
     };
     const missed = files.filter(f => /^(\.github|pipeline|scripts|mcp|local-api)\//.test(f) && /process\.argv|\bcliArg\(/.test(code.get(f)!) && uncountedIn(f));
-    expect(missed, "Add `import '…/scripts/ops/count-reads.mjs';` to these").toEqual([]);
+    expect(missed, "Add `import '…/shared/count-reads.mjs';` to these").toEqual([]);
   });
 
   it('never reaches a hosted Worker, where a module may not start anything', async () => {

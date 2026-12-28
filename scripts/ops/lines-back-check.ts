@@ -9,7 +9,7 @@
  *
  * Env: the read-only R2 keys, ISSUES_TOKEN.
  */
-import './count-reads.mjs';
+import '../../shared/count-reads.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
