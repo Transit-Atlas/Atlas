@@ -5,8 +5,9 @@
  * (cata-state-college, service ended 20261213). This refuses that commit before the publish: every agency file in the
  * release that records the feed it was built from (builtFrom.feed) must match the config's lastFeedContentKey.
  *
- * Read-only: reads the start of each agency file in the release, up to its stamp (builtFrom is written before the features,
- * but after any service carried over from another week, CIV-7783), and config/agencies in the working tree.
+ * Read-only: reads each agency file in the release and config/agencies in the working tree. CIV-7816: from storage itself, since the
+ * public address answers GitHub's machines 429 when busy. With ATLAS_RELEASE_READS set the files stay on disk, where the publish that
+ * follows finds them. Which release holds each file comes from the manifest the publish itself uses (tmp/atlas-release-manifest.json).
  *
  *   npx tsx scripts/ops/check-built-release-config.ts <release-id>
  */
@@ -14,9 +15,10 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
-import { fetchHead } from '../../shared/fetchHead';
-import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
-import { readsPastStamp, STAMP_BYTES } from '../../pipeline/releaseCodeVersions';
+import { r2Get } from '../../pipeline/r2';
+import { readsPastStamp } from '../../pipeline/releaseCodeVersions';
+import { publicCatalogSlugs } from '../../pipeline/releaseGuard';
+import { keptOnDisk } from '../../pipeline/releaseReadsOnDisk';
 
 export interface BuiltStamp { feed?: string; runId?: string }
 
@@ -27,19 +29,34 @@ export function builtStampOf(head: string): BuiltStamp | null {
   try { return JSON.parse(m[1]) as BuiltStamp; } catch { return null; }
 }
 
+type Get = (key: string) => Promise<string | null>;
+
+/** What reading the release's agency files gave: each file's stamp, the agencies with no file there, and the files that couldn't be read, by key. */
+export interface ReadStamps { stamps: Map<string, BuiltStamp | null>; missing: string[]; unread: Map<string, string> }
+
 /**
- * A file's stamp, or null when it has none. CIV-7783: only the first kilobyte was read, so an agency with carried-over service
- * before its stamp (the TTC, Edmonton) passed unchecked. A file cut off before its stamp and its routes throws, so it is
- * reported as unread; `status` is set when the file isn't there or refused.
+ * Reads every agency's file where the release has it. A file that isn't there is told apart from one storage refused or that
+ * holds neither a stamp nor routes: either of those means the check can't vouch for the release.
  */
-export async function readStamp(url: string, head: typeof fetchHead = fetchHead): Promise<{ stamp: BuiltStamp | null } | { status: number }> {
-  for (const bytes of STAMP_BYTES) {
-    const res = await head(url, bytes);
-    if (!res.ok) return { status: res.status };
-    const text = (await res.text()).slice(0, bytes);
-    if (readsPastStamp(text)) return { stamp: builtStampOf(text) };
-  }
-  throw new Error(`no build stamp or routes in the first ${STAMP_BYTES.at(-1)} bytes`);
+export async function readStamps(slugs: readonly string[], pointer: AgencyFilePointer, get: Get): Promise<ReadStamps> {
+  const out: ReadStamps = { stamps: new Map(), missing: [], unread: new Map() };
+  await Promise.all(Array.from({ length: 6 }, async (_, w) => {
+    for (let i = w; i < slugs.length; i += 6) {
+      const slug = slugs[i], key = agencyFileKey(pointer, slug);
+      try {
+        const text = await get(key);
+        if (text !== null && !readsPastStamp(text)) throw new Error('no build stamp or routes in it');
+        if (text !== null) out.stamps.set(slug, builtStampOf(text));
+        // The manifest says an earlier release holds it, so it must be there.
+        else if (pointer.agencyReuse?.[slug]) out.unread.set(key, "isn't there, but the release's manifest names it");
+        else out.missing.push(slug);
+      } catch (e) {
+        out.unread.set(key, e instanceof Error ? e.message : String(e));
+      }
+    }
+  }));
+  out.missing.sort();
+  return out;
 }
 
 /** The log line naming the agencies whose file names no feed, so they can't be checked; null when every one does. */
@@ -80,47 +97,47 @@ function contentKeyAt(ref: string, path: string): string | null {
 }
 
 /**
- * CIV-6659: why the fetches can't vouch for the release, or null. A 404 is an agency the release doesn't carry (hidden,
- * failed), but other failures, or no file read at all (a wrong release id or R2_PUBLIC_URL), mean nothing was checked.
+ * CIV-6659: why the reads can't vouch for the release, or null. An agency the release doesn't carry (hidden, failed) has no file, but a
+ * file that couldn't be read, or no file read at all (a wrong release id), means something wasn't checked.
  */
-export function fetchProblem(read: number, failures: ReadonlyMap<string, string>): string | null {
-  const other = [...failures].filter(([, why]) => why !== '404');
-  if (other.length) return `${other.length} agency files couldn't be read (${other.slice(0, 5).map(([slug, why]) => `${slug}: ${why}`).join(', ')}${other.length > 5 ? ', ...' : ''}).`;
-  if (!read) return `no agency file in the release could be read (${failures.size} not found). Check the release id and R2_PUBLIC_URL.`;
+export function readProblem({ stamps, missing, unread }: ReadStamps): string | null {
+  if (unread.size) return `${unread.size} agency files couldn't be read (${[...unread].slice(0, 5).map(([key, why]) => `${key}: ${why}`).join('; ')}${unread.size > 5 ? '; ...' : ''}).`;
+  if (!stamps.size) return `no agency file is in the release (${missing.length} looked for). Check the release id.`;
   return null;
+}
+
+/** The log line for the agencies with no file in the release; hidden ones are only counted, since the log is public. Null when there are none. */
+export function missingLine(missing: readonly string[], publicSlugs: ReadonlySet<string>): string | null {
+  const named = missing.filter(slug => publicSlugs.has(slug));
+  if (!missing.length) return null;
+  return `${missing.length} agencies have no file in this release, so they weren't checked: ${[...named, ...(missing.length > named.length ? [`${missing.length - named.length} not on the public site`] : [])].join(', ')}.`;
+}
+
+/** The release's own list of which release holds each agency's file, as the publish uses it. Stops when it is another release's. */
+export function pointerFrom(text: string, releaseId: string): AgencyFilePointer {
+  const manifest = JSON.parse(text) as Partial<AgencyFilePointer>;
+  if (manifest.releaseId !== releaseId || !manifest.agencyPrefix) throw new Error(`the manifest is ${manifest.releaseId ?? 'no release'}'s, not ${releaseId}'s`);
+  return manifest as AgencyFilePointer;
 }
 
 async function main(): Promise<void> {
   const releaseId = process.argv[2];
   if (!releaseId || !/^release-[a-z0-9]+$/.test(releaseId)) throw new Error('Usage: check-built-release-config.ts <release-id>');
-  const base = (process.env.R2_PUBLIC_URL ?? '').replace(/\/$/, '');
-  if (!base) throw new Error('R2_PUBLIC_URL is not set');
   const dir = 'config/agencies';
   const configs = new Map<string, Record<string, unknown>>();
   for (const f of readdirSync(dir)) {
     if (f.endsWith('.json') && f !== 'order.json') configs.set(f.slice(0, -5), JSON.parse(readFileSync(join(dir, f), 'utf8')));
   }
-  const slugs = [...configs.keys()];
-  const stamps = new Map<string, BuiltStamp | null>();
-  // CIV-6370: an agency the release's manifest takes from an earlier release (agencyReuse) is read there.
-  const manifest = await fetch(`${base}/${releasePrefixOf({ releaseId })}/manifest.json`).then(r => (r.ok ? r.json() as Promise<Partial<AgencyFilePointer>> : null)).catch(() => null);
-  const pointer: AgencyFilePointer = { releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse: manifest?.agencyReuse };
-  const failures = new Map<string, string>();
-  await Promise.all(Array.from({ length: 12 }, async (_, w) => {
-    for (let i = w; i < slugs.length; i += 12) {
-      try {
-        const read = await readStamp(`${base}/${agencyFileKey(pointer, slugs[i])}`);
-        if ('stamp' in read) stamps.set(slugs[i], read.stamp); else failures.set(slugs[i], String(read.status));
-      } catch (e) {
-        failures.set(slugs[i], e instanceof Error ? e.message : String(e));
-      }
-    }
-  }));
-  const problem = fetchProblem(stamps.size, failures);
+  const read = await readStamps([...configs.keys()], pointerFrom(readFileSync('tmp/atlas-release-manifest.json', 'utf8'), releaseId), keptOnDisk(r2Get));
+  const problem = readProblem(read);
   if (problem) {
     console.error(`::error::can't check ${releaseId}'s config: ${problem}`);
     process.exit(1);
   }
+  const { stamps } = read;
+  const { agencies } = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: Array<Record<string, unknown>> };
+  const missing = missingLine(read.missing, new Set(publicCatalogSlugs(agencies)));
+  if (missing) console.log(missing);
   const unchecked = noFeedLine(stamps);
   if (unchecked) console.log(`::warning::${unchecked}`);
   const refs = NEWER_REFS.filter(ref => ref === 'origin/main' || git('branch', '-r', '--list', ref).trim());
