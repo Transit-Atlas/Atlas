@@ -70,6 +70,34 @@ describe('what a change is made of', () => {
     expect(kinds('const a = <p>{n} min</p>;', 'const a = <p>{n} minutes</p>;')).toBe('wording');
     expect(kinds('const a = <Note>Only the buses that run</Note>;', 'const a = <Note>Just the buses that run</Note>;')).toBe('wording');
   });
+  // CIV-7801: the same digits, but another fact. Each of these passed as wording before.
+  it('sends a changed time, number word, day or limit to a full review', () => {
+    const full = (before: string, after: string) => expect(kinds(`const a = <p>${before}</p>;`, `const a = <p>${after}</p>;`), `${before} -> ${after}`).toBe('full review');
+    full('Runs until 10 PM', 'Runs until 10 AM');
+    full('Runs until 10PM', 'Runs until 10AM');
+    full('Runs until 10 p.m.', 'Runs until 10 a.m.');
+    full('Every thirteen minutes', 'Every nineteen minutes');
+    full('Every 10min', 'Every 10hr');
+    full('A wait of 30s', 'A wait of 30m');
+    full('Some buses run late', 'All buses run late');
+    full('Ends at noon', 'Ends at midnight');
+    full('Trips on Saturday', 'Trips on Sunday');
+    full('Counted in October', 'Counted in November');
+    full('Under 10 minutes', 'Over 10 minutes');
+    full('Buses before 9', 'Buses after 9');
+    full('Trips are counted', 'Trips are not counted');
+    full('Trips don’t stop here', 'Trips do stop here');
+    full('Northbound buses', 'Southbound buses');
+    full('A wait of 1.5 hours', 'A wait of 1:5 hours');
+    // Put in as new text, a time is a new fact too.
+    expect(kinds('const a = <div><p>Bus</p></div>;', 'const a = <div><p>Bus</p><p>Runs until midnight</p></div>;')).toBe('full review');
+    // The same facts in other words are still wording.
+    const wording = (before: string, after: string) => expect(kinds(`const a = <p>${before}</p>;`, `const a = <p>${after}</p>;`), `${before} -> ${after}`).toBe('wording');
+    wording('Buses run until 10 PM', 'Service runs until 10 p.m.');
+    wording('Every 10 min on weekdays', 'A bus each 10 minutes, weekdays');
+    wording('The route’s buses run', 'The route has its buses run');
+    wording('Often seen in Boston', 'Often found in Boston');
+  });
   it('sends anything that can hide or remove something on screen to a full review', () => {
     const full = (before: string, after: string) => expect(kinds(before, after), after).toBe('full review');
     const classes = (before: string, after: string) => full(`const a = <span className="${before}">Search</span>;`, `const a = <span className="${after}">Search</span>;`);
@@ -193,7 +221,7 @@ describe('the two records', { timeout: 120_000 }, () => {
     commit(card('Some buses run'));
     expect(ask('--diff').status).toBe(0);
     fillSecond();
-    commit(card('Many buses run'));
+    commit(card('Some buses now run'));
     expect(gate()).toMatchObject({ status: 1, stdout: expect.stringContaining('lines changed after the second review') });
     expect(ask('--status').status).toBe(1);
   });
@@ -275,7 +303,7 @@ describe('the two records', { timeout: 120_000 }, () => {
     passFirst('--replace');
     // The full review's brief names what the short one found.
     expect(readFileSync(join(repo, FIRST.replace(/\.json$/, '.md')), 'utf8')).toContain('- too small');
-    commit(card('Many buses run'));
+    commit(card('Some buses now run'));
     expect(ask('--diff').status).toBe(0);
   });
 });

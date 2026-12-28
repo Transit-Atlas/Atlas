@@ -4,7 +4,7 @@
  * A release held its own copy of every agency file but the timetable, so whatever paired the two took the shared
  * `atlas/<slug>-timetable.json`. The refresh replaces that one before the map is built, so after an update that failed, or a
  * rollback, last week's routes were read with this week's trips. Every reader of a release takes the timetable from here
- * (guard: scripts/__tests__/releaseTimetables-7775.test.ts).
+ * (guard: releaseTimetables-7775 in scripts/__tests__).
  */
 import { agencyFileKey, agencyHolder, TIMETABLE_SUFFIX, type AgencyFilePointer } from './agencyReuse';
 

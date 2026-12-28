@@ -11,7 +11,7 @@ import { prefixGtfsIds } from './supplementalIds.js';
 import { mergeDirectionSplitRoutes } from './directionSplitRoutes.js';
 import { applyStopTimeFixes, normalizeGtfs } from './preprocess/run.js';
 import { validateGtfs, type ValidationReport } from './validation.js';
-import { dropNoLocationStopTimes } from './noLocationStops.js';
+import { dropNoLocationStopTimes, placeStopsAtParent } from './noLocationStops.js';
 import type { ProcessOptions } from './processTypes.js';
 
 /** Thrown when validateGtfs reports errors and options.force is not set. */
@@ -66,6 +66,11 @@ export async function readPreparedFeed(buf: Buffer, onStatus?: (msg: string) => 
   } else if (validation.warnings > 0) {
     onStatus?.(`Validation: ${validation.warnings} warning(s)`);
   }
+
+  // CIV-7785: a boarding area a trip names without a location takes its parent stop's. After the check, so an ordinary stop without one still fails it.
+  const atParent = placeStopsAtParent(gtfs);
+  if (atParent.placed.length) onStatus?.(`${atParent.placed.length} stop(s) with no location placed at their parent stop: ${atParent.placed.slice(0, 10).join(', ')} (CIV-7785).`);
+  gtfs = atParent.gtfs;
 
   // #1285: a line the feed splits into one route per direction (BART "Yellow-S" and "Yellow-N") is
   // one route with two directions. See directionSplitRoutes.ts.

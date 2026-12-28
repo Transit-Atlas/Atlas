@@ -72,6 +72,7 @@ import { assertKnownFlags } from './cliFlags.js';
 import { tileRangeForBbox } from './pmtilesCoverage.js';
 import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
 import { fetchJsonWithRetry } from './fetchJsonRetry.js';
+import { stopTileFeatures } from './stopTileFeatures.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
 
 /** Deployed-tile reads: 5 retries on 429/5xx only, no timeout (CIV-5602: the old local helper's settings). */
@@ -174,24 +175,7 @@ async function collectAgencyFeatures(slug: string): Promise<{ routes: Feature[];
   // 2. Stops — best effort, matching build-pmtiles.ts.
   const stopsData = await fetchJson(arts.stopsUrl);
   if (stopsData) {
-    let stopFeatures: any[] = [];
-    if (stopsData.features) {
-      stopFeatures = stopsData.features;
-    } else if (typeof stopsData === 'object') {
-      stopFeatures = Object.entries(stopsData as unknown as Record<string, any>).map(([stopId, s]: [string, any]) => ({
-        type: 'Feature',
-        properties: { stopId, name: s.name || '', agencySlug: slug },
-        geometry: { type: 'Point', coordinates: [parseFloat(s.lon), parseFloat(s.lat)] },
-      }));
-    }
-    stopFeatures.forEach(f => {
-      f.properties = f.properties || {};
-      f.properties.agencySlug = slug;
-      if (Array.isArray(f.properties.routes)) {
-        f.properties.routes = f.properties.routes.join(',');
-      }
-      stops.push(f);
-    });
+    stops.push(...stopTileFeatures(slug, stopsData));
   }
 
   return { routes, stops };

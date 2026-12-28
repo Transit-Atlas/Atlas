@@ -97,6 +97,17 @@ describe('hourly packs of recorded snapshots (#1815)', () => {
     expect(Math.max(...asked)).toBeLessThan(before);
     expect(got.gets).toEqual({ packs: 10, noPack: 2, packErrors: 0, singles: 1.5 * hourSlotKeys(ON, DAY_START, PACE).length, v1: 0, lists: 1 });
   });
+  it('drops what a pack holds from the cutoff on, and reads no older file from then on', async () => {
+    const hour = dayHours(DAY)[9], before = hour + 1800, older = [before - 60, before, before + 60];
+    const packs = { [livePackKey(ON, hour)]: (await buildHourPack(ON, hour, PACE, getSingle)).pack };
+    const got = await mapArchiveDay(ON, DAY, 'x/', { ...store(packs), getV2: async () => null }, x => x, { before });
+    expect(got.results.length).toBeGreaterThan(0);
+    expect(got.results).toEqual((await read({ ...store(), getPack: undefined })).results.filter(x => x.ts >= hour && x.ts < before));
+    // An agency's older files, in a day with no newer recording.
+    const asked: number[] = [], sec = (k: string) => Number(k.match(/(\d+)\.json$/)![1]);
+    const v1 = await mapArchiveDay(ON, DAY, 'x/', { ...store(), getV2: async () => null, listV1: async () => older.map(t => `x/${t}.json`), getV1: async k => { asked.push(sec(k)); return JSON.stringify({ ts: sec(k), vehicles: [] }); } }, x => x, { before });
+    expect([asked, v1.results.map(x => x.ts), v1.fromV1]).toEqual([[before - 60], [before - 60], 1]);
+  });
   it('asks for nothing still to come', async () => {
     vi.useFakeTimers({ now: (DAY_START + 2 * 3600 + 60) * 1000 });
     try {

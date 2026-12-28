@@ -27,6 +27,7 @@ import {
   type StoppedSearchRoute,
 } from '../shared/searchIndex.js';
 import type { StoppedRoute } from './stoppedRoutes.js';
+import { stopPlace } from '../shared/stopPlace.js';
 
 /** A split larger than this (bytes of JSON) is divided by the next character. */
 export const SPLIT_MAX_BYTES = 150_000;
@@ -131,9 +132,9 @@ function stopNamesOf(agency: SearchAgencyInput): Map<string, StopPoint[]> {
     : Object.entries(agency.stops ?? {}).map(([id, s]) => ({ id, ...s }));
   for (const s of stops) {
     const name = (s.name ?? '').trim();
-    const lat = Number(s.lat);
-    const lon = Number(s.lon);
-    if (!name || !s.id || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const at = stopPlace(s);
+    if (!name || !s.id || !at) continue;
+    const { lat, lon } = at;
     const points = byName.get(name) ?? [];
     if (points.every(([, pLat, pLon]) => Math.abs(pLat - lat) + Math.abs(pLon - lon) > SAME_PLACE_DEG)) {
       points.push([String(s.id), round3(lat), round3(lon)]);
