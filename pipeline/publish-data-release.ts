@@ -43,6 +43,7 @@ import {
   MCP_HEALTH_RETRY_MS,
   readMcpHealth,
   askMcpHealth,
+  askReleaseFile,
   publicAgenciesMissingFromRelease,
   releaseFileExists,
   publicCatalogSlugs,
@@ -75,10 +76,9 @@ const base = R2_PUBLIC_URL.replace(/\/$/, '');
 const bust = `v=${Date.now().toString(36)}`;
 
 async function fetchJson(key: string): Promise<Record<string, unknown> | null> {
-  const response = await fetch(`${base}/${key}?${bust}`, { cache: 'no-store' });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Could not read ${key}: HTTP ${response.status}`);
-  return await response.json() as Record<string, unknown>;
+  // CIV-7851: tried again after a 429 or a 5xx, as the file checks below are: one such answer stopped the whole publish.
+  const response = await askReleaseFile(`${base}/${key}?${bust}`, 'GET');
+  return response && await response.json() as Record<string, unknown>;
 }
 
 async function pmtilesName(key: string): Promise<unknown> {

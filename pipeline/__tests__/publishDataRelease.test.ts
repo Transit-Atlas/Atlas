@@ -134,6 +134,25 @@ describe('publish-data-release', () => {
     expect(spawnSync).toHaveBeenCalledTimes(1);
   });
 
+  // CIV-7851: the public address answers 429 after the burst of file checks; the read of the live release's file comes right after it.
+  const refuseLiveRelease = (times: number) => {
+    const real = globalThis.fetch as unknown as (input: string, init?: object) => Promise<Response>;
+    let asked = 0;
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: object) =>
+      String(input).includes('/atlas/release.json?') && asked++ < times ? new Response(null, { status: 429 }) : real(input, init)));
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void) => { queueMicrotask(fn); return 0; }) as unknown as typeof setTimeout);
+  };
+  it('publishes when the live release is read after a 429', async () => {
+    refuseLiveRelease(1);
+    await runScript();
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+  it('publishes nothing when every try at the live release is refused', async () => {
+    refuseLiveRelease(Infinity);
+    await expect(runScript()).rejects.toThrow(/Could not read .*\/atlas\/release\.json.* after 5 attempts: HTTP 429/);
+    expect(r2Put).not.toHaveBeenCalled();
+  });
+
   // CIV-7370: codeVersion names the code that put the release together; the count says which code built each agency's file.
   it('counts the agencies by the code that built each file, and leaves codeVersion alone', async () => {
     const [older, together] = ['a'.repeat(40), 'b'.repeat(40)];
