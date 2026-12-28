@@ -5,6 +5,7 @@
  * keys. It runs in its own step, so the job's own environment has no keys. cloud-job-fetch.mjs sends a script's reads here.
  * CIV-7608: a part of a pack file is answered from a copy of the whole pack, downloaded once.
  * CIV-7613: a release's files are kept in <folder>, and those an earlier job kept are used while R2 still has the same ones.
+ * CIV-7761: public agencies' timetables are kept the same way, and a map tile file read in many parts is downloaded once.
  * CIV-6370: `/` answers how many reads it has made, counts only (public logs); the workflow prints it after the job.
  *
  *   npx tsx scripts/ops/cloud-job-data.ts <port> [folder]
@@ -17,12 +18,14 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
-import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import '../../pipeline/loadEnv.js';
 import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../../pipeline/r2.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
-import { jobReadsText, keptPart, packPart, publicDataAnswer, publicDataKey } from './cloudJobData.js';
-import { isDiskError, type Part, ReleaseChanged, releaseCopy, releaseFolderOf, SHARED_FILES, statusOf, why } from './releaseCopy.js';
+import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey } from './cloudJobData.js';
+import { isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, statusOf, type Listed, TIMETABLES, why } from './releaseCopy.js';
+import { publicTimetableSlugs } from './publicTimetables.js';
+import { isTileFile, tileFiles } from './tileFiles.js';
 
 const port = Number(process.argv[2]);
 if (!Number.isInteger(port) || port < 1024) { console.error('Usage: cloud-job-data.ts <port> [folder]'); process.exit(2); }
@@ -54,10 +57,14 @@ async function withLeft<T>(a: Artifact, timeout: number, use: (folder: string) =
     return await use(got);
   } finally { rmSync(got, { recursive: true, force: true }); }
 }
-const parts = async (): Promise<Part[]> => (await leftBefore(SHARED_FILES, 60_000)).map(a => ({
-  size: a.size_in_bytes,
-  load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, 'release-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
-}));
+async function parts(name: string): Promise<Part[]> {
+  const left = await leftBefore(name, 60_000);
+  if (!left.length) throw Object.assign(new Error(), { name: 'NoneKept' }); // so the job's last line says there was no copy
+  return left.map(a => ({
+    size: a.size_in_bytes,
+    load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, name === SHARED_FILES ? 'release-files.tar.zst' : 'timetable-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
+  }));
+}
 /** The longest each step of fetching a kept list may take: past it, asking R2 for the list is quicker. */
 const LIST_MS = 10_000;
 async function kept(name: string): Promise<string | null> {
@@ -67,37 +74,54 @@ async function kept(name: string): Promise<string | null> {
 
 const dir = process.argv[3] ?? mkdtempSync(join(tmpdir(), 'cloud-job-files-'));
 mkdirSync(dir, { recursive: true });
+const room = () => { const { bavail, bsize } = statfsSync(dir); return bavail * bsize; };
+const head = (key: string) => withR2Retries(() => { reads++; return client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); });
+async function download(key: string, to: string) {
+  const { Body, ...object } = await getOnce(key); // releaseCopy tries again, for the request and the body alike
+  await pipeline(Body as Readable, createWriteStream(to));
+  return object;
+}
+/** The files directly under atlas/, and nothing in its folders: about ten requests. */
+async function listTop(): Promise<Map<string, Listed>> {
+  const found = new Map<string, Listed>();
+  let token: string | undefined;
+  do {
+    const page = await withR2Retries(() => { lists++; return client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: `${TIMETABLES}/`, Delimiter: '/', ContinuationToken: token })); });
+    for (const f of page.Contents ?? []) if (f.Key && f.ETag) found.set(f.Key, { etag: f.ETag.replace(/"/g, ''), written: f.LastModified?.getTime() ?? 0 });
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return found;
+}
+const tiles = tileFiles({ dir: join(dir, 'tiles'), download, size: head, room });
 const copy = releaseCopy({
   dir,
+  publicSlugs: publicTimetableSlugs(bucket),
   parts,
   kept,
   async live() { return releaseMcpPrefix((JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as { releaseId: string }).releaseId); },
-  room() { const { bavail, bsize } = statfsSync(dir); return bavail * bsize; },
+  room,
   async list(folder) {
+    if (folder === TIMETABLES) return listTop();
     const found = await r2ListObjects(`${folder}/`);
     lists += Math.max(1, Math.ceil(found.length / 1000)); // R2 lists 1,000 at a time
     return new Map(found.flatMap(f => (f.etag ? [[f.key, { etag: f.etag, written: f.lastModified?.getTime() ?? 0 }] as const] : [])));
   },
   async written(key) {
-    try { return String((await withR2Retries(() => { reads++; return client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); })).LastModified?.getTime()); }
+    try { return String((await head(key)).LastModified?.getTime()); }
     catch (error) { if (statusOf(error) === 404) return null; throw error; }
   },
-  async download(key, to) {
-    const { Body, ...object } = await getOnce(key); // releaseCopy tries again, for the request and the body alike
-    await pipeline(Body as Readable, createWriteStream(to));
-    return object;
-  },
+  download,
 });
 
 const unlessDisk = (error: unknown): null => { if (isDiskError(error)) return null; throw error; };
 
 createServer(async (req, res) => {
   const key = publicDataKey(req.method, req.url);
-  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), failed) : undefined); return; }
+  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), failed, tiles.counts()) : undefined); return; }
   try {
-    const part = packPart(key, req.headers.range);
+    const tilePart = req.method === 'GET' && isTileFile(key) ? plainRange(req.headers.range) : null, part = tilePart ?? packPart(key, req.headers.range);
     // Null when the disk can't take it: the answer is then streamed from R2, as for any other file.
-    const whole = part || (req.method === 'GET' && !req.headers.range && releaseFolderOf(key)) ? await copy.file(key).catch(unlessDisk) : null;
+    const whole = tilePart ? tiles.file(key) : part || (req.method === 'GET' && !req.headers.range && copy.keeps(key)) ? await copy.file(key).catch(unlessDisk) : null;
     if (whole) {
       const kept = part && keptPart(whole, part);
       if (part && !kept) { res.writeHead(416, { 'access-control-allow-origin': '*' }).end(); return; }
