@@ -35,7 +35,7 @@ import { stopOwnTrips } from './stopOwnTrips';
 import { withStopLongestWaits } from './stopLongestWaits';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
-import { countedToday, notCounted, outToday, todayLine, todaySay, type NowService } from './todayService';
+import { countedToday, notCounted, otherDayLead, outToday, todayLine, todaySay, type NowService } from './todayService';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
 import { endedNotes, heldNote, listNotes, matchAgencies, noHitAnswer } from './listAgenciesSteps';
@@ -360,7 +360,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const dayType = now && args.day == null ? now.day : data.parseDay(args.day);
     const list = await data.routeList(a, dayType);
     const found = await data.findRouteOn(a, String(args.route ?? ''), dayType);
-    if (!found) throw inputError(await data.routeNotFoundNote(a, String(args.route ?? ''), dayType, validThrough(a)));
+    if (!found) throw inputError(`${now && args.day == null ? otherDayLead(now) : ''}${await data.routeNotFoundNote(a, String(args.route ?? ''), dayType, validThrough(a))}`);
     // CIV-6292: a name that is a stopped route's own is never answered with another route it only resembles (126 and 126A).
     const stopped = await data.stoppedRouteNote(a, String(args.route ?? ''), found);
     if (stopped) throw inputError(stopped);

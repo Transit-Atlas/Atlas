@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as data from './atlasData';
 import { countedToday } from './todayService';
-import { tripHandlers } from './tripTools';
+import { tripHandlers, tripHeader } from './tripTools';
 import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitPaths, splitStore } from '../shared/mcpSplitStore';
@@ -133,6 +133,10 @@ describe('combined_frequency "now" across two agencies', () => {
   });
 });
 
+it('the one end date is the earliest of the agencies counted', () => {
+  const read = { from: ['A'], to: ['B'], fromAll: ['A'], toAll: ['B'], readOn: 'Weekday', scheduleEnds: null };
+  expect(tripHeader([{ label: 'One', scheduleEnds: '2027-06-30' }, { label: 'Two', scheduleEnds: null }, { label: 'Three', scheduleEnds: '2027-01-09' }], read, 'Weekday').scheduleValidThrough).toBe('2027-01-09');
+});
 it('the table is read again after a while, and a read that fails keeps the last one', async () => {
   vi.useFakeTimers({ now: 0 });
   let sent: unknown = { from: '20261224', days: 30, agencies: {} };
