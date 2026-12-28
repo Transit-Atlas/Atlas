@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -135,8 +135,9 @@ describe('the two records', { timeout: 120_000 }, () => {
   const ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: ENV, encoding: 'utf8' }).trim();
   const write = (f: string, text: string) => { mkdirSync(join(repo, f, '..'), { recursive: true }); writeFileSync(join(repo, f), text); };
+  const runEnv = () => ({ ...ENV, ASK_CHECK_ITEM_FILE: join(dir, 'item.json'), ASK_CHECK_STATES_FILE: join(dir, 'states.json') });
   const run = (script: string, ...args: string[]) => spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops', script), ...args], {
-    cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_ITEM_FILE: join(dir, 'item.json'), ASK_CHECK_STATES_FILE: join(dir, 'states.json') },
+    cwd: repo, encoding: 'utf8', env: runEnv(),
   });
   const ask = (...args: string[]) => run('ask-check.ts', 'CIV-1', 'b', ...args);
   const gate = () => run('ask-check-gate.ts', 'b', 'CIV-1');
@@ -360,6 +361,26 @@ describe('the two records', { timeout: 120_000 }, () => {
       expect(git('worktree', 'list')).not.toContain('/old ');
       expect([old, inUse, elsewhere, locked].map(at => existsSync(at))).toEqual([false, true, true, true]);
       for (const at of [inUse, locked]) rmSync(join(at, '..'), { recursive: true, force: true });
+    });
+    it('a run killed while it builds the file leaves one copy, which stops no later run and is cleared an hour on', async () => {
+      settle('m\nn\nz\n');
+      const before = git('worktree', 'list'), copies = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => /^worktree .*\/ask-rebuild-/.test(l)).map(l => l.slice(9));
+      // The build script's `cat` says it has started, then hangs.
+      const bin = join(dir, 'bin'), started = join(dir, 'started');
+      mkdirSync(bin); writeFileSync(join(bin, 'cat'), `#!/bin/sh\ntouch '${started}'\nexec sleep 60\n`, { mode: 0o755 });
+      const child = spawn(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), 'CIV-1', 'b', '--diff'], { cwd: repo, env: { ...runEnv(), PATH: `${bin}:${process.env.PATH}` }, detached: true, stdio: 'ignore' });
+      const ended = new Promise(done => { child.on('exit', done); });
+      for (let i = 0; i < 600 && !existsSync(started); i++) await new Promise(done => { setTimeout(done, 100); });
+      expect(existsSync(started)).toBe(true);
+      process.kill(-child.pid!, 'SIGKILL'); await ended;
+      const [left, ...more] = copies();
+      expect([more, existsSync(left), existsSync(join(repo, SECOND))]).toEqual([[], true, false]);
+      expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+      expect(copies(), 'under an hour old, it may still be in use').toEqual([left]);
+      utimesSync(left, Date.now() / 1000 - 7200, Date.now() / 1000 - 7200);
+      rmSync(join(repo, SECOND));
+      expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+      expect([git('worktree', 'list'), existsSync(join(left, '..'))]).toEqual([before, false]);
     });
     it("doesn't let a branch add its own file to the list", () => {
       write('scripts/ops/regenerate-generated.sh', '[ "$1" = --list ] && { echo docs/list.md; echo src/clash.tsx; exit 0; }\n'); git('add', '.'); git('commit', '-qm', 'CIV-1: script');
