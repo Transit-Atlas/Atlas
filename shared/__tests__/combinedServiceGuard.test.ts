@@ -95,6 +95,8 @@ describe('combined service guard (CIV-1092)', () => {
     { file: 'pipeline/shape-selection.ts', line: 'cluster.trips += e.trips;', why: 'trips per cluster of near-equal-length shapes, used only to decide which shapes are short turns; the clusters are one route direction, not branches sharing a stretch' },
     { file: 'scripts/live/segment-delay/v3-runtime.ts', line: 'g.ids.add(p.p.id); g.trips += p.trips;', why: 'trips per group of shapes that share one stop list (one pattern, listed so the busiest pattern ranks first); the groups are never added together, so no branches are combined' },
     { file: 'scripts/live/rt-direction-check.ts', line: 'bad.reduce((n, r) => n + r.mismatched, 0)', why: 'how many compared trips have a realtime direction_id that differs from the static feed; a data-quality count in a report, not service' },
+    { file: 'shared/periodActiveRanges.ts', line: 'Object.entries(byHour).reduce((sum, [hour, n]) =>', why: 'one direction\'s own buses over some hours, only to tell which of its two hourly counts holds more; no branches are combined and no figure is shown (CIV-7057)' },
+    { file: 'shared/routeCardModel.ts', line: 'settingOff(g.source).reduce((sum, row) => sum + row.trips, 0) > passing', why: 'whether more of a direction\'s buses set off than pass the card\'s stop, to pick which rows to show; the sum is never shown (CIV-7057)' },
   ];
   const isTally = (rel: string, line: string) => TALLIES.some(t => t.file === rel && line.includes(t.line));
   it('catches a hand-written departure sum', () => {

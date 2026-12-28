@@ -18,7 +18,7 @@ import { computeRouteBaseFares } from './route-metadata.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
-import { applyLoneTripStops, addOffListDepartures, loneStopDepartures } from './loneTripStops.js';
+import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures, markOffListCounted } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
@@ -290,6 +290,7 @@ export async function processGtfsBuffer(
   // CIV-5483: the routes with no direction_id in the feed, where a lone trip may sit in the other inferred direction.
   const noDirectionIdRouteIds = new Set([...(gtfs.inferredDirectionRouteIds ?? []), ...(gtfs.synthesizedDirectionRouteIds ?? [])]);
   const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
+  const loneOfDestination = loneByDestination(loneByRow);
   const rowRunsAtNight = new Map<GeoJsonFeature, boolean>();
   const rowNightStops = new Map<GeoJsonFeature, string[]>();
   // CIV-5726: what the row pass reads (stopRowPass.ts), gathered once; processStopRow runs each row.
@@ -297,7 +298,7 @@ export async function processGtfsBuffer(
     MAX_STOP_DEV2, absorbedShapesOf, boardableStopsByShape, branchIndex, branchPoolTimesAt, branchPoolTrips,
     branchTerminalTimes, chainedTripEnds, childToParent, departuresOf, directionMiddayWait, drawnHeadsigns,
     drawnMembers, featureBranchTripCount, featureMetricHeadsign, featureShapeId, featuresUnderHeadsign, firstDepartureByTripId, gtfs,
-    headlineStretchEndOf, headsignTripStarts, leavesFromOf, loneByRow, maplessStopSequence, middayMembers,
+    headlineStretchEndOf, headsignTripStarts, leavesFromOf, loneByRow, loneOfDestination, maplessStopSequence, middayMembers,
     nextDaysAt, nextMorningAt, nightHandoverAt, options, otherWeekdayPools, ownCoverageStopsOf,
     partialWeekdayFeatures, railRouteIds, readOnlyDepsOf, readOnlySharersFor, readStretchOf, readsRushPool,
     readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight,
@@ -314,6 +315,11 @@ export async function processGtfsBuffer(
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
+  // CIV-7834: the ones a row counts there itself are marked, so the stop card never adds them twice.
+  markOffListCounted(featureStopHeadwaySlots, (row, slot) => {
+    const served = stopDepsByHeadsignGroup.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${featureMetricHeadsign(row)}`);
+    return served && departuresOf.get(served);
+  });
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);
@@ -324,7 +330,7 @@ export async function processGtfsBuffer(
   // Everything after the row pass (resultAssembly.ts): the closing row steps, the stretch shadow pass, corridors, centre,
   // stops index, running times, feed quality and the result.
   return assembleResult({
-    onStatus, gtfs, options, features, routeById, featureStopHeadwaySlots, stretchVisitsByGroup, stopsById, stopDepsByGroup,
+    onStatus, gtfs, options, features, routeById, featureStopHeadwaySlots, stretchVisitsByGroup, stretchTripHeadsign, stopsById, stopDepsByGroup,
     stopDepsByHeadsignGroup, stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign,
     branchIndex, firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
     partialWeekdayFeatures, rowNightStops, rowRunsAtNight, sharedPatternKey, featureShapeId, sharedPatternsOf, childToParent, ownCoverageStopsOf,

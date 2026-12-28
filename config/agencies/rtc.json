@@ -21,7 +21,7 @@
   "feedUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
   "lastFeedExpiry": "20270319",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Québec, Quebec",
     "Saint-Augustin-de-Desmaures, Quebec",
@@ -35,32 +35,31 @@
     "Charlesbourg, Quebec",
     "La Cité-Limoilou, Quebec"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270615",
+  "expiredFeedCheckExpiry": "20270620",
   "timezone": "America/Montreal",
   "feedQuality": {
     "status": "review",
-    "score": 88,
+    "score": 90,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
-      "3 route have stops whose frequency differs from the overall route schedule."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 3,
-      "featureCount": 449,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 428,
       "feedExpiry": "20270319",
-      "routeCount": 132,
+      "routeCount": 116,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 3,
+      "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -68,12 +67,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
-  "lastPeekedExpiry": "20270615",
-  "lastServiceWeek": "0c411245c1df87cb",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270615-20eb0a2cfd399cc7",
-  "lastFeedContentKey": "90f8a7cdf179c1a1",
+  "lastPeekedExpiry": "20270620",
+  "lastServiceWeek": "0314223de16ea171",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261224",
+  "lastRawArchiveKey": "20270620-30129c29fa193c39",
+  "lastFeedContentKey": "dbddc19905ad2c1f",
   "dataLicense": {
     "url": "https://www.rtcquebec.ca/donnees-ouvertes",
     "attribution": "required",
@@ -82,10 +81,10 @@
     "updatedLabel": "mises à jour le",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "9338c4dabe7dfb4e",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "5ea245c8a40f11db",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "538905c67e2e1004",
-  "lastServiceStart": "20261219",
+  "lastServiceStart": "20261224",
   "nextResumeDate": "20270105",
   "historyWaiting": "holiday"
 }

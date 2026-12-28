@@ -18,12 +18,12 @@
   "feedUrl": "https://github.com/Seattle-Monorail-Services/gtfs/raw/refs/heads/main/96_gtfs.zip",
   "lastFeedExpiry": "20270527",
   "lastFeedVersion": "2026-Dec-A",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Seattle, Washington"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-2290/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270527",
@@ -48,13 +48,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "f1faa1d94d1a48a2",
+  "lastServiceWeek": "be017e01ee31f44e",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261217",
   "lastTimetableKey": "e2f43c4266ad27fd",
@@ -62,5 +62,6 @@
   "lastProcessConfigKey": "6a2a20615a219c95",
   "lastRawArchiveKey": "20270527-dd790e8b0eac7123",
   "lastFeedContentKey": "341e5eb259a8e99f",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261217"
 }

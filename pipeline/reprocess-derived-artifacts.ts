@@ -55,6 +55,7 @@
  */
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
+import { holdRun } from './heldRunFiles.js';
 import { reprocessArchivePick } from './archivePick.js';
 import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict } from './shownOnce.js';
 import { timetableUsed, type TimetableUsed } from './timetablesUsed.js';
@@ -65,13 +66,15 @@ import { basename, resolve } from 'node:path';
 import './loadEnv.js';
 import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
+import { putStoredJson } from './compressedFiles.js';
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put, rawFeedDigest } from './r2.js';
 import { serviceWeekRead } from './serviceWeekKey.js';
 import { feedPeriodStart, rawArchiveKeyDigest, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
-import { timetableContentKey } from './feedPeek.js';
+import { timetableContentKey, zipContentKey } from './feedPeek.js';
+import { stampRebuiltFrom } from './feedRecord.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { runWithConcurrency } from './utils.js';
-import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
+import { AGENCY_ARTIFACT_SUFFIXES, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
 import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
 import { peekFeedDates, zipFileDate, feedWeekdayServicesWithoutTrips } from './feedDates.js';
@@ -192,7 +195,7 @@ const readBaseline = releaseBaselineReader(r2Get);
  * The processed feed's raw expiry dates (#837) and its quality rating (CIV-533) per agency, recorded in
  * index.json and the agency config once its artifacts are published.
  */
-const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; blanketYearEnd?: boolean; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; runDate: string }>();
+const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; blanketYearEnd?: boolean; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; contentKey: string | null; feedVersion: string | null; fileDate: string | null; runDate: string }>();
 let qualityUpdates = 0;
 const expiryUpdates: string[] = [];
 
@@ -203,13 +206,16 @@ const studioFailTest = new Set((process.env.ATLAS_STUDIO_VEHICLES_FAIL_TEST ?? '
 const localArchiveDir = process.env.ATLAS_LOCAL_ARCHIVE_DIR
   ? resolve(process.env.ATLAS_LOCAL_ARCHIVE_DIR)
   : null;
-assertKnownFlags(process.argv.slice(2), { '--write': 'flag', '--include-hidden': 'flag', '--include-unrefreshed': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value', '--only-slug': 'value', '--skip-slug': 'value', '--run-prefix': 'value', '--shard': 'value', '--merge-shards': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--write': 'flag', '--include-hidden': 'flag', '--include-unrefreshed': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value', '--only-slug': 'value', '--skip-slug': 'value', '--run-prefix': 'value', '--hold-uploads': 'flag', '--shard': 'value', '--merge-shards': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 const writeToR2 = process.argv.includes('--write');
 const pastWeek = isPastWeekRun(); // CIV-7101: a dry run of a past week isn't held for being behind live
 if (pastWeek && writeToR2) throw new Error('ATLAS_RUN_AT is in the past: a run of a past week is for dry runs only, never --write (CIV-7101).');
 // CIV-522: with --run-prefix atlas/runs/<run id>, --write puts each agency's files under that prefix
 // and leaves the top-level files alone; promote-run-artifacts copies them up once the release is public.
 const runPrefix = parseRunPrefixArg(process.argv.slice(2), '--run-prefix');
+// CIV-7610: with --hold-uploads the files stay in outputDir, for stage-run-artifacts.ts to send once the release has passed its checks.
+const holdUploads = process.argv.includes('--hold-uploads');
+if (holdUploads && !runPrefix) throw new Error('--hold-uploads needs --run-prefix: where the files go later.');
 // CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
 const overrides = gateOverridesForRun(process.argv.slice(2));
 const todayYmd = pipelineRunDateYmd(); // #1523/#1537: the run's one Toronto date (ATLAS_RUN_AT pins it), not UTC
@@ -232,7 +238,7 @@ function shouldProcess(agency: Agency): boolean {
 const archiveListing = archiveLister(r2ListArchiveObjects);
 if (archiveListing.pinnedAt) console.log(`Archive listing pinned at ${archiveListing.pinnedAt} (ATLAS_ARCHIVE_LISTING)`);
 
-async function selectArchiveKey(agency: Agency): Promise<{ key: string; reason: string; uploaded?: string | null } | null> {
+async function selectArchiveKey(agency: Agency): Promise<{ key: string; reason: string; uploaded?: string | null; body?: Buffer } | null> {
   // CIV-4870: the pick itself is in archivePick.ts, written once (the read-only probe uses it too).
   const objects = await archiveListing.list(`gtfs/archive/${agency.slug}/`);
   const pick = await reprocessArchivePick(objects, agency, agencyTodayYmd(agency), r2GetArchiveBuffer);
@@ -286,7 +292,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     row.selection = selected?.reason ?? (pinned ? `expiredFeedPin ${agency.expiredFeedPin!.feedVersion} (#1036)` : 'local recovery input');
     const body = localPath
       ? readFileSync(localPath)
-      : pinned ?? await r2GetArchiveBuffer(sourceKey!);
+      : pinned ?? selected?.body ?? await r2GetArchiveBuffer(sourceKey!);
     if (!body) throw new Error(`could not read ${sourceKey ?? localPath}`);
     const timetables = row.timetables = [timetableUsed(agency.slug, sourceKey, body)];
 
@@ -329,7 +335,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
-      : { calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd }), listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
+      : { calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd }), listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), contentKey: zipContentKey(body), feedVersion: processedDates.feedVersion, fileDate, runDate: todayYmd });
     row.feedQuality = { status: result.feedQuality.status, score: result.feedQuality.score };
     const countRules = assessByCounts({ ...result.feedQuality.metrics, checkedAt: result.feedQuality.checkedAt });
     row.feedQualityCountRules = { status: countRules.status, score: countRules.score };
@@ -488,21 +494,21 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
     action: 'reprocess-derived-artifacts --write',
   });
   const agencyDir = resolve(outputDir, row.slug);
-  await Promise.all(uploadedArtifactSuffixes().map(suffix => {
+  if (!holdUploads) await Promise.all(AGENCY_ARTIFACT_SUFFIXES.map(suffix => {
     const name = `${row.slug}${suffix}.json`;
-    return r2Put(`${runPrefix ?? 'atlas'}/${name}`, readFileSync(resolve(agencyDir, name), 'utf8'));
+    return putStoredJson(`${runPrefix ?? 'atlas'}/${name}`, readFileSync(resolve(agencyDir, name), 'utf8'));
   }));
-  console.log(runPrefix ? `  Staged ${row.slug} derived artifacts under ${runPrefix}/.` : `  Published ${row.slug} derived artifacts.`);
+  console.log(holdUploads ? `  Kept ${row.slug} derived artifacts here, for ${runPrefix}/.` : runPrefix ? `  Staged ${row.slug} derived artifacts under ${runPrefix}/.` : `  Published ${row.slug} derived artifacts.`);
   // The live data now comes from this feed: record its expiry like a refresh does (#837), and its
   // quality rating on every rebuild, so a rating never outlives the code or feed it was made from (CIV-533).
   const dates = processedExpiries.get(row.slug);
   if (!dates) return;
   const expiryChanged = stampReprocessedFeedExpiry(agency, { ...dates, todayYmd });
-  agency.feedQuality = dates.feedQuality;
   // CIV-5516 (a): the settings these files were built with, so the refresh's settings-key check (CIV-5468) has a baseline
   // for agencies no refresh has processed since (TTC was last processed by the 12-12 full rebuild).
-  const configKey = processConfigKey(agency);
-  agency.lastProcessConfigKey = configKey;
+  // CIV-7788: and the feed they were built from.
+  const from = { feedQuality: dates.feedQuality, configKey: processConfigKey(agency), contentKey: dates.contentKey, mapFeed: gateInputs.get(row.slug)?.live?.builtFeed ?? null, feedVersion: dates.feedVersion, fileDate: dates.fileDate };
+  stampRebuiltFrom(agency, from);
   // CIV-4814: the same-week reading that let this output through, for publish-data-release's gate (acceptRecordedSameWeek).
   const input = gateInputs.get(row.slug);
   const sameWeek = input?.sameWeek && !outputDropRefusal(input.sameWeek.counts, input.candidate.next.counts)
@@ -519,8 +525,7 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   if (existsSync(configPath)) {
     const source = JSON.parse(readFileSync(configPath, 'utf8')) as Agency;
     if (expiryChanged) stampReprocessedFeedExpiry(source, { ...dates, todayYmd });
-    source.feedQuality = dates.feedQuality;
-    source.lastProcessConfigKey = configKey;
+    stampRebuiltFrom(source, from);
     recordSameWeek(source);
     writeFileSync(configPath, `${JSON.stringify(source, null, 2)}\n`);
   }
@@ -608,7 +613,9 @@ async function main(): Promise<void> {
   if (writeToR2) {
     const bySlug = new Map(index.agencies.map(agency => [agency.slug, agency]));
     try {
-      await runWithConcurrency(rows.filter(row => row.status === 'processed').map(row => () => publishRow(row, bySlug.get(row.slug)!, index.agencies)), concurrency);
+      const written = rows.filter(row => row.status === 'processed');
+      await runWithConcurrency(written.map(row => () => publishRow(row, bySlug.get(row.slug)!, index.agencies)), concurrency);
+      if (holdUploads) await holdRun({ prefix: runPrefix!, slugs: written.map(row => row.slug), suffixes: [...AGENCY_ARTIFACT_SUFFIXES] }, r2Put, outputDir);
     } finally {
       // Also after a failed upload: the agencies published before it already serve the new feed.
       if (qualityUpdates) console.log(`\nRecorded a fresh quality rating for ${qualityUpdates} agencies (commit config/agencies).`);

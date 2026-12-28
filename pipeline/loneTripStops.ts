@@ -73,6 +73,23 @@ export function loneStopDepartures<F extends Feature>(
   return out;
 }
 
+/**
+ * CIV-7656: the lone departures a row's own times are checked against (loneInOwnTimes): those of every row of its route, direction,
+ * day and destination, as the stop card adds them together (stopRoutes' loneKey). A lone trip sits on one row only, so where a route
+ * has two rows to a destination the other's own count held it unmarked, and the card counted it twice (NJ Transit 34 to Newark South
+ * Street at 40945, weekday 3-7 PM: "8 trips" where 7 leave).
+ */
+export function loneByDestination<F extends Feature>(loneByRow: ReadonlyMap<F, Record<string, number[]>>): (row: F) => Record<string, number[]> | undefined {
+  const keyOf = ({ properties: p }: F) => JSON.stringify([p.routeId, p.directionId ?? 0, p.day, p.headsign ?? '']);
+  const byKey = new Map<string, Record<string, number[]>>();
+  for (const [row, byStop] of loneByRow) {
+    const all = byKey.get(keyOf(row)) ?? {};
+    for (const [stopId, mins] of Object.entries(byStop)) all[stopId] = [...new Set([...(all[stopId] ?? []), ...mins])].sort((a, b) => a - b);
+    byKey.set(keyOf(row), all);
+  }
+  return row => byKey.get(keyOf(row));
+}
+
 /** Writes each row's map as RouteProperties.stopLoneDepartures (what the lone-only stop row and the first/last trip read). */
 export function applyLoneTripStops<F extends Feature>(
   slots: Iterable<[F, Slot]>,
@@ -133,6 +150,31 @@ export function addOffListDepartures<F extends Feature>(
       const byStop = (target.properties.stopLoneDepartures as Record<string, number[]> | undefined) ?? {};
       byStop[stopId] = [...new Set([...(byStop[stopId] ?? []), ...times])].sort((a, b) => a - b);
       target.properties.stopLoneDepartures = byStop;
+    }
+  }
+}
+
+/**
+ * CIV-7834: a row can have its own count at a stop (stopOwnDepartures) and still no stopOrder. addOffListDepartures then adds the
+ * trips it already counts to its lone ones, and the stop card added the two (Washington State Ferries, Clinton to Mukilteo,
+ * 11 PM-2 AM: "4 trips" where 2 boats leave). At a stop no row of the route, direction and day lists, the lone departures at the
+ * row's own times are marked as held (stopLoneInOwn), on every row to that destination, as the stop card adds those rows together
+ * (stopRoutes' loneKey). A trip the row's count lacks stays unmarked and still adds (Montgomery 2, Saturday 3-7 PM: 3 leave, its own
+ * count has 2). `ownTimes`: when the buses under the row's sign leave each stop, not the ones that only end there.
+ */
+export function markOffListCounted<F extends Feature>(slots: Iterable<[F, Slot]>, ownTimes: (row: F, slot: Slot) => ReadonlyMap<string, readonly number[]> | undefined): void {
+  const rows = [...slots];
+  const slotKey = (slot: Slot) => `${slot.shortName}::${slot.dirId}::${slot.day}`;
+  const listed = new Set(rows.flatMap(([row, slot]) => ((row.properties.stopOrder as string[] | undefined) ?? []).map(stopId => `${slotKey(slot)}::${stopId}`)));
+  const loneOf = loneByDestination(new Map(rows.map(([row]) => [row, (row.properties.stopLoneDepartures as Record<string, number[]> | undefined) ?? {}])));
+  for (const [row, slot] of rows) {
+    for (const stopId of Object.keys((row.properties.stopOwnDepartures as Record<string, unknown> | undefined) ?? {})) {
+      const lone = loneOf(row)?.[stopId];
+      if (!lone || listed.has(`${slotKey(slot)}::${stopId}`)) continue;
+      const own = new Set(ownTimes(row, slot)?.get(stopId));
+      const marks = (row.properties.stopLoneInOwn as Record<string, number[]> | undefined) ?? {};
+      const held = lone.filter(mins => own.has(mins) || marks[stopId]?.includes(mins));
+      if (held.length > 0) row.properties.stopLoneInOwn = { ...marks, [stopId]: held };
     }
   }
 }

@@ -21,6 +21,7 @@ import type { GtfsData } from '../types/gtfs.js';
 import { STOP_DIRECTION_BEARING_SHARE } from '../shared/rules/limits.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { readStopTimes } from './stopTimesView.js';
+import { leadingDirection } from '../shared/signDirection.js';
 
 export interface StopMetaEntry {
   code: string | null;
@@ -40,15 +41,13 @@ export interface StopsMetaFile {
 
 const DIR_WORD: Record<string, StopMetaEntry['direction']> = {
   north: 'Northbound', south: 'Southbound', east: 'Eastbound', west: 'Westbound',
-  nb: 'Northbound', sb: 'Southbound', eb: 'Eastbound', wb: 'Westbound',
 };
 
 const DIRECTION_AGREEMENT = 0.9;
 
 /** Direction word at the start of a headsign: "East - 10 ...", "Northbound to ...", "NB via ..." */
 export function headsignDirection(headsign: string | undefined): StopMetaEntry['direction'] | null {
-  const m = /^(north|south|east|west|nb|sb|eb|wb)(?:bound)?\b/i.exec((headsign ?? '').trim());
-  return m ? DIR_WORD[m[1].toLowerCase()] : null;
+  return leadingDirection(headsign);
 }
 
 /**

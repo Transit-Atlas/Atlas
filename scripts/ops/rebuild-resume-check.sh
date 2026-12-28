@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rebuild-release resume (start_at=history|publish): check the earlier run built what main holds now, and
+# rebuild-release resume (start_at=pmtiles|publish|promote): check the earlier run built what main holds now, and
 # put its saved expiry stamps back. Usage: rebuild-resume-check.sh <stamps dir> <manifest dir>
 #
 # The earlier run's stamps go to main as their own pull request, so once that merges main has moved on

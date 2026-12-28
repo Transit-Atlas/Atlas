@@ -13,159 +13,273 @@ ok: true
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
  "routes": [
   "6 — Tapley's/Blueberry",
+  "30 — Emerald",
   "4 — Marketplace Shuttle Free Service",
   "32 — Emerald",
-  "33 — Alpine/Village",
-  "31 — Alpine"
+  "31 — Alpine",
+  "33 — Alpine/Village"
  ],
  "modes": {
   "6 — Tapley's/Blueberry": "Bus",
+  "30 — Emerald": "Bus",
   "4 — Marketplace Shuttle Free Service": "Bus",
   "32 — Emerald": "Bus",
-  "33 — Alpine/Village": "Bus",
-  "31 — Alpine": "Bus"
+  "31 — Alpine": "Bus",
+  "33 — Alpine/Village": "Bus"
  },
- "pairsNote": "The combined figure pairs 6 — Tapley's/Blueberry (Bus), 4 — Marketplace Shuttle Free Service (Bus), 32 — Emerald (Bus), 33 — Alpine/Village (Bus) and 31 — Alpine (Bus).",
+ "pairsNote": "The combined figure pairs 6 — Tapley's/Blueberry (Bus), 30 — Emerald (Bus), 4 — Marketplace Shuttle Free Service (Bus), 32 — Emerald (Bus), 31 — Alpine (Bus) and 33 — Alpine/Village (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",
    "combined": {
-    "trips": 23,
-    "departures": 22,
-    "every": "usually every 7 min, with waits up to 15 min"
+    "trips": 34,
+    "departures": 33,
+    "every": "every 5–18 min",
+    "longestWaitMinutes": 18,
+    "longestWaitBetween": "6:09 AM and 6:27 AM",
+    "first": "6:09 AM",
+    "last": "8:57 AM"
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {
      "trips": 5,
      "departures": 5,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "6:27 AM",
+     "last": "8:28 AM"
+    },
+    "30 — Emerald": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency",
+     "first": "6:09 AM",
+     "last": "6:39 AM"
     },
     "4 — Marketplace Shuttle Free Service": {
      "trips": 16,
      "departures": 16,
-     "every": "every 10 min"
+     "every": "every 10 min from 6:30 AM",
+     "first": "6:30 AM",
+     "last": "8:55 AM"
     },
     "32 — Emerald": {
-     "trips": 2,
-     "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "trips": 4,
+     "departures": 4,
+     "every": "every 30 min from 7:07 AM",
+     "first": "7:07 AM",
+     "last": "8:37 AM"
+    },
+    "31 — Alpine": {
+     "trips": 7,
+     "departures": 7,
+     "every": "every 16 min from 7:19 AM",
+     "first": "7:19 AM",
+     "last": "8:57 AM"
     }
    }
   },
   {
    "window": "Midday (9 AM–3 PM)",
    "combined": {
-    "trips": 43,
-    "departures": 41,
-    "every": "usually every 9 min, with waits up to 15 min"
+    "trips": 63,
+    "departures": 58,
+    "every": "every 6–15 min",
+    "longestWaitMinutes": 15,
+    "longestWaitBetween": "11:50 AM and 12:05 PM",
+    "first": "9:03 AM",
+    "last": "2:56 PM"
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {
-     "trips": 2,
-     "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "trips": 12,
+     "departures": 12,
+     "every": "every 30 min",
+     "first": "9:03 AM",
+     "last": "2:37 PM"
     },
     "4 — Marketplace Shuttle Free Service": {
      "trips": 31,
      "departures": 31,
-     "every": "every 12 min"
+     "every": "every 12 min",
+     "first": "9:03 AM",
+     "last": "2:56 PM"
     },
     "32 — Emerald": {
      "trips": 3,
      "departures": 3,
-     "every": "every 30 min"
+     "every": "every 30 min until 10:07 AM",
+     "first": "9:07 AM",
+     "last": "10:07 AM",
+     "nextTrip": "3:17 PM"
+    },
+    "31 — Alpine": {
+     "trips": 10,
+     "departures": 10,
+     "every": "every 41 min",
+     "first": "9:18 AM",
+     "last": "2:33 PM"
     },
     "33 — Alpine/Village": {
      "trips": 7,
      "departures": 7,
-     "every": "every 41 min"
+     "every": "every 41 min from 10:44 AM",
+     "first": "10:44 AM",
+     "last": "2:48 PM"
     }
    }
   },
   {
    "window": "PM peak (3–7 PM)",
    "combined": {
-    "trips": 40,
-    "departures": 40,
-    "every": "every 6–11 min",
-    "heldToRoute": "4 — Marketplace Shuttle Free Service",
-    "note": "The longest wait here is held to route 4 — Marketplace Shuttle Free Service's own: read together, the routes' trips gave a longer wait than 4 — Marketplace Shuttle Free Service alone, and adding trips can't make anyone wait longer."
+    "trips": 50,
+    "departures": 47,
+    "every": "every 5–13 min",
+    "longestWaitMinutes": 13,
+    "longestWaitBetween": "6:08 PM and 6:21 PM",
+    "first": "3:03 PM",
+    "last": "6:53 PM"
    },
    "eachRoute": {
+    "6 — Tapley's/Blueberry": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min",
+     "first": "3:07 PM",
+     "last": "6:38 PM"
+    },
     "4 — Marketplace Shuttle Free Service": {
      "trips": 22,
      "departures": 22,
-     "every": "every 11 min"
+     "every": "every 11 min",
+     "first": "3:03 PM",
+     "last": "6:53 PM"
     },
     "32 — Emerald": {
      "trips": 6,
      "departures": 6,
-     "every": "every 30 min"
+     "every": "every 30 min until 5:42 PM",
+     "first": "3:17 PM",
+     "last": "5:42 PM"
+    },
+    "31 — Alpine": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 18–35 min",
+     "first": "3:07 PM",
+     "last": "6:30 PM"
     },
     "33 — Alpine/Village": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
-    },
-    "31 — Alpine": {
-     "trips": 10,
-     "departures": 10,
-     "every": "every 16 min"
+     "every": "too few trips for a regular frequency",
+     "first": "6:07 PM",
+     "last": "6:50 PM"
     }
    }
   },
   {
    "window": "Evening (7–11 PM)",
    "combined": {
-    "trips": 15,
-    "departures": 15,
-    "every": "every 15–30 min"
+    "trips": 26,
+    "departures": 20,
+    "every": "every 14 min",
+    "note": "Some trips here leave in pairs 2 minutes or less apart, so dividing the hours by the departures gives a shorter wait than the wait at the stop.",
+    "longestWaitMinutes": 16,
+    "longestWaitBetween": "9:37 PM and 9:53 PM",
+    "first": "7:08 PM",
+    "last": "10:53 PM"
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {
-     "trips": 5,
-     "departures": 5,
-     "every": "every 30 min"
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min",
+     "first": "7:08 PM",
+     "last": "10:37 PM"
+    },
+    "30 — Emerald": {
+     "trips": 7,
+     "departures": 7,
+     "every": "every 30 min from 7:53 PM",
+     "first": "7:53 PM",
+     "last": "10:53 PM",
+     "tripBefore": "6:39 AM"
     },
     "4 — Marketplace Shuttle Free Service": {
      "trips": 9,
      "departures": 9,
-     "every": "every 15 min"
+     "every": "every 15 min until 9:08 PM",
+     "first": "7:08 PM",
+     "last": "9:08 PM"
+    },
+    "31 — Alpine": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency",
+     "first": "7:11 PM",
+     "last": "7:11 PM"
     },
     "33 — Alpine/Village": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "7:32 PM",
+     "last": "7:32 PM"
     }
    }
   },
   {
    "window": "Late (11 PM–2 AM)",
    "combined": {
-    "trips": 6,
-    "departures": 6,
-    "every": "every 30 min"
+    "trips": 12,
+    "departures": 12,
+    "every": "every 16 min",
+    "longestWaitMinutes": 19,
+    "longestWaitBetween": "1:39 AM and 1:58 AM",
+    "first": "11:07 PM",
+    "last": "1:58 AM"
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {
      "trips": 6,
      "departures": 6,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "11:07 PM",
+     "last": "1:39 AM"
+    },
+    "30 — Emerald": {
+     "trips": 6,
+     "departures": 6,
+     "every": "every 31 min",
+     "first": "11:23 PM",
+     "last": "1:58 AM"
     }
    }
   },
   {
    "window": "Overnight (2–6 AM)",
    "combined": {
-    "trips": 1,
-    "departures": 1,
-    "every": "too few trips for a regular frequency"
+    "trips": 3,
+    "departures": 3,
+    "every": "too few trips for a regular frequency",
+    "nightBreak": "No trips between 3:12 AM and 5:57 AM. That may be the night break, so Atlas gives no longest wait: say there are no trips between those times, and don't call it the usual wait.",
+    "first": "2:30 AM",
+    "last": "5:57 AM"
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "5:57 AM",
+     "last": "5:57 AM"
+    },
+    "30 — Emerald": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency",
+     "first": "2:30 AM",
+     "last": "3:12 AM"
     }
    }
   }
@@ -173,21 +287,35 @@ ok: true
  "leaveTogether": [
   {
    "window": "AM peak (6–9 AM)",
-   "tripsListed": 23,
+   "tripsListed": 34,
    "sameMinute": 1,
    "departuresCountedAsOne": 1,
-   "departures": 22
+   "departures": 33
   },
   {
    "window": "Midday (9 AM–3 PM)",
-   "tripsListed": 43,
-   "sameMinute": 2,
-   "departuresCountedAsOne": 2,
-   "departures": 41
+   "tripsListed": 63,
+   "sameMinute": 5,
+   "departuresCountedAsOne": 5,
+   "departures": 58
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "tripsListed": 50,
+   "sameMinute": 3,
+   "departuresCountedAsOne": 3,
+   "departures": 47
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "tripsListed": 26,
+   "sameMinute": 6,
+   "departuresCountedAsOne": 6,
+   "departures": 20
   }
  ],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once. The longest wait is between two trips, the second of which can be the first one after those hours.",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
  "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."

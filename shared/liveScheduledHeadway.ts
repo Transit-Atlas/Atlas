@@ -303,9 +303,9 @@ export function liveCardModelAt(
 export function liveCardRowKeys(model: RouteCardModel | null, routeShortName: string): CardRowKey[] {
   return (model?.groups ?? []).flatMap(g => {
     const rows = [...g.rows, ...g.spanRows];
-    // #1916: a row with no destination stands for its whole direction when it is the only one, and for both directions when
-    // the card folds them into one row (collapseGroups: no destinations, the same frequency both ways).
-    if (rows.length === 1 && !rowDirectionKey(rows[0].feature?.headsign, routeShortName)) return [{ key: directionBranchFallback(g.dirId), directionId: g.dirId, ...(model!.collapseGroups ? { bothDirections: true } : {}) }];
+    // #1916: a row with no destination stands for its whole direction when it is the only one, and for both directions when it is the
+    // card's only line (CIV-7056: the other direction would say the same, or has no bus its data counts).
+    if (rows.length === 1 && !rowDirectionKey(rows[0].feature?.headsign, routeShortName)) return [{ key: directionBranchFallback(g.dirId), directionId: g.dirId, ...(model!.unnamedRows && model!.groups.length === 1 ? { bothDirections: true } : {}) }];
     return rows.flatMap(r => { const k = rowDirectionKey(r.feature?.headsign, routeShortName); return k ? [{ key: k, directionId: g.dirId }] : []; });
   });
 }

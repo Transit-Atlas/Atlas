@@ -1,5 +1,5 @@
 /**
- * CIV-6855 (Strategy, on #1857's rule): the rows of a card that would have none in a part of the day while the route's list gives a
+ * CIV-6855 (Strategy, on #1857's rule): the rows of a card, or of one direction of it (CIV-7057), that would have none in a part of the day while the route's list gives a
  * figure (TTC 354 weekday 6-9 AM: its list read "every 10 min until 6:26 AM" and its card had no row). The list's figure is the
  * direction's main-stretch start or end (stretchPeriodEdge), which no row carried, so each direction with one keeps one row read from it.
  */
@@ -9,9 +9,11 @@ import { directionStretch } from './measuringStop';
 import { edgeHasTimes } from './periodEdge';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { departuresInPeriodClockHours, ownTripsInPeriod } from './routeRuns';
-import { isHourInPeriod } from './rules/periods';
+import { isHourInPeriod, TIME_PERIODS } from './rules/periods';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { rowHasNoOwnTrips } from './ownDepartures';
+import { rowGivesFrequency } from './routeCardRowHelpers';
+import type { CardGroup } from './routeCardRowTypes';
 
 /** Keyed agency::route short name::day::part of the day, from the timetable check of all 29 cards (#2060, 2026-12-23). */
 type NamedCards = ReadonlySet<string>;
@@ -30,6 +32,13 @@ export const UNTRUE_FIGURE_CARDS: NamedCards = new Set([
   'the-rapid::0::Sunday::evening', 'mtd-champaign::50::Saturday::late',
   'gptc::R-BMX::Weekday::evening', 'smat::30::Weekday::amPeak',
 ]);
+/**
+ * Cards whose second direction has no bus then, though its data counts one (CIV-7056's timetable check of every added direction, 2026-12-24):
+ * Ontario Northland's one bus from Matheson to Cochrane leaves its last stop before 6 AM and only arrives at 6:20. And GO 30 at weekends,
+ * 6-9 AM, whose line would give 1 trip of the 3 (6:40, 8:30 and 8:35), so the card keeps its hours: "runs only from 6–7 AM and 8–9 AM".
+ */
+export const NO_BUS_CARDS: NamedCards = new Set(['ontario-northland::North Bay - Timmins::Weekday::amPeak', 'ontario-northland::North Bay - Timmins::Saturday::amPeak',
+  'go::30::Saturday::amPeak', 'go::30::Sunday::amPeak']);
 const isNamed = (cards: NamedCards, rows: readonly ShapeProperties[], period: TimePeriod) => rows.some(d => cards.has(`${d.agencySlug}::${d.routeShortName}::${d.day}::${period}`));
 export const readsOwnTripsOnly = (rows: readonly ShapeProperties[], period: TimePeriod): boolean => isNamed(OWN_TRIPS_CARDS, rows, period);
 
@@ -71,7 +80,9 @@ export function emptyCardRows(direction: readonly ShapeProperties[], period: Tim
   if (departuresInPeriodClockHours([{ departuresByHour: main.departuresByHour as Record<string, number> | undefined }], period) < MIN_SCHEDULE_DEPARTURES) return [];
   // With no line counted in the period (its buses pass this stop later than their own), any whose buses have started by its end.
   const lines = running.length > 0 ? running : direction.filter(d => signOf(d) && firstOwnHour(d) * 60 < PERIOD_MINUTES[period].end);
-  const places = [...new Set(lines.map(signOf))];
+  // One place signed with and without its way there is one place (Riverside 15: "Riverside Vine St Hub" and "... via La Sierra Metrol").
+  const signs = [...new Set(lines.map(signOf))];
+  const places = signs.filter(sign => !signs.some(other => sign.toLowerCase().startsWith(`${other.toLowerCase()} via `)));
   if (places.length === 0 || places.length > 2) return [];
   const named = places.length === 1 ? lines.find(d => read.includes(d)) ?? from : from;
   const feature = readCardAtMapStop({
@@ -94,4 +105,38 @@ export function everyRunningDirectionHasRow(directions: readonly ShapeProperties
 export function directionRunsIn(direction: readonly ShapeProperties[], period: TimePeriod): boolean {
   return period !== 'all' && (runningLines(direction, period).length > 0
     || direction.some(d => departuresInPeriodClockHours([{ departuresByHour: directionStretch(d)?.departuresByHour as Record<string, number> | undefined }], period) > 0));
+}
+
+/** Whether a direction's own data counts a bus in the period; data with no counts can't say when it runs (Xpress 410, CDTA 840). */
+function countsABus(direction: readonly ShapeProperties[], period: TimePeriod): boolean {
+  if (!direction.some(d => Object.values(d.departuresByHour ?? {}).some(n => Number(n) > 0) || d.stopOwnDepartures)) return false;
+  if (period === 'all') return TIME_PERIODS.some(p => countsABus(direction, p.key));
+  return directionRunsIn(direction, period) || direction.some(d => !rowHasNoOwnTrips(d, period) && ownTripsInPeriod(d, period) > 0);
+}
+
+/**
+ * CIV-7056: the directions of a card with no destinations that say something of their own. The first, which such a card always
+ * showed, stays as it was, unless it had no row and the card named the other's start or end instead (`edgeRead`: King County 43
+ * Sunday AM, no bus southbound). Another is added only if its data counts a bus of its own in the period, and it gives a figure or a
+ * destination the lines above don't already name ("Irregular" twice). A lone figure with no destination would read as both ways, so
+ * a direction with buses and no figure shows beside it, whichever of the two comes first.
+ */
+export function directionsWithOwnLine(groups: readonly CardGroup[], directions: readonly ShapeProperties[], period: TimePeriod, edgeRead = false): CardGroup[] {
+  const linesOf = (g: CardGroup) => [
+    ...(g.shared ? [{ name: '', figure: true }] : []),
+    ...g.rows.map(row => ({ name: row.label.toLowerCase(), figure: rowGivesFrequency(row) })),
+    ...g.spanRows.map(span => ({ name: span.label.toLowerCase(), figure: false })),
+  ];
+  const kept: CardGroup[] = [];
+  const named = new Set<string>(['']);
+  let unnamedFigure = false;
+  for (const g of groups) {
+    const lines = linesOf(g);
+    const own = directions.filter(d => (d.directionId ?? 0) === g.dirId);
+    const runs = !isNamed(NO_BUS_CARDS, own, period) && ((g === groups[0] && !(edgeRead && !g.shared && g.rows.length === 0)) || countsABus(own, period));
+    if (!g.hasVisibleRows || !runs || (kept.length > 0 && !lines.some(l => l.figure || !named.has(l.name) || (!l.name && unnamedFigure)))) continue;
+    kept.push(g);
+    lines.forEach(l => { named.add(l.name); if (l.figure && !l.name) unnamedFigure = true; });
+  }
+  return kept.length > 0 ? kept : [groups.find(g => !g.hasVisibleRows) ?? groups[0]];
 }

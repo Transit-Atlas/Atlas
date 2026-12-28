@@ -3,8 +3,7 @@
  * before anything is published, and refuse on red flags (#615, #616, #655, #658).
  *
  * Runs in refresh, reprocess-derived-artifacts --write and publish-data-release
- * (so also refresh-release) before any R2 write. Everything here is pure except
- * the report writer, so the rules can be tested without R2.
+ * before any R2 write. Everything here is pure except the report writer, so the rules can be tested without R2.
  *
  * Flags (see docs/operations/DATA_REPROCESSING.md § Release diff gate):
  *   red    drop          more than MAX_DROP_FRACTION of live routes, stops or stop points lost (the shared drop guard)

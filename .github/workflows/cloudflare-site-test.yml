@@ -99,6 +99,14 @@ jobs:
       - run: npm ci
       - name: Type check the Worker
         run: npx tsc --noEmit -p tsconfig.workers.json
+      # CIV-7839: the list of agencies with History, which the daily deploy fetched. Without it the build uses the saved one.
+      - name: Take the History list from the daily deploy
+        if: ${{ inputs.ref != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: history-agencies
+          path: ${{ runner.temp }}/history-list
       # The Vercel build's command and public settings. No Google Analytics ID: test visits are never counted.
       # CIV-6008: VERCEL=1 builds Vercel's layout (the app shell at dist/app.html, scripts/vercel-root-shell.mjs), so
       # vercel.json's rewrites answer "/" here too, link previews included.
@@ -106,6 +114,7 @@ jobs:
       - name: Build the site
         env:
           SITE: ${{ inputs.site || 'test' }}
+          ATLAS_HISTORY_LIST: ${{ runner.temp }}/history-list/history-agencies.json
         run: |
           set -euo pipefail
           VERCEL_GIT_COMMIT_SHA="$SITE_SHA" VERCEL=1 env -u GITHUB_ACTIONS npm run build:vercel

@@ -70,6 +70,7 @@
     "history:upload": "npx tsx pipeline/history-v2-upload.ts",
     "history-v2:fixtures": "npx tsx scripts/history/history-v2-fixtures.ts",
     "history-v2:pilot-shapes": "npx tsx scripts/history/history-v2-pilot-shapes.ts",
+    "release-day-limit": "npx tsx scripts/ops/release-day-limit.ts",
     "publish-data-release": "npx tsx pipeline/publish-data-release.ts",
     "rollback-data-release": "npx tsx pipeline/rollback-data-release.ts",
     "build-hidden-routes": "npx tsx pipeline/build-hidden-routes.ts",

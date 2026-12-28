@@ -281,7 +281,8 @@ describe('item 5: one cache-fetch-store helper for the geo worker', () => {
     fetched.length = 0;
     vi.stubGlobal('self', {
       addEventListener: (_type: string, fn: typeof handler) => { handler = fn; },
-      postMessage: (message: Record<string, unknown>) => { posted.push(message); },
+      // The answers only: the worker's word that it has started on a file is checked in agencyGeoWorkerParts.test.ts.
+      postMessage: (message: Record<string, unknown>) => { if (!message.reading) posted.push(message); },
     });
     vi.stubGlobal('fetch', async (url: string, init: { cache: string; signal?: unknown }) => {
       fetched.push(`${url} ${init.cache} ${init.signal ? 'signal' : 'no-signal'}`);

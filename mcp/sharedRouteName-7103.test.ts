@@ -91,7 +91,11 @@ describe('a route name two routes share (CIV-7103)', () => {
     expect(here.routeNotHereNote).toMatch(/the other DRC Express/);
   });
   it('where none of them runs that day, that comes first, before a route whose name only holds theirs (GO Richmond Hill on a Saturday)', async () => {
-    expect((await ask('route_frequency', { route: 'Richmond Hill', day: 'Saturday' })).sayFirst).toMatch(/61.*RH.*both go by "Richmond Hill", and neither has Saturday figures in Atlas/);
+    const saturday = await ask('route_frequency', { route: 'Richmond Hill', day: 'Saturday' });
+    expect(saturday.sayFirst).toMatch(/61.*RH.*both go by "Richmond Hill", and neither has Saturday figures in Atlas/);
+    // CIV-7331: with no other route answered for, it says which days have figures.
+    expect(saturday.note).toMatch(/it has weekday figures/);
+    expect(saturday).not.toHaveProperty('route');
     expect(routes(await ask('route_frequency', { route: 'Richmond Hill' }))).toEqual(['61', 'RH']);
   });
   it('at a stop none of them serves, it names every one, not only the first', async () => {

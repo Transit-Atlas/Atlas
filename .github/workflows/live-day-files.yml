@@ -1,0 +1,77 @@
+name: "Live: one file a day"
+
+# CIV-7824: each finished UTC day of each agency's Live recordings as one compressed file in the private atlas-live bucket
+# (day-files/<agency>/<day>.bin, scripts/live/live-day-files.ts), beside the hourly packs, about five times smaller. The Live jobs
+# read a day from it, one read and not 24, and from the packs where there is none. A file is replaced only when it is
+# damaged or short of a recording; nothing here deletes.
+# Every run makes yesterday's first, then earlier days with none, until its time is up.
+#
+#   gh workflow run live-day-files.yml                    a no-write run: makes the newest day's files, says their sizes, writes nothing
+#   gh workflow run live-day-files.yml -f mode=write      main only
+#
+# Started daily by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts). This repository is public: the log has counts,
+# dates and sizes, never an agency, and nothing is uploaded as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      scheduled:
+        description: 'Set by the Cloudflare cron (CIV-6370): a timed run, which writes (main only).'
+        required: false
+        type: boolean
+        default: false
+      mode:
+        description: 'no-write makes the newest day and prints its size (read-only keys). write saves the files (main only).'
+        required: true
+        default: no-write
+        type: choice
+        options:
+          - no-write
+          - write
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ (inputs.scheduled || inputs.mode == 'write') && 'live-day-files' || format('live-day-files-no-write-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      WRITE: ${{ github.ref == 'refs/heads/main' && (inputs.scheduled || inputs.mode == 'write') && '1' || '0' }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      # The write keys reach this job only for a write run from main; every other run has the read-only keys.
+      R2_ACCESS_KEY_ID: ${{ github.ref == 'refs/heads/main' && (inputs.scheduled || inputs.mode == 'write') && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ github.ref == 'refs/heads/main' && (inputs.scheduled || inputs.mode == 'write') && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+
+      - name: Make the day files
+        id: make
+        continue-on-error: true # the last step fails the run, after the issue is opened
+        run: |
+          if [ "$WRITE" = 1 ]; then npx tsx scripts/live/live-day-files.ts --write --minutes 150
+          else npx tsx scripts/live/live-day-files.ts --days 1; fi
+
+      # CIV-7398: a daily run that failed opens one issue in the private issues repo, which updates and closes itself.
+      - name: Say when the day files were not made
+        if: ${{ !cancelled() && inputs.scheduled }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.make.outcome }} Make the day files
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Live day files"
+
+      - name: Fail when the day files were not made
+        if: ${{ !cancelled() && steps.make.outcome != 'success' }}
+        run: exit 1
