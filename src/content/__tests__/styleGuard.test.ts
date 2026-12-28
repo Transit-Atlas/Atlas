@@ -50,7 +50,7 @@ const RULES: Rule[] = [
   // CIV-3205's MCP timetable store: type and function names (Timetable, splitTimetable) and the R2 paths the rebuild writes
   // (agencies/<slug>/timetable/...), not text anyone reads.
   { name: '"timetable" (say "schedule")', doc: 'TEXT.md', pattern: /\b[Tt]imetabled?\b/, slip: '<Fact label="Gaps off the timetable" />',
-    allowed: ['shared/timetable.ts', 'shared/mcpSplitStore.ts', 'shared/mcpStore.ts'] },
+    allowed: ['shared/timetable.ts', 'shared/partRouteTrips.ts', 'shared/boardableTrips.ts', 'shared/mcpSplitStore.ts', 'shared/mcpStore.ts', 'shared/agencyReuse.ts'] }, // agencyReuse: the '-timetable' file name
   { name: '"steady" or "steadily" (say "consistent", "consistently"; CIV-4779)', doc: 'TEXT.md', pattern: /\b[Ss]tead(?:y|ily)\b/, slip: "const t = 'Steady service';",
     allowed: ['shared/worstDirection.ts'] }, // the all-day pool's `steady` field
   // CIV-211, #933. The data value 'time-limited' is a code name.
@@ -208,7 +208,7 @@ const RULES: Rule[] = [
     allowed: ['src/components/ui/Card.tsx', 'src/components/PageContents.tsx', 'src/components/ui/ExpandDialog.tsx'] },
   // CIV-1804: the research stories' heading, paragraph and chart-panel looks are one constant each in src/pages/pageStyles.ts.
   { name: 'a research story heading, paragraph or chart panel styled by hand (use STORY_HEADING, STORY_PARAGRAPH or STORY_CHART_PANEL)', doc: 'VISUAL.md',
-    pattern: /text-3xl sm:text-4xl font-black tracking-tight|mt-5 text-base leading-8 text-\[var\(--text-muted\)\]|rounded-\[2rem\] border border-\[var\(--border-primary\)\] bg-\[var\(--bg-panel\)\]/,
+    pattern: /text-3xl sm:text-4xl font-black tracking-tight|mt-5 text-base leading-8 text-\[var\(--text-muted\)\]|rounded-\[2rem\] border border-\[var\(--border-primary\)\] bg-\[var\(--bg-(?:panel|card)\)\]/,
     slip: '<section className="rounded-[2rem] border border-[var(--border-primary)] bg-[var(--bg-panel)] p-6 sm:p-10">', allowed: ['src/pages/pageStyles.ts'] },
   // Commit 697af467: Live pages offer no CSV downloads.
   { name: 'a CSV download in Live code', doc: 'VISUAL.md', pattern: /\bCSV\b|\.csv\b|text\/csv/i, slip: "'Download CSV'", only: /(^|\/)[Ll]ive[^/]*$|\/apps\/live\// },

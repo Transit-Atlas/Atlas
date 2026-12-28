@@ -76,7 +76,7 @@ ok: true
    "mode": "Bus",
    "trips": 32,
    "tripHours": 21.3,
-   "first": "6:45 AM",
+   "first": "6:15 AM",
    "last": "9:40 PM"
   },
   {
@@ -175,7 +175,7 @@ ok: true
    "mode": "Bus",
    "trips": 115,
    "tripHours": 55.8,
-   "first": "5:30 AM",
+   "first": "5:20 AM",
    "last": "11:22 PM"
   },
   {

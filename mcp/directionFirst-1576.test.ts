@@ -39,7 +39,7 @@ describe("each direction's first trip agrees with the line's (#1576)", () => {
   });
 
   it('route_frequency passes the timetable to directionSpansFor', () => {
-    const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
-    expect(src).toMatch(/directionSpansFor\(r, cardContext, stopName, await trips\.routeStartsByHeadsign\(/);
+    const src = readFileSync(join(import.meta.dirname, 'lineHours.ts'), 'utf8'); // CIV-7740
+    expect(src).toMatch(/directionSpansFor\(r, by\.context, by\.nameOf, await trips\.routeStartsByHeadsign\(/);
   });
 });

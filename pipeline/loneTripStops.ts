@@ -153,3 +153,28 @@ export function addOffListDepartures<F extends Feature>(
     }
   }
 }
+
+/**
+ * CIV-7834: a row can have its own count at a stop (stopOwnDepartures) and still no stopOrder. addOffListDepartures then adds the
+ * trips it already counts to its lone ones, and the stop card added the two (Washington State Ferries, Clinton to Mukilteo,
+ * 11 PM-2 AM: "4 trips" where 2 boats leave). At a stop no row of the route, direction and day lists, the lone departures at the
+ * row's own times are marked as held (stopLoneInOwn), on every row to that destination, as the stop card adds those rows together
+ * (stopRoutes' loneKey). A trip the row's count lacks stays unmarked and still adds (Montgomery 2, Saturday 3-7 PM: 3 leave, its own
+ * count has 2). `ownTimes`: when the buses under the row's sign leave each stop, not the ones that only end there.
+ */
+export function markOffListCounted<F extends Feature>(slots: Iterable<[F, Slot]>, ownTimes: (row: F, slot: Slot) => ReadonlyMap<string, readonly number[]> | undefined): void {
+  const rows = [...slots];
+  const slotKey = (slot: Slot) => `${slot.shortName}::${slot.dirId}::${slot.day}`;
+  const listed = new Set(rows.flatMap(([row, slot]) => ((row.properties.stopOrder as string[] | undefined) ?? []).map(stopId => `${slotKey(slot)}::${stopId}`)));
+  const loneOf = loneByDestination(new Map(rows.map(([row]) => [row, (row.properties.stopLoneDepartures as Record<string, number[]> | undefined) ?? {}])));
+  for (const [row, slot] of rows) {
+    for (const stopId of Object.keys((row.properties.stopOwnDepartures as Record<string, unknown> | undefined) ?? {})) {
+      const lone = loneOf(row)?.[stopId];
+      if (!lone || listed.has(`${slotKey(slot)}::${stopId}`)) continue;
+      const own = new Set(ownTimes(row, slot)?.get(stopId));
+      const marks = (row.properties.stopLoneInOwn as Record<string, number[]> | undefined) ?? {};
+      const held = lone.filter(mins => own.has(mins) || marks[stopId]?.includes(mins));
+      if (held.length > 0) row.properties.stopLoneInOwn = { ...marks, [stopId]: held };
+    }
+  }
+}

@@ -162,8 +162,14 @@
       "reason": "The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked).",
       "issue": "CIV-4351",
       "date": "2026-12-07"
+    },
+    "directionsFromSigns": {
+      "reason": "This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs where every sign each way gives one compass word and the two are opposites; elsewhere the shape still decides. Set per agency, because some agencies' signs start with a place's name (MARTA's West End).",
+      "issue": "https://linear.app/civic-minds/issue/CIV-7708",
+      "date": "2026-12-27"
     }
   },
   "lastProcessConfigKey": "c1ddaa12b25f1c3a",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "directionsFromSigns": true
 }

@@ -28,9 +28,36 @@ const WITHOUT_HOURS: readonly StationLine[] = [
 const keysOf = (lines: readonly StationLine[]): ReadonlySet<string> => new Set(lines.flatMap(l => l.stops.flatMap(stop => l.when.map(when => `${l.route}|${stop}|${when}`))));
 const ALWAYS = keysOf(END_ONLY), WHILE_NO_HOURS = keysOf(WITHOUT_HOURS);
 
+/**
+ * CIV-7795 (Strategy, 2026-12-28): rows, by name, whose one bus in that part of the day ends at the stop itself (StarMetro F at Appleyard and Jackson
+ * Bluff: 7:02 PM is the last one's last stop, and the saved count has it as a trip). Read against the published timetable. These rows came back
+ * when a sign that names no place stopped hiding them. REMOVE when CIV-7277 step 3.1
+ * counts each row's own buses; CIV-7449's saved hours settle a row like these only from 2 to 6 AM.
+ */
+const END_ONLY_ROWS: readonly StationLine[] = [
+  { route: 'starmetro::F', stops: ['STARNB'], when: ['Weekday|evening'] },
+  { route: 'starmetro::SATF', stops: ['STARNB'], when: ['Saturday|evening'] },
+  { route: 'tricounty-link::6292', stops: ['2324961'], when: ['Weekday|evening'] },
+  { route: 'west-kootenay::46-WKT', stops: ['160057'], when: ['Weekday|amPeak'] },
+];
+
 /** Whether the clicked stop's card leaves the route off in the part of the day, because its buses only end at the station then. `hasHours`: the agency's file says when buses leave each stop. */
 export function endsOnlyAtStation(clicked: { slug: string; stopId: string } | undefined, slug: string, routeId: string, day: string, period: string, hasHours: boolean): boolean {
   if (clicked?.slug !== slug) return false;
   const key = `${slug}::${routeId}|${clicked.stopId}|${day}|${period}`;
   return ALWAYS.has(key) || (!hasHours && WHILE_NO_HOURS.has(key));
+}
+
+const ROW_KEYS = keysOf(END_ONLY_ROWS);
+
+/**
+ * Takes off a stop's routes the rows none of whose buses leave from it, and a route with no row left: those named above, and a row whose sign names no
+ * place that ends here (endsHere, CIV-7795: Metro-North's New Haven line read "to Direction 1" at New Haven).
+ */
+export function dropRowsThatOnlyEnd(routes: Map<string, { branches: Map<string, { rKey: string; stopId?: string; endsHere?: true }> }>, day: string, period: string): void {
+  for (const [name, { branches }] of routes) {
+    const before = branches.size;
+    for (const [key, b] of branches) if (b.endsHere || ROW_KEYS.has(`${b.rKey}|${b.stopId}|${day}|${period}`)) branches.delete(key);
+    if (before > 0 && branches.size === 0) routes.delete(name);
+  }
 }
