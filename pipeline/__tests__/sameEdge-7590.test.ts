@@ -70,6 +70,12 @@ describe('a stop with the measuring stop\'s own times (CIV-7590)', () => {
     expect(nearPeriodEdge({ until: at(21, 23), every: 60 }, 'evening')).toBe(false);
   });
 
+  it('is not marked where the measuring stop\'s words are a slowdown, whose later wait this stop doesn\'t share', () => {
+    const deps = new Map([[REF, evening], ['here', [...evening]]]);
+    expect(stopPeriodEdges(deps, REF, { evening: { until: at(21, 23), every: 60 } }, [REF, 'here'])?.here?.same).toEqual(['evening']);
+    expect(stopPeriodEdges(deps, REF, { evening: { until: at(21, 23), every: 60, then: 90 } }, [REF, 'here'])?.here?.same).toBeUndefined();
+  });
+
   it('a stop the row has no buses at is never marked, and keeps only the number', () => {
     const { saved, text } = read([...evening]);
     expect(saved?.noBuses).toBeUndefined();
@@ -97,6 +103,20 @@ describe('Oakville 11 to Clarkson GO at stop 342, weekday Evening (CIV-7590)', (
     const other = structuredClone(features) as GeoJSON.Feature[];
     for (const f of other) { const own = (f.properties as unknown as ShapeProperties).stopOwnPeriodHeadways?.['342']; if (own) own.evening = 45; }
     expect(card(other)).toEqual([['Clarkson GO', undefined, 45]]);
+
+    // Within one wait of 11 PM the last bus is no early end, so the card keeps its number, whichever of the row's edges the words came from.
+    const lastBusAt = (until: number) => {
+      const list = JSON.parse(JSON.stringify(features).replaceAll(`"until":${at(21, 23)}`, `"until":${until}`)) as GeoJSON.Feature[];
+      for (const f of list) {
+        const p = f.properties as unknown as ShapeProperties;
+        if (p.stopHeadways?.['342'] == null) continue;
+        p.rowPeriodEdge = { evening: { until, every: 60 } };
+        delete p.stretchPeriodEdge;
+      }
+      return card(list);
+    };
+    expect(lastBusAt(at(21, 59))).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 59), every: 60 }), null]]);
+    expect(lastBusAt(at(22, 10))).toEqual([['Clarkson GO', undefined, 60]]);
 
     // Two lines to one destination: the time is one line's, and the other's buses may run after it.
     const twice = [...features, ...structuredClone(features)] as GeoJSON.Feature[];
