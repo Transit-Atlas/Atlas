@@ -12,7 +12,7 @@ describe('MCP answer notes (CIV-4728)', () => {
   });
 
   it('W4: notes name Live only by its shared product name', () => {
-    const src = readFileSync('mcp/answerNotes.ts', 'utf8');
+    const src = ['answerNotes', 'standardsNotes', 'todayNotes'].map(f => readFileSync(`mcp/${f}.ts`, 'utf8')).join('\n');
     expect(src).not.toMatch(/Atlas Live|Live data|live arrivals|live predictions|Live figures for/);
   });
 
