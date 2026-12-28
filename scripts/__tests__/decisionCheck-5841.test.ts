@@ -111,6 +111,11 @@ describe("CIV-5841: Questions' queue prints each question with its check, or no 
     expect(block).toContain('Correction: the price is $5.');
   });
 
+  it('a note that only mentions step 1 is not taken for the question', () => {
+    const real = said('Which one?\n\n1. Green.\n2. Blue.', '2026-12-26T10:00:00Z');
+    expect(whatIsAsked([said('I finished step 1. Should the manager merge it?', '2026-12-27T10:00:00Z'), real]).question).toEqual(real);
+  });
+
   it('keeps a question written under a posted check in the same comment', () => {
     const check = checkComment({ identifier: 'CIV-9001', title: 'x', description: '', linkedTitles: [] }, []); // with nothing found, the check still has its end line
     expect(whatIsAsked([said(`${check}\n\nFor Ryan to look at: Which colour?`, '2026-12-20T10:00:00Z')]).question?.body).toBe('For Ryan to look at: Which colour?');

@@ -85,10 +85,10 @@ function withoutCheck(body: string): string {
   return `${before}\n${posted?.split(CHECK_END)[1] ?? ''}`.trim();
 }
 
-/** "1. ", "1) " or "(1) ", at the start of a line or inside one. */
-const OPTION_LINE = /(?:^|[\s*(])1[.)]\s/m;
+/** Options 1 and 2, as "1. ", "1) " or "(1) ", at the start of a line or inside one; "step 1." alone is none. */
+const OPTIONS = /(?:^|[\s*(])1[.)]\s[\s\S]*[\s*(]2[.)]\s/;
 const FOR_RYAN = /^[*_\s]*For Ryan to look at/i;
-const asks = (body: string): boolean => FOR_RYAN.test(body) || (OPTION_LINE.test(body) && body.includes('?'));
+const asks = (body: string): boolean => FOR_RYAN.test(body) || (OPTIONS.test(body) && body.includes('?'));
 
 export interface Asked {
   /** The newest "For Ryan to look at" comment, else the newest with numbered options and a question; null when there is neither. */
