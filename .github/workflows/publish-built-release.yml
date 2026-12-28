@@ -20,8 +20,17 @@ on:
         required: false
         default: ''
 
+      upload_run_id:
+        description: "Only when the release's upload broke off: the id of the run that built it. Its files are sent first, leaving out those already up. Finish it before the next release goes live, and within 3 days."
+        required: false
+        default: ''
+
 permissions:
   contents: read
+
+env:
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
 
 concurrency:
   group: atlas-data-release
@@ -36,7 +45,7 @@ jobs:
       actions: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -56,14 +65,55 @@ jobs:
 
       - run: npm ci
 
+      # CIV-7610: a run that published and then failed to copy a rebuild's files can be started again: only the copy is left to do, and the
+      # saved files of a broken upload, kept 3 days, aren't needed for it.
+      - name: See whether this release is already live
+        id: live
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          live="$(npx tsx -e "import('./pipeline/r2.ts').then(async m => console.log(JSON.parse((await m.r2Get('atlas/release.json')) ?? '{}').releaseId ?? ''))" | tail -1)"
+          [ -n "$live" ] || { echo "::error::Could not read which release is live."; exit 1; }
+          if [ "$live" = "$RELEASE_ID" ]; then echo "$RELEASE_ID is already live."; echo "already=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # The publish refuses a release older than the live one, so none of its files are sent either.
+          npx tsx -e "import('./pipeline/releaseDayLimit.ts').then(m => { const [mine, live] = process.argv.slice(-2).map(id => m.releaseBuiltAt(id)); process.exit(mine && live && live > mine ? 1 : 0); })" "$RELEASE_ID" "$live" || { echo "::error::$live went live after $RELEASE_ID was built, so $RELEASE_ID can't be published any more. Nothing was sent."; exit 1; }
+
+      # CIV-7610: only a data run of ours on main may hand over files to upload.
+      - name: Check the run whose upload broke off
+        if: inputs.upload_run_id != '' && steps.live.outputs.already != 'true'
+        env:
+          UPLOAD_RUN_ID: ${{ inputs.upload_run_id }}
+        run: |
+          [[ "$UPLOAD_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::upload_run_id must be a run id (digits)."; exit 1; }
+          read -r path branch < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$UPLOAD_RUN_ID" --jq '"\(.path) \(.head_branch)"')
+          case "$path $branch" in
+            ".github/workflows/refresh-feeds.yml main" | ".github/workflows/rebuild-release.yml main") ;;
+            *) echo "::error::Run $UPLOAD_RUN_ID is $path on $branch, not a data run on main."; exit 1 ;;
+          esac
+
+      - name: Download the built release
+        if: inputs.upload_run_id != '' && steps.live.outputs.already != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: built-release-${{ inputs.upload_run_id }}
+          path: ${{ runner.temp }}/built-release
+          run-id: ${{ inputs.upload_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Read the built release's manifest
         id: manifest
         env:
           RELEASE_ID: ${{ inputs.release_id }}
+          UPLOAD_RUN_ID: ${{ steps.live.outputs.already != 'true' && inputs.upload_run_id || '' }}
         run: |
           [[ "$RELEASE_ID" =~ ^release-[a-z0-9]+$ ]] || { echo "Bad release id: $RELEASE_ID"; exit 1; }
           mkdir -p "$RUNNER_TEMP/built"
-          npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/releases/$RELEASE_ID/manifest.json'); if (!t) { console.error('No manifest for $RELEASE_ID'); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', t); })"
+          if [ -n "$UPLOAD_RUN_ID" ]; then
+            tar --zstd -xf "$RUNNER_TEMP/built-release/built-release.tar.zst" -C "$RUNNER_TEMP/built" tmp/geojson-build tmp/mcp-release tmp/derived-reprocess
+            node -e "const m = require('$RUNNER_TEMP/built/tmp/geojson-build/built-release.json').manifest; if (m.releaseId !== process.env.RELEASE_ID) { console.error('That run built ' + m.releaseId); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', JSON.stringify(m, null, 2));"
+          else
+            npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/releases/$RELEASE_ID/manifest.json'); if (!t) { console.error('No manifest for $RELEASE_ID'); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', t); })"
+          fi
           echo "sha=$(node -p "require('$RUNNER_TEMP/built/manifest.json').codeVersion")" >> "$GITHUB_OUTPUT"
 
       - name: Put the building commit, its config and the fixed health read in place
@@ -79,10 +129,32 @@ jobs:
           git merge-base --is-ancestor "$BUILT_SHA" origin/main || { echo "::error::Commit $BUILT_SHA is not on main; refusing to publish from it."; exit 1; }
           git checkout --quiet "$BUILT_SHA"
           git checkout --quiet "$CONFIG_REF" -- config/agencies
-          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts scripts/ops/check-built-release-config.ts
+          # CIV-7815: with the clean-up and the list it deletes by, so an older commit can't bring the old clean-up back.
+          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/pruneReleases.ts pipeline/releasePrune.ts shared/releaseHistory.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts scripts/ops/check-built-release-config.ts pipeline/releaseCodeVersions.ts shared/fetchHead.ts
           npm ci
           npm run build:agency-data
           mkdir -p tmp && cp "$RUNNER_TEMP/built/manifest.json" tmp/atlas-release-manifest.json
+
+      # CIV-7610: with the code that built it. Each file already in R2 as built is left out.
+      - name: Finish the upload
+        if: inputs.upload_run_id != '' && steps.live.outputs.already != 'true'
+        run: |
+          mkdir -p tmp/geojson-build tmp/mcp-release
+          cp -R "$RUNNER_TEMP/built/tmp/geojson-build/." tmp/geojson-build/
+          cp -R "$RUNNER_TEMP/built/tmp/mcp-release/." tmp/mcp-release/
+          npm run build-pmtiles -- --upload-built
+          npx tsx mcp/releaseMcpFiles.ts --upload-built
+          # A rebuild's own agency files, for the copy to top-level below.
+          if [ -f "$RUNNER_TEMP/built/tmp/derived-reprocess/held-run.json" ]; then
+            mkdir -p tmp/derived-reprocess
+            cp -R "$RUNNER_TEMP/built/tmp/derived-reprocess/." tmp/derived-reprocess/
+            npx tsx pipeline/stage-run-artifacts.ts --run-prefix "$(node -p "require('$RUNNER_TEMP/built/manifest.json').sourcePrefix")"
+          fi
+
+      # CIV-7610: a refresh whose check of the uploaded tiles failed ends up here too, so the check is made again before publishing.
+      - name: Verify PMTiles coverage
+        if: steps.live.outputs.already != 'true'
+        run: npm run verify-pmtiles-coverage
 
       # CIV-5946 (Atlas-Internal#1848): config_ref must be the config the release was built from. Run 49496216334 was
       # given the commit the refresh started from, so the publish read CATA's old end date and held a false "expired".
@@ -91,7 +163,17 @@ jobs:
           RELEASE_ID: ${{ inputs.release_id }}
         run: npx tsx scripts/ops/check-built-release-config.ts "$RELEASE_ID"
 
+      # CIV-7610: once this release is live its missing agency files can no longer be sent, so a rebuild without them isn't published.
+      - name: Check a rebuild's own agency files are all up
+        if: steps.live.outputs.already != 'true'
+        run: |
+          prefix="$(node -p "require('$RUNNER_TEMP/built/manifest.json').sourcePrefix ?? ''")"
+          # A release built before the check existed has no such script.
+          if [ -z "$prefix" ] || [ ! -f pipeline/stage-run-artifacts.ts ]; then echo "Nothing to check."; exit 0; fi
+          npx tsx pipeline/stage-run-artifacts.ts --run-prefix "$prefix" --check || { echo "::error::Run this again with upload_run_id: the run whose upload broke off."; exit 1; }
+
       - name: Publish the built release
+        if: steps.live.outputs.already != 'true'
         env:
           BUILT_SHA: ${{ steps.manifest.outputs.sha }}
           ALLOW_INPUT: ${{ inputs.allow }}
@@ -108,6 +190,7 @@ jobs:
       # CIV-5570: the change record of this release, committed to Atlas-Internal. Never fails or slows the publish.
       - name: Record what this release changed
         id: change-record
+        if: steps.live.outputs.already != 'true'
         continue-on-error: true
         timeout-minutes: 8
         uses: ./.github/actions/change-record
@@ -118,8 +201,24 @@ jobs:
           r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
+      # CIV-7610: a rebuild's agency files wait under its own atlas/runs/ folder until its release is live (CIV-522), and its manifest names
+      # that folder. Copied here as rebuild-release.yml does: left out, the next refresh would build the agencies it doesn't touch from
+      # the older files. A refresh has no such folder. A failure turns the run red at the end, after the agency pages.
+      - name: Copy a rebuild's agency files to top-level
+        id: promote
+        continue-on-error: true
+        run: |
+          # The publish deletes tmp/atlas-release-manifest.json, so this reads the copy kept beside the built files.
+          prefix="$(node -p "require('$RUNNER_TEMP/built/manifest.json').sourcePrefix ?? ''")"
+          if [ -z "$prefix" ]; then echo "Not a rebuild: its agency files are at top-level already."; exit 0; fi
+          # Nothing staged would leave the older files in place without a word, so that is a failure here.
+          npx tsx -e "import('./pipeline/r2.ts').then(async m => process.exit((await m.r2List('$prefix/')).length ? 0 : 1))" || { echo "::error::No files found under $prefix/."; exit 1; }
+          npx tsx pipeline/promote-run-artifacts.ts --run-prefix "$prefix"
+          npx tsx pipeline/build-night-service.ts
+
       - name: Move the agency page files onto main
         id: pages
+        if: steps.live.outputs.already != 'true'
         run: |
           paths="shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json"
           echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
@@ -132,6 +231,7 @@ jobs:
           git clean -fdq tmp public/data || true
 
       - name: Clear a stale automation/agency-pages branch
+        if: steps.live.outputs.already != 'true'
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
         continue-on-error: true
         env:
@@ -140,6 +240,7 @@ jobs:
 
       - name: Open agency pages pull request
         id: agency-pages-pr
+        if: steps.live.outputs.already != 'true'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -183,13 +284,18 @@ jobs:
       # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
       # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
       - name: Fail when the change record or agency pages merge failed
-        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled' || steps.promote.outcome == 'failure' || steps.promote.outcome == 'cancelled') }}
         env:
+          PROMOTE_OUTCOME: ${{ steps.promote.outcome }}
           RECORD_OUTCOME: ${{ steps.change-record.outcome }}
           MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
           PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
         run: |
           failed=0
+          if [ "$PROMOTE_OUTCOME" != "success" ]; then
+            echo "::error::The release is live, but the rebuild's agency files or its night service summary did not reach top-level. Before the next refresh, start this workflow again with the same inputs: it does only that copy."
+            failed=1
+          fi
           if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
             echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
             failed=1

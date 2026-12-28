@@ -13,7 +13,8 @@ import type { AtlasStore } from '../shared/mcpStore';
 import { mayRedistribute } from '../shared/rules/redistribution';
 import { R2_PUBLIC_URL } from '../shared/config';
 import { releaseAgenciesPrefix, releasePrefixOf } from '../shared/rules/paths';
-import { agencyFileKey, type AgencyFilePointer } from '../shared/agencyReuse';
+import { agencyFileKey, TIMETABLE_SUFFIX } from '../shared/agencyReuse';
+import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../shared/releaseTimetable';
 import { ATLAS_ROOT } from './diskStore';
 
 /** The catalog's agencies the MCP may answer for where this process runs that the split has no files for. */
@@ -52,7 +53,7 @@ export function overlayStore(base: AtlasStore, extra: AtlasStore, slugs: Readonl
 
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 /** The route-file pieces the split build reads next to an agency's route file; the route file itself is required. */
-const ROUTE_FILE_PARTS = ['', '-stop-edges', '-timetable'] as const;
+const ROUTE_FILE_PARTS = ['', '-stop-edges'] as const;
 
 /**
  * The folder of split files for the agencies the split lacks in a release, built once per release build (`stamp`) under
@@ -71,14 +72,21 @@ export async function macSplitFolder(releaseId: string, stamp: string, slugs: st
   const got: string[] = [];
   // CIV-6370: the release's manifest names, in agencyReuse, an earlier release holding an agency's files.
   const manifest = await fetch(`${R2_PUBLIC_URL}/${releasePrefixOf({ releaseId })}/manifest.json`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
-    .then(res => (res.ok ? res.json() as Promise<Partial<AgencyFilePointer>> : null)).catch(() => null);
-  const pointer: AgencyFilePointer = { releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse: manifest?.agencyReuse };
+    .then(res => (res.ok ? res.json() as Promise<Partial<TimetablePointer>> : null)).catch(() => null);
+  const pointer: TimetablePointer = { releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse: manifest?.agencyReuse, agencyTimetables: manifest?.agencyTimetables, sourcePrefix: manifest?.sourcePrefix };
   for (const slug of slugs) {
     for (const part of ROUTE_FILE_PARTS) {
       const res = await fetch(`${R2_PUBLIC_URL}/${agencyFileKey(pointer, slug, part)}`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) }).catch(() => null);
       if (res?.ok) writeFileSync(join(routes, `${slug}${part}.json`), Buffer.from(await res.arrayBuffer()));
       else if (part === '') log(`no route file for ${slug} in ${releaseId} (${res?.status ?? 'unreachable'})`);
     }
+    const timetable = await readReleaseTimetable(pointer, slug, async key => {
+      const res = await fetch(`${R2_PUBLIC_URL}/${key}`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`); // never another week's timetable because one read failed
+      return res.text();
+    }, s => log(sharedTimetableLine(releaseId, [s]))).catch(e => { log(`the timetable of ${slug} couldn't be read, so its trips are left out (${e instanceof Error ? e.message : e})`); return null; });
+    if (timetable != null) writeFileSync(join(routes, `${slug}${TIMETABLE_SUFFIX}.json`), timetable);
     if (existsSync(join(routes, `${slug}.json`))) got.push(slug);
   }
   if (!got.length) { rmSync(work, { recursive: true, force: true }); return null; }

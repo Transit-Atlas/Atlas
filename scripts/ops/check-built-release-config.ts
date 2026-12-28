@@ -5,8 +5,8 @@
  * (cata-state-college, service ended 20261213). This refuses that commit before the publish: every agency file in the
  * release that records the feed it was built from (builtFrom.feed) must match the config's lastFeedContentKey.
  *
- * Read-only: reads the first kilobyte of each agency file in the release (builtFrom is written before the features)
- * and config/agencies in the working tree.
+ * Read-only: reads the start of each agency file in the release, up to its stamp (builtFrom is written before the features,
+ * but after any service carried over from another week, CIV-7783), and config/agencies in the working tree.
  *
  *   npx tsx scripts/ops/check-built-release-config.ts <release-id>
  */
@@ -14,7 +14,9 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { fetchHead } from '../../shared/fetchHead';
 import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
+import { readsPastStamp, STAMP_BYTES } from '../../pipeline/releaseCodeVersions';
 
 export interface BuiltStamp { feed?: string; runId?: string }
 
@@ -26,31 +28,55 @@ export function builtStampOf(head: string): BuiltStamp | null {
 }
 
 /**
+ * A file's stamp, or null when it has none. CIV-7783: only the first kilobyte was read, so an agency with carried-over service
+ * before its stamp (the TTC, Edmonton) passed unchecked. A file cut off before its stamp and its routes throws, so it is
+ * reported as unread; `status` is set when the file isn't there or refused.
+ */
+export async function readStamp(url: string, head: typeof fetchHead = fetchHead): Promise<{ stamp: BuiltStamp | null } | { status: number }> {
+  for (const bytes of STAMP_BYTES) {
+    const res = await head(url, bytes);
+    if (!res.ok) return { status: res.status };
+    const text = (await res.text()).slice(0, bytes);
+    if (readsPastStamp(text)) return { stamp: builtStampOf(text) };
+  }
+  throw new Error(`no build stamp or routes in the first ${STAMP_BYTES.at(-1)} bytes`);
+}
+
+/** The log line naming the agencies whose file names no feed, so they can't be checked; null when every one does. */
+export function noFeedLine(stamps: ReadonlyMap<string, BuiltStamp | null>): string | null {
+  const none = [...stamps].filter(([, s]) => !s?.feed).map(([slug]) => slug).sort();
+  return none.length ? `${none.length} agency files name no feed, so they weren't checked: ${none.join(', ')}.` : null;
+}
+
+/**
  * Agencies whose release file was built from a feed the config doesn't record (`wrong`), and those it can't tell for
- * (`unrecorded`). CIV-7787: a rebuild names the feed in every file but records nothing in the config, so an agency no refresh
- * has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when main's does
- * record the file's feed.
+ * (`unrecorded`). CIV-7787: until CIV-7788 a rebuild named the feed in every file but recorded nothing in the config, so an
+ * agency no refresh or rebuild has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when a
+ * newer one (main's, or the refresh's pull request not merged yet, CIV-7783) does record the file's feed.
  */
 export function configMismatches(
-  stamps: ReadonlyMap<string, BuiltStamp | null>, contentKeyOf: (slug: string) => string | null, mainKeyOf: (slug: string) => string | null,
+  stamps: ReadonlyMap<string, BuiltStamp | null>, contentKeyOf: (slug: string) => string | null, newerKeysOf: (slug: string) => ReadonlyArray<string | null>,
 ): { wrong: string[]; unrecorded: string[] } {
   const wrong: string[] = [], unrecorded: string[] = [];
   for (const [slug, stamp] of stamps) {
     if (!stamp?.feed) continue;
     const key = contentKeyOf(slug);
     if (key === stamp.feed) continue;
-    (key || mainKeyOf(slug) === stamp.feed ? wrong : unrecorded).push(slug);
+    (key || newerKeysOf(slug).includes(stamp.feed) ? wrong : unrecorded).push(slug);
   }
   return { wrong: wrong.sort(), unrecorded: unrecorded.sort() };
 }
 
 const contentKeyIn = (config: Record<string, unknown> | undefined): string | null => (typeof config?.lastFeedContentKey === 'string' ? config.lastFeedContentKey : null);
 
-/** The feed main's config records for an agency, null when it records none or main doesn't have the agency. */
-function mainContentKey(dir: string, slug: string): string | null {
-  const path = `${dir}/${slug}.json`;
-  if (!execFileSync('git', ['ls-tree', '--name-only', 'origin/main', path], { encoding: 'utf8' }).trim()) return null;
-  return contentKeyIn(JSON.parse(execFileSync('git', ['show', `origin/main:${path}`], { encoding: 'utf8' })) as Record<string, unknown>);
+/** Where a newer config may be: main, and the branch of the refresh's pull request (refresh-feeds.yml) while it is open. */
+const NEWER_REFS = ['origin/main', 'origin/automation/weekly-gtfs-refresh'];
+const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' });
+
+/** The feed the config at `ref` records for an agency, null when it records none or doesn't have the agency. */
+function contentKeyAt(ref: string, path: string): string | null {
+  if (!git('ls-tree', '--name-only', ref, path).trim()) return null;
+  return contentKeyIn(JSON.parse(git('show', `${ref}:${path}`)) as Record<string, unknown>);
 }
 
 /**
@@ -83,9 +109,8 @@ async function main(): Promise<void> {
   await Promise.all(Array.from({ length: 12 }, async (_, w) => {
     for (let i = w; i < slugs.length; i += 12) {
       try {
-        const res = await fetch(`${base}/${agencyFileKey(pointer, slugs[i])}`, { headers: { Range: 'bytes=0-1023' } });
-        if (res.ok || res.status === 206) stamps.set(slugs[i], builtStampOf(await res.text()));
-        else failures.set(slugs[i], String(res.status));
+        const read = await readStamp(`${base}/${agencyFileKey(pointer, slugs[i])}`);
+        if ('stamp' in read) stamps.set(slugs[i], read.stamp); else failures.set(slugs[i], String(read.status));
       } catch (e) {
         failures.set(slugs[i], e instanceof Error ? e.message : String(e));
       }
@@ -96,8 +121,11 @@ async function main(): Promise<void> {
     console.error(`::error::can't check ${releaseId}'s config: ${problem}`);
     process.exit(1);
   }
-  const { wrong: bad, unrecorded } = configMismatches(stamps, slug => contentKeyIn(configs.get(slug)), slug => mainContentKey(dir, slug));
-  if (unrecorded.length) console.log(`::warning::${unrecorded.length} agencies' configs record no feed, here or on main, so they weren't checked: ${unrecorded.join(', ')}.`);
+  const unchecked = noFeedLine(stamps);
+  if (unchecked) console.log(`::warning::${unchecked}`);
+  const refs = NEWER_REFS.filter(ref => ref === 'origin/main' || git('branch', '-r', '--list', ref).trim());
+  const { wrong: bad, unrecorded } = configMismatches(stamps, slug => contentKeyIn(configs.get(slug)), slug => refs.map(ref => contentKeyAt(ref, `${dir}/${slug}.json`)));
+  if (unrecorded.length) console.log(`::warning::${unrecorded.length} agencies' configs record no feed here, and no newer config records the one their file names, so they weren't checked: ${unrecorded.join(', ')}.`);
   const stamped = [...stamps.values()].filter(s => s?.feed).length;
   if (bad.length) {
     const runs = [...new Set(bad.map(s => stamps.get(s)?.runId).filter(Boolean))];

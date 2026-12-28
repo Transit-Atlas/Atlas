@@ -29,6 +29,7 @@ import { deleteAnsweredEmails, NOT_A_REQUEST_SQL, parseRequest, REQUEST_MORE_COP
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
 import { bucketGet, bucketText } from '../../bucketReaders';
+import { boundText } from '../../../shared/storedText';
 import { countedCall, isInternalCheckFor, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, limitOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { MCP_READER_FEATURES, jsonOrNull, packAware, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
@@ -119,7 +120,7 @@ function useLiveBucket(env: TestEnv): void {
     const hit = liveCache.get(key);
     if (hit && Date.now() - hit.at < LIVE_TTL_MS) return hit.value;
     const obj = await liveBucket!.get(key);
-    const value = obj ? await obj.json() : null;
+    const value = obj ? JSON.parse(await boundText(obj)) : null;
     liveCache.set(key, { at: Date.now(), value });
     return value;
   }));

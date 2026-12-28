@@ -38,6 +38,8 @@ export interface ReleaseManifest {
   sourcePrefix?: string;
   /** CIV-6370: slug -> the earlier release holding that agency's files (shared/agencyReuse.ts); absent: all in this one. */
   agencyReuse?: Record<string, string>;
+  /** CIV-7775: set when the release holds its agencies' timetables (shared/releaseTimetable.ts). */
+  agencyTimetables?: number;
 }
 
 // CIV-5078: the tile rules fingerprint (what tells a change to bump TILE_RULES_VERSION) hashes what the rules do, not

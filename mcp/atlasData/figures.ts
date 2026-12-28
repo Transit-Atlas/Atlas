@@ -460,4 +460,4 @@ export function waitBelowShown(shown: string | null, waitMinutes: number | null)
   return grade(waitMinutes) < grade(Math.min(...shownMins));
 }
 
-export { nextMorningStarts, serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutShorterTrips, withDirectionFirsts, withFullRouteFirst, spanFrom, withTimetableLast, serviceSpan } from './serviceSpan';
+export { nextMorningStarts, serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutListedTrips, withDirectionFirsts, withFullRouteFirst, spanFrom, withTimetableLast, serviceSpan } from './serviceSpan';

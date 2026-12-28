@@ -20,6 +20,7 @@ describe('the MCP release stages the stop-edges file (CIV-5390)', () => {
   });
   it('the local-folder build links every sidecar, and the bucket build downloads the stop edges from the release', () => {
     expect(source).toMatch(/for \(const sidecar of MCP_ROUTE_SIDECARS\)/);
-    expect(source).toMatch(/r2Get\(agencyFileKey\(release!, slug, '-stop-edges'\)\)/);
+    expect(source).toMatch(/agencyFile\(slug, '-stop-edges'\)/);
+    expect(source).toMatch(/r2Get\(agencyFileKey\(release!, slug, suffix\)\)/); // agencyFile: the build's folder, or the release
   });
 });

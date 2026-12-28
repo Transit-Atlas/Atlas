@@ -47,14 +47,14 @@ describe('destinations in normal case (CIV-2915)', () => {
     // #2184: and, as the cards' formatBranchLabel, a headsign that only repeats the route's name names nothing.
     expect(mcp).toMatch(/const towardsName = [\s\S]*?branchRepeatsRouteName\(name, shortName, longName\)[\s\S]*?branchPlaceName\(name, shortName, longName\) \|\| feedPlaceName\(name\)/);
     expect(readFileSync(resolve(__dirname, '../../../shared/format.ts'), 'utf8')).toMatch(/return raw \? feedPlaceName\(raw\) : '';/);
-    expect(readFileSync(resolve(__dirname, '../../../shared/format.ts'), 'utf8')).toMatch(/if \(!raw \|\| branchRepeatsRouteName\(headsign, shortName, longName\)\) return withToPrefix\(fallback\);/);
+    expect(readFileSync(resolve(__dirname, '../../../shared/format.ts'), 'utf8')).toMatch(/if \(!branchNamesPlace\(headsign, shortName, longName\)\) return withToPrefix\(fallback\);/);
     // #2184: the headsign is cleaned before its variant is added, in both branch readings.
     expect(mcp).toMatch(/const rowTowards = [\s\S]*?=>\s*\[towardsName\(row\.headsign/);
     expect(mcp).toMatch(/const towardsOf = \(row: ShapeProperties\) => rowTowards\(/);
     expect(mcp).toMatch(/const towards = rowTowards\(row, r\.shortName, r\.longName\)/);
     expect(mcp).toMatch(/towards: g\.headsigns\.size === 1 \? towardsName\(\[\.\.\.g\.headsigns\]\[0\], r\.shortName, r\.longName\)/);
     expect(mcp).toMatch(/to: placeOrNull\(b\.to\)/);
-    expect(mcp).toMatch(/towards: (?:here \? null : )?towardsName\(b\.headsign, sr\.shortName, sr\.longName\)/);
+    expect(mcp).toMatch(/towards: (?:here \? null : )?(?:end \?\? )?towardsName\(b\.headsign, sr\.shortName, sr\.longName\)/);
     // stop_frequency's every-route destinations, one reading for both servers since CIV-3264; #2184: cleaned with each
     // departure's own route before counting.
     const trip = readFileSync(resolve(__dirname, '../../../mcp/tripData.ts'), 'utf8');
