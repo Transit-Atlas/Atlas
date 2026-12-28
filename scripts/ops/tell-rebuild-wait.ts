@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   const open = await findOpenIssueByTitle(REBUILD_WAIT_TITLE);
   const action = waitAction(process.env.REBUILD_CHECKED === 'true', wait, open ? waitedBefore(open.body) : null);
   console.log(wait || 'No rebuild is waiting.');
-  await applyIssueAction(action, { title: REBUILD_WAIT_TITLE, open, body: waitBody(wait, runUrl), updateNote: `${wait} Run: ${runUrl}`, closeNote: `No rebuild is waiting any more: ${runUrl}` });
+  await applyIssueAction(action, { title: REBUILD_WAIT_TITLE, open, body: waitBody(wait, runUrl), updateNote: `${wait} Run: ${runUrl}`, closeNote: `No rebuild holds the daily refreshes any more: it went live, a newer release did, or its 3 days ran out, and then it never went live. ${runUrl}` });
 }
 
 if (ranDirectly(import.meta.url)) await main();
