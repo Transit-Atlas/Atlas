@@ -23,16 +23,16 @@
   ],
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-milton.zip",
   "lastFeedExpiry": "20270930",
-  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
+  "lastFeedVersion": "1/20261223 22:00:00/20261224 00:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-759/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Milton, Ontario",
     "Halton Hills, Ontario",
     "Mississauga, Ontario",
     "Brampton, Ontario"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270930",
@@ -45,7 +45,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 37,
+      "featureCount": 56,
       "feedExpiry": "20270930",
       "routeCount": 12,
       "problemShapes": 0,
@@ -53,7 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -63,14 +63,15 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-milton.zip",
   "lastPeekedExpiry": "20270930",
-  "lastServiceWeek": "f66073ed13e24d75",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261218",
-  "lastRawArchiveKey": "20270930-0120d4f1397241fb",
-  "lastFeedContentKey": "a1f08b44389032ba",
-  "lastTimetableKey": "63e840823f9ab2e6",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "e7b76e02e173d315",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261223",
+  "lastRawArchiveKey": "20270930-a74731ef2639082a",
+  "lastFeedContentKey": "cd0f5b09e3749f2d",
+  "lastTimetableKey": "1a69779628032818",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "435d1e90b5f84ddc",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261223"
 }

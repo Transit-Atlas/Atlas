@@ -9,11 +9,11 @@
     -93.27
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-205/latest.zip",
-  "lastFeedExpiry": "20270205",
-  "lastFeedVersion": "1797450425",
+  "lastFeedExpiry": "20270212",
+  "lastFeedVersion": "1798045309",
   "region": "Minnesota",
   "ntdId": "50154",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Minneapolis, Minnesota",
     "St. Paul, Minnesota",
@@ -86,10 +86,10 @@
     "Minnetonka Mills, Minnesota",
     "West Coon Rapids, Minnesota"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270205",
+  "expiredFeedCheckExpiry": "20270212",
   "feedQuality": {
     "status": "review",
     "score": 89,
@@ -102,15 +102,15 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 676,
-      "feedExpiry": "20270205",
-      "routeCount": 127,
+      "featureCount": 664,
+      "feedExpiry": "20270212",
+      "routeCount": 123,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -119,12 +119,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-205/latest.zip",
-  "lastPeekedExpiry": "20270205",
-  "lastServiceWeek": "67e0070a330f6592",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270205-5793062ba4b2550f",
-  "lastFeedContentKey": "af458d5cce9b5c4a",
+  "lastPeekedExpiry": "20270212",
+  "lastServiceWeek": "47529d35a246adb5",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20270212-5d59df4f8df03874",
+  "lastFeedContentKey": "4850814ec90b21b6",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -139,8 +139,10 @@
       "reason": "Light rail the feed publishes as route_type 0; listed here because modes are no longer guessed from agency or route names (CIV-2025)"
     }
   ],
-  "lastTimetableKey": "050cb621940ea2c6",
-  "timetableChangedAt": "20261221",
+  "lastTimetableKey": "06a552675ba497d4",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "71dba62a6fa8a718",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226",
+  "nextResumeDate": "20270119"
 }

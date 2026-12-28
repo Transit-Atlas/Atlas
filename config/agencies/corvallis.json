@@ -23,7 +23,7 @@
   "cities": [
     "Corvallis, Oregon"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -45,7 +45,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "scoredAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "held",
@@ -63,7 +63,7 @@
   "lastRawArchiveKey": "20271231-d7bd8af9722aeb37",
   "lastFeedContentKey": "4adb6c652d513a3c",
   "lastProcessConfigKey": "6e5ad8c0278eac4e",
-  "refusedFeedSha256": "62f0368b8274711b4cfed554105c6aae7302f08819d80b810d5db915104129e7",
+  "refusedFeedSha256": "aa1466fa2b0bd7fcec85f3da94394ddecbc3e1c178d2e6f875e9859abe22662d",
   "refusedSince": "20261220",
   "refusedConfigKey": "9d6cc0262ad13192"
 }

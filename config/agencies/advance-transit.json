@@ -11,7 +11,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "UTC: 15-Dec-2026 19:00",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "region": "New Hampshire",
   "ntdId": "10137",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
@@ -21,7 +21,7 @@
     43.73,
     -72.01
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -43,7 +43,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -52,7 +52,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
   "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "11ec936b98aa3c47",
+  "lastServiceWeek": "4990abffa3ec9912",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261215",
   "lastRawArchiveKey": "20270630-91cedf90ec78c53e",
@@ -70,5 +70,7 @@
     "Hartford Village, Vermont",
     "Canaan, New Hampshire"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260914",
+  "listingEndedOn": "20270101"
 }

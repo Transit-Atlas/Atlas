@@ -19,7 +19,7 @@
   "timezone": "America/Toronto",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://geomatique.drummondville.ca/GTFS/GTFS_DMV.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270731",
@@ -40,7 +40,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastRawArchiveKey": "20270731-81257e04a02cc5c2",
   "lastFeedContentKey": "b0a6d6bc11f91ca1",
@@ -48,12 +48,12 @@
   "lastPeekedExpiry": "20270731",
   "lastFeedStart": "20261215",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "f8152d879fbd6575",
+  "lastServiceWeek": "bff5d810694b5112",
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "84183e1145a7fd96",
   "timetableChangedAt": "20261221",
@@ -62,5 +62,11 @@
     "Drummondville, Quebec"
   ],
   "nextResumeDate": "20270626",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "calendarSwitchMatch": {
+    "live": "f8152d879fbd6575",
+    "next": "bff5d810694b5112",
+    "refreshedAt": "2026-12-28"
+  },
+  "lastServiceStart": "20261215"
 }
