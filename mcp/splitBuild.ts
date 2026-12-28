@@ -10,6 +10,8 @@ import { branchNamesPlace } from '../shared/format';
 import { routeDirectionLabels } from '../shared/liveGrouping';
 import { lineEndOf, rowEndStopId } from '../shared/rowEndStop';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLinesOf, routesOn, summarize, waitsOf } from './atlasData';
+import { listFigure } from './atlasData/figures';
+import { serviceClockMinutes } from './atlasData/serviceSpan';
 
 import { hoursOf, lineHours } from './lineHours';
 
@@ -43,7 +45,11 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   };
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
-    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => { const s = summarize(r, a.slug); return { ...s, ...hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null })).span) }; }))]);
+    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => {
+      const s = summarize(r, a.slug), given = hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null })).span), last = serviceClockMinutes(given.hours?.last ?? '');
+      // CIV-7752: the Overnight words name the last trip the row's own hours end at.
+      return { ...s, ...given, ...(last == null ? {} : { figures: { ...s.figures, overnight: listFigure(r, 'overnight', last) } }) };
+    }))]);
     for (const r of routes) {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};

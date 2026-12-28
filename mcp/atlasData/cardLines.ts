@@ -328,7 +328,8 @@ export function directionTripsIn(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>
     const read = own.some(starts => starts.length) ? own : [...names].map(([d]) => nextMorningStarts(startsByDirection!.get(d)!, period) ?? []);
     if (!read.some(starts => starts.length)) return null;
     return MCP_ANSWER_NOTES.tripsByDirection([...names].map(([, name], i) => {
-      const starts = read[i];
+      // CIV-7752: a night's trips written past midnight go by the clock beside the morning's (NJ Transit 139 on Sunday: 2:30 to 4:33 AM, not "from 4 AM to 2:30 AM").
+      const starts = period === 'overnight' && read[i].some(t => t < MINUTES_PER_DAY) ? read[i].map(t => t % MINUTES_PER_DAY) : read[i];
       return { direction: name!, trips: starts.length, ...(starts.length ? { first: serviceClock(Math.min(...starts)), last: serviceClock(Math.max(...starts)) } : {}) };
     }));
   };

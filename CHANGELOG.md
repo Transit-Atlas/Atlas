@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A direction that read only “Irregular” beside one with a frequency now gives its own**: NJ Transit 133 southbound on weekday afternoons read no number.
 - **Route cards list a direction whose buses set off but never pass the stop the card counts at**: MBTA 9 to City Point had no line on weekday mornings with 20 buses. Buses that all end early are named for their own last stop.
 - **Route cards open faster on busy routes**: a card read the whole day for its chart up front, and now does it when you first point at an hour.
+- **Atlas Studio gives first and last buses from the right night**: some were the night before's, so Chicago's 12 on Saturday read 1:22 AM when its last bus leaves at 1:18, and Metro-North's Harlem Line “started” at 12:01 AM with the night before's train.
 - **On a slow connection, a big agency's routes no longer count as failed while they are still downloading**: the page gave up on them after 20 seconds, tried once more, then stopped.
 - **Atlas Studio says when most of an agency's routes have ended**: Yosemite's Sonora HWY 120 read as running until May 2027, though its last day was September 30.
 - **Stop cards list every route that stops there, also where the bus's sign names no place**: Brampton 502 was missing at Mississauga City Centre and some Tallahassee stops were blank; those routes are now named by where they end.
