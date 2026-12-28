@@ -44,7 +44,8 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
 
   // Code the hosted Workers bundle too, where nothing may start with the module: its callers on Node import the counter.
   const IN_WORKERS: Record<string, string> = {
-    'shared/r2ReadClient.ts': 'its callers on Node: privateBucket, live-fetch-archive, live-trip-record, r2-inventory',
+    'shared/r2ReadClient.ts': 'its callers on Node: live-fetch-archive, live-trip-record, r2-inventory, and privateBucket\'s',
+    'local-api/privateBucket.ts': 'the dev server loads scripts/devReleaseFiles.ts, which imports it, and the local MCP server currentRelease.ts',
     'shared/liveArchive.ts': 'its callers on Node: live-fetch-archive, live-trip-record',
     'mcp/liveNowData.ts': 'the local MCP server loads currentRelease.ts, which imports it',
     'mcp/liveData.ts': 'as liveNowData',

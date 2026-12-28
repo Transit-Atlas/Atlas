@@ -13,6 +13,7 @@
  * anywhere in the sampled tiles.
  */
 
+import '../scripts/ops/count-reads.mjs';
 import fs from 'fs';
 import path from 'path';
 import { PMTiles, type Source } from 'pmtiles';
