@@ -49,6 +49,8 @@ describe('a new full run waits for a broken upload that can be finished (CIV-761
     const found = await ask();
     expect(found).toEqual({ releaseId: broken, runId: '77' });
     expect(unfinishedReason(found!)).toContain(`release_id=${broken}, upload_run_id=77`);
+    // CIV-7794: one its checks refuse for good has a way out.
+    expect(unfinishedReason(found!)).toContain('If its checks refuse the release after that, it stops holding new runs');
   });
 
   it('not once it is finished, live, older than the live one, past its 3 days, or without its saved files', async () => {

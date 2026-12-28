@@ -6,6 +6,7 @@
  *   npm run release-day-limit -- --wrong-service CIV-1 the live map shows service that doesn't run, as that item says
  *   npm run release-day-limit -- --weekly-refresh      Monday's refresh of every agency, as refresh-monday.yml starts it
  *   npm run release-day-limit -- --full-run          a rebuild, or a refresh of every agency: also waits for a broken upload that can be finished
+ *   npm run release-day-limit -- --unfinished-rebuild  the daily feed check's small refresh: also waits for a rebuild's broken upload (CIV-7793)
  *   npm run release-day-limit -- --report              exits 0 either way and writes `held` (true or false) to GITHUB_OUTPUT
  */
 import { appendFileSync } from 'node:fs';
@@ -16,10 +17,11 @@ import { dayLimitReason, unfinishedReason, unfinishedRelease } from '../../pipel
 import { runFilesCompleteKey } from '../../pipeline/runArtifacts';
 
 const args = process.argv.slice(2);
-assertKnownFlags(args, { '--wrong-service': 'value', '--weekly-refresh': 'flag', '--full-run': 'flag', '--report': 'flag' });
+assertKnownFlags(args, { '--wrong-service': 'value', '--weekly-refresh': 'flag', '--full-run': 'flag', '--unfinished-rebuild': 'flag', '--report': 'flag' });
 const at = args.indexOf('--wrong-service');
 const wrongService = at >= 0 ? args[at + 1] : undefined;
 const weeklyRefresh = args.includes('--weekly-refresh');
+const rebuildOnly = args.includes('--unfinished-rebuild');
 // The weekly refresh goes either way, so a listing that fails must not stop it.
 const releaseIds = weeklyRefresh ? [] : (await r2ListOneLevel('atlas/releases/')).folders;
 
@@ -45,7 +47,8 @@ async function saved(since: Date): Promise<Array<{ runId: string; savedAt: Date 
   const found: Array<{ runId: string; savedAt: Date }> = [];
   // A run starts hours before it builds its release, so runs from the day before are asked too.
   const from = new Date(since.getTime() - 86_400_000).toISOString().slice(0, 19);
-  for (const workflow of ['refresh-feeds.yml', 'rebuild-release.yml']) {
+  // A refresh's agency files are at top-level already, so a newer release loses nothing of it; a rebuild's would be lost.
+  for (const workflow of rebuildOnly ? ['rebuild-release.yml'] : ['refresh-feeds.yml', 'rebuild-release.yml']) {
     const { total_count, workflow_runs: runs } = await github<{ total_count: number; workflow_runs: Array<{ id: number; conclusion: string | null }> }>(`workflows/${workflow}/runs?branch=main&created=${encodeURIComponent(`>=${from}Z`)}&per_page=100`);
     if (total_count > runs.length) throw new Error(`${workflow} ran ${total_count} times since ${from}; only ${runs.length} can be checked for saved files.`);
     for (const { id, conclusion } of runs) {
@@ -58,7 +61,7 @@ async function saved(since: Date): Promise<Array<{ runId: string; savedAt: Date 
 }
 
 let reason = dayLimitReason({ releaseIds, now: new Date(), weeklyRefresh, wrongService });
-if (!reason && !weeklyRefresh && !wrongService && args.includes('--full-run')) {
+if (!reason && !weeklyRefresh && !wrongService && (rebuildOnly || args.includes('--full-run'))) {
   const liveId = (JSON.parse((await r2Get('atlas/release.json')) ?? '{}') as { releaseId?: string }).releaseId ?? '';
   const unfinished = await unfinishedRelease({ releaseIds, liveId, now: new Date(), complete, saved });
   if (unfinished) reason = unfinishedReason(unfinished);

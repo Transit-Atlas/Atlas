@@ -5,7 +5,9 @@
  * Two things pass anyway: the weekly refresh refresh-monday.yml starts (stopping it would lose the week; one a person starts counts), and a release that
  * takes service that doesn't run off the live map, named by its Linear item.
  *
- * A new full run also waits while an earlier one's broken upload can still be finished, which sends only the files that are missing.
+ * A new full run also waits while an earlier one's broken upload can still be finished, which sends only the files that are missing. Finishing
+ * it sends every file before its checks, so one that can never pass them is complete after one try, and stops waiting (CIV-7794). The daily
+ * feed check's small refresh waits only for a broken rebuild, whose work a newer release would lose (CIV-7793).
  */
 import { localDateIn } from '../shared/onDemandAvailability.js';
 
@@ -71,4 +73,5 @@ export async function unfinishedRelease({ releaseIds, liveId, now, complete, sav
 export const unfinishedReason = ({ releaseId, runId }: { releaseId: string; runId: string }): string =>
   `${releaseId}'s upload broke off and can still be finished, which sends only the files that are missing; a new full run would send all of them again. `
   + `Run publish-built-release.yml with release_id=${releaseId}, upload_run_id=${runId} and the config_ref that run's last lines name. `
+  + 'If its checks refuse the release after that, it stops holding new runs: start a new one (the one-a-day limit still counts). '
   + "Only when the live map shows service that doesn't run may a new one go now, with that Linear item as wrong_service.";

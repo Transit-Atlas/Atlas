@@ -69,6 +69,9 @@ it('publish-built-release checks the uploaded tiles before it publishes, since a
   const at = ['name: Finish the upload', 'run: npm run verify-pmtiles-coverage', "name: Check a rebuild's own agency files are all up", 'name: Publish the built release'].map(s => yml.indexOf(s));
   expect(at.every(i => i > 0)).toBe(true);
   expect([...at].sort((a, b) => a - b)).toEqual(at);
+  // CIV-7794: every file is up before the first check, so a release its checks refuse is complete and stops holding new full runs.
+  const upload = yml.slice(at[0], at[1]);
+  for (const sent of ['build-pmtiles -- --upload-built', 'mcp/releaseMcpFiles.ts --upload-built', 'stage-run-artifacts.ts --run-prefix']) expect(upload).toContain(sent);
 });
 
 describe("publish-built-release copies a rebuild's agency files to top-level itself", () => {
@@ -155,6 +158,15 @@ describe("the daily limit in refresh-feeds.yml", () => {
 
   it("makes the daily check wait when today's release is out", () => {
     expect(read('.github/workflows/daily-feed-check.yml')).toMatch(/- name: Refresh only the newer agencies\n +if: .* && steps\.limit\.outputs\.held != 'true' && /);
+  });
+
+  it("makes the daily check wait for a rebuild's broken upload, but not a refresh's (CIV-7793)", () => {
+    const yml = read('.github/workflows/daily-feed-check.yml');
+    const step = yml.slice(yml.indexOf('- name: Check no release went out today'), yml.indexOf('- name: Refresh only the newer agencies'));
+    expect(step).toContain('run: npm run release-day-limit -- --report --unfinished-rebuild');
+    // It asks GitHub for the saved files, which needs a token.
+    expect(step).toContain('GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
+    expect(read('scripts/ops/release-day-limit.ts')).toContain("rebuildOnly ? ['rebuild-release.yml'] : ['refresh-feeds.yml', 'rebuild-release.yml']");
   });
 });
 
