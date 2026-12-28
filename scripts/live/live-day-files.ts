@@ -9,7 +9,8 @@
  * - a file counts as saved only once it has been read back and holds all of it. A day whose every file did is written down in
  *   day-files-checked/<day>.json; any other day is gone through again by the next run, which replaces a file that is damaged or short.
  * - a day with a recording that can't be read, or that differs from its pack's, isn't written.
- * A day from before slot files (CIV-7607) on which an agency has no pack at all is left as it is, and a no-write run counts them.
+ * A day from before slot files (CIV-7607) on which an agency has no pack at all is left as it is; its day's record names it, and a no-write
+ * run counts them. Anything that ever deletes recordings goes by each agency's own entry in the record, never by the day being done.
  *
  *   npx tsx scripts/live/live-day-files.ts [--write] [--minutes 150] [--days 1]   (--days: at most this many days; no --write: writes nothing)
  */
@@ -19,6 +20,7 @@ import { keySec, LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
 import { dayHours, HOUR_SEC, LIVE_PACK_PREFIX, livePackKey, unpackFrames } from '../../shared/liveArchivePack';
 import { dayListKey, inSlotFiles, readSlotFile, SLOT_FILE_FOLDER, throughSlotFiles } from '../../shared/liveSlotFiles';
 import { LIVE_V2_PREFIX, liveSlotKey } from '../../shared/liveSlots';
+import { livePaceSec } from '../../shared/rules/live';
 import { liveDayKey, makeDayFile, openDayFile } from './liveDayFile';
 
 export interface Listed { key: string; /** The stored bytes' MD5, where the listing says it. */ md5: string | null }
@@ -36,7 +38,11 @@ export interface DayTotals {
   /** Recordings a pack lacked, added from their own copy. */ added: number;
 }
 /** What a day's record holds for each agency whose file was checked; a day is done when none is `failed`. */
-export interface DayRecord { files: Record<string, { bytes: number; md5: string; snapshots: number }>; failed: number }
+export interface DayRecord {
+  files: Record<string, { bytes: number; md5: string; snapshots: number; /** Hours (their start) whose pack was damaged, made from the recordings still there: look before deleting those. */ damagedPacks?: number[] }>;
+  failed: number;
+  /** Agencies with recordings that day and no pack, so no file. */ noFile: string[];
+}
 
 /** A folder of its own, under no delete rule (LIVE_RAW_PREFIXES). A day with a failure is kept under another name, so the listing alone says which days are done. */
 export const DAY_RECORD_PREFIX = 'day-files-checked/';
@@ -66,6 +72,13 @@ export async function daysToMake(store: Pick<DayFileStore, 'list' | 'folders'>, 
   return new Map([...todo].sort(([a], [b]) => (a < b ? 1 : -1)));
 }
 
+/** Each agency with recordings in files of its own, and the days it has them. */
+async function ownFolders(store: Pick<DayFileStore, 'folders'>): Promise<Map<string, Set<string>>> {
+  const notAgencies = [SLOT_FILE_FOLDER, dayListKey('').split('/')[1]], out = new Map<string, Set<string>>();
+  for (const slug of await tried(() => store.folders(`${LIVE_V2_PREFIX}/`))) if (!notAgencies.includes(slug)) out.set(slug, new Set(await tried(() => store.folders(`${LIVE_V2_PREFIX}/${slug}/`))));
+  return out;
+}
+
 /** Hours without a pack since each agency's first one, up to the last finished day; the days missing all 24; and the days before slot files with recordings and no pack. */
 export interface PackGaps { hours: number; days: number; neverPacked: number }
 export async function packGaps(store: Pick<DayFileStore, 'list' | 'folders'>, nowSec: number): Promise<PackGaps> {
@@ -80,63 +93,65 @@ export async function packGaps(store: Pick<DayFileStore, 'list' | 'folders'>, no
       if (none === 24) gaps.days++;
     }
   }
-  const notAgencies = [SLOT_FILE_FOLDER, dayListKey('').split('/')[1]];
-  for (const slug of (await tried(() => store.folders(`${LIVE_V2_PREFIX}/`))).filter(s => !notAgencies.includes(s)))
-    for (const day of await tried(() => store.folders(`${LIVE_V2_PREFIX}/${slug}/`)))
+  for (const [slug, days] of await ownFolders(store))
+    for (const day of days)
       if (isDay(day) && finished(day, nowSec) && !dayHours(day).some(inSlotFiles) && !packedDays.has(`${slug}/${day}`)) gaps.neverPacked++;
   return gaps;
 }
 
-/** What was recorded, each slot's MD5 (null: only a read can tell). */
-type Recorded = Map<number, string | null>;
+/** What was recorded: each slot's MD5 (null: only a read can tell), and whether it is in a file of its own. */
+type Recorded = Map<number, { sum: string | null; own?: boolean }>;
+export interface SlotFileRecordings { agencies: Map<string, Recorded>; /** Slots whose file is damaged. */ bad: number[] }
 
 /** Every agency's recordings in the day's slot files, from the files themselves: the recorder's own lists are written with the packs, so they miss what the packs miss. */
-export async function slotFileRecordings(day: string, store: DayFileStore): Promise<Map<string, Recorded>> {
-  const out = new Map<string, Recorded>();
+export async function slotFileRecordings(day: string, store: DayFileStore): Promise<SlotFileRecordings> {
+  const out: SlotFileRecordings = { agencies: new Map(), bad: [] };
   if (!dayHours(day).some(inSlotFiles)) return out;
   const todo = (await tried(() => store.list(`${LIVE_V2_PREFIX}/${SLOT_FILE_FOLDER}/${day}/`))).map(o => o.key);
-  const set = (slug: string, slot: number, sum: string | null) => (out.get(slug) ?? out.set(slug, new Map()).get(slug)!).set(slot, sum);
   await Promise.all(Array.from({ length: READS_AT_ONCE }, async () => {
     for (let key = todo.pop(); key; key = todo.pop()) {
       const slot = Number(/(\d+)\.bin$/.exec(key)?.[1] ?? NaN);
       if (!inSlotFiles(slot)) continue;
       const file = await tried(() => store.get(key!));
-      if (!file) throw new Error('a listed slot file is not there');
-      const { bodies, late } = readSlotFile(file);
-      for (const [slug, body] of bodies) set(slug, slot, md5(body));
-      for (const slug of late) set(slug, slot, null);
+      let bodies: Map<string, Uint8Array>;
+      try { ({ bodies } = readSlotFile(file!)); } catch { out.bad.push(slot); continue; }
+      // One it names as late has a file of its own, if it came: `recordings` lists those.
+      for (const [slug, body] of bodies) (out.agencies.get(slug) ?? out.agencies.set(slug, new Map()).get(slug)!).set(slot, { sum: md5(body) });
     }
   }));
   return out;
 }
 
-/** One agency's recordings of the day: from the slot files, and by listing its own folder for any hour outside them. */
-async function recordings(slug: string, day: string, store: DayFileStore, inFiles: ReadonlyMap<string, Recorded>): Promise<Recorded> {
-  const all: Recorded = new Map(inFiles.get(slug) ?? []);
-  if (!dayHours(day).every(h => inSlotFiles(h) && inSlotFiles(h + HOUR_SEC - 1)))
-    for (const o of await tried(() => store.list(`${LIVE_V2_PREFIX}/${slug}/${day}/`))) if (!inSlotFiles(keySec(o.key))) all.set(keySec(o.key), o.md5);
+/** One agency's recordings of the day: from the slot files, and by listing its own folder where it has one (a late recording, or a slot whose file was never saved). */
+async function recordings(slug: string, day: string, store: DayFileStore, inFiles: SlotFileRecordings, hasOwn: boolean): Promise<Recorded> {
+  const all: Recorded = new Map(inFiles.agencies.get(slug) ?? []);
+  if (hasOwn) for (const o of await tried(() => store.list(`${LIVE_V2_PREFIX}/${slug}/${day}/`))) if (!all.has(keySec(o.key))) all.set(keySec(o.key), { sum: o.md5, own: true });
   return all;
 }
 
 /** An hour's stored snapshots, in time order: its pack's, and every recording the pack lacks. Throws when one can't be read, or differs from the pack's. */
-export function hourReader(slug: string, store: DayFileStore, recorded: Recorded, total: Pick<DayTotals, 'unpacked' | 'added'>): (startSec: number) => Promise<Uint8Array[]> {
+export function hourReader(slug: string, store: DayFileStore, recorded: Recorded, total: Pick<DayTotals, 'unpacked' | 'added'>, bad: readonly number[] = [], damagedPacks: number[] = []): (startSec: number) => Promise<Uint8Array[]> {
   const single = throughSlotFiles(key => tried(() => store.get(key)));
   return async startSec => {
     const pack = await tried(() => store.get(livePackKey(slug, startSec)));
     let packed: Uint8Array[] = [];
     // A damaged pack is passed over where the recordings themselves are there.
-    try { if (pack) packed = unpackFrames(pack); } catch (e) { if (![...recorded.keys()].some(s => s >= startSec && s < startSec + HOUR_SEC)) throw e; }
+    try { if (pack) packed = unpackFrames(pack); }
+    catch (e) { if (![...recorded.keys()].some(s => s >= startSec && s < startSec + HOUR_SEC)) throw e; damagedPacks.push(startSec); }
     const sums = packed.map(md5), inPack = new Set(sums), slotBySum = new Map<string, number>(), own: Array<{ slot: number; body: Uint8Array }> = [];
-    for (const [slot, sum] of [...recorded].filter(([s]) => s >= startSec && s < startSec + HOUR_SEC).sort(([a], [b]) => a - b)) {
+    for (const [slot, { sum, own: alone }] of [...recorded].filter(([s]) => s >= startSec && s < startSec + HOUR_SEC).sort(([a], [b]) => a - b)) {
       if (sum && inPack.has(sum)) { slotBySum.set(sum, slot); continue; }
-      const got = await single(liveSlotKey(slug, slot));
-      if (got === null) { if (sum === null) continue; throw new Error('a recording is not there'); } // named late, and never came
+      const key = liveSlotKey(slug, slot), got = alone ? await tried(() => store.get(key)) : await single(key);
+      if (got === null) throw new Error('a recording is not there');
       const body = typeof got === 'string' ? new TextEncoder().encode(got) : got, bodySum = md5(body);
       if (sum && bodySum !== sum) throw new Error('a recording read back differently');
       if (inPack.has(bodySum)) slotBySum.set(bodySum, slot); else own.push({ slot, body });
     }
     // One in the pack that matches no recording, beside a recording the pack lacks: two versions of one moment, for a person to look at.
-    if (own.length && sums.some(s => !slotBySum.has(s))) throw new Error('a pack and its recordings differ');
+    const unmatched = sums.filter(s => !slotBySum.has(s)).length, unread = bad.filter(s => s >= startSec && s < startSec + HOUR_SEC && s % livePaceSec(slug) === 0 && !recorded.has(s)).length;
+    // A damaged slot file may have held one of this agency's: its pack must have one for each.
+    if (unread > unmatched) throw new Error('a damaged slot file, and no copy in the pack');
+    if (own.length && unmatched > unread) throw new Error('a pack and its recordings differ');
     if (own.length) { if (packed.length) total.added += own.length; else total.unpacked++; }
     let last = startSec;
     return [...packed.map((body, i) => ({ slot: (last = slotBySum.get(sums[i]) ?? last), body })), ...own].sort((a, b) => a.slot - b.slot).map(r => r.body);
@@ -174,15 +189,18 @@ async function save(slug: string, day: string, file: Buffer, store: DayFileStore
 /** Makes one day's files, and its record. One agency that fails stops no other; the day is gone through again by the next run. */
 export async function makeDay(day: string, packedSlugs: readonly string[], store: DayFileStore, opts: { write: boolean; level?: number }): Promise<DayTotals> {
   const total: DayTotals = { files: 0, snapshots: 0, before: 0, after: 0, failed: 0, unpacked: 0, added: 0 }, inFiles = await slotFileRecordings(day, store);
-  const earlier = await tried(() => store.get(dayRecordKey(day, false))), record: DayRecord = { files: earlier ? (JSON.parse(new TextDecoder().decode(earlier)) as DayRecord).files : {}, failed: 0 };
-  for (const slug of new Set([...packedSlugs, ...inFiles.keys()])) {
+  const own = [...await ownFolders(store)].filter(([, days]) => days.has(day)).map(([slug]) => slug), slotDay = dayHours(day).some(inSlotFiles);
+  const slugs = new Set([...packedSlugs, ...inFiles.agencies.keys(), ...(slotDay ? own : [])]);
+  const earlier = await tried(() => store.get(dayRecordKey(day, false))), record: DayRecord = { files: earlier ? (JSON.parse(new TextDecoder().decode(earlier)) as DayRecord).files : {}, failed: 0, noFile: own.filter(s => !slugs.has(s)) };
+  for (const slug of slugs) {
     if (record.files[slug]) continue; // made and checked by an earlier run
+    const damagedPacks: number[] = [];
     try {
-      const { file, snapshots, packedBefore } = await makeDayFile(slug, day, hourReader(slug, store, await recordings(slug, day, store, inFiles), total), opts.level);
+      const { file, snapshots, packedBefore } = await makeDayFile(slug, day, hourReader(slug, store, await recordings(slug, day, store, inFiles, own.includes(slug)), total, inFiles.bad, damagedPacks), opts.level);
       if (!snapshots) continue; // nothing was recorded that day: no file
       if (opts.write) {
         const stored = await save(slug, day, file, store);
-        record.files[slug] = { bytes: stored.length, md5: md5(stored), snapshots };
+        record.files[slug] = { bytes: stored.length, md5: md5(stored), snapshots, ...(damagedPacks.length ? { damagedPacks: damagedPacks.sort((a, b) => a - b) } : {}) };
       }
       total.files++;
       total.snapshots += snapshots; total.before += packedBefore; total.after += file.length;

@@ -10,7 +10,7 @@ import { slotFile, slotFileKey } from '../../shared/liveSlotFiles';
 import { liveSlotKey } from '../../shared/liveSlots';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { LIVE_RAW_PREFIXES, livePaceSec } from '../../shared/rules/live';
-import { DAY_RECORD_PREFIX, dayRecordKey, daysToMake, makeDay, packGaps, type DayFileStore } from '../live/live-day-files';
+import { DAY_RECORD_PREFIX, dayRecordKey, daysToMake, makeDay, packGaps, type DayFileStore, type DayRecord } from '../live/live-day-files';
 import { LIVE_DAY_PREFIX, liveDayKey, openDayFile } from '../live/liveDayFile';
 
 const DAY = '2026-11-20', SLUG = 'ttc', PACE = livePaceSec(SLUG), START = dayHours(DAY)[0];
@@ -24,6 +24,8 @@ const memory = (files: Map<string, Uint8Array>): DayFileStore => ({
   async put(key, body, replace) { if (replace || !files.has(key)) files.set(key, body); },
 });
 const WRITE = { write: true, level: FAST }, done = dayRecordKey(DAY, true), unfinished = dayRecordKey(DAY, false);
+
+const recordOf = (files: Map<string, Uint8Array>, day: string) => JSON.parse(new TextDecoder().decode(files.get(dayRecordKey(day, true)))) as DayRecord;
 
 /** The bucket: a day of recordings with gaps and an empty hour, and packs for every hour but one. */
 async function bucket() {
@@ -115,6 +117,7 @@ describe('one file for a finished day of Live recordings (CIV-7824)', () => {
     b.files.set(h0, packFrames(unpackFrames(b.files.get(h0)!).slice(0, -5)));
     b.files.set(h1, b.files.get(h1)!.slice(0, -5));
     expect(await makeDay(DAY, [SLUG], b.store, WRITE)).toMatchObject({ files: 1, failed: 0, added: 5, unpacked: 2 }); // hour 9 has no pack either
+    expect(recordOf(b.files, DAY).files[SLUG].damagedPacks).toEqual([START + 3600]);
     expect((await b.read()).rest).toEqual(want);
   });
 
@@ -167,12 +170,36 @@ describe('one file for a finished day of Live recordings (CIV-7824)', () => {
       expect(openDayFile(files.get(liveDayKey('other', day))!, 'other', day).snapshots).toBe(600 / PACE);
     });
 
+    it('takes a recording in a file of its own when its slot file was never saved, for an agency with nothing else too', async () => {
+      const files = new Map([[slotFileKey(hours[4]), slotFile(hours[4], new Map([[SLUG, body(hours[4])]]), [])], [liveSlotKey(SLUG, hours[4] + PACE), body(hours[4] + PACE)], [liveSlotKey('other', hours[7]), body(hours[7], 'other')]]);
+      expect(await makeDay(day, [], memory(files), WRITE)).toMatchObject({ files: 2, failed: 0, snapshots: 3 });
+      expect(await openDayFile(files.get(liveDayKey(SLUG, day))!, SLUG, day).hour(hours[4])).toHaveLength(2);
+    });
+
+    it('a damaged slot file fails only an agency whose pack has no copy of that slot', async () => {
+      const files = new Map<string, Uint8Array>(), at = [hours[4], hours[4] + PACE];
+      for (const t of at) files.set(slotFileKey(t), slotFile(t, new Map([[SLUG, body(t)], ['other', body(t, 'other')]]), []));
+      files.set(livePackKey(SLUG, hours[4]), packFrames(at.map(t => body(t))));
+      files.set(slotFileKey(at[1]), new Uint8Array(5));
+      expect(await makeDay(day, [SLUG], memory(files), WRITE)).toMatchObject({ files: 1, failed: 1 });
+      expect(openDayFile(files.get(liveDayKey(SLUG, day))!, SLUG, day).snapshots).toBe(2);
+      expect(files.has(dayRecordKey(day, true))).toBe(false);
+    });
+
     it('is made though nothing in it was packed', async () => {
       const files = new Map([[slotFileKey(hours[4]), slotFile(hours[4], new Map([[SLUG, body(hours[4])]]), [])]]);
       expect([...await daysToMake(memory(files), now)]).toEqual([[day, []]]);
       expect(await makeDay(day, [], memory(files), WRITE)).toMatchObject({ files: 1, failed: 0, unpacked: 1 });
       expect((await daysToMake(memory(files), now)).size).toBe(0);
     });
+  });
+
+  it("names in the day's record an agency with recordings and no pack, which gets no file", async () => {
+    const b = await bucket();
+    b.files.set(liveSlotKey('other', START), new Uint8Array(1));
+    expect(await makeDay(DAY, [SLUG], b.store, WRITE)).toMatchObject({ files: 1, failed: 0 });
+    expect(recordOf(b.files, DAY).noFile).toEqual(['other']);
+    expect(Object.keys(recordOf(b.files, DAY).files)).toEqual([SLUG]);
   });
 
   it('makes each finished day with packs that is not done, newest first, and not the day under way', async () => {
