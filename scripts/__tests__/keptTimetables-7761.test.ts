@@ -1,0 +1,271 @@
+// CIV-7761: cloud jobs share public agencies' timetables and a release's list of agency files, and read a map tile file once.
+// What must hold: a job is never given a timetable older than its last look at R2, nothing but public agencies' timetables is
+// handed on, and whatever goes wrong with a copy, R2 answers.
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
+import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
+import { jobReadsText, plainRange } from '../ops/cloudJobData';
+import { publicTimetableSlugs } from '../ops/publicTimetables';
+import { LIST_AFTER, type Part, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, TIMETABLES, TIMETABLES_AFTER } from '../ops/releaseCopy';
+import { isTileFile, tileFiles, TILES_AFTER } from '../ops/tileFiles';
+
+const md5 = (text: string) => createHash('md5').update(text).digest('hex');
+const slugs = Array.from({ length: 300 }, (_, i) => `agency-${i}`), key = (slug: string) => `${TIMETABLES}/${slug}-timetable.json`;
+const names = slugs.map(key), LATER = MCP_FILE_CACHE_SECONDS * 1000;
+const AGENCIES = releaseAgenciesPrefix('r1'), RELEASE_MANIFEST = `${releasePrefixOf({ releaseId: 'r1' })}/manifest.json`;
+const routes = slugs.map(slug => `${AGENCIES}/${slug}.json`);
+
+function bucket() {
+  const files = new Map<string, { text: string; written: number }>();
+  let clock = 0;
+  const put = (k: string, text: string) => { files.set(k, { text, written: (clock += 1000) }); };
+  for (const k of [...names, ...routes]) put(k, `text of ${k}`);
+  put(key('hidden-one'), 'not public');
+  put(RELEASE_MANIFEST, 'manifest');
+  return { files, put, reads: 0, lists: 0 };
+}
+type Bucket = ReturnType<typeof bucket>;
+type Source = Parameters<typeof releaseCopy>[0];
+
+function job(b: Bucket, from: string[] = [], over: Partial<Source> = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'kept-timetables-')), asked: string[] = [];
+  const copy = releaseCopy({
+    dir,
+    publicSlugs: new Set(slugs),
+    async parts(name) { asked.push(name); return from.map((d): Part => ({ size: 1, async load(into) {
+      const own = join(d, name === SHARED_TIMETABLES ? 'new-timetables' : 'new');
+      for (const f of readdirSync(own)) cpSync(join(own, f), join(into, f === 'index.jsonl' ? 'index-1.jsonl' : f));
+    } })); },
+    kept: async name => { const at = from.map(d => join(d, 'lists', `${name}.json`)).find(f => existsSync(f)); return at ? readFileSync(at, 'utf8') : null; },
+    async list(folder) { b.lists++; return new Map([...b.files].filter(([k]) => k.startsWith(`${folder}/`)).map(([k, f]) => [k, { etag: md5(f.text), written: f.written }])); },
+    async written(k) { b.reads++; const f = b.files.get(k); return f ? String(f.written) : null; },
+    async download(k, to) {
+      b.reads++;
+      const f = b.files.get(k);
+      if (!f) throw Object.assign(new Error('NoSuchKey'), { $metadata: { httpStatusCode: 404 } });
+      writeFileSync(to, f.text);
+      return { ContentLength: Buffer.byteLength(f.text), ETag: `"${md5(f.text)}"` };
+    },
+    live: async () => 'none',
+    room: () => 1e12,
+    retryMs: 0,
+    ...over,
+  });
+  const read = async (k: string) => readFileSync((await copy.file(k))!.file, 'utf8');
+  return { dir, copy, read, asked, all: async (of = names) => { const out: string[] = []; for (const k of of) out.push(await read(k)); return out; } };
+}
+const right = (b: Bucket, of = names) => of.map(k => b.files.get(k)!.text);
+const spent = async (b: Bucket, run: () => Promise<unknown>) => { const before = b.reads; await run(); return b.reads - before; };
+
+describe('cloud jobs share the public timetables (CIV-7761)', () => {
+  it('lets a second job read almost none from R2, from their own hand-over', async () => {
+    const b = bucket(), first = job(b);
+    expect(await first.all()).toEqual(right(b));
+    expect(readdirSync(join(first.dir, 'new'))).toEqual([]);
+    const second = job(b, [first.dir]);
+    let got: string[] = [];
+    expect(await spent(b, async () => { got = await second.all(); })).toBe(TIMETABLES_AFTER);
+    expect(got).toEqual(right(b));
+    expect(second.asked).toEqual([SHARED_TIMETABLES]);
+    expect(b.lists).toBe(2);
+  });
+
+  it('gives the new timetable when a refresh rewrote one since the copy was made, and does not stop the job', async () => {
+    const b = bucket(), first = job(b);
+    await first.all();
+    b.put(names[200], 'refreshed');
+    const second = job(b, [first.dir]), got = await second.all();
+    expect(got[200]).toBe('refreshed');
+    expect(got).toEqual(right(b));
+    expect(second.copy.counts()).toMatchObject({ stopped: null, problems: [] });
+  });
+
+  it('looks at R2 again after five minutes, so a refresh while a job runs is seen', async () => {
+    const b = bucket(), first = job(b);
+    await first.all();
+    let time = 1;
+    const second = job(b, [first.dir], { now: () => time });
+    await second.all();
+    b.put(names[200], 'refreshed'); b.put(names[5], 'refreshed too');
+    time += LATER;
+    expect(await second.read(names[200])).toBe('refreshed');
+    expect(await second.read(names[5])).toBe('refreshed too');
+    expect(second.copy.counts().stopped).toBeNull();
+  });
+
+  it('asks R2 itself once its last listing is five minutes old and another cannot be had, failed or hung', async () => {
+    for (const later of [() => Promise.reject(new Error('503')), () => new Promise<never>(() => {})]) {
+      const b = bucket(), first = job(b);
+      await first.all();
+      let time = 1, up = true;
+      const listing = async () => new Map([...b.files].map(([k, f]) => [k, { etag: md5(f.text), written: f.written }]));
+      const second = job(b, [first.dir], { now: () => time, waitMs: 5, list: async () => (up ? listing() : later()) });
+      await second.all();
+      up = false;
+      b.put(names[200], 'refreshed');
+      for (const minutes of [6, 30, 45]) {
+        time = 1 + minutes * 60_000;
+        expect(await second.read(names[200]), `${minutes} minutes`).toBe('refreshed');
+        b.put(names[200], 'refreshed');
+      }
+      expect(await second.read(names[201])).toBe(`text of ${names[201]}`);
+    }
+  });
+
+  it('never goes back to an older one after reading a newer one from R2 while the listing was on its way', async () => {
+    const b = bucket(), first = job(b);
+    await first.all();
+    let arrive = () => {};
+    const second = job(b, [first.dir], { waitMs: 1, async list() {
+      const old = new Map(names.map(k => [k, { etag: md5(b.files.get(k)!.text), written: 1 }]));
+      await new Promise<void>(done => { arrive = done; });
+      return old;
+    } });
+    await second.all(names.slice(0, TIMETABLES_AFTER + 1));
+    b.put(names[200], 'refreshed');
+    expect(await second.read(names[200])).toBe('refreshed');
+    arrive();
+    await new Promise(done => { setTimeout(done, 100); });
+    expect(await second.read(names[200])).toBe('refreshed');
+    expect(await second.read(names[201])).toBe(`text of ${names[201]}`);
+    expect(second.copy.counts().answered).toBe(2);
+  });
+
+  it("doesn't wait for more of earlier jobs' files when it has the one asked for", async () => {
+    const b = bucket(), first = job(b);
+    await first.all(names.slice(0, 200));
+    const second = job(b, [], { waitMs: 100, parts: async () => [
+      { size: 1, async load(into) { for (const f of readdirSync(join(first.dir, 'new-timetables'))) cpSync(join(first.dir, 'new-timetables', f), join(into, f === 'index.jsonl' ? 'index-1.jsonl' : f)); } },
+      { size: 1, load: () => new Promise(() => {}) },
+    ] });
+    await second.all(names.slice(0, TIMETABLES_AFTER + 1));
+    const from = Date.now();
+    expect(await second.all(names.slice(TIMETABLES_AFTER + 1, 200))).toEqual(right(b).slice(TIMETABLES_AFTER + 1, 200));
+    expect(Date.now() - from).toBeLessThan(2000); // 139 reads at 100 ms each would be 14 s
+  });
+
+  it('answers from R2 when the copy is missing or damaged, or R2 cannot be listed, and says so', async () => {
+    const b = bucket(), first = job(b);
+    await first.all();
+    writeFileSync(join(first.dir, 'new-timetables', md5(b.files.get(names[250])!.text)), 'damaged');
+    expect(await job(b, [first.dir]).all()).toEqual(right(b));
+    const gone = job(b, [], { parts: async () => { throw new Error('gone'); } });
+    expect(await gone.all()).toEqual(right(b));
+    expect(gone.copy.counts().problems).toEqual(["earlier jobs' files not found (Error)"]);
+    const unlisted = job(b, [first.dir], { list: async () => { throw new Error('503'); } });
+    expect(await unlisted.all()).toEqual(right(b));
+    expect(unlisted.copy.counts()).toMatchObject({ answered: 0, problems: [expect.stringContaining('a folder not listed')] });
+  });
+
+  it("keeps nothing but public agencies' timetables", async () => {
+    const b = bucket(), one = job(b);
+    for (const k of names) expect(one.copy.keeps(k)).toBe(true);
+    for (const k of [key('hidden-one'), 'atlas/agency-1.json', 'atlas/agency-1-stops.json', 'atlas/release.json', 'atlas/runs/1/agency-1-timetable.json', 'gtfs/archive/agency-1/a.zip', 'atlas/agency-1-timetable.json.zip', 'atlas/../agency-1-timetable.json']) expect(one.copy.keeps(k), k).toBe(false);
+    await one.read(key('hidden-one'));
+    await one.read(names[0]);
+    expect(readFileSync(join(one.dir, 'new-timetables/index.jsonl'), 'utf8')).not.toContain('hidden');
+    expect(readdirSync(join(one.dir, 'new-timetables')).length).toBe(2);
+    // One handed over by a job that took the agency for public isn't used either.
+    const open = job(b, [], { publicSlugs: new Set([...slugs, 'hidden-one']) });
+    await open.all([...names, key('hidden-one')]);
+    const next = job(b, [open.dir]);
+    await next.all();
+    expect(await spent(b, () => next.read(key('hidden-one')))).toBe(1);
+  });
+
+  it('takes the public agencies from the site list, and none for another bucket or without the list', () => {
+    const index = join(mkdtempSync(join(tmpdir(), 'index-')), 'index.json');
+    const agency = (slug: string, more = {}) => ({ slug, name: slug, center: [0, 0], ...more });
+    writeFileSync(index, JSON.stringify({ agencies: [agency('open-one'), agency('hidden-one', { shows: 'hidden' })] }));
+    expect([...publicTimetableSlugs('atlas', index)]).toEqual(['open-one']);
+    expect(publicTimetableSlugs('atlas-archive', index).size).toBe(0);
+    expect(publicTimetableSlugs('atlas', `${index}.none`).size).toBe(0);
+  });
+});
+
+describe("a release's agency files (CIV-7761)", () => {
+  it('are listed by one job, and later jobs use its list', async () => {
+    const b = bucket(), first = job(b);
+    await first.all(routes);
+    expect(first.asked).toEqual([SHARED_FILES]);
+    const second = job(b, [first.dir]), before = b.lists;
+    expect(await second.all(routes)).toEqual(right(b, routes));
+    expect(b.lists).toBe(before);
+    expect(second.copy.counts().answered).toBe(routes.length - LIST_AFTER);
+  });
+
+  it('that a whole release never had are answered without asking R2, but not while it is being sent', async () => {
+    const b = bucket(), one = job(b), none = `${AGENCIES}/no-such.json`;
+    expect(await spent(b, () => expect(one.read(none)).rejects.toThrow('NoSuchKey'))).toBe(1);
+    await one.all(routes);
+    expect(await spent(b, () => expect(one.read(none)).rejects.toMatchObject({ $metadata: { httpStatusCode: 404 } }))).toBe(0);
+    b.put(routes[3], 'sent after the manifest');
+    const during = job(b);
+    await during.all(routes);
+    b.put(none, 'sent late');
+    expect(await during.read(none).catch((e: Error) => e.message)).not.toContain('NoSuchKey');
+  });
+
+  it('keep no list while the release is still being sent', async () => {
+    const b = bucket();
+    b.put(routes[3], 'sent after the manifest');
+    const one = job(b);
+    await one.all(routes);
+    expect(readdirSync(join(one.dir, 'lists'))).toEqual([]);
+    b.files.delete(RELEASE_MANIFEST);
+    const two = job(b);
+    await two.all(routes);
+    expect(readdirSync(join(two.dir, 'lists'))).toEqual([]);
+  });
+
+  it('are read once by a job that opens the same few again and again, until five minutes have passed', async () => {
+    const b = bucket();
+    let time = 1;
+    const one = job(b, [], { now: () => time }), few = routes.slice(0, 5);
+    expect(await spent(b, async () => { for (let i = 0; i < 4; i++) await one.all(few); })).toBe(5);
+    time += LATER;
+    expect(await spent(b, () => one.read(few[0]))).toBe(1);
+  });
+});
+
+describe('a map tile file (CIV-7761)', () => {
+  const TILES = 'atlas/releases/r1/atlas.pmtiles', soon = () => new Promise(done => { setTimeout(done, 20); });
+  const open = (over: Partial<Parameters<typeof tileFiles>[0]> = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'tiles-')), did = { downloads: 0 };
+    const tiles = tileFiles({ dir, room: () => 1e12, size: async () => ({ ContentLength: 5, ETag: '"a-2"' }), async download(_k, to) { did.downloads++; writeFileSync(to, 'tiles'); return { ContentLength: 5, ETag: '"a-2"' }; }, ...over });
+    return { tiles, did };
+  };
+  it('is downloaded once, after a number of parts, and answers from then on', async () => {
+    const { tiles, did } = open();
+    for (let i = 1; i < TILES_AFTER; i++) expect(tiles.file(TILES)).toBeNull();
+    await soon();
+    expect(did.downloads).toBe(0);
+    expect(tiles.file(TILES)).toBeNull();
+    await soon();
+    expect(readFileSync(tiles.file(TILES)!.file, 'utf8')).toBe('tiles');
+    for (let i = 0; i < 50; i++) tiles.file(TILES);
+    expect(did.downloads).toBe(1);
+    expect(jobReadsText(1, 0, undefined, [], tiles.counts())).toContain('From its own map tile files: 51 parts.');
+  });
+  it('is left to R2 when it came cut short, changed, or would not fit, and that is said', async () => {
+    const cut = async (_k: string, to: string) => { writeFileSync(to, 'til'); return { ContentLength: 5, ETag: '"a-2"' }; };
+    const other = async (_k: string, to: string) => { writeFileSync(to, 'tiles'); return { ContentLength: 5, ETag: '"b-2"' }; };
+    for (const over of [{ download: cut }, { download: other }, { download: async () => { throw new Error('503'); } }, { size: async () => ({}) }, { room: () => 1 }]) {
+      const { tiles } = open(over);
+      for (let i = 0; i < TILES_AFTER; i++) tiles.file(TILES);
+      await soon();
+      expect(tiles.file(TILES)).toBeNull();
+      expect(tiles.counts().problems.length).toBe(1);
+    }
+  });
+  it('is only a tile file of a release, and only a plain part of it', () => {
+    expect(isTileFile(TILES)).toBe(true);
+    for (const k of ['atlas/atlas.pmtiles', 'atlas/releases/r1/agencies/a.json', 'x/atlas/releases/r1/a.pmtiles']) expect(isTileFile(k)).toBe(false);
+    expect(plainRange('bytes=0-9')).toEqual({ from: 0, to: 9 });
+    for (const r of [undefined, 'bytes=5-', 'bytes=-5', 'bytes=9-0', 'bytes=0-1,3-4']) expect(plainRange(r)).toBeNull();
+  });
+});

@@ -10,6 +10,8 @@
  * CIV-7596: it also prints the month's bill at the current pace every day (cloudflareBudget.ts), and the same issue opens,
  * naming the two biggest causes, while its writes or reads are on pace to pass the month's limit.
  *
+ * CIV-7781: its log also gives each Worker's failed runs by kind and hour (workerErrors.ts), so one that Cloudflare marked as over a limit is named.
+ *
  *   npx tsx scripts/ops/r2-ops-check.ts [--dry-run] [--day YYYY-MM-DD]   (--dry-run: print the report and what it would
  *   post; post nothing. --day: check that day instead of yesterday)
  *
@@ -19,6 +21,7 @@
 import { CODE_REPO } from '../../shared/codeRepo.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
+import { workerErrorLines, workerRuns } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const R2_OPS_ISSUE_TITLE = 'R2 operations above normal';
@@ -238,6 +241,67 @@ export function readKindLines(all: readonly HourOf[], kinds: Readonly<Record<Rea
   return [...named, { name: 'everything else', hours: rest }].map(k => `  ${MAIN_BUCKET} reads, ${k.name}: ${fmt(sum(k.hours))}; by hour, 00 to 23: ${k.hours.join(' ')}`);
 }
 
+/**
+ * The words of a file's path this log may say. It is public and an agency that isn't shown on the site can have files, so whatever
+ * isn't one of these is shown as `*`: an agency, a route, or a file this list doesn't know.
+ */
+const SAID = new Set([
+  'atlas', 'releases', 'agencies', 'mcp', 'rows', 'timetable', 'history', 'rank', 'labels', 'Weekday', 'Saturday', 'Sunday', 'runs',
+  'release.json', 'data-version.json', 'history-config.json', 'atlas.pmtiles', 'atlas-overview.pmtiles', 'manifest.json', 'catalog.json', 'meta.json',
+  'places.json', 'stopped-routes.json', 'ordinary-days.json', 'agencies.json', 'route-names.json', 'years.json', 'network.json', 'index.json', 'stops.json',
+  'routes.json', 'comparison.json', 'vehicles.json', 'stop-edges.json', 'rows.pack.json', 'timetable.pack.json', 'pack.json',
+  ...['Weekday', 'Saturday', 'Sunday'].flatMap(day => [`summary-${day}.json`, `waits-${day}.json`, `labels-${day}.json`]),
+]);
+const SUFFIX = /(?:-(?:timetable|stops|corridors|sections|stop-edges|stretches|day-(?:weekday|saturday|sunday|shared)))?\.(?:json|pmtiles|pack)$/;
+/** A file's name with its agency, route and any hash or number taken out, so the same kind of file at every agency counts together. The release stays. */
+export function nameShape(key: string): string {
+  const parts = key.split('/'), last = parts.length - 1;
+  return parts.map((part, i) => {
+    if (i === 2 && parts[1] === 'releases' && /^release-[a-z0-9]+$/.test(part)) return part;
+    // An agency's own place in the path is never said, whatever its name is.
+    const agency = i > 0 && ['agencies', 'labels'].includes(parts[i - 1]) || (parts[i - 1] === 'history' && i < last);
+    if (SAID.has(part) && !agency) return part;
+    if (i < last) return '*';
+    const pack = /^(rows|timetable)-[0-9a-f]+\.pack$/.exec(part);
+    if (pack) return `${pack[1]}-#.pack`;
+    return /^\d+\.json$/.test(part) ? 'N.json' : `*${SUFFIX.exec(part)?.[0] ?? ''}`;
+  }).join('/');
+}
+
+export interface NameOf extends HourOf { name: string; status: string }
+/** The main bucket's reads by kind of name, most first: the total, how many different files, the failed ones, and each hour. */
+export function readNameLines(rows: readonly NameOf[], most = 30): string[] {
+  const shapes = new Map<string, { total: number; failed: number; names: Set<string>; hours: number[] }>();
+  for (const r of rows) {
+    if (opClass(r.action) !== 'B') continue;
+    const shape = `${nameShape(r.name)} (${r.action})`;
+    const s = shapes.get(shape) ?? { total: 0, failed: 0, names: new Set<string>(), hours: Array<number>(24).fill(0) };
+    shapes.set(shape, s);
+    s.total += r.requests; s.hours[Number(r.hour)] += r.requests; s.names.add(r.name);
+    if (r.status !== 'success') s.failed += r.requests;
+  }
+  const top = [...shapes].sort((a, b) => b[1].total - a[1].total);
+  return [
+    ...top.slice(0, most).map(([name, s]) => `  ${name}: ${fmt(s.total)} reads of ${fmt(s.names.size)} files${s.failed ? `, ${fmt(s.failed)} failed` : ''}; by hour, 00 to 23: ${s.hours.join(' ')}`),
+    `  ${top.length} kinds of name in all, ${fmt([...shapes.values()].reduce((n, s) => n + s.total, 0))} reads`,
+  ];
+}
+
+/** The most rows Cloudflare answers one question with. */
+const NAME_ROWS = 10_000;
+async function readsByName(account: string, day: string): Promise<{ rows: NameOf[]; cut: string[] }> {
+  const q = `query($a:String!,$from:Time!,$to:Time!,$b:String!){viewer{accounts(filter:{accountTag:$a}){g:r2OperationsAdaptiveGroups(limit:${NAME_ROWS},orderBy:[sum_requests_DESC],filter:{datetime_geq:$from,datetime_leq:$to,bucketName:$b,actionType_in:["GetObject","HeadObject"]}){sum{requests}dimensions{objectName actionType actionStatus}}}}}`;
+  const rows: NameOf[] = [], cut: string[] = [];
+  for (let h = 0; h < 24; h++) {
+    const hour = String(h).padStart(2, '0');
+    const d = await graphql<Groups<{ objectName: string; actionType: string; actionStatus: string }>>(q, { a: account, from: `${day}T${hour}:00:00Z`, to: `${day}T${hour}:59:59Z`, b: MAIN_BUCKET });
+    const got = d.viewer.accounts[0]?.g ?? [];
+    if (got.length === NAME_ROWS) cut.push(hour);
+    for (const g of got) rows.push({ name: g.dimensions.objectName, action: g.dimensions.actionType, status: g.dimensions.actionStatus, hour, requests: g.sum.requests });
+  }
+  return { rows, cut };
+}
+
 async function readsByKind(account: string, day: string): Promise<Parameters<typeof readKindLines>> {
   const at = (name: string, more = '') => `${name}:r2OperationsAdaptiveGroups(limit:10000,filter:{datetime_geq:$from,datetime_leq:$to,bucketName:$b${more}}){sum{requests}dimensions{datetimeHour actionType}}`;
   const kinds = Object.keys(READ_KINDS) as ReadKind[];
@@ -298,6 +362,11 @@ async function main(): Promise<void> {
   if (dryRun) for (const line of hourLines(await hourlyKinds(account, day))) console.log(line);
   // Only for the log too.
   if (dryRun) console.log(await readsByKind(account, day).then(got => readKindLines(...got).join('\n'), (e: unknown) => `Reads by kind of file not split: ${e instanceof Error ? e.message : e}`));
+  // CIV-7777: which files, so a job nobody thought of can be named. 24 questions, so hand runs only.
+  if (dryRun) console.log(await readsByName(account, day).then(({ rows, cut }) => [`The ${MAIN_BUCKET} reads by name${cut.length ? `, less the least read files of hours ${cut.join(', ')}` : ''}:`, ...readNameLines(rows)].join('\n'), (e: unknown) => `Reads by name not split: ${e instanceof Error ? e.message : e}`));
+  // CIV-7781: the Workers' failures, by kind and hour: the day's, or a hand run's last 7 days. Only for the log, as the sizes are.
+  const workersFrom = dryRun ? new Date(Date.parse(`${day}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : day;
+  console.log(await workerRuns(graphql, account, workersFrom, day).then(got => workerErrorLines(got, workersFrom, day).join('\n'), (e: unknown) => `Worker failures not read: ${e instanceof Error ? e.message : e}`));
   const pace = budgetPace(rows, day, opClass);
   console.log(budgetLine(pace));
   const runs = spikes.length || pace.over ? await runsOn(day) : [];

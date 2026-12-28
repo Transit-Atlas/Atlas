@@ -258,11 +258,13 @@ jobs:
       # lost three routes that way). One issue per agency and id, updated by later runs and never filed again. Its count is kept only once the issue exists. Nothing is held or added.
       - name: Report agency ids a config leaves out
         id: agency-ids
-        if: ${{ !cancelled() && env.MODE == 'write' }}
+        # CIV-7769: a no-write run changes the configs in its own checkout the same way and files nothing.
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
-          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
-        run: npx tsx scripts/ops/agency-id-issues.ts
+          ISSUES_TOKEN: ${{ env.MODE == 'write' && secrets.ATLAS_INTERNAL_ISSUES_TOKEN || '' }}
+          KEEP_ONLY: ${{ env.MODE != 'write' && '--keep-only' || '' }}
+        run: npx tsx scripts/ops/agency-id-issues.ts $KEEP_ONLY
 
       # CIV-4026: feed watch. For each agency the gate held because routes would drop (and didn't already sort to the
       # publisher above), Claude reads the new feed's routes, trips and calendars and explains the loss: a clear
@@ -298,12 +300,18 @@ jobs:
       # into the pull request (CIV-2975). A failed build must not lose the refreshed metadata itself.
       # CIV-6414: a new agency had no city list until a chat ran backfill-cities by hand (search and the list read it).
       # Its stops are on R2 once the refresh wrote them, so fill every missing list here; existing lists are left alone.
+      # A no-write run fills them in its own checkout only (CIV-7769).
       - name: Fill missing agency city lists
-        if: env.MODE == 'write'
         run: npx tsx scripts/feeds/backfill-cities.ts --write --missing || echo "::warning::city lists not filled; agencies without one keep none until the next refresh"
 
       - name: Regenerate the agency index and catalogs
         run: npm run build:agency-data || echo "::warning::index/catalog rebuild failed; the refresh PR may fail check:agency-index"
+
+      # CIV-7769: the map build refuses a list that changed since the refresh. A no-write run builds no map, so it asks here: the
+      # steps above changed the list on December 28 and only the real refresh found out.
+      - name: Check the map build would take the agency list (no-write)
+        if: env.MODE == 'no-write'
+        run: npx tsx scripts/ops/refresh-list-check.ts
 
       # CIV-4715: a feed the refresh newly finds with no end date gets noFeedEnd and its exception note; the exceptions
       # doc lists it, so it is regenerated here and rides in the pull request (else check:agency-exceptions fails).

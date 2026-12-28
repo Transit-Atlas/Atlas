@@ -14,7 +14,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-3187/latest.zip",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "S1000206",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "region": "Illinois",
   "ntdId": "50059",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3187/latest.zip",
@@ -31,7 +31,7 @@
     "Jerome, Illinois",
     "Leland Grove, Illinois"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -44,15 +44,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 88,
+      "featureCount": 81,
       "feedExpiry": "20270102",
-      "routeCount": 28,
+      "routeCount": 22,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -62,7 +62,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "77655fe8d302a8e8",
+  "lastServiceWeek": "94c8a7575c6004b7",
   "feedObtainedAt": "20260818",
   "lastFeedStart": "20260824",
   "lastTimetableKey": "0078d5c0ce8b6c3e",
@@ -75,5 +75,6 @@
   "lastProcessConfigKey": "6f607800a152b412",
   "lastRawArchiveKey": "20270102-78c2aeff36d0a189",
   "lastFeedContentKey": "77227191c9234d94",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260824"
 }

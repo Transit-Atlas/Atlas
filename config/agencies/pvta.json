@@ -41,7 +41,7 @@
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2416/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Springfield, Massachusetts",
     "Holyoke, Massachusetts",
@@ -66,7 +66,7 @@
     "Worcester, Massachusetts",
     "North Chicopee, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -79,15 +79,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 389,
+      "featureCount": 331,
       "feedExpiry": "20270306",
-      "routeCount": 61,
+      "routeCount": 44,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -97,14 +97,15 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "2cad91c62c0f71b1",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261203",
-  "lastRawArchiveKey": "20270306-e207893f5471047f",
-  "lastFeedContentKey": "51bc9f09a2888ae2",
-  "lastTimetableKey": "f556a128b38917a9",
-  "timetableChangedAt": "20261208",
+  "lastServiceWeek": "4aa0fcd5947cb33c",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261218",
+  "lastRawArchiveKey": "20270306-422c503d5a371ee8",
+  "lastFeedContentKey": "c855872539e842ab",
+  "lastTimetableKey": "5baee7e68d714fb5",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "c9006c1f86f7d294",
-  "nextResumeDate": "20270119",
-  "historyWaiting": "holiday"
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261218"
 }

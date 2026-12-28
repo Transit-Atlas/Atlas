@@ -53,7 +53,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270605-484dd72719a84be4",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270605",
@@ -74,7 +74,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
