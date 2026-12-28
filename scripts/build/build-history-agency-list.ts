@@ -8,7 +8,7 @@
  * the list from the published history-config.json, the one source; nobody rebuilds or commits it by hand. The committed copy
  * is only a seed for tests and offline work, and `--build` keeps it when R2 can't be read, so a build never fails on it.
  * CIV-7839: the public address refuses GitHub's machines, and site builds get no storage keys. So the daily deploy makes the list in a
- * job of its own with keys that can only read, and hands it to the builds as a file (ATLAS_HISTORY_LIST), which comes first here.
+ * job of its own (scripts/ops/history-list.ts) with keys that can only read, and hands it to the builds as a file (ATLAS_HISTORY_LIST), which comes first here.
  *   npm run build:history-agencies            # reads R2's atlas/history-config.json
  *   npm run build:history-agencies -- <file>  # reads a local history-config JSON
  */
@@ -36,14 +36,7 @@ export function publishedHistoryOptions(rows: ReadonlyArray<{ routes?: ReadonlyA
   return { realYearsOnly: v2 };
 }
 
-/** The published history-config.json: from storage where its keys are set (never in a site build), else from the public address. */
-async function publishedHistory(build: boolean): Promise<string> {
-  if (!build && process.env.R2_ACCESS_KEY_ID) {
-    const { r2Get } = await import('../../pipeline/r2.js'); // here, because Vercel's build has no pipeline folder
-    const text = await r2Get('atlas/history-config.json');
-    if (text === null) throw new Error("history-config.json isn't in storage");
-    return text;
-  }
+async function publishedHistory(): Promise<string> {
   const res = await fetch(`${process.env.R2_PUBLIC_URL ?? DEFAULT_R2_PUBLIC_URL}/atlas/history-config.json`);
   if (!res.ok) throw new Error(`history-config.json: HTTP ${res.status}`);
   return res.text();
@@ -74,7 +67,7 @@ async function main() {
   if (build && process.env.ATLAS_HISTORY_LIST) console.log("::warning::The daily deploy's list of agencies with History isn't here, so this build looks for its own");
   let rows: Parameters<typeof buildHistoryAgencyList>[0];
   try {
-    rows = JSON.parse(file ? readFileSync(resolve(file), 'utf8') : await publishedHistory(build));
+    rows = JSON.parse(file ? readFileSync(resolve(file), 'utf8') : await publishedHistory());
   } catch (err) {
     if (!build) throw err;
     console.warn(`History agencies: kept the committed list (${(err as Error).message})`);

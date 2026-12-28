@@ -2,9 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { handedOverList } from '../build/build-history-agency-list';
+import { handedOverList, HISTORY_AGENCY_LIST_PATH } from '../build/build-history-agency-list';
 import { historyListBehind, HISTORY_LIST_ARTIFACT, lastListRun, loadHealthData, orProblem, PAGES_GRACE_MS, pagesBehind, unreadProblems } from '../ops/health-check';
 import { readHealthData } from '../ops/health-data';
+import { writePublishedHistoryList } from '../ops/history-list';
 
 // CIV-7839: the public address refuses GitHub's machines, so three daily checks saw nothing and said little about it.
 const NOW = Date.parse('2026-12-28T11:20:00Z');
@@ -55,6 +56,13 @@ describe('the daily checks that went blind when a read was refused (CIV-7839)', 
     expect(lastListRun([], NOW)).toBeNull();
   });
 
+  it('a missing or empty History file fails the job and leaves the saved list alone', async () => {
+    const before = readFileSync(HISTORY_AGENCY_LIST_PATH, 'utf8');
+    await expect(writePublishedHistoryList(async () => null)).rejects.toThrow("isn't in storage");
+    await expect(writePublishedHistoryList(async () => '[]')).rejects.toThrow('names no agency');
+    expect(readFileSync(HISTORY_AGENCY_LIST_PATH, 'utf8')).toBe(before);
+  });
+
   it('a build takes only a real list from the deploy', () => {
     const dir = mkdtempSync(join(tmpdir(), 'history-list-'));
     try {
@@ -76,6 +84,9 @@ describe('the daily checks that went blind when a read was refused (CIV-7839)', 
     expect(job).toContain(`name: ${HISTORY_LIST_ARTIFACT}\n`);
     expect(workflow('cloudflare-site-test.yml')).toContain(`name: ${HISTORY_LIST_ARTIFACT}\n`);
     expect(job).toContain('secrets.R2_RO_ACCESS_KEY_ID');
+    expect(job).toContain('run: npx tsx scripts/ops/history-list.ts\n');
+    // The builds' own script has no way to storage: it names no key and no pipeline file.
+    expect(readFileSync('scripts/build/build-history-agency-list.ts', 'utf8')).not.toMatch(/R2_ACCESS_KEY|pipeline\/r2/);
     expect(job).not.toContain('secrets.R2_ACCESS_KEY_ID');
     expect(deploy.match(/needs: \[deploy, history-list\]/g)).toHaveLength(3);
     expect(workflow('cloudflare-site-test.yml')).toContain('ATLAS_HISTORY_LIST: ${{ runner.temp }}/history-list/history-agencies.json');
