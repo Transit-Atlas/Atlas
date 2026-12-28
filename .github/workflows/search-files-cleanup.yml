@@ -1,7 +1,7 @@
 name: "Data: clean up unused search files"
 
-# CIV-7193: search files (atlas/search/) that no release still in storage names (pipeline/searchPrune.ts). Two runs, so somebody reads the
-# list before anything goes:
+# CIV-7193: search files (atlas/search/) that no release still in storage names (pipeline/searchPrune.ts). Every map update deletes them by
+# itself (publish-data-release.ts); this is for doing it by hand, in two runs, so somebody reads the list before anything goes:
 #
 #   gh workflow run search-files-cleanup.yml                                          lists them, with sizes; read-only keys, deletes nothing
 #   gh workflow run search-files-cleanup.yml -f mode=delete -f list_run=<that run>    main only; deletes only files on that run's list that
