@@ -142,7 +142,7 @@
     "pipeline/feedZipCheck.ts": 54,
     "pipeline/filterGtfs.ts": 183,
     "pipeline/find-mdb-feed.ts": 119,
-    "pipeline/frequencyTemplates.ts": 330,
+    "pipeline/frequencyTemplates.ts": 326,
     "pipeline/futureFeedHold.ts": 73,
     "pipeline/gateHoldLog.ts": 118,
     "pipeline/geojson-types.ts": 12,
