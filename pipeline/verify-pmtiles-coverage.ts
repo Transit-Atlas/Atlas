@@ -23,6 +23,7 @@ import { isScheduleOnlyRouteArtifact, isSeasonalPauseRouteArtifact, mustAppearIn
 import { runWithConcurrency } from './utils.js';
 import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
 import { livePmtilesUrl } from './livePmtiles.js';
+import { builtTilesOf, uploadedIsAsBuilt } from './uploadedTiles.js';
 import { agencyTodayYmd, earliestFeedExpiry, type SupplementalFeedExpiryEntry } from '../shared/feedAvailability.js';
 import { agencyFileKey } from '../shared/agencyReuse.js';
 
@@ -90,9 +91,15 @@ async function main() {
     ?? (localManifest?.pmtilesKey ? `${R2_PUBLIC_URL}/${localManifest.pmtilesKey}` : await livePmtilesUrl());
   // CIV-2995: with no local manifest, the live release's tiles (the legacy root atlas.pmtiles is retired).
   console.log(`Opening PMTiles archive: ${pmtilesUrl}`);
+  // CIV-7818: right after an upload the built file is still here. Once one read shows the uploaded one is the same, byte for
+  // byte, the tiles are read from the built one; if it can't be read whole, they're read from the uploaded one as before.
+  const built = process.env.PMTILES_LOCAL_PATH || process.env.PMTILES_URL ? null : builtTilesOf(localManifest?.releaseId);
+  const sameAsBuilt = built !== null && await uploadedIsAsBuilt(pmtilesUrl, built);
+  if (sameAsBuilt) console.log('The uploaded map file is the same as the built one, byte for byte. Reading the tiles from the built one.');
+  const tilesPath = process.env.PMTILES_LOCAL_PATH ?? (sameAsBuilt ? built : undefined);
   const localPmtilesPath = process.env.PMTILES_LOCAL_PATH;
-  const pmtiles = localPmtilesPath
-    ? new PMTiles(new NodeFileSource(path.resolve(localPmtilesPath)))
+  const pmtiles = tilesPath
+    ? new PMTiles(new NodeFileSource(path.resolve(tilesPath)))
     : new PMTiles(pmtilesUrl);
 
   const header = await pmtiles.getHeader();

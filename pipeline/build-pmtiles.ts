@@ -20,8 +20,10 @@ import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '..
 import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
 import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
+import { RELEASE_TIMETABLES_VERSION, sharedTimetableKey } from '../shared/releaseTimetable.js';
+import { copyTimetable, fetchBytes } from './releaseTimetableFile.js';
 import { agencyReuseEnabled } from '../shared/rules/flags.js';
-import { type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { TIMETABLE_SUFFIX, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { planAgencyReuse, type AgencyReusePlan } from './agencyReusePlan.js';
 import { agencyReuseError, currentCodeVersion, RELEASE_STAMP_FIELD, releasePrefixOf, type ReleaseManifest } from './releaseGuard.js';
 import { releasePreflight } from './releasePreflight.js';
@@ -151,6 +153,8 @@ interface AgencyReadContext {
   routesByAgency: Feature[][];
   stopsByAgency: Feature[][];
   failedRouteFetches: string[];
+  /** CIV-7775: the agencies whose timetable is in the release. */
+  timetables: string[];
 }
 
 /** CIV-6457: one agency's files: copied into the release (stamped) and its route and stop features kept in its own slot. */
@@ -290,10 +294,25 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       }
     }
   }
+
+  // 7. Timetable (CIV-7775): copied as it is. A staged run from before CIV-7775 may have none
+  // under its prefix: the shared one stands in, said in the log. A held run's is always on this machine, so one missing stops the build. An agency with no timetable at all has no file.
+  {
+    const name = `${slug}${TIMETABLE_SUFFIX}.json`;
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, name) : null;
+    const local = async () => (localPath && fs.existsSync(localPath) ? fs.readFileSync(localPath) : null);
+    const staged = async () => (isStaged && !heldFiles ? fetchBytes(stagedUrl(TIMETABLE_SUFFIX), retryAfterOrDoubling) : null);
+    const shared = async () => {
+      if (isStaged && heldFiles) throw new Error(`${slug}: no ${name} in ${HELD_RUN_DIR}, where the reprocess leaves every agency's.`);
+      if (isStaged) console.warn(`  [warn] ${slug}: this run has no timetable for it; the release takes the shared one.`);
+      return fetchBytes(r2PublicUrl(sharedTimetableKey(slug)), retryAfterOrDoubling);
+    };
+    if (await copyTimetable(path.join(releaseAgencyDir, name), [local, staged, shared])) ctx.timetables.push(slug);
+  }
 }
 
 /** CIV-6457: every agency's files read (six at a time), merged in the agency list's order, and the stops grouped. */
-async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadContext, 'routesByAgency' | 'stopsByAgency' | 'failedRouteFetches'>): Promise<{ allRoutes: Feature[]; allStops: Feature[] }> {
+async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadContext, 'routesByAgency' | 'stopsByAgency' | 'failedRouteFetches' | 'timetables'>): Promise<{ allRoutes: Feature[]; allStops: Feature[] }> {
   const allRoutes: Feature[] = [];
   const allStops: Feature[] = [];
   // CIV-5690: each agency's features are kept in its own slot and merged in the agency list's order after the
@@ -302,13 +321,15 @@ async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadConte
   const routesByAgency: Feature[][] = agencies.map(() => []);
   const stopsByAgency: Feature[][] = agencies.map(() => []);
   const failedRouteFetches: string[] = [];
+  const timetables: string[] = [];
 
-  const downloadTasks = agencies.map((agency, agencyIndex) => () => readAgencyFiles(agency, agencyIndex, { ...read, routesByAgency, stopsByAgency, failedRouteFetches }));
+  const downloadTasks = agencies.map((agency, agencyIndex) => () => readAgencyFiles(agency, agencyIndex, { ...read, routesByAgency, stopsByAgency, failedRouteFetches, timetables }));
 
   // R2 can return 429s when all agency artifacts are fetched at once. Keep
   // this deliberately below the verification command's concurrency and fail
   // before upload if a route artifact still cannot be fetched.
   await runWithConcurrency(downloadTasks, 6);
+  console.log(`Timetables in the release: ${timetables.length} agencies.`);
   for (const list of routesByAgency) for (const f of list) allRoutes.push(f);
   for (const list of stopsByAgency) for (const f of list) allStops.push(f);
   routesByAgency.length = 0;
@@ -451,6 +472,8 @@ function releaseManifestFor(releaseId: string, releasePrefix: string, sourcePref
     agencyPrefix: `${releasePrefix}/agencies`,
     // CIV-5061: every agency's route file is also split by day (agencyDayFiles.ts); the app reads the day files only then.
     agencyDayFiles: AGENCY_DAY_FILES_VERSION,
+    // CIV-7775: and its timetable is beside it, so what reads a release never pairs it with another week's trips.
+    agencyTimetables: RELEASE_TIMETABLES_VERSION,
     // CIV-2995: the staged run it was built from, so prune-runs keeps that run while this release is kept.
     ...(sourcePrefix ? { sourcePrefix } : {}),
   };

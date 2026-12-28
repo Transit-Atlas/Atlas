@@ -27,7 +27,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
-import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { agencyFileKey, TIMETABLE_SUFFIX } from '../../shared/agencyReuse';
+import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../../shared/releaseTimetable';
 import { DEFAULT_R2_PUBLIC_URL, releaseMcpPrefix } from '../../shared/rules/paths';
 import { compareOutputs, emptyTally, excerpt, failures, KINDS, sortNoFile, type Kind, type Line, type Tally } from './card-compare/diffOutputs';
 
@@ -82,7 +83,7 @@ mkdirSync(outDir, { recursive: true });
 // One release for the whole run, kept with the downloads so a rerun reads the same files.
 const pointerFile = join(dataDir, 'release.json');
 if (!existsSync(pointerFile)) writeFileSync(pointerFile, (await getText(`${DEFAULT_R2_PUBLIC_URL}/atlas/release.json`))!);
-const pointer = JSON.parse(readFileSync(pointerFile, 'utf8')) as AgencyFilePointer;
+const pointer = JSON.parse(readFileSync(pointerFile, 'utf8')) as TimetablePointer;
 const local = (name: string) => readFileSync(join(ROOT, 'public/data', name), 'utf8');
 for (const name of ['index.json', 'catalog-public.json']) writeFileSync(join(dataDir, name), local(name));
 
@@ -95,7 +96,6 @@ async function fetchAgency(slug: string): Promise<boolean> {
   const files: Array<[string, string]> = [
     [`${slug}.json`, `${DEFAULT_R2_PUBLIC_URL}/${agencyFileKey(pointer, slug)}`],
     [`${slug}-stop-edges.json`, `${DEFAULT_R2_PUBLIC_URL}/${agencyFileKey(pointer, slug, '-stop-edges')}`],
-    [`${slug}-timetable.json`, `${DEFAULT_R2_PUBLIC_URL}/atlas/${slug}-timetable.json`],
   ];
   for (const [name, url] of files) {
     const file = join(dataDir, name);
@@ -104,6 +104,12 @@ async function fetchAgency(slug: string): Promise<boolean> {
     if (body == null) continue;
     writeFileSync(`${file}.part`, body);
     renameSync(`${file}.part`, file);
+  }
+  // CIV-7775: the release's own timetable, never another week's.
+  const timetable = join(dataDir, `${slug}${TIMETABLE_SUFFIX}.json`);
+  if (!existsSync(timetable)) {
+    const body = await readReleaseTimetable(pointer, slug, key => getText(`${DEFAULT_R2_PUBLIC_URL}/${key}`), s => console.error(sharedTimetableLine(pointer.releaseId, [s])));
+    if (body != null) { writeFileSync(`${timetable}.part`, body); renameSync(`${timetable}.part`, timetable); }
   }
   return existsSync(join(dataDir, `${slug}.json`));
 }

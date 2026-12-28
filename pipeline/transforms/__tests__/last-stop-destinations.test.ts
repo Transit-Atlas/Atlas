@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../../types/gtfs.js';
-import { headsignsFromLastStop, lastStopDestination } from '../last-stop-destinations.js';
+import { lastStopDestination } from '../../../shared/lastStopDestination.js';
+import { headsignsFromLastStop } from '../last-stop-destinations.js';
 import { TWO_ENDS_JOINER } from '../../../shared/cleanHeadsign.js';
 import { buildStopsMeta } from '../../stopsMeta.js';
 

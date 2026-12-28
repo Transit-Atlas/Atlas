@@ -1,4 +1,4 @@
-import { boundText, storedText, type BoundStored } from '../shared/storedText';
+import { boundText, partText, storedText, type BoundStored, type StoredPart } from '../shared/storedText';
 
 /**
  * CIV-5350: the two ways the Workers read one key of an R2 bucket, once: the recorder's pack run and the Live reader's
@@ -13,9 +13,13 @@ export const bucketBytes = (bucket: { get(key: string): Promise<{ arrayBuffer():
     return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
   };
 
-/** The key's text, stored plain or compressed (CIV-7760), or null when the bucket has none. */
-export const bucketText = (bucket: { get(key: string): Promise<BoundStored | null> }) =>
-  async (key: string): Promise<string | null> => {
+/** The key's text, stored plain or compressed (CIV-7760), or with `part` one file joined in it (CIV-7705); null when the bucket has none. */
+export const bucketText = (bucket: { get(key: string, options?: { range: { offset: number; length: number } }): Promise<(BoundStored & { arrayBuffer(): Promise<ArrayBuffer> }) | null> }) =>
+  async (key: string, part?: StoredPart): Promise<string | null> => {
+    if (part) {
+      const piece = await bucket.get(key, { range: { offset: part.offset, length: part.length } });
+      return piece ? partText(new Uint8Array(await piece.arrayBuffer()), part) : null;
+    }
     const obj = await bucket.get(key);
     return obj ? boundText(obj) : null;
   };

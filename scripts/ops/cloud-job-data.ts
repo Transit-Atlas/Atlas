@@ -11,7 +11,7 @@
  *   npx tsx scripts/ops/cloud-job-data.ts <port> [folder]
  */
 import { execFile } from 'node:child_process';
-import { createReadStream, createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -41,12 +41,16 @@ const LOAD_MS = 5 * 60_000;
 
 interface Artifact { name: string; size_in_bytes: number; expired: boolean; created_at: string; workflow_run: { id: number; head_branch: string; repository_id: number; head_repository_id: number } }
 const repo = process.env.GH_TOKEN ? process.env.GITHUB_REPOSITORY : undefined;
-/** What earlier jobs left under a name, newest first: this repo's own job runs only, never a fork's. */
+/** CIV-7773: dry runs keep the few files they read under a name of their own, so they fetch no other job's. */
+const dryRun = process.env.KEPT_FILES_NAME, filesName = dryRun || SHARED_FILES;
+/** Each dry run leaves a whole copy (CIV-7818), so the newest is nearly always enough; eight still leave a rebuild its disk. */
+const mostParts = dryRun ? 8 : Infinity;
+/** What earlier jobs left under a name, newest first: this repo's own cloud jobs and dry runs only (one started from main included), never a fork's. */
 async function leftBefore(name: string, timeout: number): Promise<Artifact[]> {
   if (!repo) return [];
   const { stdout } = await run('gh', ['api', `repos/${repo}/actions/artifacts?name=${name}&per_page=100`], { maxBuffer: 1e8, timeout });
   return (JSON.parse(stdout) as { artifacts: Artifact[] }).artifacts
-    .filter(a => a.name === name && !a.expired && a.workflow_run.head_repository_id === a.workflow_run.repository_id && a.workflow_run.head_branch?.startsWith('wcheck/job-'))
+    .filter(a => a.name === name && !a.expired && a.workflow_run.head_repository_id === a.workflow_run.repository_id && /^(wcheck\/job-|dryrun\/|main$)/.test(a.workflow_run.head_branch ?? ''))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 /** Downloads one of them and gives its folder to `use`. */
@@ -58,16 +62,37 @@ async function withLeft<T>(a: Artifact, timeout: number, use: (folder: string) =
   } finally { rmSync(got, { recursive: true, force: true }); }
 }
 async function parts(name: string): Promise<Part[]> {
-  const left = await leftBefore(name, 60_000);
+  const left = await leftBefore(name === SHARED_FILES ? filesName : name, 60_000);
   if (!left.length) throw Object.assign(new Error(), { name: 'NoneKept' }); // so the job's last line says there was no copy
-  return left.map(a => ({
+  return left.slice(0, mostParts).map(a => ({
     size: a.size_in_bytes,
     load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, name === SHARED_FILES ? 'release-files.tar.zst' : 'timetable-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
   }));
 }
 /** The longest each step of fetching a kept list may take: past it, asking R2 for the list is quicker. */
 const LIST_MS = 10_000;
+/**
+ * CIV-7818: a live release's agency files are in several releases' folders, and a job can leave only one or two lists by name. So a
+ * dry run leaves every list it used together, and this takes them from the newest such set. One used again is left again.
+ */
+let bundle: Promise<string | null> | undefined;
+async function bundledList(file: string): Promise<string | null> {
+  bundle ??= (async () => {
+    const [newest] = await leftBefore(`${filesName}-lists`, LIST_MS);
+    if (!newest) return null;
+    const into = mkdtempSync(join(tmpdir(), 'release-lists-'));
+    await run('gh', ['run', 'download', String(newest.workflow_run.id), '-R', repo!, '-n', newest.name, '-D', into], { timeout: LIST_MS });
+    return into;
+  })().catch(() => null); // each list is then looked for by its own name, and asked of R2 if there is none
+  const from = await bundle;
+  if (!from || !existsSync(join(from, file))) return null;
+  const text = readFileSync(join(from, file), 'utf8');
+  writeFileSync(join(dir, 'lists', file), text);
+  return text;
+}
 async function kept(name: string): Promise<string | null> {
+  const bundled = dryRun ? await bundledList(`${name}.json`) : null;
+  if (bundled !== null) return bundled;
   const [newest] = await leftBefore(name, LIST_MS);
   return newest ? withLeft(newest, LIST_MS, got => readFileSync(join(got, `${name}.json`), 'utf8')) : null;
 }
@@ -98,6 +123,8 @@ const copy = releaseCopy({
   publicSlugs: publicTimetableSlugs(bucket),
   parts,
   kept,
+  // A dry run runs for an hour or more and reads every agency: it waits for the copy from its first read.
+  ...(dryRun ? { listAfter: 0, waitMs: 90_000, waitAllMs: 180_000, carry: true } : {}),
   async live() { return releaseMcpPrefix((JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as { releaseId: string }).releaseId); },
   room,
   async list(folder) {

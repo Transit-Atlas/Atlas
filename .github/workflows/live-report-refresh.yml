@@ -223,17 +223,11 @@ jobs:
           LIVE_TRIP_RECORD: '1'
         run: bash scripts/live/live-analyze.sh all --days "$LIVE_DAYS"
 
-      # Plain public downloads (no keys): every file published now, so each route keeps its trend weeks (CIV-5237) and the
-      # summary can put the new numbers beside what is published now.
-      - name: Download the published files
-        run: |
-          mkdir -p "$LIVE_DATA/review/published"
-          cd "$LIVE_DATA/review/published"
-          curl -fsS -o manifest.json "$R2_PUBLIC_URL/atlas/live/ttc/manifest.json" || { echo "nothing published now"; exit 0; }
-          curl -fsS -o agency.json "$R2_PUBLIC_URL/atlas/live/ttc/agency.json" || echo "not published now: agency.json"
-          for r in $(node -e 'for (const r of require("./manifest.json").routes ?? []) console.log(encodeURIComponent(r))'); do
-            curl -fsS -o "$(node -e 'console.log(decodeURIComponent(process.argv[1]))' "$r").json" "$R2_PUBLIC_URL/atlas/live/ttc/$r.json" || echo "not published now: $r"
-          done
+      # Read from storage with the read-only keys: every file published now, so each route keeps its trend weeks (CIV-5237) and the
+      # summary can put the new numbers beside what is published now. Only a file that isn't there counts as not published; one that
+      # can't be read stops the report here (CIV-7821).
+      - name: Save a copy of the published files
+        run: npx tsx scripts/live/live-published-files.ts ttc --out "$LIVE_DATA/review/published"
 
       # No --upload: writes $LIVE_DATA/publish/atlas/live/ttc/ only.
       - name: Build the report files
@@ -351,9 +345,10 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      # The only step with the write keys.
+      # The only step with the write keys. It uses the copy saved above instead of reading every file again (CIV-7821), after one read
+      # that shows nothing was published since.
       - name: Publish the report files
-        run: npx tsx scripts/live/live-publish-upload.ts ttc --from "$RUNNER_TEMP/built/publish/atlas/live/ttc" --backup "$RUNNER_TEMP/backup-at-publish" --upload
+        run: npx tsx scripts/live/live-publish-upload.ts ttc --from "$RUNNER_TEMP/built/publish/atlas/live/ttc" --saved "$RUNNER_TEMP/backup" --upload
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

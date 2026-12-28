@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1314 config exceptions across 411 agencies (310 with reason, link and date); 177 in code.
+1321 config exceptions across 414 agencies (317 with reason, link and date); 181 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -47,6 +47,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Side stretch left out of the route figure | `quietTails` | 1 | 1 | 1 | 1 | 1 |
 | Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
+| Directions named from the buses' signs | `directionsFromSigns` | 7 | 7 | 7 | 7 | 7 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
 | Stops of patterns with too few trips to rate kept on the row | `unratedPatternStopRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Converging origins read together | `convergingOriginRows` | 1 | 1 | 1 | 1 | 0 |
@@ -83,6 +84,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | File | What | Reason | Link | Date |
 |---|---|---|---|---|---|
+| wsf | `mcp/listingEnd.ts` | Studio doesn't say Washington State Ferries' service for most routes ends | its ferries run on, and the state's own file has them all to February 14; goes when CIV-7806 brings that file | CIV-7090 | 2026-12-28 |
 | kingcountymetro | `mcp/nightPartOfRoute.ts` | says King County Metro 4 runs at night on part of the route | no bus from about 1:19 to 5:05 AM at a middle stop, and the map grades the whole route | CIV-7341 | 2026-12-25 |
 | cta | `mcp/nightPartOfRoute.ts` | says CTA 79 runs at night on part of the route | the night grade holds at 58 of 87 main stops one way, 58 of 85 the other, and the map grades the whole route | CIV-7341 | 2026-12-25 |
 | octranspo | `mcp/nightPartOfRoute.ts` | says OC Transpo 39 runs at night on part of the route | no night buses on the outer part of the line, and the map grades the whole route | CIV-7341 | 2026-12-25 |
@@ -201,6 +203,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | octranspo | `shared/endOnlyStationLines.ts` | routes 302 at St-Laurent (weekdays from 9 AM to 3 PM) and 406 at Limebank (weekdays from 3 to 7 PM) are left off the cards of the station's other platforms | they aren't in the published timetable, so nothing shows a bus leaves there; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
 | ttc | `shared/endOnlyStationLines.ts` | routes 87 and 506 at Main Street overnight on Sundays are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
 | valleymetro | `shared/endOnlyStationLines.ts` | routes SME (weekdays from 3 to 7 PM), 70 (Saturdays and Sundays from 11 PM) and 30 (Sundays from 11 PM) at 24th St/Baseline are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
+| starmetro | `shared/endOnlyStationLines.ts` | routes F (weekdays) and SATF (Saturdays) at Appleyard Dr and Jackson Bluff Rd from 7 to 11 PM are left off the stop card | its only bus then ends there, so nobody can board one; goes when CIV-7277 step 3.1 counts each row's own buses | CIV-7795 | 2026-12-28 |
+| tricounty-link | `shared/endOnlyStationLines.ts` | route B104 at 1 Riverwood Drive on weekdays from 7 to 11 PM is left off the stop card | its only bus then ends there, so nobody can board one; goes when CIV-7277 step 3.1 counts each row's own buses | CIV-7795 | 2026-12-28 |
+| west-kootenay | `shared/endOnlyStationLines.ts` | route 46 at Columbia Ave at Spokane St on weekdays from 6 to 9 AM is left off the stop card | its only bus then ends there, so nobody can board one; goes when CIV-7277 step 3.1 counts each row's own buses | CIV-7795 | 2026-12-28 |
 | bangor | `shared/untimedStopRows.ts` | route V to Old Town on weekdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | bowling-green | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | broome | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
@@ -1608,6 +1613,18 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | brampton | 50 | Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each… | CIV-3777 | 2026-12-05 |
 | brampton | 511 | Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each… | CIV-3777 | 2026-12-05 |
 | translink | 314 | Route 314 weekday AM: the shared stretch has no number, so the card showed no branch rows; with the setting, the buses starting at River Rd @ Centre St get the… | CIV-4956 | 2026-12-10 |
+
+## Directions named from the buses' signs (`directionsFromSigns`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| burlington | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| capmetro | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| foothill | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| mtd-champaign | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| riverside | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| ttc | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
 
 ## Unrated tie goes to more trips (`unratedTieMoreTrips`)
 
