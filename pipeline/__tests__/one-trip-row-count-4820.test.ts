@@ -69,6 +69,18 @@ describe('a partial-weekday row of two or more trips counts them where its days 
     expect(Object.values(row.headwayByPeriod ?? {}).every(v => v == null)).toBe(true);
   }, 60_000);
 
+  // CIV-6822: grading reads 7 AM to 10 PM. RTC Quebec 530 leaves at 6:22, 7:17 and 7:39 AM, and ECAT 4865 at 8:35 and 10:10 PM.
+  it('counts trips before 7 AM and after 10 PM beside the others', async () => {
+    const both = (starts: number[]) => weekdayRow(starts.flatMap(m => [['mon', m], ['tue', m]] as Array<['mon' | 'tue', number]>));
+    const early = await both([382, 437, 459]);
+    expect(early.departuresByHour).toEqual({ 6: 1, 7: 2 });
+    expect(early.departuresInDay).toBe(3);
+    expect(early.departureSpan).toMatchObject({ first: 382, last: 459 });
+    const late = await both([20 * 60 + 35, 22 * 60 + 10]);
+    expect(late.departuresByHour).toEqual({ 20: 1, 22: 1 });
+    expect(Object.values(late.headwayByPeriod ?? {}).every(v => v == null)).toBe(true);
+  }, 60_000);
+
   it('publishes none when the weekdays run different hours, so one day never names the other\'s', async () => {
     const row = await weekdayRow([['mon', 9 * 60], ['mon', 10 * 60], ['tue', 13 * 60], ['tue', 14 * 60]]);
     expect(row.departuresByHour).toEqual({});

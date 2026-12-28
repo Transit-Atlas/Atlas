@@ -483,9 +483,10 @@ export function applyAnalysisCriteria(
         // CIV-4820: a partial-weekday row keeps no timetable, so no headway, but its trips are counted, so its trip count and
         // hours agree with its first and last trip. With two or more trips they are counted only where every weekday it runs
         // has trips in the same hours (Comox Valley 14): the count is one day's, and a route that runs Monday mornings and
-        // Tuesday afternoons would name Monday's hours for both.
+        // Tuesday afternoons would name Monday's hours for both. The whole day's trips, not the grading window's: RTC Quebec 530's
+        // 6:22 AM trip counts beside its 7:17 and 7:39.
         const ownTripTimes = partialWeekday && !previousNightTailOnly
-            && (rollupStatsBase.length === 1 || sameTripHours(ownServiceEntries.map(e => e.result.times))) ? rollupStatsBase : undefined;
+            && (repEntry.rawTimes.length === 1 || sameTripHours(ownServiceEntries.map(e => e.rawTimes))) ? repEntry.rawTimes : undefined;
         const avgTrips = Math.round(totalDepartures(entries.map(e => e.result.tripCount)) / entries.length);
         const allStarts = entries.map(e => e.result.serviceSpan?.start ?? 0);
         const allEnds = entries.map(e => e.result.serviceSpan?.end ?? 0);
