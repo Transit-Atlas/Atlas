@@ -2,7 +2,8 @@
 // These pin the behaviour each copy had: retry a passing fault up to 4 tries with 0.5/1/2 s waits, throw anything else at
 // once, read a missing key as null, page a listing; and merge, filter and log the hidden-routes file as both callers did.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getR2Client, r2GetArchive, r2ListObjects, r2Put, withR2Retries } from '../r2.js';
+import { putStoredJson } from '../compressedFiles.js';
+import { getR2Client, r2Get, r2GetArchive, r2ListObjects, r2Put, withR2Retries } from '../r2.js';
 import { HIDDEN_ROUTES_KEY, writeHiddenRoutes } from '../hiddenRoutesWrite.js';
 import type { HiddenRouteRecord, HiddenRoutesFile } from '../hiddenRoutes.js';
 
@@ -70,6 +71,16 @@ describe('R2 calls through withR2Retries (CIV-5210)', () => {
     send.mockRejectedValueOnce(passing()).mockResolvedValueOnce({ Body: { transformToString: async () => 'text' } } as never);
     expect((await settle(() => r2GetArchive('a.json'))).value).toBe('text');
     expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it('a file sent compressed names its encoding, and reads back as the text it was (CIV-7760)', async () => {
+    vi.stubEnv('ATLAS_STORE_COMPRESSED', '1');
+    send.mockResolvedValueOnce({} as never);
+    await settle(() => putStoredJson('atlas/x.json', '{"name":"Montréal"}'));
+    const { input } = send.mock.calls[0][0] as { input: { Body: Buffer; ContentEncoding?: string } };
+    expect(input.ContentEncoding).toBe('br');
+    send.mockResolvedValueOnce({ ContentEncoding: input.ContentEncoding, Body: { transformToByteArray: async () => input.Body, transformToString: async () => input.Body.toString('utf8') } } as never);
+    expect((await settle(() => r2Get('atlas/x.json'))).value).toBe('{"name":"Montréal"}');
   });
 
   it('a put retries a passing fault and sends the same object again', async () => {

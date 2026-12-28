@@ -63,7 +63,7 @@ export interface HeldRunStore {
 export async function sendHeldRun(run: HeldRun, store: HeldRunStore, runAll: (tasks: Array<() => Promise<void>>) => Promise<void>, dir = HELD_RUN_DIR): Promise<{ sent: number; there: number }> {
   const inR2 = new Map((await store.list(`${run.prefix}/`)).map(o => [o.key, o] as const));
   const files = run.slugs.flatMap(slug => run.suffixes.map(suffix => ({ key: `${run.prefix}/${slug}${suffix}.json`, path: heldFilePath(slug, suffix, dir) })));
-  const missing = files.filter(f => !uploadedAsBuilt(f.path, inR2.get(f.key)));
+  const missing = files.filter(f => !uploadedAsBuilt(f.path, inR2.get(f.key), true));
   await runAll(missing.map(f => () => store.putFile(f.key, f.path)));
   await store.put(runFilesCompleteKey(run.prefix), JSON.stringify({ files: files.length, madeAt: run.madeAt } satisfies RunFilesMark));
   return { sent: missing.length, there: files.length - missing.length };

@@ -56,6 +56,8 @@ permissions:
 # everything was reviewed on until the date math is timezone independent.
 env:
   TZ: America/Toronto
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
 
 # Never run two data releases at once: overlapping runs could publish tiles
 # and agency data from different builds. Queue instead of cancelling, so a

@@ -3,6 +3,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import { LOADED_ENV_FILE } from './loadEnv.js';
+import { putStoredJsonFile } from './compressedFiles';
 import { IMMUTABLE_CACHE_CONTROL, r2Get, r2List, r2ListObjects, r2Put, r2PutFile, r2PublicUrl } from './r2';
 import { BUILD_DIR, BUILT_RELEASE_FILE, RELEASE_AGENCIES_DIR, uploadedAsBuilt } from './builtRelease.js';
 import { parseRunPrefixArg, stagedAgencySlugs } from './runArtifacts.js';
@@ -504,7 +505,7 @@ export async function uploadRelease({ manifest: releaseManifest, agencyFiles, se
   const { releaseId, agencyPrefix } = releaseManifest;
   const releaseAgencyDir = path.join(tmpDir, RELEASE_AGENCIES_DIR);
   const inR2 = new Map((await r2ListObjects(`${releasePrefixOf(releaseManifest)}/`)).map(o => [o.key, o] as const));
-  const missing = (key: string, filePath: string) => !uploadedAsBuilt(filePath, inR2.get(key));
+  const missing = (key: string, filePath: string, json = false) => !uploadedAsBuilt(filePath, inR2.get(key), json);
   console.log(`Uploading immutable data release ${releaseId}...`);
   // The release id is in the key, so these archives never change: let browsers and the edge keep
   // tile ranges loaded straight from the data domain (#840).
@@ -513,11 +514,11 @@ export async function uploadRelease({ manifest: releaseManifest, agencyFiles, se
   }
   const releaseFiles = agencyFiles
     .map(filename => ({ filename, path: path.join(releaseAgencyDir, filename) }))
-    .filter(f => missing(`${agencyPrefix}/${f.filename}`, f.path));
+    .filter(f => missing(`${agencyPrefix}/${f.filename}`, f.path, true));
   if (inR2.size) console.log(`Finishing an earlier upload: ${agencyFiles.length - releaseFiles.length} of ${agencyFiles.length} agency files are already up.`);
   await runWithConcurrency(
     releaseFiles.map(({ filename, path: filePath }) => async () => {
-      await r2PutFile(`${agencyPrefix}/${filename}`, filePath, 'application/json');
+      await putStoredJsonFile(`${agencyPrefix}/${filename}`, filePath);
     }),
     6,
   );

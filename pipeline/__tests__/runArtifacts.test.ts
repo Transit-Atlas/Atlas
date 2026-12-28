@@ -121,7 +121,7 @@ describe('the rebuild writes stay off top-level until the release is public', ()
 
   it('reprocess stages every agency file under the run prefix when one is given', () => {
     const src = read('pipeline/reprocess-derived-artifacts.ts');
-    expect(src).toContain("r2Put(`${runPrefix ?? 'atlas'}/${name}`");
+    expect(src).toContain("putStoredJson(`${runPrefix ?? 'atlas'}/${name}`");
     expect(AGENCY_ARTIFACT_SUFFIXES).toEqual(['', '-stops', '-corridors', '-trips', '-stops-meta', '-sections', '-stop-edges', '-timetable', '-stretches']);
   });
 

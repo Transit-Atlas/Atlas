@@ -65,6 +65,7 @@ import { basename, resolve } from 'node:path';
 import './loadEnv.js';
 import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
+import { putStoredJson } from './compressedFiles.js';
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put, rawFeedDigest } from './r2.js';
 import { serviceWeekRead } from './serviceWeekKey.js';
 import { feedPeriodStart, rawArchiveKeyDigest, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
@@ -455,7 +456,7 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   const agencyDir = resolve(outputDir, row.slug);
   if (!holdUploads) await Promise.all(uploadedArtifactSuffixes().map(suffix => {
     const name = `${row.slug}${suffix}.json`;
-    return r2Put(`${runPrefix ?? 'atlas'}/${name}`, readFileSync(resolve(agencyDir, name), 'utf8'));
+    return putStoredJson(`${runPrefix ?? 'atlas'}/${name}`, readFileSync(resolve(agencyDir, name), 'utf8'));
   }));
   console.log(holdUploads ? `  Kept ${row.slug} derived artifacts here, for ${runPrefix}/.` : runPrefix ? `  Staged ${row.slug} derived artifacts under ${runPrefix}/.` : `  Published ${row.slug} derived artifacts.`);
   // The live data now comes from this feed: record its expiry like a refresh does (#837), and its

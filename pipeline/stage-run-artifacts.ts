@@ -5,7 +5,8 @@
  *   npx tsx pipeline/stage-run-artifacts.ts --run-prefix atlas/runs/<run id> --check  read-only: fails unless every file is up
  */
 import './loadEnv.js';
-import { r2Get, r2ListObjects, r2Put, r2PutFile } from './r2.js';
+import { r2Get, r2ListObjects, r2Put } from './r2.js';
+import { putStoredJsonFile } from './compressedFiles.js';
 import { runWithConcurrency } from './utils.js';
 import { parseRunPrefixArg, runFilesCompleteKey, type RunFilesMark } from './runArtifacts.js';
 import { readHeldRun, sendHeldRun } from './heldRunFiles.js';
@@ -23,7 +24,7 @@ if (args.includes('--check')) {
 } else {
   const { sent, there } = await sendHeldRun(readHeldRun(prefix), {
     list: r2ListObjects,
-    putFile: async (key, file) => { await r2PutFile(key, file, 'application/json'); },
+    putFile: async (key, file) => { await putStoredJsonFile(key, file); },
     put: async (key, body) => { await r2Put(key, body); },
   }, async tasks => { await runWithConcurrency(tasks, 16); });
   console.log(`Agency files under ${prefix}/: ${sent} sent, ${there} already there.`);

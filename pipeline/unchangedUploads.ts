@@ -6,8 +6,8 @@
  * One exception: a stored file older than the last rebuild's (REBUILD_MADE_KEY) is sent even if it matches. That rebuild may still be
  * finished, days later, and its copy to top-level leaves alone only files written after its own were made (promoteRunArtifacts).
  */
-import { createHash } from 'node:crypto';
 import type { R2ObjectInfo } from './r2.js';
+import { storedFingerprints } from './compressedFiles.js';
 import { REBUILD_MADE_KEY } from './runArtifacts.js';
 
 export interface StoredFiles {
@@ -15,8 +15,6 @@ export interface StoredFiles {
   listTopLevel(): Promise<R2ObjectInfo[]>;
   put(key: string, body: string): Promise<unknown>;
 }
-
-const md5 = (body: string) => createHash('md5').update(body, 'utf8').digest('hex');
 
 export function unchangedSkipper(store: StoredFiles, warn: (line: string) => void = console.warn) {
   let sent = 0, same = 0;
@@ -36,7 +34,8 @@ export function unchangedSkipper(store: StoredFiles, warn: (line: string) => voi
   return {
     async put(key: string, body: string): Promise<void> {
       const files = await (stored ??= load());
-      if (files.get(key) === md5(body)) { same++; return; }
+      const there = files.get(key);
+      if (there) for (const print of storedFingerprints(body)) if (print === there) { same++; return; }
       files.delete(key); // whatever happens to this write, the listing no longer says what is stored
       await store.put(key, body);
       sent++;
