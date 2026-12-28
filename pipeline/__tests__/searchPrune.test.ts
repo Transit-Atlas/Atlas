@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { planSearchIndex, uploadSearchIndex, type SearchAgencyInput } from '../searchIndex';
-import { planSearchPrune, pruneSearchIndex, type SearchObject } from '../searchPrune';
+import { parseReadList, planSearchPrune, pruneSearchIndex, type SearchObject } from '../searchPrune';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-01T12:00:00Z');
@@ -108,22 +108,55 @@ describe('search prune (CIV-1056)', () => {
     await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })], NOW - 8 * DAY);
     const [read, later] = ['0123456789abcdef', 'fedcba9876543210'].map(h => `atlas/search/stops/${h}.json`), named = [...b.files.keys()].find(k => k.startsWith('atlas/search/stops/'))!;
     for (const k of [read, later]) b.files.set(k, { body: '{}', at: old });
-    const run = await pruneSearchIndex({ dryRun: false, only: new Set([read, named]) }, b.io);
+    const only = parseReadList(`release\trelease-a\n2\t${read}\n9\t${named}\n`);
+    const run = await pruneSearchIndex({ dryRun: false, only }, b.io);
     expect(run.delete).toEqual([read]);
     expect([read, later, named].map(k => b.files.has(k))).toEqual([false, true, true]);
+    expect(() => parseReadList(`2\t${read}\n`)).toThrow(/no release/);
   });
 
-  it('refuses while another release has map files and no index, or a file a release names is gone; a release with only MCP files is passed over', async () => {
+  it('deletes nothing from a list made before a release went up', async () => {
+    const b = bucket(), unused = 'atlas/search/stops/0123456789abcdef.json';
+    await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })], NOW - 8 * DAY);
+    b.files.set(unused, { body: '{}', at: NOW - 9 * DAY });
+    let list = '';
+    await pruneSearchIndex({ dryRun: true, onPlan: text => { list = text; } }, b.io);
+    expect(list).toBe(`release\trelease-a\n2\t${unused}\n`);
+    await b.publish('release-b', [agency('ttc', { 1: 'Bathurst' })], NOW);
+    await expect(pruneSearchIndex({ dryRun: false, only: parseReadList(list) }, b.io)).rejects.toThrow(/release-b went up after the list/);
+    expect(b.files.has(unused)).toBe(true);
+  });
+
+  it('refuses while another release has map files and no index, or a file a release names is gone; one that keeps only files a later release uses is passed over', async () => {
     const b = bucket();
     await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })], NOW - 9 * DAY);
     await b.publish('release-b', [agency('ttc', { 1: 'Bathurst' })], NOW - 8 * DAY);
     b.files.delete('atlas/releases/release-a/search/index.json');
     await expect(pruneSearchIndex({ dryRun: false }, b.io)).rejects.toThrow(/release-a has map files but no search index/);
     b.dropRelease('release-a');
-    b.files.set('atlas/releases/release-a/mcp/agencies/x/rows-1.pack', { body: '', at: NOW - 9 * DAY });
+    for (const f of ['mcp/agencies/x/rows-1.pack', 'agencies/x.json']) b.files.set(`atlas/releases/release-a/${f}`, { body: '', at: NOW - 9 * DAY });
     expect((await pruneSearchIndex({ dryRun: true }, b.io)).delete.length).toBeGreaterThan(0);
     b.files.delete([...b.files.keys()].filter(k => k.startsWith('atlas/search/stops/')).find(k => (b.files.get(k)!.at === NOW - 8 * DAY))!);
     await expect(pruneSearchIndex({ dryRun: false }, b.io)).rejects.toThrow(/not in storage/);
+  });
+
+  it('refuses on a folder beside the releases that is not one', async () => {
+    const b = bucket();
+    await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })]);
+    b.files.set('atlas/releases/copy of a/atlas.pmtiles', { body: '', at: NOW });
+    await expect(pruneSearchIndex({ dryRun: true }, b.io)).rejects.toThrow(/not a release's folder/);
+  });
+
+  it('writes down what goes before anything does, and fails loudly when a release uploaded meanwhile names a file just deleted', async () => {
+    const b = bucket(), seen: string[] = [];
+    await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })], NOW - 9 * DAY);
+    await b.publish('release-b', [agency('ttc', { 1: 'Bathurst' })], NOW - 8 * DAY);
+    b.dropRelease('release-a');
+    // A build that saw release-a's files still there, and so didn't send them, finishes during the delete.
+    const io = { ...b.io, deleteKeys: async (keys: string[]) => { seen.push('deleted'); await b.publish('release-c', [agency('ttc', { 1: 'Union Station' })], NOW); return b.io.deleteKeys(keys); } };
+    const run = pruneSearchIndex({ dryRun: false, onPlan: () => { seen.push('listed'); } }, io);
+    await expect(run).rejects.toThrow(/After the prune/);
+    expect(seen).toEqual(['listed', 'deleted']);
   });
 
   it('refuses when the live release has no search index or a page it names is missing', async () => {
