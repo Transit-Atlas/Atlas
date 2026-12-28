@@ -70,8 +70,10 @@ describe('CIV-7760: files stored compressed', () => {
     expect(await (await fetchHead('u', 1024, {}, get())).text()).toBe(text);
     expect(await (await fetchHead('u', 1024, {}, get('br'))).text()).toBe(text);
     expect(asked).toEqual(['bytes=0-1023', 'bytes=0-1023', null]);
-    // The same cut bytes with no word of the encoding.
-    const silent = (async (_url: string, init?: RequestInit) => new Response(init?.headers ? '\u0001\ufffdx' : text)) as typeof fetch;
-    expect(await (await fetchHead('u', 1024, {}, silent)).text()).toBe(text);
+    // The same cut bytes with no word of the encoding; some Brotli files start with the byte of "[".
+    for (const cut of ['\u0001\ufffdx', '[\ufffdx']) {
+      const silent = (async (_url: string, init?: RequestInit) => new Response(init?.headers ? cut : text)) as typeof fetch;
+      expect(await (await fetchHead('u', 1024, {}, silent)).text()).toBe(text);
+    }
   });
 });
