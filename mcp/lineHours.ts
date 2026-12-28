@@ -3,6 +3,7 @@
  * the lists read ready-made (RouteSummary.hours, made by the build from this), so a list never disagrees with the route's own answer.
  */
 import type { DayType } from '../shared/rules/days';
+import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import type { RouteSummary } from '../shared/mcpStore';
 import { rowFullFirsts, type FullRouteFirsts } from '../shared/timetable';
 import * as data from './atlasData';
@@ -28,7 +29,10 @@ export async function lineHours(agency: { slug: string }, r: RouteRows, found: R
   // Nor is its last earlier than one (Edmonton 002).
   const given = data.withTimetableLast(data.withDirectionFirsts(data.withDirectionFirsts(await readServiceSpan(slug, found, day), directionSpans, fullFirsts?.line), startsGiven(oneStopSpans)), latestLastGiven(oneStopSpans));
   const boardable = await trips.boardableTrips(slug, ids, day).catch(() => null);
-  return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
+  // A last after midnight is said beside the rest of that night, which is the next day's timetable (NJ Transit 505, Sunday night: the weekday file's).
+  const next = day === 'Saturday' ? 'Sunday' : 'Weekday', afterMidnight = (data.serviceClockMinutes(given?.last ?? '') ?? 0) >= MINUTES_PER_DAY;
+  const nextDay = !boardable || !afterMidnight || next === day ? boardable?.boardable : (await trips.boardableTrips(slug, ids, next).catch(() => null))?.boardable ?? [];
+  return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
 }
 
 /** What the lists keep of it: absent for a route that runs all night, which has no first or last trip. */

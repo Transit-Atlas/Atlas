@@ -8,6 +8,7 @@ import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitPaths } from '../shared/mcpSplitStore';
 import type { RouteSummary } from '../shared/mcpStore';
 import * as data from './atlasData';
+import { lineHours } from './lineHours';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { withBoardableTrips } from './atlasData/boardableSpan';
 import { serviceClock } from './atlasData/serviceSpan';
@@ -90,6 +91,8 @@ describe('a first or last that runs only part of the route says so', () => {
   });
   it('names the nearest full bus of the night, also one the file writes as 1:03 AM (the M101)', () => {
     const night = [trip(63), trip(310), trip(345), trip(1200), trip(1485), trip(1549, { stops: 8, part: true })];
+    // Sunday night's early hours are the weekday file's, which has no such bus (NJ Transit 505: not 3:24 AM).
+    expect(withBoardableTrips(span(63, 1549), night, runs(night), [trip(330)])).toMatchObject({ lastIsShort: MCP_ANSWER_NOTES.lastIsShort(8, serviceClock(1485)) });
     expect(withBoardableTrips(span(63, 1549), night, runs(night))).toMatchObject({ lastIsShort: MCP_ANSWER_NOTES.lastIsShort(8, serviceClock(1503)) });
   });
   it('and a listed shorter trip that isn\'t before the first is left off', () => {
@@ -100,9 +103,9 @@ describe('a first or last that runs only part of the route says so', () => {
 
 const places = ['A', 'B', 'C', 'D', 'E', 'X'];
 const run = (path: string, start: number): Array<[string, number]> => [...path].map((p, i) => [p, start + i * 10]);
-const timetable = (trips: Array<{ dir: number; visits: Array<[string, number]>; route?: number }>, noPickup: number[] = []): Timetable => ({
-  v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['10', 'R'], ['11', 'R']], headsigns: [], noPickup,
-  trips: trips.map(t => [t.route ?? 0, -1, 1, t.visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(t => t.dir),
+const timetable = (trips: Array<{ dir: number; visits: Array<[string, number]>; route?: number; days?: number }>, noPickup: number[] = []): Timetable => ({
+  v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: '2026-12-06' }, places, routes: [['10', 'R'], ['11', 'R']], headsigns: [], noPickup,
+  trips: trips.map(t => [t.route ?? 0, -1, t.days ?? 1, t.visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(t => t.dir),
 }) as Timetable;
 
 describe('the short-trip test', () => {
@@ -120,11 +123,11 @@ describe('the short-trip test', () => {
 describe('the lists and the route\'s own answer', () => {
   // Out and back all day; the first two buses back start partway, before any other, and the last trip out takes no riders.
   const trips = [...[420, 480, 1100].map(s => ({ dir: 0, visits: run('ABCDE', s) })), { dir: 1, visits: run('CBA', 390) }, { dir: 1, visits: run('CBA', 400) }, ...[430, 490, 1110].map(s => ({ dir: 1, visits: run('EDCBA', s) })), { dir: 0, visits: run('AB', 1200) }];
-  const use = (t: Timetable) => {
+  const use = (t: Timetable, day = 'Weekday', last = 1110) => {
     const { index, shards } = splitTimetable(t);
-    const row = (directionId: number, first: number, last: number, stopOrder: string[]) => ({ geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { routeId: '10', routeShortName: 'R', routeLongName: 'Main', routeType: 3, day: 'Weekday', directionId, headway: 60, headsign: `Way ${directionId}`, headwayByPeriod: { midday: 60 }, stopOrder, tripStartFirst: first, tripStartLast: last, fullTripFirst: first, fullTripLast: last, departuresByHour: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 7, 1])) } });
+    const row = (directionId: number, first: number, last: number, stopOrder: string[]) => ({ geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { routeId: '10', routeShortName: 'R', routeLongName: 'Main', routeType: 3, day, directionId, headway: 60, headsign: `Way ${directionId}`, headwayByPeriod: { midday: 60 }, stopOrder, tripStartFirst: first, tripStartLast: last, fullTripFirst: first, fullTripLast: last, departuresByHour: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 7, 1])) } });
     data.useStore({
-      ...memoryStore({ catalog: [{ slug: 'x', name: 'X Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { x: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } } as never, files: { x: [row(0, 420, 1200, [...'ABCDE']), row(1, 430, 1110, [...'EDCBA'])] } as never, index: [], stopped: {} }),
+      ...memoryStore({ catalog: [{ slug: 'x', name: 'X Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { x: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } } as never, files: { x: [row(0, 420, 1200, [...'ABCDE']), row(1, 430, last, [...'EDCBA'])] } as never, index: [], stopped: {} }),
       timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places,
       stops: async () => places.map(id => ({ id, name: `Stop ${id}`, lon: 0, lat: 0, routeIds: ['10'] })) as never,
     });
@@ -137,6 +140,17 @@ describe('the lists and the route\'s own answer', () => {
     expect(own.service).toMatchObject({ first: '6:30 AM', last: '6:30 PM' });
     expect(made.hours).toMatchObject({ first: own.service.first, last: own.service.last, firstIsShort: MCP_ANSWER_NOTES.firstIsShort(3, '7 AM') });
     expect(own.service.firstIsShort).toBe(made.hours!.firstIsShort);
+  });
+  it('on Sunday night, names no full bus from Sunday\'s own early morning (NJ Transit 505)', async () => {
+    const sunday = (dir: number, path: string, start: number) => ({ dir, visits: run(path, start), days: 4 });
+    const own = [sunday(0, 'ABCDE', 40), ...[420, 480, 1100].map(s => sunday(0, 'ABCDE', s)), ...[430, 490, 1110].map(s => sunday(1, 'EDCBA', s)), sunday(1, 'CBA', 1500)];
+    const last = async (more: typeof own) => {
+      use(timetable([...own, ...more]), 'Sunday', 1500);
+      const [a] = await data.availableAgencies(), [r] = await data.routesOn(a as never, 'Sunday');
+      const z = await lineHours({ slug: 'x' }, r, data.summarize(r, 'x'), 'Sunday', { nameOf: id => id }); return (z.span as { lastIsShort?: string } | null)?.lastIsShort;
+    };
+    expect(await last([])).toBe(MCP_ANSWER_NOTES.lastIsShort(3, '6:30 PM'));
+    expect(await last([{ ...sunday(0, 'ABCDE', 30), days: 1 }])).toBe(MCP_ANSWER_NOTES.lastIsShort(3, '12:30 AM (after midnight)'));
   });
   it('a list reads the saved hours, and without them the old way (files made before)', async () => {
     use(timetable(trips, noRiders));

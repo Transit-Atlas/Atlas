@@ -15,10 +15,11 @@ const said = (minutes: number): number => serviceClockMinutes(serviceClock(minut
 interface Span { first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string; lastIsShort?: string }
 
 /**
+ * `nextDay`: the next day's trips, whose first hours are the rest of this night (Sunday night's are the weekday file's).
  * `runs`: when every trip of the route runs that day. A time none of them is running at is another weekday's bus, which the timetable's one
  * date doesn't hold, so it stays (Kenosha's school trips: 4:02 PM, an hour later than on the Friday the timetable reads).
  */
-export function withBoardableTrips<S extends Span>(span: S, list: readonly BoardableTrip[], runs: ReadonlyArray<readonly [start: number, end: number]>): S {
+export function withBoardableTrips<S extends Span>(span: S, list: readonly BoardableTrip[], runs: ReadonlyArray<readonly [start: number, end: number]>, nextDay: readonly BoardableTrip[] = list): S {
   if (!list.length) return span;
   // The night before's trips written as 0:xx are the end of this day's service, never its first. A break after the first given isn't
   // the night's, though: GO 31 runs at 4 AM and again from 2:45 PM.
@@ -39,9 +40,10 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   // A sentence the rows gave can be the other direction's (London 10 on weekends: 20 stops at 6:43 AM, though a full-length bus leaves at 6:34).
   const opening = opens == null ? [] : day.filter(at(opens));
   const short = opening.some(t => t.whole) ? null : (opens == null ? null : partOnly(opening, day.filter(t => t.whole && said(t.start) > opens), 'first')) ?? (opens === first ? firstIsShort : null);
-  const closing = ends == null ? [] : [...list.filter(at(ends)), ...list.filter(at(ends - MINUTES_PER_DAY))];
-  // On a route that runs all night the file's 0:xx trips are this night's too (the M101: 1:03 AM, all the way).
-  const full = [...day.map(t => ({ ...t, end: t.start })), ...list.map(t => ({ ...t, end: t.start + MINUTES_PER_DAY }))].filter(t => t.whole && ends != null && t.end < ends && said(t.end) < ends);
+  // The buses leaving then: this day's, the next day's early ones, or this day's written as 0:xx where neither has any.
+  const then = ends == null ? [] : [...list.filter(at(ends)), ...nextDay.filter(at(ends - MINUTES_PER_DAY))], closing = then.length || ends == null ? then : list.filter(at(ends - MINUTES_PER_DAY));
+  // After midnight the next day's early trips are this night's too (the M101: 1:03 AM, all the way).
+  const full = [...day.map(t => ({ ...t, end: t.start })), ...nextDay.map(t => ({ ...t, end: t.start + MINUTES_PER_DAY }))].filter(t => t.whole && ends != null && t.end < ends && said(t.end) < ends);
   const shortLast = partOnly(closing, full.map(t => ({ ...t, start: t.end })), 'last');
   return { ...rest, first: opens === first ? span.first : serviceClock(opens!), last: ends === last ? span.last : serviceClock(ends!),
     ...(shorter?.length ? { shorterTripsFirst: shorter } : {}), ...(short ? { firstIsShort: short } : {}), ...(shortLast ? { lastIsShort: shortLast } : {}) } as S;
