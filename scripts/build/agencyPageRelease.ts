@@ -2,6 +2,7 @@
  * CIV-5667: the published release's route files for the agency-page build (build-agency-page-summaries.ts): fetched with
  * retries, cached per release under tmp/agency-pages-cache so an interrupted full run resumes. Read-only against R2.
  */
+import '../../shared/count-reads.mjs';
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { r2Get } from '../../pipeline/r2';
