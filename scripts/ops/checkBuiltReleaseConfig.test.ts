@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { builtStampOf, configMismatches, fetchProblem, noFeedLine, readStamp } from './check-built-release-config';
+import { builtStampOf, configMismatches, missingLine, noFeedLine, pointerFrom, readProblem, readStamps } from './check-built-release-config';
 
 describe('publish-built-release config check (CIV-5946)', () => {
   it('reads the builtFrom stamp at the head of an agency file, and none from an older file', () => {
@@ -32,40 +33,65 @@ describe('publish-built-release config check (CIV-5946)', () => {
   });
 });
 
-describe('the config check refuses when it read nothing (CIV-6659)', () => {
-  it('fails when every fetch 404s (wrong release id or R2_PUBLIC_URL), and on any non-404 failure', () => {
-    expect(fetchProblem(0, new Map([['ttc', '404'], ['go', '404']]))).toMatch(/no agency file/);
-    expect(fetchProblem(40, new Map([['ttc', '403']]))).toMatch(/ttc: 403/);
-    expect(fetchProblem(40, new Map([['ttc', 'fetch failed']]))).toMatch(/couldn't be read/);
+const pointer = { releaseId: 'release-b', agencyPrefix: 'atlas/releases/release-b/agencies', agencyReuse: { grt: 'release-a' } };
+const file = (before = 10, stamp = '"builtFrom":{"commit":"abc","feed":"f1"},') =>
+  `{"type":"FeatureCollection","carriedService":{"out":{"204":{"name":"${'x'.repeat(before)}"}}},${stamp}"features":[]}`;
+/** Storage holding these files; one given as an Error is refused. */
+const storage = (files: Record<string, string | Error>) => async (key: string) => {
+  const f = files[key.replace('atlas/releases/', '').replace('/agencies/', ' ')];
+  if (f instanceof Error) throw f;
+  return f ?? null;
+};
+
+describe('the config check tells a refused file from one that is not there (CIV-6659, CIV-7816)', () => {
+  it('stops on a refused read and names the file, however many others were read', async () => {
+    const read = await readStamps(['go', 'ttc'], pointer, storage({ 'release-b go.json': file(), 'release-b ttc.json': new Error('Access Denied') }));
+    expect([...read.stamps.keys()]).toEqual(['go']);
+    expect(read.missing).toEqual([]);
+    expect(readProblem(read)).toBe("1 agency files couldn't be read (atlas/releases/release-b/agencies/ttc.json: Access Denied).");
   });
-  it('passes when files were read and the rest are simply not in the release', () => {
-    expect(fetchProblem(40, new Map([['hidden-agency', '404']]))).toBeNull();
-    expect(fetchProblem(40, new Map())).toBeNull();
+
+  it('goes on without an agency the release has no file for, and says which', async () => {
+    const read = await readStamps(['go', 'ttc', 'secret'], pointer, storage({ 'release-b go.json': file() }));
+    expect(readProblem(read)).toBeNull();
+    expect(read.missing).toEqual(['secret', 'ttc']);
+    expect(missingLine(read.missing, new Set(['go', 'ttc']))).toBe("2 agencies have no file in this release, so they weren't checked: ttc, 1 not on the public site.");
+    expect(missingLine([], new Set(['go']))).toBeNull();
+  });
+
+  it('reads a reused agency in the release that holds it, and stops when it is missing there', async () => {
+    const there = await readStamps(['grt'], pointer, storage({ 'release-a grt.json': file() }));
+    expect(there.stamps.get('grt')).toEqual({ commit: 'abc', feed: 'f1' });
+    const gone = await readStamps(['go', 'grt'], pointer, storage({ 'release-b go.json': file(), 'release-b grt.json': file() }));
+    expect(readProblem(gone)).toMatch(/release-a\/agencies\/grt\.json: isn't there/);
+  });
+
+  it('stops when no file is there at all, and on another release\'s manifest', async () => {
+    expect(readProblem(await readStamps(['go', 'ttc'], pointer, storage({})))).toMatch(/no agency file is in the release \(2 looked for\)/);
+    expect(pointerFrom(JSON.stringify(pointer), 'release-b')).toEqual(pointer);
+    expect(() => pointerFrom(JSON.stringify(pointer), 'release-c')).toThrow("release-b's, not release-c's");
+    expect(() => pointerFrom('{}', 'release-c')).toThrow('no release');
+  });
+
+  it('never asks the public address, and has the publish\'s manifest in the workflow', () => {
+    expect(readFileSync('scripts/ops/check-built-release-config.ts', 'utf8')).not.toMatch(/R2_PUBLIC_URL|fetch\(/);
+    const steps = readFileSync('.github/workflows/publish-built-release.yml', 'utf8');
+    expect(steps.indexOf('tmp/atlas-release-manifest.json')).toBeLessThan(steps.indexOf('run: npx tsx scripts/ops/check-built-release-config.ts'));
   });
 });
 
 describe('the feed named past the first kilobyte (CIV-7783)', () => {
-  const file = (before: number, stamp = '"builtFrom":{"commit":"abc","feed":"f1"},') =>
-    `{"type":"FeatureCollection","carriedService":{"out":{"204":{"name":"${'x'.repeat(before)}"}}},${stamp}"features":[]}`;
-  const serve = (body: string, status = 206) => { const asked: number[] = []; return { asked, get: async (_: string, bytes: number) => { asked.push(bytes); return new Response(body.slice(0, bytes), { status }); } }; };
-
   it('is read behind carried-over service, and a wrong config is caught there', async () => {
-    const edmonton = serve(file(11_392));
-    const read = await readStamp('u', edmonton.get);
-    expect(read).toEqual({ stamp: { commit: 'abc', feed: 'f1' } });
-    expect(configMismatches(new Map([['edmonton', (read as { stamp: { feed: string } }).stamp]]), () => 'f0', () => [])).toEqual({ wrong: ['edmonton'], unrecorded: [] });
-    expect(edmonton.asked).toHaveLength(1);
-    const long = serve(file(100_000));
-    expect(await readStamp('u', long.get)).toEqual({ stamp: { commit: 'abc', feed: 'f1' } });
-    expect(long.asked).toHaveLength(2);
+    const { stamps } = await readStamps(['edmonton', 'long'], pointer, storage({ 'release-b edmonton.json': file(11_392), 'release-b long.json': file(5_000_000) }));
+    expect(stamps.get('long')).toEqual({ commit: 'abc', feed: 'f1' });
+    expect(configMismatches(new Map([['edmonton', stamps.get('edmonton')!]]), () => 'f0', () => [])).toEqual({ wrong: ['edmonton'], unrecorded: [] });
   });
 
   it('is never skipped without a word', async () => {
-    await expect(readStamp('u', serve(file(5_000_000)).get)).rejects.toThrow(/no build stamp or routes/);
-    expect(await readStamp('u', serve('', 404).get)).toEqual({ status: 404 });
-    const none = await readStamp('u', serve(file(10, '')).get) as { stamp: null };
-    expect(none).toEqual({ stamp: null });
-    expect(noFeedLine(new Map([['old', none.stamp], ['ttc', { feed: 'f1' }]]))).toBe("1 agency files name no feed, so they weren't checked: old.");
+    const read = await readStamps(['cut', 'old'], pointer, storage({ 'release-b cut.json': '{"type":"FeatureCollection","carr', 'release-b old.json': file(10, '') }));
+    expect(readProblem(read)).toMatch(/cut\.json: no build stamp or routes in it/);
+    expect(read.stamps.get('old')).toBeNull();
+    expect(noFeedLine(new Map([['old', null], ['ttc', { feed: 'f1' }]]))).toBe("1 agency files name no feed, so they weren't checked: old.");
     expect(noFeedLine(new Map([['ttc', { feed: 'f1' }]]))).toBeNull();
   });
 });
