@@ -6,8 +6,8 @@
  * takes service that doesn't run off the live map, named by its Linear item.
  *
  * A new full run also waits while an earlier one's broken upload can still be finished, which sends only the files that are missing. Finishing
- * it sends every file before its checks, so one that can never pass them is complete after one try, and stops waiting (CIV-7794). The daily
- * feed check's small refresh waits only for a broken rebuild, whose work a newer release would lose (CIV-7793).
+ * it sends every file before its checks, so one that can never pass them is complete after one try, and holds no full run (CIV-7794). The
+ * daily feed check's small refresh waits for any rebuild that is built but not live, whose work a newer release would lose (CIV-7793).
  */
 import { localDateIn } from '../shared/onDemandAvailability.js';
 
@@ -43,35 +43,75 @@ export function dayLimitReason({ releaseIds, now, weeklyRefresh, wrongService }:
 /** How long keep-built-release keeps the files of an upload that broke off. */
 const KEPT_MS = 3 * 86_400_000;
 
+/** A data run whose built release GitHub still keeps: when it started, and when it saved those files. */
+export interface SavedRelease { runId: string; startedAt: Date; savedAt: Date }
+
 export interface UnfinishedInput {
   releaseIds: readonly string[];
   liveId: string;
   now: Date;
   /** Whether every file of a release is up. */
   complete(releaseId: string): Promise<boolean>;
-  /** The saved files of broken uploads, newest first: the run that saved each, and when. */
-  saved(since: Date): Promise<Array<{ runId: string; savedAt: Date }>>;
+  /** The saved files of broken uploads, newest first. */
+  saved(since: Date): Promise<SavedRelease[]>;
 }
 
-/** The newest release whose upload broke off and can still be finished with publish-built-release.yml, or null. */
-export async function unfinishedRelease({ releaseIds, liveId, now, complete, saved }: UnfinishedInput): Promise<{ releaseId: string; runId: string } | null> {
+/** A built release that isn't live. No id: its first file never went up, so only the run that built it knows it. No run: nothing is left to send. */
+export interface Unfinished { releaseId: string | null; runId: string | null }
+
+function builtOrThrow(liveId: string): Date {
   const live = releaseBuiltAt(liveId);
   if (!live) throw new Error(`Could not tell when the live release was built: ${JSON.stringify(liveId)}.`);
-  const waiting = releaseIds.map(id => ({ id, at: releaseBuiltAt(id) }))
-    .filter((r): r is { id: string; at: Date } => r.at != null && r.at > live && now.getTime() - r.at.getTime() < KEPT_MS)
-    .sort((a, b) => b.at.getTime() - a.at.getTime());
-  for (const [i, { id, at }] of waiting.entries()) {
-    if (await complete(id)) continue;
-    // Saved after this release was built and before the next one was: its own files.
-    const next = waiting[i - 1]?.at;
-    const run = (await saved(at)).find(s => s.savedAt > at && (!next || s.savedAt < next));
-    if (run) return { releaseId: id, runId: run.runId };
+  return live;
+}
+
+/** The release a run built: the newest one between its start and the moment it saved the files. */
+const builtBy = (run: SavedRelease, releaseIds: readonly string[]): string | null => releaseIds.map(id => ({ id, at: releaseBuiltAt(id) }))
+  .filter((r): r is { id: string; at: Date } => r.at != null && r.at >= run.startedAt && r.at <= run.savedAt)
+  .sort((a, b) => b.at.getTime() - a.at.getTime())[0]?.id ?? null;
+
+/** The newest release whose upload broke off and can still be finished with publish-built-release.yml, or null. */
+export async function unfinishedRelease({ releaseIds, liveId, now, complete, saved }: UnfinishedInput): Promise<Unfinished | null> {
+  const live = builtOrThrow(liveId);
+  for (const run of await saved(live)) {
+    if (run.savedAt <= live || now.getTime() - run.savedAt.getTime() >= KEPT_MS) continue;
+    const releaseId = builtBy(run, releaseIds);
+    if (releaseId && (releaseBuiltAt(releaseId)! <= live || await complete(releaseId))) continue;
+    return { releaseId, runId: run.runId };
   }
   return null;
 }
 
-export const unfinishedReason = ({ releaseId, runId }: { releaseId: string; runId: string }): string =>
-  `${releaseId}'s upload broke off and can still be finished, which sends only the files that are missing; a new full run would send all of them again. `
-  + `Run publish-built-release.yml with release_id=${releaseId}, upload_run_id=${runId} and the config_ref that run's last lines name. `
-  + 'If its checks refuse the release after that, it stops holding new runs: start a new one (the one-a-day limit still counts). '
+/**
+ * CIV-7793: the newest rebuild that is built but not live, whatever stopped it (its upload, a check or a refused publish), or null: any other
+ * release going live first would lose it. `saved` lists rebuilds only.
+ */
+export async function unfinishedRebuild({ releaseIds, liveId, now, isRebuild, saved }: Omit<UnfinishedInput, 'complete'> & {
+  /** Whether a release was made by a rebuild. */
+  isRebuild(releaseId: string): Promise<boolean>;
+}): Promise<Unfinished | null> {
+  const live = builtOrThrow(liveId);
+  const broken = await unfinishedRelease({ releaseIds, liveId, now, saved, complete: async () => false });
+  if (broken) return broken;
+  const waiting = releaseIds.map(id => ({ id, at: releaseBuiltAt(id) }))
+    .filter((r): r is { id: string; at: Date } => r.at != null && r.at > live && now.getTime() - r.at.getTime() < KEPT_MS)
+    .sort((a, b) => b.at.getTime() - a.at.getTime());
+  for (const { id } of waiting) if (await isRebuild(id)) return { releaseId: id, runId: null };
+  return null;
+}
+
+const finishWith = ({ releaseId, runId }: Unfinished): string => {
+  const release = releaseId ?? `the release its last lines name (https://github.com/Transit-Atlas/Atlas/actions/runs/${runId})`;
+  return `Run publish-built-release.yml with release_id=${release}${runId ? `, upload_run_id=${runId}` : ''} and the config_ref that run's last lines name. `;
+};
+
+export const unfinishedReason = (found: Unfinished): string =>
+  `${found.releaseId ?? `The release run ${found.runId} built`}'s upload broke off and can still be finished, which sends only the files that are missing; a new full run would send all of them again. `
+  + finishWith(found)
+  + 'A wrong config_ref or a missing allow only needs it run again; if its check of the map tiles fails there too, start a new full run (the one-a-day limit still counts). '
   + "Only when the live map shows service that doesn't run may a new one go now, with that Linear item as wrong_service.";
+
+/** Why the daily feed check's small refresh waits. */
+export const rebuildWaitsReason = (found: Unfinished): string =>
+  `${found.releaseId ?? `The release run ${found.runId} built`} is a rebuild that is built but not live, and a small refresh going live first would lose it, so these wait. `
+  + finishWith(found) + 'Left alone, this wait ends 3 days after it was built.';

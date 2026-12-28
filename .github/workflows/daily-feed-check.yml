@@ -107,7 +107,7 @@ jobs:
         run: npx tsx scripts/audit/check-resuming-agencies.ts --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
 
       # CIV-7610: one release a day. When today's is out, or failed after sending its files, these wait for tomorrow's check, which finds them again.
-      # CIV-7793: so do they while a rebuild's broken upload can be finished: a refresh going live first would lose it.
+      # CIV-7793: so do they while a rebuild is built but not live, 3 days at most: a refresh going live first would lose it.
       - name: Check no release went out today
         id: limit
         if: steps.peek.outputs.slugs != '' || steps.resume.outputs.slugs != ''
