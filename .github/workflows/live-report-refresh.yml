@@ -49,6 +49,8 @@ permissions:
 # Date math (Toronto service dates) is pinned to the zone the analysis was reviewed on.
 env:
   TZ: America/Toronto
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
 
 # A publish (scheduled, or dispatched as publish) queues in live-report-refresh, one at a time. A no-publish run (read-only
 # keys, an artifact only) gets a group of its own run, keyed by ref and run id: GitHub keeps one pending run per group, so a
