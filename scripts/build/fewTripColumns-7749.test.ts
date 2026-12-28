@@ -5,6 +5,7 @@ import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeFilterReading } from '../../shared/routeHeadwayFilter';
 import { routeReading } from '../../shared/routeReading';
 import { periodFigure, someTripsText } from '../../mcp/atlasData/figures';
+import { rushHourOnlyAgency } from '../../shared/agencyPages';
 import { agencyPageSummary } from './agencyPageSummary';
 
 type Rows = Parameters<typeof agencyPageSummary>[0];
@@ -23,6 +24,13 @@ describe('CIV-7749: agency page columns with only a few trips', () => {
   it('leaves a part-week route and an on-demand route as they were', () => {
     expect(irregular('comox-valley|14')).toEqual(['midday', 'am', 'pm']);
     expect(irregular('annapolis|Orange')).toEqual([]);
+  });
+  it('keeps VRE, ACE and Stanford "rush hour only": a few midday trips are not regular service (Strategy, 2026-12-27)', () => {
+    for (const slug of ['vre', 'ace', 'stanford'] as const) {
+      const page = agencyPageSummary(rowsOf(slug), slug, null);
+      expect(page.routes.some(r => r.noRegular?.includes('midday')), slug).toBe(true);
+      expect(rushHourOnlyAgency(page), slug).toBe(true);
+    }
   });
   it('says so in the app\'s lists too, gives the map no number, and Atlas Studio still counts the trips', () => {
     const rows = propsOf('burlington|48');

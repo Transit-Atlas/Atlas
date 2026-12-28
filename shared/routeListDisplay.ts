@@ -48,7 +48,10 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
   if (routeListNoRegularService(features, period) || (period !== 'all' && display.limited)) display.noRegular = true;
   // CIV-6761 (Atlas-Internal#2021): a part-week route with no figure runs in the period too (Comox Valley 14, Tuesdays and Thursdays).
   // CIV-7749: nor is a part of the day with a trip in it blank, however few (Burlington 48, one midday trip): only one with no trip is.
-  if (headway == null && period !== 'all' && (partWeekListIrregular(features, period) || hasTripInPeriod(features, period))) display.noRegular = true;
+  if (headway == null && period !== 'all') {
+    if (partWeekListIrregular(features, period)) display.noRegular = true;
+    else if (!display.noRegular && hasTripInPeriod(features, period)) { display.noRegular = true; display.tripsOnly = true; }
+  }
   // CIV-1227: a range only where the one range rule shows it, as the cards and History do.
   const low = lowEndBelow(features, period, headway, shared);
   if (low != null && frequencyShown(low, headway)?.top != null) display.sharedHeadway = low;
