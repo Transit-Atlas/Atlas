@@ -31,8 +31,8 @@ export interface PackDeps {
 }
 
 const r2Deps: PackDeps = {
-  list: r2ListArchiveObjectsLive,
-  get: r2GetArchive,
+  list: prefix => r2ListArchiveObjectsLive(prefix),
+  get: key => r2GetArchive(key),
   getPack: () => r2GetArchiveBuffer(HISTORY_PACK_KEY),
   putPack: body => r2PutArchive(HISTORY_PACK_KEY, body, 'application/gzip'),
 };
