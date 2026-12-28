@@ -22,6 +22,7 @@ export interface MemoryData {
 
 export function memoryStore(d: MemoryData): AtlasStore {
   return {
+    freeReads: true,
     async catalog() { return d.catalog.filter(a => agencyShows(a.slug, 'map', 'public')); },
     async available() { return new Set(Object.keys(d.files)); },
     async meta() { return new Map(d.catalog.map(a => [a.slug, d.meta?.[a.slug] ?? { shortName: '', parentAgency: null }])); },
