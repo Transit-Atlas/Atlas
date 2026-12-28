@@ -374,7 +374,11 @@ export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey)
 export function listFigure(r: RouteRows, period: PeriodKey, buses?: LastBuses): PeriodFigure {
   const read = periodFigure(r, period), words = buses && /^(?:every|At) /.test(read.shown) ? listWordsLeaving(read.shown, r, period, buses) : null;
   const f = words && words.shown !== read.shown ? { ...read, shown: words.shown } : read;
-  if (words?.noTimes) return { ...f, schedule: `${f.shown[0].toUpperCase()}${f.shown.slice(1)}` };
+  // Strategy, 2026-12-27: where a line gives its trips, so does the list, and every direction gives its own line.
+  if (words?.trips) {
+    const own = cardPeriodFor(r, period, undefined, undefined, { ...buses!, later: () => null }, words.trips).schedule;
+    if (own) return { ...read, shown: own.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: own };
+  }
   // A list row has no room for the buses that leave later from other stops; the route's own answer names them.
   const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period, undefined, undefined, buses && { ...buses, later: () => null }).schedule, period)
     : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period, buses)) : null;

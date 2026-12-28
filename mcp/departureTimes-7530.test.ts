@@ -1,6 +1,6 @@
 /** CIV-7530 (Strategy, 2026-12-27): a line read where nobody can board gives when its buses leave, in every time it names, or none. */
 import { describe, expect, it } from 'vitest';
-import { leavingFor, leavingWords, withoutTimes, type Leaving } from './atlasData/departureTimes';
+import { leavingFor, leavingWords, type Leaving } from './atlasData/departureTimes';
 
 const every = (first: number, last: number, by: number, ride = 12, from = 'Dock'): Leaving['trips'] => Array.from({ length: Math.floor((last - first) / by) + 1 }, (_, i) => ({ there: first + i * by, leaves: first + i * by - ride, from }));
 const pm = { start: 900, end: 1140 };
@@ -37,10 +37,5 @@ describe('a line\'s times where nobody can board at its stop', () => {
   });
   it('finds a trip past midnight whichever way the file writes it', () => {
     expect(leavingFor({ trips: [{ there: 72, leaves: 60, from: 'Dock' }] }, 1512)).toEqual({ at: 1500, stop: 'Dock' });
-  });
-  it('takes every time out of a line\'s words', () => {
-    expect(withoutTimes('At 9:10 AM, then every 35 min from 10:17 AM')).toBe('every 35 min');
-    expect(withoutTimes('every 30 min until 9:21 PM, then every 60 min')).toBe('every 30 min, then every 60 min');
-    expect(withoutTimes('every 16 min from 7:10 PM until 8:56 PM')).toBe('every 16 min');
   });
 });

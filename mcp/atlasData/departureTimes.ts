@@ -1,7 +1,7 @@
 /**
  * CIV-7530 (Strategy, 2026-12-27): where nobody can board at the stop a line is read at (its last stop, or one that only lets people off), every time
  * on the line is an arrival. Each is given as when the same trip leaves the first stop people can board it at, so a line never mixes the two: Halifax's
- * Woodside ferry read "until 6:34 PM", when its 6:22 sailing gets in. Where the times no longer run in order or the wait doesn't fit them, they are left out.
+ * Woodside ferry read "until 6:34 PM", when its 6:22 sailing gets in. Where the times no longer run in order or the wait doesn't fit them, the line gives its trips.
  */
 import { nearMissGrace } from '../../shared/rules/frequency';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
@@ -28,11 +28,6 @@ export function leavingFor(leaving: Leaving, time: number): { at: number; stop: 
 
 const onClock = (text: string, from: number): number | null => { const m = serviceClockMinutes(text.replace('\u00a0', ' ')); return m == null ? null : m < from ? m + MINUTES_PER_DAY : m; };
 
-/** A line's words without their times ("every 16 min from 7:10 PM until 8:56 PM" is "every 16 min"). */
-export const withoutTimes = (value: string): string => value
-  .replace(new RegExp(`^(?:At|\\d+ trips from) .+?, then (?=every )`), '')
-  .replace(new RegExp(` (?:from|until|to) (?:[\\d:]+(?:[ \\u00a0][AP]M)?\\u2060?–\\u2060?)?${CLOCK}`, 'g'), '');
-
 /** The typical wait between times inside a window, or null with fewer than two. A wait the line names as a gap is left out. */
 function typicalWait(times: readonly number[], start: number, end: number, gap: number | null): number | null {
   const inside = times.filter(t => t >= start - 0.5 && t <= end + 0.5).sort((a, b) => a - b);
@@ -51,7 +46,7 @@ function spacings(value: string, start: number, end: number): Array<{ low: numbe
 /**
  * A line's words with each time when its trip leaves. `day`: the direction's first and last inside the part of the day, there and leaving, where the line
  * runs from or to them. `stops`: where those trips leave from, in order. Null where a time has no trip, the times no longer run in order, or the wait
- * doesn't fit them: then the line gives no times.
+ * doesn't fit them: then the line gives its trips.
  */
 export function leavingWords(value: string, part: { start: number; end: number }, leaving: Leaving, day: { there: [number, number]; leaves: [number, number] }): { value: string; stops: string[] } | null {
   if (new RegExp(`\\d\\u2060?–\\u2060?${CLOCK}`).test(value)) return null;
