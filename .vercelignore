@@ -30,6 +30,10 @@ scripts/build/*
 !scripts/editorialDrafts.ts
 # vite.config.ts loads the dev server's kept release files (CIV-7770; no build uses them).
 !scripts/devReleaseFiles.ts
+# CIV-7818: loaded by build-history-agency-list.ts, prerender-routes.ts, devReleaseFiles.ts and the local MCP server's files.
+!scripts/ops
+scripts/ops/*
+!scripts/ops/count-reads.mjs
 # vite.config.ts imports it for the dev server's review-folder links (CIV-3882).
 !scripts/reviewIndexPath.ts
 # reviewIndexPath.ts imports it to refuse review pages over the picture cap (CIV-5104).

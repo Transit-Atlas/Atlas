@@ -357,8 +357,13 @@ async function runsDuring(day: string): Promise<LoggedRun[]> {
   const before = quarters(new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10))[3];
   return [...(await runsIn(before)).filter(r => r.updated_at >= `${day}T`), ...await runsOn(day)];
 }
+/** GitHub lets this repo's jobs ask 1,000 times an hour between them; a busy day's logs are about 600. The last ones are left for other jobs. */
+const KEEP_REQUESTS = 200;
+let requestsLeft = Infinity;
 async function runLog(id: number): Promise<Uint8Array> {
+  if (requestsLeft < KEEP_REQUESTS) throw new Error('GitHub requests kept for other jobs');
   const res = await github(`/${id}/logs`);
+  requestsLeft = Number(res.headers.get('x-ratelimit-remaining') ?? requestsLeft);
   if (!res.ok) throw new Error(`GitHub answered ${res.status} for a log`);
   return new Uint8Array(await res.arrayBuffer());
 }
