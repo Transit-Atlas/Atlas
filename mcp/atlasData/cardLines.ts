@@ -186,7 +186,7 @@ function lineDay(d: CardLinesDirection & { dirId: string | number }, rows: Route
 }
 
 /** A direction's day with its last the last bus people can board at the stop it is read at, never a last trip's arrival there, and its first likewise. */
-function boardedDay<D extends { first: number; last: number; firstStop?: string; lastStop?: string; untilMorning?: boolean }>(dirId: string | number, read: D | null | undefined, buses?: LastBuses): (D & { unknown?: number[]; noLast?: number }) | null | undefined {
+function boardedDay<D extends { first: number; last: number; firstStop?: string; lastStop?: string; untilMorning?: boolean }>(dirId: string | number, read: D | null | undefined, buses?: LastBuses): (D & { unknown?: number[]; noLast?: number; arrives?: number }) | null | undefined {
   const boarded = read && buses && read.lastStop != null && Number.isFinite(read.last) ? buses.boarded(dirId, read.lastStop, read.last) : undefined;
   const leaving = read && read.first > 0 ? buses?.leaving(dirId, read.firstStop) : null, first = leaving ? leavingFor(leaving, read!.first) : null;
   const day = read && leaving ? { ...read, first: first?.at ?? 0, firstStop: first?.stop } : read;
@@ -195,7 +195,7 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
   const [from, to] = [ended?.first, ended?.last].map(t => (t != null && t > 0 && Number.isFinite(t) ? buses?.arrival?.(t, dirId) : null));
   // Times whose bus can't be found leaving: the line then gives its trips.
   const unknown = [...(leaving && !first ? [read!.first] : []), ...(from === 'unknown' ? [ended!.first] : []), ...(to === 'unknown' ? [ended!.last] : [])];
-  return ended && { ...ended, ...(unknown.length ? { unknown } : {}), ...(boarded === null ? { noLast: read!.last } : {}), ...(from != null ? { first: from === 'unknown' ? -Infinity : from } : {}), ...(to != null ? { last: to === 'unknown' ? Infinity : to } : {}) };
+  return ended && { ...ended, ...(unknown.length ? { unknown } : {}), ...(boarded === null ? { noLast: read!.last } : {}), ...(boarded && boarded.last < read!.last ? { arrives: read!.last } : {}), ...(from != null ? { first: from === 'unknown' ? -Infinity : from } : {}), ...(to != null ? { last: to === 'unknown' ? Infinity : to } : {}) };
 }
 
 /** A direction's last where it says when service ends: not overnight on one that runs on into the morning. */
@@ -203,8 +203,10 @@ const lastIn = (day: { last: number; untilMorning?: boolean } | null | undefined
   day && Number.isFinite(day.last) && !(period === 'overnight' && day.untilMorning) ? day.last : undefined;
 
 /** Whether a direction's first and last in a part of the day are known as departures. */
-function timesKnown(day: { unknown?: number[]; noLast?: number; untilMorning?: boolean } | null | undefined, period: PeriodKey): boolean {
+function timesKnown(day: { last: number; unknown?: number[]; noLast?: number; arrives?: number; untilMorning?: boolean } | null | undefined, period: PeriodKey): boolean {
   const part = PERIOD_MINUTES[period], inside = (t: number | undefined) => t != null && t > part.start && t < part.end;
+  // Its last bus left before this part began, and only gets in during it (T3 Transit 23 on weekdays: 6:26 PM read "from 7 PM to 6:26 PM").
+  if (day && inside(day.arrives) && day.last <= part.start) return false;
   return !day?.unknown?.some(inside) && !inside(day?.noLast == null ? undefined : lastIn({ last: day.noLast, untilMorning: day.untilMorning }, period));
 }
 

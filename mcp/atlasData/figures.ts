@@ -386,7 +386,9 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses): 
   // A list row has no room for the buses that leave later from other stops; the route's own answer names them.
   const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period, undefined, undefined, buses && { ...buses, later: () => null }).schedule, period)
     : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period, buses)) : null;
-  return schedule ? { ...f, schedule } : f;
+  // The map still counts the time to a start or end the words no longer name (QM24, weekday 3–7 PM: "from 4:03 PM" was a bus getting in), so its buses say how often it runs.
+  const leaves = f !== read && edgeWait(read.shown, read.waitMinutes) && !edgeWait(f.shown, f.waitMinutes) ? busesEachWay(r, period, buses!, new Set()) : null;
+  return { ...f, ...(schedule ? { schedule } : {}), ...(leaves ? { leaves } : {}) };
 }
 
 /**

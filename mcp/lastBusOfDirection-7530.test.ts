@@ -368,5 +368,20 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(listWordsLeaving('every 20 min from 6:12 AM', { rows: made }, 'amPeak', same).shown).toBe('every 20 min');
       expect(listWordsLeaving('every 20 min from 6:12 AM', { rows: rows.cta21Sunday }, 'amPeak', same).shown).toBe('every 20 min from 6:12 AM');
     });
+    it('gives the trips where the last bus left before the part of the day and only gets in during it (T3 Transit 23 on weekdays: "every 45 min from 7 PM to 6:26 PM"; made up from CTA 6)', () => {
+      const ends = (last: number) => ({ boarded: (_d: unknown, at: string) => ({ last, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, trips: () => ({ value: '4 trips from 11:15 PM to 12:30 AM', stops: [] }), say: () => '' });
+      const late = (last: number) => cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, ends(last) as never).schedule;
+      expect(late(1346)).toContain('4 trips from 11:15 PM to 12:30 AM');
+      expect(late(1346)).not.toContain('10:26 PM');
+      expect(late(1500)).toContain('to 1 AM');
+      expect(listWordsLeaving('every 16 min until 1:30 AM', { rows: rows.cta6 }, 'late', ends(1346) as never).trips?.size).toBeGreaterThan(0);
+    });
+    it('keeps when its buses leave where its words lose a start the map still counts (QM24 on weekday afternoons: "from 4:03 PM" was a bus getting in; made up from CTA 21)', () => {
+      const every = [360, 380, 400, 420, 440, 460, 480, 500, 520], buses = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, leaveTimes: () => every, say: () => '' };
+      const r = (from: RouteRows['rows']) => ({ rows: from, key: '21', name: '21', shortName: '21', longName: null, mode: 'bus' }) as unknown as RouteRows;
+      const was = listFigure(r(rows.cta21Sunday), 'amPeak'), now = listFigure(r(rows.cta21Sunday), 'amPeak', { ...buses, leavingLine: (_d: unknown, _s: unknown, times: number[]) => (times.every(t => Math.abs(t - 422) < 1) ? { trips: [{ there: 422, leaves: 350, from: 'x' }] } : null) } as never);
+      expect([was.shown, was.waitMinutes, was.leaves, now.shown]).toEqual(['every 20 min from 7:02 AM on part of the route', 62, undefined, 'every 20 min on part of the route']);
+      expect(now.leaves?.[0].at).toEqual(every);
+    });
   });
 });

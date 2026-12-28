@@ -2,7 +2,7 @@
  * CIV-7530 (Strategy, 2026-12-25): a schedule line ends at the last bus people can board at the stop it is read at. The rows' last time there can be
  * a last trip's arrival (Calgary 9, 1:43 AM), and other buses can leave later from stops further along (AC Transit 86: 10:44 PM, then three from 10:57 PM).
  */
-import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from '../shared/rules/periods';
+import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from '../shared/rules/periods';
 import { DAY_BIT, firstOpenCall, noPickupOf, shardFor, type TimetableIndex } from '../shared/timetable';
 import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt } from '../shared/boardableTrips';
 import type { DayType } from '../shared/dayTypes';
@@ -175,14 +175,14 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     const starts = here.filter(c => c.direction === dirId).map(c => c.at), times = starts.map(t => onClockOf(last, t)).filter(t => t <= last);
     boarded.set(key(dirId, stop, last), times.length ? endAt(stop, starts, Math.max(...times)) : null);
   }
-  const ways = new Set([...readStops.filter(o => leaving.get(`${o.dirId}|${o.stop}`)).map(o => o.dirId), ...listed.filter(s => s.gets.length).map(s => s.dirId), ...[...boarded].filter(([, b]) => b == null).map(([k]) => Number(k.split('|')[0]))]);
+  const ways = new Set([...readStops.filter(o => leaving.get(`${o.dirId}|${o.stop}`)).map(o => o.dirId), ...listed.filter(s => s.gets.length).map(s => s.dirId), ...[...boarded].filter(([k, b]) => b == null || PERIOD_KEYS.some(p => PERIOD_MINUTES[p].start >= b.last && PERIOD_MINUTES[p].start < Number(k.split('|')[2]))).map(([k]) => Number(k.split('|')[0]))]);
   await Promise.all([...ways].map(async dirId => {
     wayTrips.set(dirId, await tripsOfWay(dirId));
     for (const { stop } of readStops.filter(o => o.dirId === dirId)) calling.set(`${dirId}|${stop}`, new Set(firstCallsAt(index, await visitsAt(stop) ?? [], day, ids).filter(c => c.direction === dirId).map(c => c.trip)));
   }));
   return {
     leaveTimes: (dirId, stops, part) => {
-      const from = stops ? stops.map(s => opensAt.get(`${dirId}|${s}`)).find(at => at?.length) : wayTrips.get(Number(dirId))?.map(t => t.start);
+      const own = stops?.map(s => opensAt.get(`${dirId}|${s}`)), from = own?.find(at => at?.length) ?? wayTrips.get(Number(dirId))?.map(t => t.start) ?? own?.find(at => at);
       return from?.flatMap(t => [t, t + MINUTES_PER_DAY]).filter(t => t >= part.start && t < part.end).map(Math.floor).sort((x, y) => x - y) ?? null;
     },
     trips: (dirId, stops, part) => {
