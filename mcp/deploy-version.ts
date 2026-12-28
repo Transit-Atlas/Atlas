@@ -9,7 +9,8 @@ if (!code) { console.error('deploy-version: no MCP code hash (not a git checkout
 const unreachable: string[] = [];
 const hosted = await hostedVersion(unreachable);
 if (!hosted) {
-  console.error(`::warning::deploy-version: the hosted MCP health check could not be read (${unreachable.join('; ')}), so the repo version is used (CIV-5773).`);
+  console.error(`::warning::deploy-version: the hosted MCP health check could not be read (${unreachable.join('; ')}), so the Worker keeps the number it has (CIV-7862).`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'version_unread=true\n'); // the deploy fails at its end on this (CIV-7862)
 }
-console.log(deployVersion(code, hosted));
+// Nothing when it's unread: the hosted number may be ahead of the repo's, and going back would give one number to two builds.
+console.log(hosted ? deployVersion(code, hosted) : '');

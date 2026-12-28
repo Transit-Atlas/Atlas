@@ -172,8 +172,10 @@ jobs:
         run: |
           code_hash="$(cd ../.. && npx tsx mcp/code-hash.ts)"
           mcp_version="$(cd ../.. && npx tsx mcp/deploy-version.ts)"
-          echo "MCP version: $mcp_version"
-          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash" --var "MCP_VERSION:$mcp_version"
+          echo "MCP version: ${mcp_version:-the one it has}"
+          # CIV-7862: nothing printed means the live number couldn't be read, so the Worker keeps the one it has: the repo's could be lower.
+          version=(--var "MCP_VERSION:$mcp_version"); [ -n "$mcp_version" ] || version=(--keep-vars)
+          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash" "${version[@]}"
       # The new code is live (its BUILD_SHA answers) and the release still serves at least MIN_AGENCIES agencies.
       - name: Smoke check the live MCP
         if: ${{ !inputs.check_only }}
@@ -273,12 +275,12 @@ jobs:
           CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
 
-      # CIV-7862: with the live number unread, changed MCP code went out under the repo's number, and 45 passing deploys only warned.
+      # CIV-7862: with the live number unread, changed MCP code went out under an old number, and 45 passing deploys only warned.
       # The Worker still deploys (a broken one must be replaceable), and the run then fails here, so the step below reports it.
       - name: Fail when the live MCP's version couldn't be read
         if: ${{ !cancelled() && steps.mcpdeploy.outputs.version_unread == 'true' }}
         run: |
-          echo "::error::The MCP deployed under the repo's version number, because the live one couldn't be read. If its code changed, two builds share a number."
+          echo "::error::The MCP deployed under the version number it already had, because that number couldn't be read and raised. If its code changed, two builds share a number."
           exit 1
 
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
