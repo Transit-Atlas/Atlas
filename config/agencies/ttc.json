@@ -368,6 +368,11 @@
       "issue": "CIV-4682",
       "date": "2026-12-09"
     },
+    "directionsFromSigns": {
+      "reason": "This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs where every sign each way gives one compass word and the two are opposites; elsewhere the shape still decides. Set per agency, because some agencies' signs start with a place's name (MARTA's West End).",
+      "issue": "https://linear.app/civic-minds/issue/CIV-7708",
+      "date": "2026-12-27"
+    },
     "joinSplitTripWaits": {
       "reason": "Buses of these routes wait longer than the usual 5 minutes at this stop in the middle of a run the feed cuts in two there; 30 minutes at that stop only, with the same block, direction and destination. The 52 eastbound waits up to 21 minutes at Pearson Terminal 3 (14278), and at Terminal 1 it read \"Irregular\"; it joins on weekdays only, since the weekend route card would gain \"Irregular\" rows for stops partway along (until CIV-7277). The 54 westbound waits up to 16 minutes at Rouge Hill GO (13068; CIV-7642). Left as the feed has them for now: the 300, whose road at Kipling Station would turn grey after 2 AM while its buses still run there; the 952, whose stops would lose \"from 6:46 AM\" (until CIV-7598); the 354, where one stop would lose \"until 6:26 AM\" and others would read \"Irregular\" (until CIV-7449); the 352, whose bus just before 2 AM would have no line on the Terminal 1 card (until CIV-6243); and the 133, whose weekday afternoon stop cards would lose \"every 10\" (until CIV-7605).",
       "issue": "CIV-7637",
@@ -400,5 +405,6 @@
   ],
   "lastProcessConfigKey": "3763a7f02ade97b7",
   "lastServiceStart": "20261220",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "directionsFromSigns": true
 }

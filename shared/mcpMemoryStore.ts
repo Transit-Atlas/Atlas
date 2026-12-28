@@ -18,6 +18,7 @@ export interface MemoryData {
   vehicles?: Record<string, StudioVehiclesFile>;
   stopped?: Record<string, McpStoppedRoute[]>;
   ordinaryDays?: Record<string, Record<string, DayType[]>>;
+  routeLastDays?: Record<string, Record<string, string>>;
 }
 
 export function memoryStore(d: MemoryData): AtlasStore {
@@ -33,6 +34,7 @@ export function memoryStore(d: MemoryData): AtlasStore {
     },
     async stoppedRoutes(slug) { return d.stopped?.[slug] ?? null; },
     async ordinaryDays(slug) { return d.ordinaryDays?.[slug] ?? null; },
+    async routeLastDays(slug) { return d.routeLastDays?.[slug] ?? null; },
     async agenciesWithStopped() { return new Set(Object.keys(d.stopped ?? {})); },
     async index() { return d.index ?? null; },
     async historyIndex(slug) { const ag = d.history?.find(a => a.slug === slug); return ag ? ag.routes.map(r => [r.routeShortName, r.routeName ?? null]) : null; },

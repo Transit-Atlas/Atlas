@@ -147,6 +147,7 @@ pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
+pipeline/__tests__/searchPrune.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
 pipeline/__tests__/stopNoPlace-7785.test.ts
 pipeline/__tests__/storedJson-5206.test.ts
@@ -164,6 +165,7 @@ scripts/__tests__/askCheck-6029.test.ts
 scripts/__tests__/askCheckShort-7314.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
+scripts/__tests__/blindChecks-7839.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
 scripts/__tests__/bucketTextReaders-7760.test.ts
 scripts/__tests__/changelogMerge-6419.test.ts
