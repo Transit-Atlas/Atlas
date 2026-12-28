@@ -612,3 +612,4 @@ src/styles/__tests__/largerText-7578.test.ts
 scripts/__tests__/releaseCopy-7613.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts
 scripts/__tests__/devReleaseFiles-7770.test.ts
+scripts/__tests__/releaseFileFetch-7778.test.ts
