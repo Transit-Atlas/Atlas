@@ -18,7 +18,7 @@ import { percentText, countText } from './numberText.js';
 import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
 import { nearNormalSpacingLateText } from './noticeCopy/nearNormalSpacingLate.js';
 import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
-import { DAY_TYPES, dayTypeOfDate, type DayType } from './rules/days.js';
+import { DAY_TYPES, dayTypeOfDate, mondayOf, type DayType } from './rules/days.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -100,20 +100,35 @@ export interface WeekMetrics {
 }
 /** CIV-5237: one week of the trend: its main figures for the whole day and each time of day. */
 export type TrendFigures = Pick<WeekMetrics, 'late' | 'bunching' | 'extraWait'> & { delivered: { share: number; seen: number; notSeen: number } | null };
-export interface LiveTrendWeek { dates: string[]; healthyDates: string[]; bands: Partial<Record<LiveFigureBand, TrendFigures>> }
+export interface LiveTrendWeek { /** CIV-6241: the Monday of its calendar week; absent in entries saved before it, which could start on any day. */ week?: string; dates: string[]; healthyDates: string[]; bands: Partial<Record<LiveFigureBand, TrendFigures>> }
 /** A trend with every week's figures passed through `f` (the gap-trust filters, CIV-5237). */
 const mapTrend = (t: LiveTrendWeek[] | undefined, f: (x: TrendFigures) => TrendFigures) => t?.map(w => ({ ...w, bands: Object.fromEntries(Object.entries(w.bands).map(([b, x]) => [b, x && f(x)])) }));
 /**
- * CIV-5237: the published trend with this run's weeks added: a week this run also reached is replaced by its new
- * figures (same last day), every other published week is kept, newest first, at most LIVE_TREND_MAX_WEEKS.
+ * CIV-6241: the saved entries that are a whole calendar week, each marked with its Monday. An entry saved before the mark could start on any
+ * day or hold two days only; it counts when its dates are in one Monday-to-Sunday week and hold every day of the week the route runs, by all its entries.
+ */
+function calendarWeeks(trend: readonly LiveTrendWeek[]): Array<LiveTrendWeek & { week: string }> {
+  const dow = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
+  const runsOn = new Set(trend.flatMap(w => w.dates.map(dow)));
+  return trend.flatMap(w => {
+    if (w.week) return [{ ...w, week: w.week }];
+    const [week, ...others] = new Set(w.dates.map(mondayOf));
+    return week && !others.length && new Set(w.dates.map(dow)).size === runsOn.size ? [{ ...w, week }] : [];
+  });
+}
+/**
+ * CIV-5237: the published trend with this run's weeks added: one entry per calendar week (CIV-6241), newest first, at most
+ * LIVE_TREND_MAX_WEEKS. A week this run also reached gets its new figures, unless the run had fewer good days of it.
  */
 export function mergeTrend(published: readonly LiveTrendWeek[] | undefined, fresh: readonly LiveTrendWeek[] | undefined): LiveTrendWeek[] | undefined {
-  if (!fresh?.length) return published?.length ? [...published] : undefined;
-  const end = (w: LiveTrendWeek) => w.dates.at(-1) ?? '';
-  const byEnd = new Map((published ?? []).map(w => [end(w), w]));
-  for (const w of fresh) byEnd.set(end(w), w);
-  return [...byEnd.values()].sort((a, b) => end(b).localeCompare(end(a))).slice(0, LIVE_TREND_MAX_WEEKS);
+  const byWeek = new Map<string, LiveTrendWeek>();
+  for (const w of calendarWeeks([...(published ?? []), ...(fresh ?? [])])) {
+    if (w.healthyDates.length >= (byWeek.get(w.week)?.healthyDates.length ?? 0)) byWeek.set(w.week, w);
+  }
+  return byWeek.size ? [...byWeek].sort(([a], [b]) => b.localeCompare(a)).slice(0, LIVE_TREND_MAX_WEEKS).map(([, w]) => w) : undefined;
 }
+/** The trend a published route file holds; a route held back by hand carries it beside its reason (CIV-6241). */
+export const publishedTrend = (file: { v3?: { trend?: LiveTrendWeek[] }; trend?: LiveTrendWeek[] }): LiveTrendWeek[] | undefined => file.v3?.trend ?? file.trend;
 /** This week and last, with each time of day: the weekly figures, or their weekdays-only twin (CIV-5237). */
 export interface WeekPair { thisWeek: WeekMetrics; lastWeek: WeekMetrics; bands?: WeekBands }
 /** A week pair with every week passed through `f`, so a filter never misses the weekday twin (CIV-5237). */
@@ -224,7 +239,7 @@ export interface LiveV3 {
     saturdays?: WeekPair;
     sundays?: WeekPair;
   };
-  /** CIV-5237: every week the window reaches, newest first (older files: absent). */
+  /** CIV-5237: one entry per whole calendar week, newest first (mergeTrend; older files: absent). */
   trend?: LiveTrendWeek[];
   /** Stops, build-up and adherence for each time of day. The top-level `adherence`, `stops` and `buildup` are the 'all' entry. */
   /** CIV-5237 / CIV-5478: Late and Overnight are absent in older files. */
@@ -238,7 +253,7 @@ export interface LiveV3 {
 export type LiveDashboardResponse =
   | { status: 'ready'; agency: string; route: string; /** "504 King", for the page title (from the agency summary). */ routeTitle?: string | null; /** CIV-6166: the route's own short and long names from its feed (the agency summary row), so the title is labelled by the map card's rule (routeLabels) without parsing routeTitle. Missing on files written before it. */ routeName?: { shortName: string; longName: string | null } | null; generatedAt: string; replacementBuses: boolean; v3: LiveV3; note: string | null; /** Directions whose first stops are measured poorly (see `note`), and how many stops are affected. */ uncertainStart: UncertainStart[]; /** CIV-2000: Studio's view of a held route (gapsOnlyV3), with why its delays are hidden. */ held?: string }
   /** CIV-2000: a route the quality check holds back also carries what can still be trusted (gapsOnlyV3), for Studio. */
-  | { status: 'held'; reason: string; agency?: string; route?: string; generatedAt?: string; v3?: LiveV3; /** Studio's line (heldRouteLine), read from the full file: the gaps-only v3 no longer carries the delay counts it judges by. */ line?: string }
+  | { status: 'held'; reason: string; agency?: string; route?: string; generatedAt?: string; v3?: LiveV3; /** Its saved weeks, when it has no v3 to hold them (publishedTrend). */ trend?: LiveTrendWeek[]; /** Studio's line (heldRouteLine), read from the full file: the gaps-only v3 no longer carries the delay counts it judges by. */ line?: string }
   | { status: 'no_analysis' | 'unknown_route'; reason: string };
 
 /**
