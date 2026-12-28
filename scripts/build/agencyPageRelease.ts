@@ -4,6 +4,8 @@
  */
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { r2Get } from '../../pipeline/r2';
+import { keptOnDisk } from '../../pipeline/releaseReadsOnDisk';
 import { R2_PUBLIC_URL } from '../../shared/config';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
@@ -11,7 +13,8 @@ export type Feature = { geometry: { type: string }; properties: Record<string, u
 
 // CIV-315: release route files, cached per release so an interrupted full run can resume.
 const CACHE_ROOT = 'tmp/agency-pages-cache';
-export const useCache = !process.argv.includes('--no-cache');
+// A run that keeps the release's files it has read (ATLAS_RELEASE_READS) has them on disk already, so it makes no second copy.
+export const useCache = !process.argv.includes('--no-cache') && !process.env.ATLAS_RELEASE_READS;
 
 /** Delete every cached release but this one (each holds about 1.5 GB). */
 export function pruneReleaseCache(releaseId: string, cacheRoot: string | null = useCache ? CACHE_ROOT : null): void {
@@ -33,8 +36,8 @@ export async function getReleaseAgency(
   slug: string,
   cacheRoot: string | null = useCache ? CACHE_ROOT : null,
 ): Promise<RouteFile> {
-  const url = `${R2_PUBLIC_URL}/${agencyFileKey(release, slug)}`;
-  if (!cacheRoot) return (await fetchJson(url, isRouteFile)).data;
+  const key = agencyFileKey(release, slug);
+  if (!cacheRoot) return (await readJson(key, isRouteFile)).data;
   const dir = join(cacheRoot, release.releaseId);
   const file = join(dir, `${slug}.json`);
   if (existsSync(file)) {
@@ -46,7 +49,7 @@ export async function getReleaseAgency(
     }
     rmSync(file, { force: true });
   }
-  const { text, data } = await fetchJson(url, isRouteFile);
+  const { text, data } = await readJson(key, isRouteFile);
   mkdirSync(dir, { recursive: true });
   // Write then rename, so a run stopped mid-write never leaves a truncated file behind.
   writeFileSync(`${file}.part`, text);
@@ -54,16 +57,29 @@ export async function getReleaseAgency(
   return data;
 }
 
-/** Fetch and parse, retrying a failed request, a bad status, unparseable JSON or a failed shape check alike. */
-async function fetchJson<T>(url: string, check: (data: unknown) => data is T): Promise<{ text: string; data: T }> {
+/**
+ * CIV-7838: the text of a published file. With storage keys (the publish) it comes from the copies the release check kept, else
+ * straight from storage; without them (a run by hand on the Mac), from the public address.
+ */
+async function readText(key: string): Promise<string> {
+  if (process.env.R2_ACCESS_KEY_ID) {
+    const text = await keptOnDisk(r2Get)(key);
+    if (text === null) throw new Error(`${key} isn't in storage`);
+    return text;
+  }
+  const res = await fetch(`${R2_PUBLIC_URL}/${key}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${key}`);
+  return res.text();
+}
+
+/** Read and parse, retrying a failed request, a bad status, unparseable JSON or a failed shape check alike. */
+async function readJson<T>(key: string, check: (data: unknown) => data is T): Promise<{ text: string; data: T }> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= 4; attempt++) {
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-      const text = await res.text();
+      const text = await readText(key);
       const data: unknown = JSON.parse(text);
-      if (!check(data)) throw new Error(`Unexpected JSON shape for ${url}`);
+      if (!check(data)) throw new Error(`Unexpected JSON shape for ${key}`);
       return { text, data };
     } catch (err) {
       lastError = err;
@@ -73,6 +89,6 @@ async function fetchJson<T>(url: string, check: (data: unknown) => data is T): P
   throw lastError;
 }
 
-export async function fetchReleaseJson<T>(url: string): Promise<T> {
-  return (await fetchJson(url, (data: unknown): data is T => data != null)).data;
+export async function readReleaseJson<T>(key: string): Promise<T> {
+  return (await readJson(key, (data: unknown): data is T => data != null)).data;
 }

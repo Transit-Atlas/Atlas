@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../shared/artifactSchema';
 import {
   publicAgenciesExcludedFromRelease,
@@ -6,6 +8,7 @@ import {
   readMcpHealth,
   MCP_HEALTH_RETRY_MS,
   MCP_HEALTH_TRIES,
+  askReleaseFile,
   releaseFileExists,
   releasePublishError,
   type PublishEvidence,
@@ -301,5 +304,42 @@ describe('readMcpHealth', () => {
   it('tries 3 times, 30 seconds apart', () => {
     expect(MCP_HEALTH_TRIES).toBe(3);
     expect(MCP_HEALTH_RETRY_MS).toBe(30_000);
+  });
+});
+
+// CIV-7851: the read of the live release's file, against a server that really answers 429.
+describe('askReleaseFile', () => {
+  const asked: string[] = [];
+  let answers: number[] = [], server: Server, url = '';
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      asked.push(req.method!);
+      res.writeHead(answers.length > 1 ? answers.shift()! : answers[0], { 'content-type': 'application/json' }).end('{"releaseId":"release-a"}');
+    });
+    await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/atlas/release.json`;
+  });
+  afterAll(() => new Promise(done => server.close(done)));
+  const waits: number[] = [];
+  const ask = (...statuses: number[]) => {
+    answers = statuses; asked.length = waits.length = 0;
+    return askReleaseFile(url, 'GET', { sleep: async ms => { waits.push(ms); } });
+  };
+
+  it('reads the file after a 429 and a 500, with the waits the file checks use', async () => {
+    expect(await (await ask(429, 500, 200))!.json()).toEqual({ releaseId: 'release-a' });
+    expect(asked).toEqual(['GET', 'GET', 'GET']);
+    expect(waits).toEqual([1000, 2000]);
+  });
+
+  it('stops after a 429 every time, naming the file', async () => {
+    await expect(ask(429)).rejects.toThrow(/^Could not read http.*\/atlas\/release\.json after 5 attempts: HTTP 429$/);
+    expect(waits).toEqual([1000, 2000, 4000, 8000]);
+  });
+
+  it('says a 404 is not there, and stops at once on a 403', async () => {
+    expect(await ask(404)).toBeNull();
+    await expect(ask(403)).rejects.toThrow('HTTP 403');
+    expect(asked).toHaveLength(1);
   });
 });

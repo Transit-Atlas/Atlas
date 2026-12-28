@@ -146,6 +146,7 @@ pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
+pipeline/__tests__/searchPrune.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
 pipeline/__tests__/stopNoPlace-7785.test.ts
 pipeline/__tests__/storedJson-5206.test.ts
@@ -163,6 +164,7 @@ scripts/__tests__/askCheck-6029.test.ts
 scripts/__tests__/askCheckShort-7314.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
+scripts/__tests__/blindChecks-7839.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
 scripts/__tests__/bucketTextReaders-7760.test.ts
 scripts/__tests__/changelogMerge-6419.test.ts
@@ -301,10 +303,12 @@ scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
+scripts/audit/__tests__/agencyPlace-7838.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
+scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts
 scripts/records/changeRecordWorkflow.test.ts
 scripts/records/weeklyRollupIssues-2277.test.ts

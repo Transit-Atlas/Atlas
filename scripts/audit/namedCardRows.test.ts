@@ -62,6 +62,15 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(namesMatchingNothing(list, 'rtd-denver', [f(gs)])).toEqual([]);
     for (const change of [{ routeId: 'GS2' }, { directionId: 0 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'rtd-denver', [f({ ...gs, ...change })])).toEqual(['rtd-denver::GS::1|Weekday|amPeak']);
   });
+  it('a row named by its direction, and by its sign, is missed once either changes (CIV-7057)', () => {
+    const own = { routeId: '103', routeShortName: '103', directionId: 1, headsign: 'Decatur & Blue Diamond', day: 'Weekday' };
+    const plain = 'rtcsnv::103::Weekday::overnight::1', signed = `${plain}::decatur & blue diamond`, noName = 'cape-cod::::Saturday::evening::0';
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f(own)])).toEqual([]);
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f({ ...own, headsign: 'Elsewhere' })])).toEqual([signed]);
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f({ ...own, directionId: 0 })])).toEqual([plain, signed]);
+    expect(namesMatchingNothing({ kind: 'way', names: [noName] }, 'cape-cod', [f({ routeId: 'x', routeShortName: null, directionId: 0, day: 'Saturday' })])).toEqual([]);
+    expect(routeOffThatDay('way', noName, 'cape-cod', [f({ routeId: 'x', routeShortName: null, directionId: 0, day: 'Weekday' })])).toBe(true);
+  });
   it('a route with no service that day is told apart from a name gone stale', () => {
     const t3 = 't3-transit::76424|Saturday|midday', weekday = { routeId: '76424', routeShortName: '23', day: 'Weekday' };
     expect(routeOffThatDay('list', t3, 't3-transit', [f(weekday)])).toBe(true);

@@ -25,11 +25,12 @@ export function nightStartsAfter(day: readonly number[], next: readonly number[]
  * CIV-7752: one direction's starts in a day's file as that day's own: without the early ones that end the night before (NJ Transit 139 on Sunday: 2:07 AM), and
  * with this night's, which the next day's file holds (Metro-North Hudson on Sunday: 3:08 AM). This night's are written past midnight (24:15) up to 2 AM, and after
  * that by the clock, among the other trips from 2 to 6 AM. Where the day before can't tell, a quiet that ends by `first`, the day's first trip as given, does;
- * where that can't either, they stay as the file has them.
+ * where that can't either, all stay as the file has them, so no night is counted twice (NJ Transit 139 on Saturday: 2:08 AM, and then this night's 2:07).
  */
 export function ownDayStarts(day: readonly number[], before: readonly number[], next: readonly number[], first: number | null = null): number[] {
   const last = nightStartsAfter(before, day), cut = last ? null : dayFirstAfterNightTail(day);
   const morning = cut != null && cut < MINUTES_PER_DAY / 2 && first != null && !day.some(t => t >= Math.floor(first) && t < cut) ? cut : 0;
+  if (!last && !morning) return [...day].sort((a, b) => a - b);
   const own = day.filter(t => (last ? !last.includes(t + MINUTES_PER_DAY) : t >= morning)), night = nightStartsAfter(own, next) ?? [];
   return [...own, ...night.map(t => (t >= STRETCH_NIGHT_START_MIN ? t - MINUTES_PER_DAY : t))].sort((a, b) => a - b);
 }

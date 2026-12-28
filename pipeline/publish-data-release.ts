@@ -24,7 +24,7 @@ import { execFileSync, spawnSync } from 'child_process';
 import path from 'path';
 import { PMTiles } from 'pmtiles';
 import './loadEnv.js';
-import { r2DeleteKeys, r2Get, r2ListObjects, r2Put } from './r2.js';
+import { r2DeleteKeys, r2Get, r2ListObjects, r2ListOneLevel, r2Put } from './r2.js';
 import { pruneOldReleases } from './pruneReleases.js';
 import { pruneSearchIndex } from './searchPrune.js';
 import { RELEASE_HISTORY_KEY, appendReleaseHistory, markWentBackPast, releaseHistoryFromText } from '../shared/releaseHistory.js';
@@ -43,6 +43,7 @@ import {
   MCP_HEALTH_RETRY_MS,
   readMcpHealth,
   askMcpHealth,
+  askReleaseFile,
   publicAgenciesMissingFromRelease,
   releaseFileExists,
   publicCatalogSlugs,
@@ -75,10 +76,9 @@ const base = R2_PUBLIC_URL.replace(/\/$/, '');
 const bust = `v=${Date.now().toString(36)}`;
 
 async function fetchJson(key: string): Promise<Record<string, unknown> | null> {
-  const response = await fetch(`${base}/${key}?${bust}`, { cache: 'no-store' });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Could not read ${key}: HTTP ${response.status}`);
-  return await response.json() as Record<string, unknown>;
+  // CIV-7851: tried again after a 429 or a 5xx, as the file checks below are: one such answer stopped the whole publish.
+  const response = await askReleaseFile(`${base}/${key}?${bust}`, 'GET');
+  return response && await response.json() as Record<string, unknown>;
 }
 
 async function pmtilesName(key: string): Promise<unknown> {
@@ -191,23 +191,18 @@ if (stillBlocked.length) {
 // Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
 // older commit's tree without the module. A failure leaves the count out and never blocks the publish.
 try {
-  const { fetchHead } = await import('../shared/fetchHead.js');
-  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp, STAMP_BYTES } = await import('./releaseCodeVersions.js');
+  const { keptOnDisk } = await import('./releaseReadsOnDisk.js');
+  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp } = await import('./releaseCodeVersions.js');
+  // CIV-7838: the release check just above read each of these files, and a run that keeps its reads (ATLAS_RELEASE_READS) finds them on
+  // disk. Any other is read from storage, where a refused read stops the count instead of passing for a missing file.
+  const readFile = keptOnDisk(r2Get);
   const noFile: string[] = [];
   const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
-    const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
-    for (const bytes of STAMP_BYTES) {
-      const read = () => fetchHead(url, bytes, { signal: AbortSignal.timeout(20_000) });
-      // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
-      let response = await read().catch(() => null);
-      if (!response || response.status === 429 || response.status >= 500) response = await read();
-      if (response.status === 404) { noFile.push(slug); return []; }
-      if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
-      const head = (await response.text()).slice(0, bytes);
-      if (readsPastStamp(head)) return [builtCommitOf(head)];
-    }
-    throw new Error(`${slug}: no build stamp or routes in the first ${STAMP_BYTES[1]} bytes`);
-  }), 12)).flat();
+    const text = await readFile(agencyFileKey(manifest, slug, ''));
+    if (text === null) { noFile.push(slug); return []; }
+    if (!readsPastStamp(text)) throw new Error(`${slug}: no build stamp or routes in its file`);
+    return [builtCommitOf(text)];
+  }), 6)).flat();
   // A minute for the dates in all: the commits after that are listed with no date.
   const datesBy = Date.now() + 60_000;
   manifest.agenciesByCode = agenciesByCode(commits, commit => {
@@ -269,7 +264,7 @@ try {
 // the first real delete has been reviewed. Runs after the release prune, so it keeps exactly what the
 // remaining releases name.
 try {
-  await pruneSearchIndex({ dryRun: !process.argv.includes('--prune-search') }, { getText: r2Get, listObjects: r2ListObjects, deleteKeys: r2DeleteKeys });
+  await pruneSearchIndex({ dryRun: !process.argv.includes('--prune-search') }, { getText: r2Get, listObjects: r2ListObjects, listLevel: r2ListOneLevel, deleteKeys: r2DeleteKeys });
 } catch (err) {
   console.warn(`Release published, but the search prune failed: ${err instanceof Error ? err.message : err}`);
 }

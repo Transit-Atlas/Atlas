@@ -60,19 +60,27 @@ describe('live-publish-upload', () => {
     expect(backupProblem([], true)).toBeNull();
   });
 
+  // CIV-6241: a week is seven dates from its Monday; `week` is what mergeTrend marks it with.
+  const week = (monday: string) => ({ week: monday, dates: Array.from({ length: 7 }, (_, i) => new Date(Date.parse(`${monday}T12:00:00Z`) + i * 864e5).toISOString().slice(0, 10)), healthyDates: [], bands: {} });
+  const route = (...mondays: string[]) => JSON.stringify({ status: 'ready', v3: { trend: mondays.map(week) } });
   it('names a route that would lose published trend weeks, however many new ones it gains (CIV-7821)', () => {
-    const route = (...ends: string[]) => JSON.stringify({ status: 'ready', v3: { trend: ends.map(e => ({ dates: [e], healthyDates: [e], bands: {} })) } });
-    const published = new Map([['504.json', route('2026-12-20', '2026-12-13')], ['505.json', route('2026-12-20')], ['agency.json', '{}']]);
-    const next = (r504: string) => new Map([['504.json', r504], ['505.json', route('2026-12-27', '2026-12-20')], ['999.json', route('2026-12-27')], ['agency.json', '{}']]);
-    expect(lostTrendWeeks(published, next(route('2026-12-27', '2026-12-20', '2026-12-13')))).toEqual([]);
-    expect(lostTrendWeeks(published, next(route('2026-12-27', '2026-12-20')))).toEqual(['504.json']);
+    const published = new Map([['504.json', route('2026-12-14', '2026-12-07')], ['505.json', route('2026-12-14')], ['agency.json', '{}']]);
+    const next = (r504: string) => new Map([['504.json', r504], ['505.json', route('2026-12-21', '2026-12-14')], ['999.json', route('2026-12-21')], ['agency.json', '{}']]);
+    expect(lostTrendWeeks(published, next(route('2026-12-21', '2026-12-14', '2026-12-07')))).toEqual([]);
+    expect(lostTrendWeeks(published, next(route('2026-12-21', '2026-12-14')))).toEqual(['504.json']);
     expect(lostTrendWeeks(published, next('{"status":"held"}'))).toEqual(['504.json']);
+    expect(lostTrendWeeks(published, next(JSON.stringify({ status: 'held', trend: [week('2026-12-14'), week('2026-12-07')] })))).toEqual([]);
+  });
+  it('doesn\'t count the overlapping and short entries the repair drops as lost (CIV-6241)', () => {
+    const { week: _, ...whole } = week('2026-12-07'), old = (from: number, to: number) => ({ ...whole, dates: [...whole.dates, ...week('2026-12-14').dates].slice(from, to) });
+    const published = new Map([['504.json', JSON.stringify({ v3: { trend: [old(2, 9), whole, old(4, 6)] } })]]);
+    expect(lostTrendWeeks(published, new Map([['504.json', route('2026-12-07')]]))).toEqual([]);
+    expect(lostTrendWeeks(published, new Map([['504.json', route('2026-12-14')]]))).toEqual(['504.json']);
   });
   it('lets the oldest weeks go once a trend is full', () => {
-    const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
-    const route = (from: number) => JSON.stringify({ v3: { trend: Array.from({ length: LIVE_TREND_MAX_WEEKS }, (_, i) => ({ dates: [day(from + i)], healthyDates: [], bands: {} })) } });
-    expect(lostTrendWeeks(new Map([['1.json', route(0)]]), new Map([['1.json', route(1)]]))).toEqual([]);
-    expect(lostTrendWeeks(new Map([['1.json', route(1)]]), new Map([['1.json', route(0)]]))).toEqual(['1.json']);
+    const full = (from: number) => route(...Array.from({ length: LIVE_TREND_MAX_WEEKS }, (_, i) => new Date(Date.UTC(2026, 0, 5 + 7 * (from + i))).toISOString().slice(0, 10)));
+    expect(lostTrendWeeks(new Map([['1.json', full(0)]]), new Map([['1.json', full(1)]]))).toEqual([]);
+    expect(lostTrendWeeks(new Map([['1.json', full(1)]]), new Map([['1.json', full(0)]]))).toEqual(['1.json']);
   });
 
   it('publishes from the save made just before, unless it is of other files or a report was published since (CIV-7821)', () => {

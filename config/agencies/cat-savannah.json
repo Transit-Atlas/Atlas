@@ -13,7 +13,7 @@
     32.221,
     -80.959
   ],
-  "feedUrl": "https://catchacat.org/wp-content/uploads/CAT_S70_GTFSExport_2026-08-27.zip",
+  "feedUrl": "https://catchacat.org/wp-content/uploads/CAT_S71_GTFSExport_2026-11-23.zip",
   "historyMdbFeedIds": [
     "mdb-2080",
     "mdb-351"
@@ -81,5 +81,10 @@
   "lastServiceWeek": "e635e906ca81879a",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260831",
-  "lastFeedContentKey": "b47cf5dc5ef9feae"
+  "lastFeedContentKey": "b47cf5dc5ef9feae",
+  "dataLicense": {
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-28"
+  }
 }

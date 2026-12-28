@@ -70,9 +70,20 @@ export const MCP_ANSWER_NOTES = {
   giveEndDate: (end: string) => longDate(end)
     ? `Give the schedule's end date with the figures, in the same answer: the schedule runs until ${longDate(end)}.`
     : `Say with the figures that the agency's schedule gives ${end}.`,
+  giveEndDateLine: (line: string) => `Give the schedule's end date with the figures, in the same answer: ${line}`,
 
   // CIV-6870 (#2101): the figures are a holiday or break week's, so an answer that leaves it out reads as the usual service.
   temporarySchedule: 'Say this with the figures, in the same answer: they are the temporary schedule\'s, not the usual service. The schedule\'s end date is the whole file\'s, not the temporary schedule\'s. Atlas doesn\'t know the reason for it.',
+
+  // CIV-7090 (Strategy, 2026-12-28): an agency whose file lists most routes only to a date.
+  mostRoutesEnd: 'Say this with the figures, in the same answer. It is what the agency\'s file lists: never say the agency has shut down, and give no reason for it.',
+  routeLastDay: (route: string, date: string) => `${route}'s last day in the agency's schedule was ${date}.`,
+  routePastLastDay: (route: string, date: string): string => `${MCP_ANSWER_NOTES.routeLastDay(route, date)} Say so first, and give these figures only as the ones it had then.`,
+  routePastLastDayHidden: (route: string, date: string, days: number): string => `${MCP_ANSWER_NOTES.routeLastDay(route, date)} That is over ${days} days ago, so Atlas no longer shows its figures: say so, and give no frequency or headway for this route.`,
+  routeRunsOn: (date: string) => `These figures are from the last full week before most of the agency's routes ended (${date}). This route still runs, and its times may have changed since.`,
+  namedRouteRunsOn: (routes: readonly string[], date: string) => `The figures for ${joinList(routes)} are from the last full week before most of the agency's routes ended (${date}). ${routes.length === 1 ? 'This route still runs, and its' : 'These routes still run, and their'} times may have changed since.`,
+  noFiguresForRoute: 'too long ago: give no figures for it',
+  routesPastLastDay: 'Each of these is a route and its last day in the agency\'s schedule, which has passed. Say so for any of them you name, and give its figures only as the ones it had then. This comes before any other note here about these routes having trips, and counts and totals here still include them: say so where you give one.',
 
   // list_agencies
   // CIV-5509 (#1711 E6): a country no agency in Atlas has says so, with the countries Atlas does cover.
