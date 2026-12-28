@@ -14,6 +14,8 @@ import { basename, dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Plugin } from 'vite';
+import { agencyReuseHolders, type AgencyFilePointer } from '../shared/agencyReuse';
+import { RELEASE_POINTER_KEY } from '../shared/rules/paths';
 
 const KEY = /^\/atlas-data\/(atlas\/releases\/(release-[a-z0-9]+)\/(?:agencies\/[a-z0-9][\w-]*\.json|[\w-]+\.pmtiles))$/;
 /** The file a request asks for and its release; null for anything that isn't kept. */
@@ -22,8 +24,6 @@ export function releaseFile(url: string | undefined): { key: string; release: st
   return m && { key: m[1], release: m[2], tiles: m[1].endsWith('.pmtiles') };
 }
 
-/** Releases kept: the live one and the one before it, which a rollback or a comparison opens. */
-export const KEEP_RELEASES = 2;
 /** Disk left free: with less, nothing more is kept. */
 export const KEEP_FREE = 20e9;
 /** How long another dev server may take over a tile file before its claim is dropped. */
@@ -54,25 +54,53 @@ export function releaseFileStore({ root, target, fetchFile = fetch, room = () =>
     return null;
   }
 
-  function dropOldReleases(release: string): void {
+  /**
+   * Keeps every release the live pointer names (its own and those that hold its reused agencies, CIV-6370) and the newest other
+   * one, and drops the rest. With no pointer to go by, nothing is dropped.
+   */
+  async function dropOldReleases(release: string): Promise<void> {
     const folder = join(root, 'atlas/releases');
-    const others = readdirSync(folder).filter(name => name !== release).sort((a, b) => statSync(join(folder, b)).birthtimeMs - statSync(join(folder, a)).birthtimeMs);
-    for (const old of others.slice(KEEP_RELEASES - 1)) rmSync(join(folder, old), { recursive: true, force: true });
+    if (readdirSync(folder).length <= 2) return; // the live one and one other: nothing to drop
+    const answer = await fetchFile(`${target}/${RELEASE_POINTER_KEY}`, { cache: 'no-store' });
+    const live = await answer.json() as Partial<AgencyFilePointer>;
+    if (!answer.ok || !live.releaseId) return;
+    const holders = agencyReuseHolders(live), here = readdirSync(folder), born = (name: string) => statSync(join(folder, name)).birthtimeMs;
+    const others = here.filter(name => name !== live.releaseId && name !== release).sort((a, b) => born(b) - born(a));
+    // The newest one the pointer doesn't name stays too: the one this page asked for, unless the pointer names that.
+    const spare = release === live.releaseId || holders.includes(release) ? others.find(name => !holders.includes(name)) : release;
+    for (const old of others.filter(name => name !== spare)) {
+      if (!holders.includes(old)) { rmSync(join(folder, old), { recursive: true, force: true }); continue; }
+      for (const tiles of readdirSync(join(folder, old)).filter(name => name.includes('.pmtiles'))) rmSync(join(folder, old, tiles), { force: true }); // 300 MB, and only its agency files are used
+    }
+  }
+
+  /** What an ended dev server had of a file, which `tiles` left under this one's name; null when there is none, or no ETag to go on from. */
+  function half(file: string, part: string): { size: number; etag: string } | null {
+    try {
+      const etag = readFileSync(`${file}.etag`, 'utf8'), { size } = statSync(part);
+      return size && /^"/.test(etag) ? { size, etag } : null;
+    } catch { return null; }
   }
 
   async function load(key: string, release: string): Promise<Kept | Response> {
     // As it is stored: a compressed answer has no length to check, and its ETag is only roughly the file's.
-    const answer = await fetchFile(`${target}/${key}`, { headers: { 'accept-encoding': 'identity' } });
-    if (!answer.ok || !answer.body) return answer;
-    const file = join(root, key), part = `${file}.${process.pid}.part`, isNew = !existsSync(join(root, 'atlas/releases', release));
+    const file = join(root, key), part = `${file}.${process.pid}.part`, had = half(file, part);
+    const answer = await fetchFile(`${target}/${key}`, { headers: { 'accept-encoding': 'identity', ...(had && { range: `bytes=${had.size}-`, 'if-range': had.etag }) } });
+    // The rest of the very file it was: `if-range` gives the whole of any other, and what isn't the rest is not added to it.
+    const rest = had && answer.status === 206 && answer.headers.get('etag') === had.etag && answer.headers.get('content-range')?.startsWith(`bytes ${had.size}-`) ? had.size : 0;
+    if (!rest) rmSync(part, { force: true });
+    if (!answer.ok || !answer.body || (answer.status === 206 && !rest)) return answer;
+    const isNew = !existsSync(join(root, 'atlas/releases', release));
     mkdirSync(dirname(file), { recursive: true });
-    if (isNew) dropOldReleases(release);
+    if (isNew) void dropOldReleases(release).catch(() => {}); // tried again with the next new release
     try {
-      await pipeline(Readable.fromWeb(answer.body as Parameters<typeof Readable.fromWeb>[0]), createWriteStream(part));
+      writeFileSync(`${file}.etag`, answer.headers.get('etag') ?? '');
+      await pipeline(Readable.fromWeb(answer.body as Parameters<typeof Readable.fromWeb>[0]), createWriteStream(part, { flags: rest ? 'a' : 'w' }));
       const size = statSync(part).size, said = answer.headers.get('content-length');
-      if (said && !answer.headers.get('content-encoding') && Number(said) !== size) throw new Error(`${basename(key)} came cut short`);
+      if (said && !answer.headers.get('content-encoding') && Number(said) !== size - rest) throw new Error(`${basename(key)} came cut short`);
       const meta: Meta = { size, etag: answer.headers.get('etag'), type: answer.headers.get('content-type') ?? 'application/json', cache: answer.headers.get('cache-control') };
       renameSync(part, file);
+      rmSync(`${file}.etag`, { force: true });
       writeFileSync(`${file}.meta`, JSON.stringify(meta));
       const whole = kept(key);
       if (!whole) throw new Error(`${basename(key)} isn't what storage sent`);
@@ -96,7 +124,13 @@ export function releaseFileStore({ root, target, fetchFile = fetch, room = () =>
       const have = kept(key);
       if (have || pending.has(key) || room() < KEEP_FREE) return have;
       const claim = join(root, `${key.replaceAll('/', '_')}.claim`);
-      try { if (Date.now() - statSync(claim).mtimeMs > CLAIM_MS || !running(Number(readFileSync(claim, 'utf8')))) rmSync(claim, { force: true }); } catch { /* no claim */ }
+      try {
+        const pid = readFileSync(claim, 'utf8'), gone = !running(Number(pid));
+        const part = `${join(root, key)}.${pid}.part`;
+        // It can't write to it any more, so what it had of the file is gone on with: a test script often ends before all of it is here.
+        if (gone && existsSync(part)) renameSync(part, `${join(root, key)}.${process.pid}.part`);
+        if (gone || Date.now() - statSync(claim).mtimeMs > CLAIM_MS) rmSync(claim, { force: true });
+      } catch { /* no claim */ }
       try { writeFileSync(claim, String(process.pid), { flag: 'wx' }); } catch { return null; } // another dev server is fetching it
       void once(key, release).catch(() => {}).finally(() => rmSync(claim, { force: true }));
       return null;
