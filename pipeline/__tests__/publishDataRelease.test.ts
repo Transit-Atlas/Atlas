@@ -349,6 +349,8 @@ describe('publish-data-release', () => {
 
     it('deletes nothing, and says so on the run, when the list cannot be read', async () => {
       pastReleases([1, 2, 3, 4]);
+      // A list that already names the new release, so only the refused read can stop the clean-up.
+      bucket.set(HISTORY, JSON.stringify([...JSON.parse(bucket.get(HISTORY)!), { releaseId: RELEASE, generatedAt: manifest.generatedAt }]));
       let refused = 0;
       // Only the publish's own read is refused: the clean-up's read right after would have worked, as it did that morning.
       r2Get.mockImplementation(async key => { if (key === HISTORY && refused++ === 0) throw new Error('Too many requests'); return bucket.get(key) ?? null; });
