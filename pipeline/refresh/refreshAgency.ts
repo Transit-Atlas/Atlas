@@ -1,7 +1,8 @@
 /** Refresh of one agency: fetch, gate, write artifacts and metadata (CIV-4131, split out of refresh.ts). */
 import { pipelineRunDateYmd } from '../pipelineTimeZone.js';
 import '../loadEnv.js';
-import { r2Put, r2ListOneLevel, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
+import { putStoredJson } from '../compressedFiles.js';
+import { r2ListOneLevel, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
@@ -49,7 +50,7 @@ import { STRETCHES_SUFFIX } from '../../shared/rules/paths.js';
 /** CIV-7610: this run's agency files, sent as each agency finishes unless the stored one already has the same bytes. */
 export const agencyFileUploads = unchangedSkipper({
   listTopLevel: async () => (await r2ListOneLevel('atlas/')).objects,
-  put: (key, body) => r2Put(key, body),
+  put: putStoredJson,
 });
 
 export async function refreshAgency(

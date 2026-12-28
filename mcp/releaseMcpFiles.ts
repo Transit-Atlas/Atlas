@@ -27,6 +27,7 @@ import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type Li
 import { planReuse, reuseHolders, servedFiles, servedProblems, type HeldFile } from './releaseReuse';
 import { hostedReads } from './hostedReads';
 import { createHash } from 'node:crypto';
+import { s3Text } from '../shared/storedText';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
@@ -111,7 +112,7 @@ async function buildFiles(): Promise<void> {
       for (const o of page.Contents ?? []) {
         const name = o.Key!.slice(STUDIO_FILES_PREFIX.length);
         if (!isStudioFileName(name) || existsSync(join(dir, name))) continue;
-        const body = await (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: o.Key! }))).Body!.transformToString();
+        const body = await s3Text(await s3.send(new GetObjectCommand({ Bucket: bucket, Key: o.Key! })));
         JSON.parse(body); // never pass on a broken file
         writeFileSync(join(dir, name), body); fetched++;
       }

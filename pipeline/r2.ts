@@ -12,7 +12,9 @@
  */
 import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
+import { s3Text } from '../shared/storedText.js';
 import { createHash } from 'node:crypto';
+import { keptReleaseText } from './keptReleaseReads.js';
 import { appendFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { stagingBucketProblem } from './stagingGuard.js';
@@ -157,11 +159,17 @@ export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export interface R2PutOptions {
   /** Stored on the object and served as its Cache-Control header. */
   cacheControl?: string;
+  /** How the body is compressed (CIV-7760). Only for r2PutBytes: the rclone fallback doesn't pass it on. */
+  contentEncoding?: string;
 }
 
 /** The S3 object metadata shared by every upload path, so single PUT, multipart and rclone agree. */
-export function r2ObjectHeaders(contentType: string, options: R2PutOptions = {}): { ContentType: string; CacheControl?: string } {
-  return options.cacheControl ? { ContentType: contentType, CacheControl: options.cacheControl } : { ContentType: contentType };
+export function r2ObjectHeaders(contentType: string, options: R2PutOptions = {}): { ContentType: string; CacheControl?: string; ContentEncoding?: string } {
+  return {
+    ContentType: contentType,
+    ...(options.cacheControl ? { CacheControl: options.cacheControl } : {}),
+    ...(options.contentEncoding ? { ContentEncoding: options.contentEncoding } : {}),
+  };
 }
 
 async function rclonePutFile(key: string, filePath: string, bucket: string, options: R2PutOptions = {}): Promise<void> {
@@ -223,6 +231,11 @@ async function r2PutRaw(key: string, body: string | Buffer | import('fs').ReadSt
 export async function r2Put(key: string, body: string, contentType = 'application/json', options: R2PutOptions = {}): Promise<string> {
   await r2PutRaw(key, body, contentType, publicBucketName(), undefined, options);
   return r2PublicUrl(key);
+}
+
+/** Upload bytes to R2 in one request. */
+export async function r2PutBytes(key: string, body: Buffer, contentType: string, options: R2PutOptions = {}): Promise<void> {
+  await r2PutRaw(key, body, contentType, publicBucketName(), body.length, options);
 }
 
 /**
@@ -306,11 +319,13 @@ export async function r2PutArchiveJson(key: string, body: string): Promise<void>
 }
 
 async function r2GetRaw(key: string, bucket: string): Promise<string | null> {
+  const kept = process.env.ATLAS_KEPT_RELEASE && bucket === publicBucketName() ? await keptReleaseText(key) : null; // CIV-7773: dry runs only
+  if (kept !== null) return kept;
   const client = getR2Client();
   return withR2Retries(async () => {
     try {
       const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-      return await res.Body!.transformToString();
+      return await s3Text(res);
     } catch (err) { return nullIfMissing(err); }
   });
 }

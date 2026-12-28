@@ -27,7 +27,7 @@ import './loadEnv.js';
 import { r2DeleteKeys, r2Get, r2ListObjects, r2Put } from './r2.js';
 import { pruneOldReleases } from './pruneReleases.js';
 import { pruneSearchIndex } from './searchPrune.js';
-import { RELEASE_HISTORY_KEY, appendReleaseHistory } from '../shared/releaseHistory.js';
+import { RELEASE_HISTORY_KEY, appendReleaseHistory, markWentBackPast, releaseHistoryFromText } from '../shared/releaseHistory.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { R2_PUBLIC_URL } from '../shared/config.js';
@@ -191,12 +191,13 @@ if (stillBlocked.length) {
 // Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
 // older commit's tree without the module. A failure leaves the count out and never blocks the publish.
 try {
+  const { fetchHead } = await import('../shared/fetchHead.js');
   const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp, STAMP_BYTES } = await import('./releaseCodeVersions.js');
   const noFile: string[] = [];
   const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
     const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
     for (const bytes of STAMP_BYTES) {
-      const read = () => fetch(url, { headers: { Range: `bytes=0-${bytes - 1}` }, signal: AbortSignal.timeout(20_000) });
+      const read = () => fetchHead(url, bytes, { signal: AbortSignal.timeout(20_000) });
       // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
       let response = await read().catch(() => null);
       if (!response || response.status === 429 || response.status >= 500) response = await read();
@@ -229,19 +230,31 @@ await r2Put(RELEASE_POINTER_KEY, JSON.stringify(manifest, null, 2));
 await bumpPublicDataVersion(`release ${manifest.releaseId}`);
 // Public list of every release, read by the changelog page. A failure here must not undo or
 // hide the publish above, and an unreadable existing file is never overwritten.
+// CIV-7815: read straight from storage (the public address refuses GitHub's machines when busy). The release this one
+// replaces is added too, so one an earlier publish couldn't add gets on the list here.
+let listProblem = '';
 try {
-  const history = await fetchJson(RELEASE_HISTORY_KEY);
+  const history = releaseHistoryFromText(await r2Get(RELEASE_HISTORY_KEY));
+  const replaced = { releaseId: currentRelease?.releaseId, generatedAt: currentRelease?.generatedAt };
   await r2Put(RELEASE_HISTORY_KEY, JSON.stringify(
-    appendReleaseHistory(history, { releaseId: manifest.releaseId, generatedAt: manifest.generatedAt }), null, 2));
+    markWentBackPast(appendReleaseHistory(history, replaced, { releaseId: manifest.releaseId, generatedAt: manifest.generatedAt }), replaced.releaseId, manifest.releaseId), null, 2));
 } catch (err) {
-  console.warn(`Release published, but ${RELEASE_HISTORY_KEY} was not updated: ${err instanceof Error ? err.message : err}`);
+  listProblem = `The list of past releases (${RELEASE_HISTORY_KEY}) was not updated: ${err instanceof Error ? err.message : err}`;
 }
 // Retention: keep the live release plus the previous two. Like the history write, a failure
-// here never undoes the publish.
-try {
-  await pruneOldReleases({ dryRun: process.argv.includes('--prune-dry-run') });
-} catch (err) {
-  console.warn(`Release published, but pruning old releases failed: ${err instanceof Error ? err.message : err}`);
+// here never undoes the publish. The clean-up decides by that list, so without it nothing is deleted.
+let pruneProblem = '';
+if (!listProblem) {
+  try {
+    await pruneOldReleases({ dryRun: process.argv.includes('--prune-dry-run') });
+  } catch (err) {
+    pruneProblem = `Pruning old releases failed: ${err instanceof Error ? err.message : err}`;
+  }
+}
+if (listProblem || pruneProblem) {
+  const said = listProblem ? `${listProblem}. No old release was deleted, and none will be until the list names the live one.` : pruneProblem;
+  console.error(`::error title=Release published, clean-up needs a look::${said.replace(/\s+/g, ' ')}`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Release published, clean-up needs a look\n\n${said}\n`);
 }
 // Old rebuild folders, atlas/runs/<run id>/ (CIV-6066): listed, then deleted, after every release, within
 // the limits in runsPrune.ts. Imported here, not at the top: publish-built-release runs this file on an

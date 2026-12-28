@@ -3,7 +3,7 @@
  * (RELEASES_TO_KEEP in releasePrune.ts). Only ever touches atlas/releases/<id>/ keys.
  */
 import { r2Get, r2ListObjects, r2DeleteKeys } from './r2.js';
-import { RELEASE_HISTORY_KEY, parseReleaseHistory } from '../shared/releaseHistory.js';
+import { RELEASE_HISTORY_KEY, releaseHistoryFromText } from '../shared/releaseHistory.js';
 import { agencyKeysStillServed, assertDeletableKeys, keysStillServed, planReleasePrune, pointerReferencedIds, releaseIdOfKey, type PrunePlan } from './releasePrune.js';
 import { releaseMcpPrefix } from '../shared/rules/paths.js';
 import type { SplitManifest } from '../shared/mcpSplitStore.js';
@@ -22,8 +22,7 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
   const liveText = liveRaw;
   const liveId = (JSON.parse(liveText) as { releaseId?: string }).releaseId;
   if (!liveId) throw new Error('atlas/release.json has no releaseId; not pruning.');
-  const historyRaw = await r2Get(RELEASE_HISTORY_KEY);
-  const history = historyRaw ? parseReleaseHistory(JSON.parse(historyRaw)) : [];
+  const history = releaseHistoryFromText(await r2Get(RELEASE_HISTORY_KEY));
 
   const objects = await r2ListObjects('atlas/releases/');
   const byId = new Map<string, { keys: string[]; bytes: number }>();
@@ -47,7 +46,7 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
   // CIV-6370: file groups a kept (or newer, mid-upload) release serves from a pruned one stay. A kept release whose MCP
   // manifest can't be read stops the prune, so nothing it might serve is deleted.
   const reuse: Array<Record<string, string> | undefined> = [];
-  for (const id of [...plan.keep, ...plan.skippedNewer]) {
+  for (const id of [...plan.keep, ...plan.skippedNewer, ...plan.unlisted]) {
     const raw = await r2Get(`${releaseMcpPrefix(id)}/manifest.json`);
     if (raw == null) { if (plan.keep.includes(id) && byId.get(id)!.keys.some(k => k.startsWith(`${releaseMcpPrefix(id)}/`))) throw new Error(`${id} has MCP files but no MCP manifest; not pruning.`); continue; }
     reuse.push((JSON.parse(raw) as SplitManifest).reuse);
@@ -57,7 +56,7 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
   // keeps every agency file of the pruned releases this time, since it may name any of them once done.
   const agencyReuse: Array<Record<string, string> | undefined> = [(JSON.parse(liveText) as { agencyReuse?: Record<string, string> }).agencyReuse];
   let keepAllAgencyFiles = false;
-  for (const id of [...plan.keep, ...plan.skippedNewer]) {
+  for (const id of [...plan.keep, ...plan.skippedNewer, ...plan.unlisted]) {
     const raw = await r2Get(`atlas/releases/${id}/manifest.json`);
     const hasAgencies = byId.get(id)!.keys.some(k => k.startsWith(`atlas/releases/${id}/agencies/`));
     if (raw == null) {
@@ -83,6 +82,7 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
 
   console.log(`Release prune: live ${liveId}, keeping ${plan.keep.join(', ')}.`);
   if (plan.skippedNewer.length) console.log(`  Skipping releases newer than live: ${plan.skippedNewer.join(', ')}`);
+  if (plan.unlisted.length) console.log(`::warning::Not on the list of past releases, so left alone: ${plan.unlisted.join(', ')}`);
   for (const id of plan.delete) {
     console.log(`  ${opts.dryRun ? 'Would delete' : 'Deleting'} ${id}: ${byId.get(id)!.keys.length} files, ${(bytesById[id] / 1e9).toFixed(2)} GB`);
   }

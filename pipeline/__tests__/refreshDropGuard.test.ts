@@ -73,8 +73,8 @@ describe('refresh drop guard', () => {
     expect(gate).toBeGreaterThan(0);
     expect(publish).toBeGreaterThan(gate);
     // The only R2 artifact write is inside publishRow.
-    expect(reprocessSource.match(/r2Put\(/g)).toHaveLength(1);
-    expect(reprocessSource.indexOf('r2Put(')).toBeGreaterThan(reprocessSource.indexOf('async function publishRow'));
+    expect(reprocessSource.match(/putStoredJson\(/g)).toHaveLength(1);
+    expect(reprocessSource.indexOf('putStoredJson(')).toBeGreaterThan(reprocessSource.indexOf('async function publishRow'));
   });
 
   it('reprocess --write applies the country-launch gate before processing and before any write (#668)', () => {
@@ -82,7 +82,7 @@ describe('refresh drop guard', () => {
     expect(reprocessSource).toMatch(/const targets = selected\.filter\(agency => shouldProcess\(agency\) && !countrySkips\.has\(agency\.slug\)\)/);
     const assertAt = reprocessSource.indexOf('assertCountryMayWriteToR2({');
     expect(assertAt).toBeGreaterThan(reprocessSource.indexOf('async function publishRow'));
-    expect(reprocessSource.indexOf('r2Put(')).toBeGreaterThan(assertAt);
+    expect(reprocessSource.indexOf('putStoredJson(')).toBeGreaterThan(assertAt);
   });
 
   // CIV-7610: the gate is one function (releaseGateRun.ts) that the build runs before its first upload and publish runs before it moves
