@@ -447,6 +447,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     // MapLibre spawns its worker as `type: 'module'` (see src/lib/mapStyle.ts).
     worker: {
       format: 'es',
+      plugins: () => [devOnlyData],
     },
     build: {
       rollupOptions: {
