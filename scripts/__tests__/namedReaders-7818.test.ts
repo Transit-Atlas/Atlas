@@ -1,0 +1,42 @@
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { endLine } from '../ops/count-reads.mjs';
+import { jobReads, readerLines, readsInLog, type LoggedRun } from '../ops/namedReaders';
+import { atlasReads, quarters } from '../ops/r2-ops-check';
+
+const DAY = '2026-12-29', at = `${DAY}T10:00:00.1234567Z`;
+const said = (read: number, kinds: Record<string, number>, write = 0, list = 0) => endLine('made-up.ts', { read, write, list }, kinds)!;
+const run = (id: number, name: string, path = '.github/workflows/made-up.yml'): LoggedRun => ({ id, name, path, created_at: at, updated_at: at });
+
+describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => {
+  it('reads the line a script ends with, on that day only', () => {
+    const log = [`${at} other text`, `${at} ${said(1_234_567, { 'agency files': 1_234_000, other: 567 }, 1_002, 3)}`, `${at} ${said(5, { other: 5 })}`, `2026-12-28T23:59:59Z ${said(99, { other: 99 })}`].join('\n');
+    expect(readsInLog(log, DAY)).toEqual({ read: 1_234_572, write: 1_002, list: 3, kinds: { 'agency files': 1_234_000, other: 572 } });
+    expect(readsInLog(`${at} nothing here`, DAY)).toBeNull();
+  });
+
+  it('adds up each job\'s runs, counts a log once, and says which it could not read or did not look at', async () => {
+    const zip = (line: string) => zipSync({ '0_job.txt': strToU8(`${at} ${line}\n`), 'job/5_step.txt': strToU8(`${at} ${line}\n`) });
+    const logs: Record<number, Uint8Array> = { 1: zip(said(100, { 'map tiles': 100 })), 2: zip(said(50, { 'map tiles': 50 })), 3: zip(said(400, { History: 400 }, 7)), 4: zip('nothing') }, asked: number[] = [];
+    const runs = [run(1, 'Small'), run(2, 'Small'), run(3, 'Big'), run(4, 'Quiet'), run(5, 'Lost'), run(6, 'Checks', '.github/workflows/worker-check-tag.yml')];
+    const got = await jobReads(runs, DAY, async id => { asked.push(id); if (!logs[id]) throw new Error('410'); return logs[id]; });
+    expect(got).toMatchObject({ jobs: [{ job: 'Big', runs: 1, read: 400, write: 7 }, { job: 'Small', runs: 2, read: 150 }], unread: 1, checks: 1 });
+    expect(asked).not.toContain(6);
+    const lines = readerLines(got, 1_000, DAY);
+    expect(lines[0]).toContain('550 of 1,000 reads (55%)');
+    expect(lines).toContain('  400  Big, 1 run: History 400; 7 writes, 0 lists');
+    // A read nobody counted shows up as not named.
+    expect(lines.some(l => l.startsWith('  450  not named'))).toBe(true);
+    expect(lines.join('\n')).toMatch(/1 run's log could not be read/);
+    expect(readerLines(got, 500, DAY).join('\n')).toMatch(/50 more counted than Cloudflare has/);
+  });
+
+  it('sets them beside the reads of Atlas\'s own storage, not another project\'s', () => {
+    const row = (bucket: string, action: string, requests: number, date = DAY) => ({ date, bucket, action, requests });
+    expect(atlasReads([row('atlas', 'GetObject', 5), row('atlas-live', 'HeadObject', 3), row('atlas', 'PutObject', 100), row('made-up', 'GetObject', 100), row('atlas', 'GetObject', 100, '2026-12-28')], DAY)).toBe(8);
+  });
+
+  it('asks for a day\'s runs in quarters that cover it whole', () => {
+    expect(quarters(DAY)).toEqual([`${DAY}T00:00:00Z..${DAY}T05:59:59Z`, `${DAY}T06:00:00Z..${DAY}T11:59:59Z`, `${DAY}T12:00:00Z..${DAY}T17:59:59Z`, `${DAY}T18:00:00Z..${DAY}T23:59:59Z`]);
+  });
+});
