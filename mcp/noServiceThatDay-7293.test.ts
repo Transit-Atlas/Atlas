@@ -162,19 +162,19 @@ describe('asked at a stop (stop_frequency)', () => {
   it('says what today runs too, and passes no route ids out as fields', async () => {
     const had = process.env.ATLAS_MCP_NOW_AT;
     process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-26T18:00:00Z') / 1000);
+    const at = (id: string, name: string, routeIds: string[], lat: number) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [-88.41, lat] }, properties: { stopId: id, stopName: name, routeIds } });
+    const line = (routeId: string, day: string, stopOrder: string[]) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { routeId, routeShortName: '11', routeLongName: 'Oneida', routeType: 3, day, directionId: 0, headsign: 'Downtown', stopOrder, departuresInDay: 2, departuresByHour: { 7: 1, 8: 1 } } });
     try {
-      const at = (listed: Route[], here: string[]) => {
-        use({ ...VALLEY, routes: listed }, { more: {
-          meta: async () => new Map([['fixture', { shortName: '', parentAgency: null, timezone: 'America/Chicago' }]]),
-          stops: async () => [{ ...stop, routeIds: here }, { ...stop, id: 's2', name: 'Far End', routeIds: listed.map(([id]) => id) }],
-          serviceDates: async () => ({ from: '20261226', days: 1, agencies: { fixture: { routes: [], patterns: [null], dates: [0] } } }),
-        } });
-        return handlers.stop_frequency({ agency: 'fixture', stop: 'Transit Center', route: '11', day: 'Saturday' }) as Promise<Record<string, unknown>>;
-      };
-      for (const listed of [[['11', '11', WEEKDAY], ['1', '1', WEEKDAY | SATURDAY]], [['11', '11', WEEKDAY], ['11-SAT', '11', SATURDAY]]] as Route[][]) {
-        const a = await at(listed, listed.map(([id]) => id).filter(id => id !== '11-SAT'));
+      // Weekdays only; then with a Saturday version, under an id of its own, that doesn't come to this stop.
+      for (const more of [[], [line('11-SAT', 'Saturday', ['s2', 's3'])]]) {
+        data.useStore(memoryStore({
+          catalog: [{ slug: 'fixture', name: 'Valley Transit', region: 'Wisconsin', lastFeedExpiry: '20271231' }], meta: { fixture: { shortName: null, parentAgency: null, timezone: 'America/Chicago' } }, index: [],
+          files: { fixture: [line('11', 'Weekday', ['s1', 's2']), ...more, at('s1', 'Transit Center', ['11'], 44.26), at('s2', 'Far End', ['11', '11-SAT'], 44.4), at('s3', 'Farther', ['11-SAT'], 44.5)] },
+          serviceDates: { from: '20261226', days: 1, agencies: { fixture: { routes: [], patterns: [null], dates: [0] } } },
+        } as never));
+        const a = await handlers.stop_frequency({ agency: 'fixture', stop: 'Transit Center', route: '11', day: 'Saturday' }) as Record<string, unknown>;
         expect(a.noFiguresNote).toBeTruthy();
-        expect(a.today).toMatch(/^(This route|Valley Transit's timetable) has no .* on Saturday, December 26\./);
+        expect(a.today).toMatch(/^Valley Transit's timetable has no (trips|buses) on Saturday, December 26\./);
         expect(Object.keys(a).filter(k => /^\d+$/.test(k))).toEqual([]);
       }
     } finally { if (had == null) delete process.env.ATLAS_MCP_NOW_AT; else process.env.ATLAS_MCP_NOW_AT = had; }
