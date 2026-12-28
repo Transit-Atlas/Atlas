@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
+import { readFeedTables } from '../feedDates';
+import { publishedRouteNumber } from '../publishedRouteNumber';
 import { restoreLiveFiles, settleShownOnce } from '../refresh/settleShownOnce';
 import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
 
@@ -62,6 +64,15 @@ describe('which agency a shared route shows under (CIV-7517)', () => {
       expect(v).toMatchObject({ show: 'both', why: expect.stringContaining(`${trip[1].slice(0, 5)} trip on 20261228`) });
     }
     expect((await verdict(await zip('20270630', [['1', '06:07:00']]), usual, '20261228')).show).toBe('both');
+  });
+  // Citylink Edmond's own file leaves the number blank and names its routes "Route 1" and "Route 100X Expresslink"; Embark's copy has "1" and "100X".
+  it('a file that gives the number only in the route\'s name is matched, and can leave the route off', async () => {
+    const byName = await JSZip.loadAsync(await zip('20270630', [['100X', '06:07:00'], ['2', '07:10:00']]));
+    byName.file('routes.txt', 'route_id,agency_id,route_short_name,route_long_name,route_type\nr100X,1,,Route 100X Expresslink,3\nr2,1,,Route 2,3\nx,1,,Special Event,3\n');
+    const named = await byName.generateAsync({ type: 'nodebuffer' });
+    expect((await verdict(named, await zip('20270630', [['100X', '06:07:00']]), '20261228', '100X')).show).toBe('usual');
+    expect((await readFeedTables(named, ['100X'])).trips.map(t => t.route_id)).toEqual(['r2']);
+    expect([{ route_long_name: 'Special Event' }, { route_short_name: 'A', route_long_name: 'Route 7' }, { route_long_name: 'Route to Downtown' }].map(publishedRouteNumber)).toEqual(['', 'A', '']);
   });
   it('two buses at the same minute need two in the other file', async () => {
     expect((await verdict(await zip('20270630', ALL), await zip('20270630', [ALL[0], ALL[0]]), '20261228')).show).toBe('both');

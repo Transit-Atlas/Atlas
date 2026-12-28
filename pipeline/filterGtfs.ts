@@ -1,3 +1,4 @@
+import { publishedRouteNumber } from './publishedRouteNumber.js';
 import type { GtfsData } from '../types/gtfs';
 import type { CorrectionNotice } from '../shared/correctionNotices.js';
 import { destinationOnStopSigns, isNonPassengerHeadsign } from '../shared/nonPassengerHeadsign.js';
@@ -127,7 +128,7 @@ export function filterGtfsByExcludedShortNames(gtfs: GtfsData, excludeShortNames
   const excluded = new Set(excludeShortNames);
   const routeIds = new Set(
     (gtfs.routes ?? [])
-      .filter(r => excluded.has(r.route_short_name ?? ''))
+      .filter(r => excluded.has(publishedRouteNumber(r)))
       .map(r => r.route_id),
   );
   if (routeIds.size === 0) return gtfs;
