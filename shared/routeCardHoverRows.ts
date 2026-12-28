@@ -15,6 +15,7 @@ import { routeCardDirectionOrder } from './routeCardRoute';
 import { sharedShownFigure } from './routeCardRowHelpers';
 import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, CardSharedRow, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
 import { ownTripsWords } from './routeCardRowValue';
+import { noOwnBusProven, otherPlaceWords, ownBusWords, setOffRowsOf } from './routeCardSetOffRows';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum, mainStretchHour } from './routeCardTrunk';
@@ -165,7 +166,25 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
  * The row's trips and their hours in a part of the day whose card has no such row, or the no-number word where the data has no count for
  * it. On another row's data it counts only where no other row of this card goes there, so the same trips are never listed twice.
  */
-function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
+function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[], input: Pick<RouteCardModelInput, 'agencyFeatures' | 'routeShortName'>): string {
+  const { directions } = route.inFeedOrder ?? route;
+  const direction = directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId));
+  const bounds = TIME_PERIODS.find(p => p.key === part)!;
+  const none = noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
+  const said = countedTripsWords(route, row, part, noNumberWord, samePlace);
+  // CIV-7057: "Irregular" means buses run, so where none runs that way, or none to the place the row names, it says so (TTC 320 to Steeles,
+  // 9 AM-10 PM; CATS 3 to 36th Street Station, Sunday midday; Strategy, 2026-12-24 and 26).
+  const there = said !== noNumberWord ? said : !directionRuns(direction, part) ? none
+    : otherPlaceWords(row.feature, !!row.setOff && !!row.borrowedFeature, directions, input.agencyFeatures, part, input.routeShortName, noNumberWord) ?? said;
+  if (there !== 'none' && there !== none) return there;
+  // A row labelled "from X" speaks only for the buses at its own stop; one that starts partway but is labelled by its destination alone speaks
+  // for them all (STO 200 to Ottawa, weekday midday: 2).
+  const own = /(^|· )from /i.test(row.label) ? undefined : ownBusWords(row.feature, direction, samePlace.length !== 1, part, noNumberWord);
+  // Where the data can't show that none of its buses runs, the row keeps the words it had before CIV-7057.
+  return own ?? (noOwnBusProven(row.feature, direction, input.agencyFeatures, part, directionRuns(direction, part)) ? none : said);
+}
+
+function countedTripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
   if (!row.borrowedFeature && !isFromRow(row)) return ownTripsWords(row.feature, part);
   const own = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId) && nameOf(d) === nameOf(row.feature));
   if (isFromRow(row)) return fromRowWords(row, samePlace.filter(isFromRow), own.map(d => d.stopOrder ?? []), part, noNumberWord);
@@ -265,8 +284,17 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     return !row.borrowedFeature && !runsPartOfItsStretch(row.feature, periodKeyForHour(hour) as PeriodKey) && figure != null
       && !value.isLimited && value.headwayLabel == null && value.headway === figure;
   };
+  // The rows are read only where some bus sets off and none passes the card's stop, since each part's card costs a build.
+  const { directions } = route.inFeedOrder ?? route;
+  const setsOffIn = (row: CardRow, part: PeriodKey) => !row.night && setOffRowsOf(Number(row.dirId ?? 0), directions, input.agencyFeatures, part, input.routeShortName).some(r => nameOf(r.feature) === nameOf(row.feature))
+    && !!sameRow(cardIn(part), row, rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature)).length === 1)?.setOff;
+  // Reading the other parts' cards takes longer than drawing this one, so a row does it once an hour is first pointed at, not when the card opens.
   const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
+    let read: CardRow | undefined;
+    return { ...row, display: hour => (hour == null ? row : (read ??= readAcrossParts(row))).display(hour) };
+  };
+  const readAcrossParts = (row: CardRow): CardRow => {
     // A borrowed feature's hours are the main line's, never this row's.
     const own = (part: PeriodKey) => !row.borrowedFeature && !runsPartOfItsStretch(row.feature, part);
     // Some rows hold the chosen part's words or number at every hour: one the card keeps (keptRow), one read from its own piece.
@@ -276,20 +304,33 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     });
     // CIV-7056: a direction with no destination reads each hour as the card of that hour's part of the day does, so opening another part never
     // changes an hour's words (Strategy, 2026-12-26; MiWay 103 eastbound, Saturday 1 PM: "every 24" from midday, "every 25" from late).
-    const unnamed = !row.label;
-    if (!unnamed && !held.length && CHART_PERIODS.every(own)) return row;
+    // CIV-7057: so does a row for buses that only set off, whose own words are for the chosen part alone (Metro 1 to MI, weekday 3 PM: "every 15"
+    // from midday, "every 20 min until 5:55 PM, then every 30 min" from late).
+    // So does a row that another part's card reads from the direction's start or end (Tahoe 51 to Kingsbury, Saturday evening: every hour was blank).
+    const besideEdge = () => (Object.keys(row.feature.stretchPeriodEdge ?? {}) as PeriodKey[]).some(part => part !== period && CHART_PERIODS.includes(part) && sameRow(cardIn(part), row, true)?.edgeAdded);
+    const followsParts = !row.label || !!row.setOff || !!row.edgeAdded || besideEdge();
+    // The same from the other side: in a part of the day whose card counts this row's buses as they set off, the hour says that count (Santa Cruz 2 to
+    // Watsonville, Sunday 8 AM: "3 trips from 8-9 AM", not "every 20").
+    const setOffParts = followsParts ? [] : CHART_PERIODS.filter(part => part !== period && setsOffIn(row, part));
+    if (!followsParts && !setOffParts.length && !held.length && CHART_PERIODS.every(own)) return row;
     const atRest = row.display(null);
-    const reads = (hour: number) => own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null && !held.includes(hour);
+    const reads = (hour: number) => !setOffParts.includes(periodKeyForHour(hour) as PeriodKey) && own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null && !held.includes(hour);
     const onCard = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature));
     const samePlace = onCard.length ? onCard : [row]; // a line that stands for its row
-    const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && (unnamed || !reads(hour))));
-    const sames = new Map<PeriodKey, CardRow>();
+    const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && (followsParts || !reads(hour))));
+    const sames = new Map<PeriodKey, CardRow>(!followsParts ? [] : parts.filter(part => part !== period).flatMap(part => {
+      const same = sameRow(cardIn(part), row, samePlace.length === 1);
+      return same ? [[part, same] as const] : [];
+    }));
+    // CIV-7057: a part of the day with no such row is counted from the row as another part's card has it, so both give the same count (Riverside 15,
+    // Sunday 8 PM: "1 trip from 8-9 PM").
+    const usual = !row.setOff && !row.edgeAdded ? undefined : [...sames].find(([, same]) => !same.setOff && !same.edgeAdded);
+    const counted = usual ? { row: { ...usual[1], label: row.label }, samePlace: rowsToward(cardIn(usual[0]), row).filter(r => nameOf(r.feature) === nameOf(row.feature)) } : { row, samePlace };
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
-      const same = sameRow(cardIn(part), row, samePlace.length === 1);
-      if (same && unnamed) sames.set(part, same);
+      const same = sames.get(part) ?? sameRow(cardIn(part), row, samePlace.length === 1);
       const there = same?.display(null) ?? namedLine(cardIn(part), row)
-        ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace) }).display(null);
+        ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, counted.row, part, card.noRegularLabel, counted.samePlace, input) }).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));
@@ -298,7 +339,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       display: hour => {
         if (hour == null) return atRest;
         // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
-        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? [...sames.values()].find(same => readsHour(same, hour));
+        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? (row.setOff && part === period ? undefined : [...sames.values()].find(same => readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
       },

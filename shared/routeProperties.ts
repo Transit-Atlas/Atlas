@@ -1,3 +1,4 @@
+import type { TripStarts } from './routeCardSetOffRows';
 import type {
   PeriodKey,
   HeadwayByHourMaxGap,
@@ -135,6 +136,8 @@ export interface RouteProperties {
    * (buildStopRoutes) and the MCP, which list no destination there; the map reads stopHeadways and dropOffOnlyStops. */
   arriveOnlyStops?: string[];
   stopPeriodHeadways?: Record<string, HeadwayByPeriod>;
+  /** CIV-7057: when the direction's trips set off, added by buildCurrentRoute from the same file; never published on the row. */
+  tripStarts?: TripStarts;
   /**
    * CIV-4537: per stop, the minutes of day of the trips that run alone on their pattern that day in this row's route, direction
    * and day (and headsign where rows split by it). They never set a route figure; the stop's own figures (stopPeriodHeadways and the rest) count them (CIV-4659), and the stop card counts them in its trip words where a stop has no figure

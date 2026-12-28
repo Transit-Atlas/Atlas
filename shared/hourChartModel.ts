@@ -123,6 +123,9 @@ export interface HourChartGroup {
   span: ShapeProperties[];
   /** The direction's stretch features when none of them has a row in the period (the card reads its line from them). */
   idleStretchFeatures?: ShapeProperties[];
+  /** The direction's every feature, and whether its bars read the main stretch where more buses pass it than the card's one row has (CIV-7057). */
+  directionFeatures?: ShapeProperties[];
+  wholeStretchBars?: true;
 }
 
 /**
@@ -216,6 +219,14 @@ function hourOnSharedStretch(rows: readonly ShapeProperties[], shared: SharedStr
   return own !== undefined ? own : sharedReadingInHour(shared, h);
 }
 
+/** One row's bars, with the main stretch's own figure in each hour where the row has none or more buses pass it than the row has. */
+function withStretchHours(bars: Record<number, number | null>, row: ShapeProperties, direction: readonly ShapeProperties[], hours: readonly number[]): Record<number, number | null> {
+  return Object.fromEntries(hours.map(h => {
+    const own = Number((row.departuresByHour as Record<string, number> | undefined)?.[h] ?? 0);
+    return [h, bars[h] == null || mainStretchTripsInHour(direction, h) > own ? mainStretchHour(direction, h) ?? bars[h] : bars[h]];
+  })) as Record<number, number | null>;
+}
+
 /** directionHourSeries from the card's rows alone. */
 function rowsHourSeries(
   group: HourChartGroup,
@@ -228,6 +239,8 @@ function rowsHourSeries(
   // CIV-5314 (Atlas-Internal#1661): a direction whose one row is a tail that covers the main stretch reads the main stretch where
   // the card shows its Shared stretch line, as two rows do: DRT 900 Saturday eastbound read the Centennial Circle trips alone at
   // Rosebank (every 30-33) beside the card's "Shared stretch every 15" at Jeffery, where Pickering Parkway's trips join.
+  // CIV-7057: TTC 320 northbound, Sunday 5 AM: the Steeles buses alone read every 15 where Wilson's, between them, make it every 8.
+  if (group.wholeStretchBars && group.realTier.length === 1) return withStretchHours(merged, group.realTier[0], group.directionFeatures ?? group.realTier, hours);
   const loneCoversMain = group.realTier.length === 1 && group.realTier[0].stretchRole === 'tail' && (group.realTier[0].stretchCovers ?? []).includes('main');
   if ((group.realTier.length < 2 && !loneCoversMain) || !sharedFor) return merged;
   // #2131: where the card shows a Shared stretch line for an hour's period, that hour's bar reads it, even when the
