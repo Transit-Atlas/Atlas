@@ -25,7 +25,8 @@ import { resolve } from 'path';
 import { DRY_RUN_ENV_LABEL, LOADED_ENV_FILE, isProductionPublicR2Bucket } from './loadEnv.js';
 import { loadSupplementalFeeds, processAgencyFeeds, type AgencyFeedConfig } from './agencyFeeds.js';
 import { downloadFeedBuffer } from './downloadFeed.js';
-import { r2Get, r2Put, r2PutArchive, rawFeedArchiveKey } from './r2.js';
+import { putStoredJson } from './compressedFiles.js';
+import { r2Get, r2PutArchive, rawFeedArchiveKey } from './r2.js';
 import { releaseBaselineReader, withCarriedFromLive } from './releaseDiffBaseline.js';
 import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
@@ -266,7 +267,7 @@ async function main() {
     '': await withCarriedFromLive(releaseBaselineReader(r2Get), slug, geojson, stopsJson), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
     [STRETCHES_SUFFIX]: stretchesJson,
-  }).map(([key, body]) => r2Put(key, body));
+  }).map(([key, body]) => putStoredJson(key, body));
   const [url] = await Promise.all(uploads);
   console.log(`  Uploaded → ${url}`);
   await bumpPublicDataVersion(`process ${slug}`);

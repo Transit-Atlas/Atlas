@@ -14,11 +14,11 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2269/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261215",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Lincoln, Nebraska"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,7 +41,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -51,7 +51,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "408143be6807aea4",
+  "lastServiceWeek": "5d5968270b4b98fe",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20260827",
   "lastTimetableKey": "7d6e1810f414e6ad",
@@ -59,5 +59,6 @@
   "lastRawArchiveKey": "20271231-8501d51855d8b406",
   "lastFeedContentKey": "4bff46751b6d37f7",
   "lastProcessConfigKey": "d7d4318034fd3593",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260827"
 }

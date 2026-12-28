@@ -41,7 +41,7 @@
  *
  * CIV-2995: preview only. It merges into the live data release's tiles (atlas/release.json's pmtilesKey) and
  * leaves the result in tmp/ for the local map preview; it never uploads. The legacy root atlas.pmtiles it used to
- * write is retired. Publishing goes through npm run refresh-release. --dry-run is required.
+ * write is retired. Publishing goes through refresh-feeds.yml. --dry-run is required.
  *
  * --dry-run runs both safety checks and the full tippecanoe/tile-join build
  * locally, then reports the merged file's size, feature counts and changed
@@ -72,6 +72,7 @@ import { assertKnownFlags } from './cliFlags.js';
 import { tileRangeForBbox } from './pmtilesCoverage.js';
 import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
 import { fetchJsonWithRetry } from './fetchJsonRetry.js';
+import { stopTileFeatures } from './stopTileFeatures.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
 
 /** Deployed-tile reads: 5 retries on 429/5xx only, no timeout (CIV-5602: the old local helper's settings). */
@@ -174,24 +175,7 @@ async function collectAgencyFeatures(slug: string): Promise<{ routes: Feature[];
   // 2. Stops — best effort, matching build-pmtiles.ts.
   const stopsData = await fetchJson(arts.stopsUrl);
   if (stopsData) {
-    let stopFeatures: any[] = [];
-    if (stopsData.features) {
-      stopFeatures = stopsData.features;
-    } else if (typeof stopsData === 'object') {
-      stopFeatures = Object.entries(stopsData as unknown as Record<string, any>).map(([stopId, s]: [string, any]) => ({
-        type: 'Feature',
-        properties: { stopId, name: s.name || '', agencySlug: slug },
-        geometry: { type: 'Point', coordinates: [parseFloat(s.lon), parseFloat(s.lat)] },
-      }));
-    }
-    stopFeatures.forEach(f => {
-      f.properties = f.properties || {};
-      f.properties.agencySlug = slug;
-      if (Array.isArray(f.properties.routes)) {
-        f.properties.routes = f.properties.routes.join(',');
-      }
-      stops.push(f);
-    });
+    stops.push(...stopTileFeatures(slug, stopsData));
   }
 
   return { routes, stops };
@@ -208,7 +192,7 @@ async function main() {
   assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
   const { slug, dryRun } = parseArgs(process.argv.slice(2));
   // CIV-2995: preview only; it never uploads (the legacy root atlas.pmtiles is retired).
-  if (!dryRun) throw new Error('build-pmtiles-incremental only builds a local preview now: pass --dry-run. Publish through npm run refresh-release.');
+  if (!dryRun) throw new Error('build-pmtiles-incremental only builds a local preview now: pass --dry-run. Publish through refresh-feeds.yml.');
 
   console.log(`Loading agency index from public/data/index.json...`);
   const index = JSON.parse(fs.readFileSync('public/data/index.json', 'utf-8')) as {
@@ -292,7 +276,7 @@ async function main() {
     console.log(`Layers changed: routes (+${routes.length}), stops (+${stops.length})`);
 
     console.log(`\nPreview only: nothing uploaded. Merged file left at ${mergedPath} for the local map preview.`);
-    console.log('Publish through npm run refresh-release.');
+    console.log('Publish through refresh-feeds.yml.');
   } catch (err) {
     console.log(`Cleaning up temporary files after failure...`);
     fs.rmSync(tmpDir, { recursive: true, force: true });

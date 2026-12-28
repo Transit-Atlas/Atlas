@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bucketLines, busiestHours, findSpikes, hourLines, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks } from '../ops/r2-ops-check';
+import { splitPaths } from '../../shared/mcpSplitStore';
+import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths';
+import { bucketLines, busiestHours, findSpikes, hourLines, READ_KINDS, readKindLines, r2OpsIssueBody, likelyJobs, markedSpikes, nameShape, opClass, readNameLines, spikeMarks } from '../ops/r2-ops-check';
 import type { DayCount } from '../ops/cloudflareBudget';
 
 const days = (n: number, end: string) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${end}T00:00:00Z`) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
@@ -86,5 +88,57 @@ describe('daily R2 operations check (CIV-6370)', () => {
       `  atlas-live ListObjects by hour, 00 to 23: ${[...Array(11).fill(0), 1_300, ...Array(12).fill(0)].join(' ')}`,
       `  atlas-live PutObject by hour, 00 to 23: ${[120, ...Array(22).fill(0), 121].join(' ')}`,
     ]);
+  });
+
+  it("a hand run splits the main bucket's reads by kind of file and hour, and says what no kind covers", () => {
+    const at = (action: string, hour: string, requests: number) => ({ action, hour, requests });
+    const none = { runs: [], live: [] };
+    const lines = readKindLines([at('GetObject', '00', 100), at('HeadObject', '23', 40), at('ListObjects', '05', 999)],
+      { ...none, tiles: [at('GetObject', '00', 30)], mcp: [at('GetObject', '00', 50), at('HeadObject', '23', 10), at('PutObject', '05', 7)], releases: [at('GetObject', '00', 95), at('HeadObject', '23', 10)] });
+    const hours = (first: number, last: number) => [first, ...Array<number>(22).fill(0), last].join(' ');
+    expect(lines[0]).toBe(`  atlas reads, releases' MCP files: 60; by hour, 00 to 23: ${hours(50, 10)}`);
+    expect(lines[1]).toBe(`  atlas reads, map tiles: 30; by hour, 00 to 23: ${hours(30, 0)}`);
+    expect(lines[2]).toBe(`  atlas reads, releases' other files (agency files mostly): 15; by hour, 00 to 23: ${hours(15, 0)}`);
+    expect(lines.at(-1)).toBe(`  atlas reads, everything else: 35; by hour, 00 to 23: ${hours(5, 30)}`);
+    expect(lines).toHaveLength(6);
+  });
+
+  it('counts the same kind of file at every agency together, and names the failed reads', () => {
+    const mcp = releaseMcpPrefix('release-a1'), agencies = releaseAgenciesPrefix('release-a1');
+    expect(nameShape(`${agencies}/ttc.json`)).toBe(`${agencies}/*.json`);
+    expect(nameShape(`${agencies}/york-region-day-weekday.json`)).toBe(`${agencies}/*-day-weekday.json`);
+    expect(nameShape(`${mcp}/agencies/ttc/summary-Weekday.json`)).toBe(`${mcp}/agencies/*/summary-Weekday.json`);
+    expect(nameShape(`${mcp}/agencies/ttc/rows-0123456789abcdef.pack`)).toBe(`${mcp}/agencies/*/rows-#.pack`);
+    expect(nameShape('atlas/ttc-timetable.json')).toBe('atlas/*-timetable.json');
+    expect(nameShape('atlas/release.json')).toBe('atlas/release.json');
+    expect(nameShape('atlas/hidden-agency.json')).toBe('atlas/*.json');
+    expect(nameShape('atlas/runs/123/hidden-agency.json')).toBe('atlas/runs/*/*.json');
+    expect(nameShape('atlas/zones/hidden-agency')).toBe('atlas/*/*');
+    expect(nameShape('hidden-agency.json')).toBe('*.json');
+    // Every path a release can hold, from the code that makes them, and a few it can't: the agency and the route are never said.
+    const paths = Object.values(splitPaths).map(path => (typeof path === 'string' ? path : (path as (...of: unknown[]) => string)('secret-agency', 'Weekday', 'secret-route')));
+    const said = [...paths.map(path => nameShape(`${mcp}/${path}`)), ...['history/secret-agency/pack.json', 'agencies/secret-agency', 'agencies/stops.json/x', 'new/secret-agency/1.json'].map(path => nameShape(`${mcp}/${path}`)),
+      ...['atlas/secret-agency.json', 'history/secret-agency/x.json', 'live/secret-agency', `${agencies}/secret-agency`, 'secret-agency'].map(nameShape)];
+    expect(said.filter(name => name.includes('secret'))).toEqual([]);
+    expect(nameShape(`${mcp}/${splitPaths.historyIndex('ttc')}`)).toBe(`${mcp}/history/*/index.json`);
+    expect(nameShape(`${mcp}/${splitPaths.rankLabels('ttc')}`)).toBe(`${mcp}/rank/labels/*.json`);
+    expect(nameShape(`${mcp}/agencies/ttc/timetable/12.json`)).toBe(`${mcp}/agencies/*/timetable/N.json`);
+    const read = (name: string, hour: string, requests: number, status = 'success', action = 'GetObject') => ({ name, hour, requests, status, action });
+    const lines = readNameLines([read('atlas/ttc-timetable.json', '01', 5), read('atlas/go-timetable.json', '23', 2, 'userError'), read('atlas/release.json', '01', 3), read('atlas/x.json', '01', 9, 'success', 'PutObject')]);
+    expect(lines[0]).toBe(`  atlas/*-timetable.json (GetObject): 7 reads of 2 files, 2 failed; by hour, 00 to 23: 0 5 ${Array(21).fill(0).join(' ')} 2`);
+    expect(lines[2]).toBe('  2 kinds of name in all, 10 reads');
+    expect(lines).toHaveLength(3);
+    expect(lines.join()).not.toMatch(/ttc|go-/); // no agency by name in a public log
+  });
+
+  it("puts each file in one kind, and a release's tiles and MCP files in its own too", () => {
+    const like = (pattern: string) => new RegExp(`^${pattern.split('%').map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+    const kindsOf = (key: string) => Object.entries(READ_KINDS).filter(([, [, pattern]]) => like(pattern).test(key)).map(([k]) => k);
+    const release = releaseMcpPrefix('release-a1').replace(/\/mcp$/, '');
+    expect(kindsOf(`${releaseMcpPrefix('release-a1')}/agencies/ttc/stops.json`)).toEqual(['mcp', 'releases']);
+    expect(kindsOf(`${releaseAgenciesPrefix('release-a1')}/ttc.json`)).toEqual(['releases']);
+    expect(kindsOf(`${release}/atlas.pmtiles`)).toEqual(['tiles', 'releases']);
+    expect(kindsOf('atlas/runs/r1/agencies/ttc.json')).toEqual(['runs']);
+    expect(kindsOf('atlas/release.json')).toEqual([]);
   });
 });

@@ -18,7 +18,7 @@
   "timezone": "Canada/Eastern",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2603/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300101",
@@ -34,14 +34,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 4,
       "featureCount": 16,
-      "feedExpiry": "20281221",
+      "feedExpiry": "20281228",
       "routeCount": 4,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "noFeedEnd": true,
   "lastRawArchiveKey": "20300101-f9d3ee15e0f86beb",
@@ -50,12 +50,12 @@
   "lastPeekedExpiry": "20300101",
   "lastFeedStart": "20250918",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "df1bc50af5c0706e",
+  "lastServiceWeek": "446831c8404986f3",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "8a387e0436467d72",
   "timetableChangedAt": "20261128",
@@ -70,5 +70,6 @@
   "cities": [
     "Rouyn-Noranda, Quebec"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20250918"
 }

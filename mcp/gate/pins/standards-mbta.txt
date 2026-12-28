@@ -317,7 +317,7 @@ ok: true
     "Midday: every 37 min (every 37 min), not every 15 min or better",
     "Evening: every 31 min (every 31 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:25 AM",
    "last": "1:15 AM (after midnight)"
   },
   {
@@ -373,7 +373,7 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 73 min (every 50 min until 9:47 PM), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:09 AM",
    "last": "10:05 PM",
    "endsBeforeSpanCloses": true
   },
@@ -418,7 +418,7 @@ ok: true
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 20 min (every 20 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:01 AM",
    "last": "12:39 AM (after midnight)"
   },
   {
@@ -446,7 +446,7 @@ ok: true
     "Midday: every 35 min (every 35 min), not every 15 min or better",
     "Evening: every 32 min (every 32 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:08 AM",
    "last": "1:18 AM (after midnight)"
   },
   {
@@ -517,7 +517,7 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 50 min (every 30–50 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:20 AM",
    "last": "1 AM (after midnight)"
   },
   {
@@ -661,7 +661,7 @@ ok: true
     "Midday: every 25 min (every 25 min), not every 15 min or better",
     "Evening: every 30 min (every 21 min until 8:16 PM, then every 30 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:21 AM",
    "last": "1 AM (after midnight)"
   },
   {
@@ -765,7 +765,7 @@ ok: true
     "Midday: every 80 min (every 80 min), not every 15 min or better",
     "Evening: every 60 min (every 34 min until 8:30 PM, then every 60 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:15 AM",
    "last": "12:16 AM (after midnight)"
   },
   {

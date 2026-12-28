@@ -13,6 +13,7 @@
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { s3Text } from '../../shared/storedText';
 import { parseSegmentsFileName } from '../../shared/liveStudioAgencies';
 import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, type StudioLivePointer } from '../studioLiveRun';
 import { getR2Client, requireEnv } from '../../pipeline/r2';
@@ -21,7 +22,7 @@ import { arg } from '../lib/cliArg';
 const only = arg('--only')?.split(',');
 const bucket = requireEnv('MCP_LIVE_BUCKET');
 const s3 = getR2Client();
-const get = async (Key: string) => (await s3.send(new GetObjectCommand({ Bucket: bucket, Key }))).Body!.transformToString();
+const get = async (Key: string) => s3Text(await s3.send(new GetObjectCommand({ Bucket: bucket, Key })));
 
 const dir = resolve(process.env.LIVE_SEGMENTS_DIR ?? '../_live-data/out');
 mkdirSync(dir, { recursive: true });

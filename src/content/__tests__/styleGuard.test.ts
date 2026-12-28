@@ -50,7 +50,7 @@ const RULES: Rule[] = [
   // CIV-3205's MCP timetable store: type and function names (Timetable, splitTimetable) and the R2 paths the rebuild writes
   // (agencies/<slug>/timetable/...), not text anyone reads.
   { name: '"timetable" (say "schedule")', doc: 'TEXT.md', pattern: /\b[Tt]imetabled?\b/, slip: '<Fact label="Gaps off the timetable" />',
-    allowed: ['shared/timetable.ts', 'shared/mcpSplitStore.ts', 'shared/mcpStore.ts'] },
+    allowed: ['shared/timetable.ts', 'shared/partRouteTrips.ts', 'shared/boardableTrips.ts', 'shared/mcpSplitStore.ts', 'shared/mcpStore.ts'] },
   { name: '"steady" or "steadily" (say "consistent", "consistently"; CIV-4779)', doc: 'TEXT.md', pattern: /\b[Ss]tead(?:y|ily)\b/, slip: "const t = 'Steady service';",
     allowed: ['shared/worstDirection.ts'] }, // the all-day pool's `steady` field
   // CIV-211, #933. The data value 'time-limited' is a code name.

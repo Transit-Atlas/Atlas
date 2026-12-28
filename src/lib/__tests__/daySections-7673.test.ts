@@ -92,6 +92,18 @@ describe('beta reads the same stretches however the page is opened', () => {
     expect(reads).toHaveBeenCalledTimes(2); // as many as before the fix
   }, 30_000);
 
+  it('asks for the sections with a day\'s routes, not after them (CIV-7722)', async () => {
+    const { geo, reads } = await openWith(release());
+    const order: string[] = [];
+    reads.mockImplementation(async () => { order.push('sections'); return { ok: false, status: 404, json: async () => release().sections }; });
+    const Fake = globalThis.Worker as unknown as { prototype: { postMessage(msg: unknown): void } };
+    const post = Fake.prototype.postMessage;
+    Fake.prototype.postMessage = function (msg) { setTimeout(() => { order.push('routes'); post.call(this, msg); }, 10); };
+    await geo.fetchAgencyGeoForDay(ttc, 'Saturday');
+    await geo.fetchAgencyGeoOtherDays(ttc);
+    expect(order).toEqual(['sections', 'routes', 'sections', 'routes']);
+  });
+
   it('a release made before the day fingerprints has them once every day is here', async () => {
     const { geo } = await openWith(release(false));
     await geo.fetchAgencyGeoForDay(ttc, 'Saturday');
