@@ -3,7 +3,7 @@
  * a last trip's arrival (Calgary 9, 1:43 AM), and other buses can leave later from stops further along (AC Transit 86: 10:44 PM, then three from 10:57 PM).
  */
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from '../shared/rules/periods';
-import { DAY_BIT, firstOpenCall, shardFor, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, firstOpenCall, noPickupOf, shardFor, type TimetableIndex } from '../shared/timetable';
 import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt } from '../shared/boardableTrips';
 import type { DayType } from '../shared/dayTypes';
 import { vehiclesWordForLabels } from '../shared/modeVehicles';
@@ -87,11 +87,12 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     const from = new Map<number, { leaves: number; from: string; pos: number }>();
     // A trip's start is one of the first stops of the direction's rows, nearly always the very first. One that starts elsewhere (STM 777's garage trips) counts from the first of them it calls at.
     const orders = r.rows.filter(p => Number(p.directionId ?? 0) === dirId).map(p => (p.stopOrder as string[] | undefined) ?? []);
-    const near = 3 * orders.length;
+    const near = 3 * orders.length, shut = noPickupOf(index);
+    // A stop that only lets people off is no start: AVTA 787's rows begin in Los Angeles, after the last stop people can board at.
     for (const [n, next] of [...new Set(Array.from({ length: Math.max(0, ...orders.map(o => o.length)) }, (_, i) => orders.map(o => o[i])).flat())].entries()) {
       if (there.every(c => (n < near ? from.get(c.trip)?.pos === opens(c.trip) : from.has(c.trip)))) break;
       if (next == null || next === stop) continue;
-      for (const c of firstCallsAt(index, await visitsAt(next) ?? [], day, ids)) if (c.pos >= opens(c.trip) && !((from.get(c.trip)?.pos ?? Infinity) <= c.pos)) from.set(c.trip, { leaves: c.dep, from: next, pos: c.pos });
+      for (const c of firstCallsAt(index, await visitsAt(next) ?? [], day, ids)) if (c.pos >= opens(c.trip) && !shut?.get(c.trip)?.has(c.pos) && !((from.get(c.trip)?.pos ?? Infinity) <= c.pos)) from.set(c.trip, { leaves: c.dep, from: next, pos: c.pos });
     }
     return { trips: there.flatMap(c => { const at = from.get(c.trip); return at && at.pos < c.pos ? [{ there: c.arr, leaves: at.leaves, from: at.from }] : []; }) };
   };
@@ -134,8 +135,10 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   };
   const tripsOfWay = async (dirId: number) => {
     const out: Array<{ trip: number; start: number; end: number; from: string | null }> = [], openAt = new Map<string, Map<number, number>>();
+    // Trips alike in every stop and time count once (CIV-6327: CDTA 805's 7:51 AM trip is listed twice).
+    const repeats = new Set((index.sameTime ?? []).flatMap((x, k, all) => (k % 2 === 0 && all[k + 1] & DAY_BIT[day] ? [x] : [])));
     for (const [i, t] of index.trips.entries()) {
-      if (index.tripDirections?.[i] !== dirId || !(t[2] & DAY_BIT[day]) || !ids.has(index.routes[t[0]]?.[0] ?? '') || opens(i) >= t[3] - 1) continue;
+      if (repeats.has(i) || index.tripDirections?.[i] !== dirId || !(t[2] & DAY_BIT[day]) || !ids.has(index.routes[t[0]]?.[0] ?? '') || opens(i) >= t[3] - 1) continue;
       const pos = opens(i), from = index.tripFrom && index.fromPlaces ? index.fromPlaces[index.tripFrom[i]] ?? null : null;
       const start = pos === 0 ? t[4] : from == null ? undefined : (openAt.get(from) ?? openAt.set(from, await firstBoardings(from)).get(from)!).get(i);
       // One trip whose start isn't known would make the count wrong.

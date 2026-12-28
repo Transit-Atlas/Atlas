@@ -4,6 +4,7 @@
  * pipeline/timetable.ts from the trips stopToStop reads); the MCP release splits it by place into small shards so one
  * call reads only the places asked about. Both servers answer through tripsBetween/departuresFrom below.
  */
+import { sameTimeTrips } from './sameTimeTrips';
 import type { DayType } from './rules/days.js';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, SPARKLINE_START_HOUR } from './rules/periods.js';
 import { LONE_LONG_TRIP_DAY_TRIPS, LONGER_TRIP_SHARE, SHORT_TURN_LEN_RATIO, WHOLE_ROUTE_TRIP_SHARE } from './rules/limits.js';
@@ -117,6 +118,8 @@ export interface TimetableIndex {
   /** CIV-7070: the places trips are first boarded at, and each trip's as a position in that list (-1 none), one per entry of trips. */
   fromPlaces?: string[];
   tripFrom?: number[];
+  /** CIV-6327: trips that repeat another's stops and times, as [trip, day mask] pairs (sameTimeTrips.ts). */
+  sameTime?: number[];
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -195,8 +198,9 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
       list.push(trip, pos, v[pos * VISIT_FIELDS + 1], v[pos * VISIT_FIELDS + 2]);
     }
   }
+  const repeated = sameTimeTrips(t);
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t), ...(repeated.length ? { sameTime: repeated } : {}) },
     shards: out,
   };
 }

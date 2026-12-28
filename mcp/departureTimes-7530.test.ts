@@ -35,6 +35,10 @@ describe('a line\'s times where nobody can board at its stop', () => {
     expect(leavingWords('every 20 min from 4 PM', pm, { trips: passed }, whole)?.value).toBe('every 20 min from 3:40 PM');
     expect(leavingWords('every 20 min until 5:47 PM', pm, { trips: every(940, 1060, 20) }, whole)).toBeNull();
   });
+  it('takes the last to leave of two that get there together', () => {
+    const trips = [{ there: 700, leaves: 660, from: 'Far' }, { there: 700, leaves: 685, from: 'Near' }];
+    for (const order of [trips, [...trips].reverse()]) expect(leavingFor({ trips: order }, 700)).toEqual({ at: 685, stop: 'Near' });
+  });
   it('finds a trip past midnight whichever way the file writes it', () => {
     expect(leavingFor({ trips: [{ there: 72, leaves: 60, from: 'Dock' }] }, 1512)).toEqual({ at: 1500, stop: 'Dock' });
   });

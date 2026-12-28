@@ -109,6 +109,10 @@ describe('the last bus people can board, and the later ones from other stops', (
     // A later bus at the stop than the rows' own last (GRTC 1A, 11:56 and 11:58 PM).
     expect(await at([1380, 1410, last + 2])).toMatchObject({ last: last + 2 });
   });
+  it('nor counts one that calls here too, over 90 minutes after the last', async () => {
+    expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 80 - 1440, last + 100 - 1440]])).not.toContain('Other buses');
+    expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 80 - 1440, null]])).toContain('Other buses');
+  });
   it('names no last bus from other stops where they run on past 6 AM (Bx24 read "the last leaves at 4:55 AM")', async () => {
     expect(await lateLine([['Far End', last - 30, last], ...[1, 2, 3, 4, 5].map(n => ['Garage', last + n * 60 - 1440, null] as [string, number, null])])).not.toContain('Other buses');
   });
@@ -212,6 +216,11 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(said.schedule).toContain('7 trips from 11:18 PM to 1:18 AM');
       // The list says the same, each direction with its own line.
       expect(listWordsLeaving('every 20 min until 1:30 AM', { rows: rows.cta6 }, 'late', off).trips?.size).toBe(1);
+      const r = { rows: rows.cta6, key: '6', name: '6', shortName: '6', longName: null, mode: 'bus' } as unknown as RouteRows, listed = listFigure(r, 'late', off);
+      expect(listed.shown).toContain('7 trips from 11:18 PM to 1:18 AM');
+      expect(listed.schedule).toContain('7 trips from 11:18 PM to 1:18 AM');
+      // A last that leaves after these hours end is no time of the list's: it runs to their end (CTA 151 on Sunday).
+      expect(listWordsLeaving('every 20 min until 1:30 AM', { rows: rows.cta6 }, 'late', { ...buses, leaving: () => null, leavingLine: () => null, trips: () => null, boarded: (_d, at) => ({ last: 1573, stop: at }) }).shown).toBe('every 20 min until 2 AM');
       // Where the timetable doesn't say when they start, the line stays as it was.
       const silent = cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, { ...off, trips: () => null, boarded: (_d, at, l) => ({ last: l, stop: at }) });
       expect(silent.schedule).toBe(cardPeriodFor({ rows: rows.cta6 }, 'late').schedule);
@@ -230,9 +239,30 @@ describe('the last bus people can board, and the later ones from other stops', (
       const buses = await ending(12, 20), part = (start: number, end: number) => buses.trips!(dirId, null, { start, end })?.value;
       expect(part(last - 11, last + 60)).toBe('no trips start from 1:19 AM to 2:30 AM; buses already on their way run until 1:30 AM');
       expect(part(last + 5, last + 60)).toBe('no trips start from 1:35 AM to 2:30 AM');
+      // The latest of two on their way; and one that starts just as the hours end is the next hours' own.
+      const long = await ending(32, 20), at = (start: number, end: number) => long.trips!(dirId, null, { start, end })?.value;
+      expect(at(last - 31, last + 60)).toBe('no trips start from 12:59 AM to 2:30 AM; buses already on their way run until 1:30 AM');
+      expect(at(last - 72, last - 32)).toBe('2 trips from 12:18 AM to 12:38 AM');
       expect(part(last - 12, last + 60)).toBe('1 trip at 1:18 AM');
       expect(buses.trips!(dirId, [stop], { start: last - 40, end: last })).toEqual({ value: '2 trips from 12:58 AM to 1:18 AM', stops: [order[0], order[0]] });
       expect(buses.trips!(dirId, ['elsewhere'], { start: last - 40, end: last })).toBeNull();
+    });
+    it('counts trips alike in every stop and time once (CDTA 805: its 7:51 AM trip is listed twice), and takes no stop that only lets people off for a start (AVTA 787)', async () => {
+      const read = async (trips: Timetable['trips'], noPickup: number[] = [], places = ['Depot', order[0], stop]) => {
+        const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places, routes: [['6', '6']], headsigns: ['X', 'Y'], tripDirections: trips.map(() => dirId), noPickup, trips };
+        const { index, shards } = splitTimetable(t);
+        data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+        return (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!;
+      };
+      const at = (s: number, end = s + 12) => [1, s, s, 2, end, end], count = async (trips: Timetable['trips'], noPickup?: number[]) => (await read(trips, noPickup)).trips!(dirId, null, { start: last - 60, end: last })?.value;
+      expect(await count([[0, 0, 1, at(last - 40)], [0, 1, 1, at(last - 40)], [0, 0, 1, at(last - 12)]])).toBe('2 trips from 12:50 AM to 1:18 AM');
+      // A minute apart at one stop, or on another day, it is a trip of its own.
+      expect(await count([[0, 0, 1, at(last - 40)], [0, 0, 1, at(last - 40, last - 27)], [0, 0, 1, at(last - 12)]])).toBe('3 trips from 12:50 AM to 1:18 AM');
+      expect(await count([[0, 0, 2, at(last - 40)], [0, 0, 1, at(last - 40)], [0, 0, 1, at(last - 12)]])).toBe('2 trips from 12:50 AM to 1:18 AM');
+      // Boards at the depot, which no row lists, then only lets people off, at the rows' first stop too.
+      const far = await read([[0, 0, 1, [0, last - 80, last - 80, 1, last - 12, last - 12, 2, last, last]]], [0, 1]);
+      expect(far.leaving(dirId, stop)?.trips).toEqual([]);
+      expect(far.trips!(dirId, null, { start: last - 90, end: last })?.value).toBe('1 trip at 12:10 AM');
     });
     it('counts a trip from the first stop people can board it at', async () => {
       const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[0], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [dirId, dirId], noPickup: [0, 0],

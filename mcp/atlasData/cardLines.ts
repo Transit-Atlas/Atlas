@@ -240,8 +240,8 @@ function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops
 export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses: LastBuses): { shown: string; trips?: ReadonlySet<string | number> } {
   const moved = new Map<string, number>(), part = PERIOD_MINUTES[period];
   const trips = new Set<string | number>();
-  // A first bus that leaves before the part of the day starts: the line runs from its start, which no list says.
-  const move = (from: number, time: number) => { const to = Math.max(time, part.start); if (clockTime(from) !== clockTime(to)) moved.set(clockTime(from), Math.max(to, moved.get(clockTime(from)) ?? to)); };
+  // A first bus that leaves before the part of the day starts: the line runs from its start, which no list says. A last after it ends runs to its end (CTA 151 on Sunday: 2 AM, not 2:13).
+  const move = (from: number, time: number) => { const to = Math.min(Math.max(time, part.start), part.end); if (clockTime(from) !== clockTime(to)) moved.set(clockTime(from), Math.max(to, moved.get(clockTime(from)) ?? to)); };
   for (const d of cardDirectionsFor(r, period)) {
     const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses), whole = shared || d.lines.length === 1;
     if (whole && !timesKnown(day, period) && buses.trips?.(d.dirId, null, part)) { trips.add(d.dirId); continue; }
