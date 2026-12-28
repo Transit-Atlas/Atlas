@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # CIV-7613: packs the release files a cloud job had to read from R2 (cloud-job-data.ts keeps them), so later jobs can use them.
-# Only files of a release's MCP and agencies folders are there: all are on the public address already.
+# Only files of a release's MCP and agencies folders are there, or public agencies' timetables (CIV-7761): all are on the public
+# address already.
 #
 #   scripts/ops/cloud-job-share.sh <folder of kept files> <archive to write>
 #

@@ -47,7 +47,7 @@
   "lastFeedExpiry": "20270206",
   "lastFeedVersion": "261126_1307",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-714/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Edmonton, Alberta",
     "St. Albert, Alberta",
@@ -59,7 +59,7 @@
     "Beaumont, Alberta",
     "Sherwood Park, Alberta"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -75,15 +75,15 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 750,
+      "featureCount": 757,
       "feedExpiry": "20270206",
-      "routeCount": 173,
+      "routeCount": 165,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Edmonton",
   "feedRefreshStatus": "current",
@@ -93,7 +93,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/GTFS/GTFS.zip",
   "lastPeekedExpiry": "20270206",
-  "lastServiceWeek": "f1dadf17d8693c29",
+  "lastServiceWeek": "5d5a58dde6045105",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261126",
   "modeOverrides": [
@@ -122,5 +122,8 @@
   "timetableChangedAt": "20261208",
   "lastProcessConfigKey": "09f34801c0c0a29a",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261126",
+  "temporaryService": true,
+  "temporaryUntil": "2027-01-03"
 }

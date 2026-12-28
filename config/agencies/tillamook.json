@@ -64,9 +64,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270530",
@@ -85,5 +86,6 @@
   "lastTimetableKey": "61fa18160bb3bb8d",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "fa02fb69b4e99bcc",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "otherAgencyIdRoutes": {}
 }

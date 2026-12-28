@@ -19,8 +19,8 @@
   "region": "Colorado",
   "ntdId": "80006",
   "lastFeedExpiry": "20270327",
-  "lastFeedVersion": "Sep26-37484-25-26-20261211-135420",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "Sep26-37508-26-27-20261222-123606",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Denver, Colorado",
     "Aurora, Colorado",
@@ -87,7 +87,7 @@
     "The Pinery, Colorado",
     "Castle Rock, Colorado"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -101,16 +101,16 @@
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 4,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 725,
+      "routeHeadwayMismatches": 1,
+      "featureCount": 727,
       "feedExpiry": "20270327",
-      "routeCount": 130,
+      "routeCount": 131,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
@@ -158,14 +158,14 @@
     }
   ],
   "lastPeekedExpiry": "20270327",
-  "lastServiceWeek": "d75fd242b1ebc346",
-  "feedObtainedAt": "20261214",
+  "lastServiceWeek": "13c0dbaa97a528e3",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20260927",
-  "lastRawArchiveKey": "20270327-f10f761ad8f7a073",
-  "lastFeedContentKey": "dd50fde776a188bb",
-  "lastTimetableKey": "643837e88e3b52ad",
-  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20270327-d10f944ed0a19bea",
+  "lastFeedContentKey": "31f15c283fcfad0c",
+  "lastTimetableKey": "0dd5bfdbd6566983",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "02ee7f4f88983b75",
-  "nextResumeDate": "20270103",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260927"
 }
