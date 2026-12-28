@@ -4,6 +4,7 @@ import type { ShapeProperties } from '../cardTypes';
 import type { PeriodKey } from '../config';
 import { buildDirectionGroups, spanRowIdle } from '../routeCardDirectionGroups';
 import { routeCardNotices } from '../routeCardNotices';
+import { cardGroupLines } from '../routeCardRowHelpers';
 import { buildRouteCardModel } from '../routeCardRows';
 import avta94 from './fixtures/avta-94-weekday-6822.json';
 import vernon41 from './fixtures/vernon-41-weekday-6822.json';
@@ -72,5 +73,24 @@ describe('a part-week row with no trips in the period', () => {
     expect(spanRowIdle({ ...row, partialWeekdayServiceByPeriod: undefined }, 'evening')).toBe(false);
     expect(spanRowIdle({ ...row, stopOwnDepartures: { a: { evening: 1 } } } as ShapeProperties, 'evening')).toBe(false);
     expect(spanRowIdle(row, 'all')).toBe(false);
+  });
+});
+
+describe('a part-week row with 1 to 3 trips says them', () => {
+  const none = { amPeak: null, midday: null, pmPeak: null, evening: null, late: null, overnight: null };
+  // RTC Québec 236 in the week of December 28: 6:55 and 8:06 AM to Colline Parlementaire, on two weekdays.
+  const rtc = (more: object = {}) => ({ routeId: '236', routeShortName: '236', directionId: 0, day: 'Weekday', tier: 'span', headsign: 'Colline Parlementaire (Sud)', headwayByPeriod: none, departuresByHour: { 6: 1, 8: 1 },
+    departuresInDay: 2, partialWeekdayServiceByPeriod: { amPeak: true, midday: false, pmPeak: false, evening: false, late: false, overnight: false }, ...more }) as unknown as ShapeProperties;
+  const card = (directions: ShapeProperties[]) => buildRouteCardModel({ directions, routeShortName: '236', routeLongName: null, directionGroups: buildDirectionGroups({ directions }, 'amPeak'), period: 'amPeak',
+    maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false }).groups.flatMap((g, i) => cardGroupLines(g, i, 'Irregular')).map(l => `${l.label}: ${plain(l.value)}`);
+
+  it('with their hours, as a destination row does', () => {
+    expect(card([rtc()])).toEqual(['to Colline Parlementaire (Sud): 2 trips from 6–9 AM']);
+    expect(card([rtc(), rtc({ headsign: 'Lebourgneuf', departuresByHour: { 7: 1 }, departuresInDay: 1 })]).length).toBe(2);
+  });
+  it('but keeps "Irregular" for 4 or more, for a one-off row that runs every weekday, and where two rows to one place share a line', () => {
+    expect(card([rtc({ departuresByHour: { 6: 2, 7: 1, 8: 2 }, departuresInDay: 5 })])).toEqual(['to Colline Parlementaire (Sud): Irregular']);
+    expect(card([rtc({ partialWeekdayServiceByPeriod: undefined })])).toEqual(['to Colline Parlementaire (Sud): Irregular']);
+    expect(card([rtc(), rtc({ departuresByHour: { 7: 1 }, departuresInDay: 1 })])).toEqual(['to Colline Parlementaire (Sud): Irregular']);
   });
 });

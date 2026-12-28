@@ -29,7 +29,7 @@ import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow } from './routeCardKeptRows';
-import { saysFewTrips } from './routeCardTripRows';
+import { saysFewTrips, spanRowTrips } from './routeCardTripRows';
 import { withoutSplitPathCounts, withSharedStopLine, withSharedStopRows } from './splitPaths';
 import { totalDepartures } from './combinedService';
 import { rowsRunWholeStretch } from './tripsLeftOut';
@@ -542,8 +542,9 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     })();
     // Span-only branches use the same limited row whether or not the irregular-service
     // filter is on: the filter hides them from the map, not from the route's own card.
-    const spanRows: CardSpanRow[] = exclusiveSpans.length === 1
-      ? [{ label: branchLabel(group, exclusiveSpans[0], gi), feature: exclusiveSpans[0], hover: rowHover(group.dirId, exclusiveSpans[0].headsign, exclusiveSpans[0].routeVariant) }]
+    const spanTrips = exclusiveSpans.map(d => (nightView ? undefined : spanRowTrips(d, period, group.span)));
+    const spanRows: CardSpanRow[] = exclusiveSpans.length === 1 || spanTrips.every(Boolean)
+      ? exclusiveSpans.map((d, i) => ({ label: branchLabel(group, d, gi), feature: d, hover: rowHover(group.dirId, d.headsign, d.routeVariant), ...(spanTrips[i] ? { trips: spanTrips[i] } : {}) }))
       : exclusiveSpans.length > 1
         ? [{ label: exclusiveSpans.map(d => branchLabel(group, d, gi)).filter(Boolean).join(' · '), hover: null }]
         : [];

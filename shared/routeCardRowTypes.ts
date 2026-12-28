@@ -1,4 +1,5 @@
 import type { HoveredBranch, ShapeProperties, TimePeriod } from './cardTypes';
+import type { TripWords } from './keptRowWords';
 import { type RouteCardRowValue } from './routeCardRowValue';
 import { type RouteContract } from './stretchCard';
 import type { RouteCardDirectionGroup } from './routeCardDirectionGroups';
@@ -53,6 +54,8 @@ export interface CardSpanRow {
   /** The one span branch the row stands for (none on the row naming several). */
   feature?: ShapeProperties;
   hover: HoveredBranch | null;
+  /** CIV-6822: a part-week branch's 1 to 3 trips and their hours, in place of the no-number word (spanRowTrips). */
+  trips?: TripWords;
 }
 
 /** What the Shared stretch line shows: a figure and its dot, or words with no figure. */
