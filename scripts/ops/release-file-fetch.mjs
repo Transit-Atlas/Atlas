@@ -54,6 +54,8 @@ if (setting !== 'off' && script && MAY.test(ownPath()) && !script.includes('/nod
     if (!key || (init?.method ?? (request ? input.method : 'GET')).toUpperCase() !== 'GET' || ['range', 'if-none-match', 'if-modified-since'].some(h => headers.has(h))) return real(input, init);
     const file = join(root, key), have = kept(file);
     if (have) { answered++; return answer(have); }
+    // One with a signal of its own doesn't wait for another's read, which may outlast its time limit.
+    if (asking.has(key) && (init?.signal ?? (request ? input.signal : null))) return real(input, init);
     if (asking.has(key)) { const got = await asking.get(key); if (got) { answered++; return answer(got); } return real(input, init); }
     let done;
     asking.set(key, new Promise(resolve => { done = resolve; }));

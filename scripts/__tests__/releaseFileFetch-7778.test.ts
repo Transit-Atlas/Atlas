@@ -73,6 +73,24 @@ describe('release files for scripts on the Mac (CIV-7778)', () => {
     expect(run('off', [[KEY]]).asked).toEqual([KEY]);
   });
 
+  it("keeps a request's own time limit while another script line is still waiting for the same file", () => {
+    const dir = folder(), script = join(dir, 'tmp/slow.mjs'), storage = join(dir, 'storage.mjs');
+    mkdirSync(dirname(script), { recursive: true });
+    writeFileSync(storage, `
+      globalThis.asked = 0;
+      globalThis.fetch = (url, init) => new Promise((ok, no) => {
+        globalThis.asked++;
+        const late = setTimeout(() => ok(new Response('late')), 4000);
+        init?.signal?.addEventListener('abort', () => { clearTimeout(late); no(init.signal.reason); });
+      });`);
+    writeFileSync(script, `
+      const began = Date.now(), url = '${URL_OF(KEY)}', first = fetch(url);
+      const stopped = await fetch(url, { signal: AbortSignal.timeout(100) }).catch(error => error.name);
+      console.log(JSON.stringify({ stopped, soon: Date.now() - began < 2000, asked: globalThis.asked, first: await (await first).text() }));`);
+    const done = spawnSync(process.execPath, ['--import', storage, '--import', HOOK, script], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, ATLAS_RELEASE_FILES: join(dir, 'kept') } as unknown as NodeJS.ProcessEnv });
+    expect(JSON.parse(done.stdout), done.stderr).toEqual({ stopped: 'TimeoutError', soon: true, asked: 2, first: 'late' });
+  });
+
   it("never uses bytes that aren't what storage gave the ETag of", () => {
     const root = folder();
     expect(run(root, [[KEY], [KEY]], { etag: '"abc-2"' }).asked).toEqual([KEY, KEY]);
