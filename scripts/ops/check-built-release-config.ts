@@ -10,6 +10,7 @@
  *
  *   npx tsx scripts/ops/check-built-release-config.ts <release-id>
  */
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
@@ -25,13 +26,32 @@ export function builtStampOf(head: string): BuiltStamp | null {
   try { return JSON.parse(m[1]) as BuiltStamp; } catch { return null; }
 }
 
-/** Agencies whose release file was built from a feed the config doesn't record (missing key counts: the config is older). */
-export function configMismatches(stamps: ReadonlyMap<string, BuiltStamp | null>, contentKeyOf: (slug: string) => string | null): string[] {
-  const out: string[] = [];
+/**
+ * Agencies whose release file was built from a feed the config doesn't record (`wrong`), and those it can't tell for
+ * (`unrecorded`). CIV-7787: a rebuild names the feed in every file but records nothing in the config, so an agency no refresh
+ * has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when main's does
+ * record the file's feed.
+ */
+export function configMismatches(
+  stamps: ReadonlyMap<string, BuiltStamp | null>, contentKeyOf: (slug: string) => string | null, mainKeyOf: (slug: string) => string | null,
+): { wrong: string[]; unrecorded: string[] } {
+  const wrong: string[] = [], unrecorded: string[] = [];
   for (const [slug, stamp] of stamps) {
-    if (stamp?.feed && stamp.feed !== contentKeyOf(slug)) out.push(slug);
+    if (!stamp?.feed) continue;
+    const key = contentKeyOf(slug);
+    if (key === stamp.feed) continue;
+    (key || mainKeyOf(slug) === stamp.feed ? wrong : unrecorded).push(slug);
   }
-  return out.sort();
+  return { wrong: wrong.sort(), unrecorded: unrecorded.sort() };
+}
+
+const contentKeyIn = (config: Record<string, unknown> | undefined): string | null => (typeof config?.lastFeedContentKey === 'string' ? config.lastFeedContentKey : null);
+
+/** The feed main's config records for an agency, null when it records none or main doesn't have the agency. */
+function mainContentKey(dir: string, slug: string): string | null {
+  const path = `${dir}/${slug}.json`;
+  if (!execFileSync('git', ['ls-tree', '--name-only', 'origin/main', path], { encoding: 'utf8' }).trim()) return null;
+  return contentKeyIn(JSON.parse(execFileSync('git', ['show', `origin/main:${path}`], { encoding: 'utf8' })) as Record<string, unknown>);
 }
 
 /**
@@ -77,8 +97,8 @@ async function main(): Promise<void> {
     console.error(`::error::can't check ${releaseId}'s config: ${problem}`);
     process.exit(1);
   }
-  const keyOf = (slug: string) => (typeof configs.get(slug)?.lastFeedContentKey === 'string' ? configs.get(slug)!.lastFeedContentKey as string : null);
-  const bad = configMismatches(stamps, keyOf);
+  const { wrong: bad, unrecorded } = configMismatches(stamps, slug => contentKeyIn(configs.get(slug)), slug => mainContentKey(dir, slug));
+  if (unrecorded.length) console.log(`::warning::${unrecorded.length} agencies' configs record no feed, here or on main, so they weren't checked: ${unrecorded.join(', ')}.`);
   const stamped = [...stamps.values()].filter(s => s?.feed).length;
   if (bad.length) {
     const runs = [...new Set(bad.map(s => stamps.get(s)?.runId).filter(Boolean))];
@@ -87,7 +107,7 @@ async function main(): Promise<void> {
       + `that built it${runs.length ? ` (run ${runs.join(', ')})` : ''}, not the commit the refresh started from.`);
     process.exit(1);
   }
-  console.log(`config matches ${releaseId}: ${stamped} agency files name their feed, all recorded in this config.`);
+  console.log(`config matches ${releaseId}: ${stamped} agency files name their feed, ${stamped - unrecorded.length} of them recorded in this config.`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
