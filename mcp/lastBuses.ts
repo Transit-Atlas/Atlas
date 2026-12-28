@@ -82,7 +82,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   // A place is named as the route's own lines name it ("Dalhousie Station", not the file's DALHOUSIE STATION).
   const named = (toward: string) => towardsOfDeparture(toward, r.rows[0]?.routeShortName ?? null, r.rows[0]?.routeLongName ?? null);
   const boardedAt = new Map<string, Set<number>>();
-  const boarded = new Map<string, ReturnType<LastBuses['boarded']>>();
+  const boarded = new Map<string, ReturnType<typeof endAt> | null>();
   /** Every time people can board the routes' trips at a stop, and which trips, so none of them is said to leave from other stops; null where its times can't be read. */
   const visitsAt = async (stop: string) => {
     const place = (await data.stopsOf(a)).find(s => s.id === stop)?.parent ?? stop;
