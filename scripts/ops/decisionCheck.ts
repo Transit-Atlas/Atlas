@@ -66,19 +66,27 @@ export function hitText(h: Hit): string {
 /** The comment Questions posts on the item before asking: the matches, or that none was found. */
 export function checkComment(item: CheckItem, hits: Hit[]): string {
   const head = `${POSTED_MARK} for ${item.identifier}: read these before asking Ryan.`;
-  if (!hits.length) return `${head}\n\nNo settled rule, decision or recorded answer matches. Searched: ${checkQueries(item).map(q => `"${q}"`).join(', ')}.`;
-  return `${head}\n\n${hits.map(h => `- ${hitText(h)}`).join('\n')}\n\nIf one settles it, follow it and don't ask; if one is superseded or only close, say so when asking.`;
+  if (!hits.length) return `${head}\n\nNo settled rule, decision or recorded answer matches. Searched: ${checkQueries(item).map(q => `"${q}"`).join(', ')}.\n${CHECK_END}`;
+  return `${head}\n\n${hits.map(h => `- ${hitText(h)}`).join('\n')}\n\nIf one settles it, follow it and don't ask; if one is superseded or only close, say so when asking.\n${CHECK_END}`;
 }
+
+/** The line every check ends with. */
+const CHECK_END = '(End of the check.)';
 
 /** The line every check starts with, on the screen and once Questions has posted it on the item. */
 export const POSTED_MARK = '**Past-decision check (CIV-5841, find-rule)**';
 
 export interface Comment { body: string; createdAt: string }
 
-/** A comment without the check or whole printed block someone posted in it; empty when it held nothing else. */
-const withoutCheck = (body: string): string => body.split(POSTED_MARK)[0].replace(/^\s*=====[\s\S]*$/, '').trim();
+/** A comment without the check, or the whole printed block, someone posted in it; empty when it held nothing else. */
+function withoutCheck(body: string): string {
+  if (/^\s*=====/.test(body)) return '';
+  const [before, posted] = body.split(POSTED_MARK);
+  return `${before}\n${posted?.split(CHECK_END)[1] ?? ''}`.trim();
+}
 
-const OPTION_LINE = /^\s*(?:[-*]\s+)?(?:\*\*)?1[.)]\s/m;
+/** "1. ", "1) " or "(1) ", at the start of a line or inside one. */
+const OPTION_LINE = /(?:^|[\s*(])1[.)]\s/m;
 const FOR_RYAN = /^[*_\s]*For Ryan to look at/i;
 const asks = (body: string): boolean => FOR_RYAN.test(body) || (OPTION_LINE.test(body) && body.includes('?'));
 
@@ -122,7 +130,7 @@ export function questionBlock(item: QueueItem, hits: Hit[]): string {
   const parts = [`===== ${item.identifier} · ${PRIORITY[item.priority] ?? PRIORITY[0]} · ${chats} · ${item.title}`, checkComment(item, hits)];
   if (question) parts.push(`THE QUESTION (${at(question)})\n${question.body}`);
   else parts.push(`NO COMMENT ASKS A QUESTION. The description:\n${cut(item.description.trim() || '(empty)', 1500)}`);
-  for (const n of notes) parts.push(`${question ? 'SAID SINCE' : 'NEWEST COMMENT'} (${at(n)})\n${asks(n.body) ? n.body : cut(n.body, 600)}`);
+  for (const [i, n] of notes.entries()) parts.push(`${question ? 'SAID SINCE' : 'NEWEST COMMENT'} (${at(n)})\n${i === 0 || asks(n.body) ? n.body : cut(n.body, 600)}`);
   return `${parts.join('\n\n')}\n`;
 }
 

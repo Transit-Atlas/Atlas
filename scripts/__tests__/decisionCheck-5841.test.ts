@@ -104,6 +104,18 @@ describe("CIV-5841: Questions' queue prints each question with its check, or no 
     expect(block).toContain(reworded);
   });
 
+  it('finds a question with its options in one sentence, and prints the newest note whole', async () => {
+    const note = `Goes second. ${'x'.repeat(900)} Correction: the price is $5.`;
+    const [block] = await blocks([queued({ asked: whatIsAsked([said(note, '2026-12-27T10:00:00Z'), said('Should we (1) pay for more jobs or (2) wait?', '2026-12-26T10:00:00Z')]) })]);
+    expect(block).toContain('THE QUESTION (2026-12-26 10:00 UTC)\nShould we (1) pay');
+    expect(block).toContain('Correction: the price is $5.');
+  });
+
+  it('keeps a question written under a posted check in the same comment', () => {
+    const check = checkComment({ identifier: 'CIV-9001', title: 'x', description: '', linkedTitles: [] }, []); // with nothing found, the check still has its end line
+    expect(whatIsAsked([said(`${check}\n\nFor Ryan to look at: Which colour?`, '2026-12-20T10:00:00Z')]).question?.body).toBe('For Ryan to look at: Which colour?');
+  });
+
   it('says so when no comment asks, and gives the description and the newest comment', async () => {
     const [block] = await blocks([queued({ description: 'Pick one of the drafts.', asked: whatIsAsked([said('Where this stands.', '2026-12-14T10:00:00Z')]) })]);
     expect(block).toMatch(/NO COMMENT ASKS A QUESTION[\s\S]*Pick one of the drafts\.[\s\S]*NEWEST COMMENT[\s\S]*Where this stands\./);
