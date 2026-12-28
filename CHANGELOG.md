@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **From 2 to 6 AM, stop cards list only destinations a bus leaves for then**: OC Transpo 75 said “every 42 min” at Dominion Station, where the last bus is at 11:23 PM.
 - **Stop cards leave a route off where only its branch stops and no bus leaves at that time**: Pace 808 said “every 58 min until 5:58 PM” at stops its last bus leaves by 1:17 PM.
+- **Every page downloads far less before it opens**: each one also fetched the full list of agencies and their routes, which no page needs, so slower phones and connections waited longest.
 - **A stop card no longer lists a route when none of its buses leave that stop, or names an hour when none do**: it gave the whole route's trips, so the Bainbridge Island ferry read “1 trip from 2–3 AM” for a boat that only arrives.
 - **Atlas Studio says “usually every X” only where most waits are close to X**: a stop with waits from 4 to 44 minutes read “usually every 24”. It now gives the number of trips and the shortest and longest wait.
 - **Atlas Studio no longer says a route isn't in the schedule when it may only be off for the holidays**: Hamilton 42, a Saturday route, read as gone “on any day” in the week its December 26 trips were cancelled.

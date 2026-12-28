@@ -270,6 +270,12 @@ export const LIVE_FEED_PACE_SEC: Readonly<Record<string, number>> = {
  */
 export const LIVE_RECORDER_DEFAULT_PACE_SEC = 30;
 /**
+ * CIV-7762: agencies whose hour the recorder packs in a run of its own (shared/liveSlots.ts packGroups). A rush hour of the TTC's
+ * recordings is most of what every agency records, and takes about two thirds of a Worker's memory to pack.
+ */
+export const LIVE_PACKED_ALONE_SLUGS: readonly string[] = ['ttc'];
+
+/**
  * Agencies the recorder reads vehicle positions only for, no trip updates (CIV-2073, Ryan said "1" twice, knowing their
  * cards then show no delay, destination or next stop): SF, to stay inside 511's ~60 requests an hour at 90 s. Revisit
  * when 511 raises the limit (CIV-2074).

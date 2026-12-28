@@ -25,46 +25,44 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-1126/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271016",
+  "expiredFeedCheckExpiry": "20271130",
   "feedQuality": {
-    "status": "review",
-    "score": 90,
-    "reasons": [
-      "1 minor schedule issue found while reading the feed."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 9,
-      "feedExpiry": "20271016",
+      "feedExpiry": "20271130",
       "routeCount": 1,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20271016-8f0082b6db453c82",
-  "lastFeedContentKey": "b2335b68fdcc3426",
-  "lastFeedExpiry": "20271016",
-  "lastPeekedExpiry": "20271016",
-  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20271130-2508e331e36e9e87",
+  "lastFeedContentKey": "ae70c5babfbd9895",
+  "lastFeedExpiry": "20271130",
+  "lastPeekedExpiry": "20271130",
+  "lastFeedStart": "20261226",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "0f04a6be449ecdba",
-  "feedObtainedAt": "20261221",
-  "lastTimetableKey": "1f0286b92fb09fd5",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "6e766d4c45ae0481",
+  "feedObtainedAt": "20261228",
+  "lastTimetableKey": "dbac5ff2377834ec",
+  "timetableChangedAt": "20261228",
   "exceptionNotes": {
     "dataLicense": {
       "reason": "Brightline’s site terms bar scraping scripts against gobrightline.com; Atlas never runs scripts against that site: its feed comes from the Mobility Database mirror (feedUrl), so the site terms aren’t engaged and it shows as-is everywhere.",
@@ -82,5 +80,6 @@
     "West Palm Beach, Florida",
     "Hollywood, Florida"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226"
 }

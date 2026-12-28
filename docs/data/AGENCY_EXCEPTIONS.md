@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1316 config exceptions across 413 agencies (312 with reason, link and date); 176 in code.
+1315 config exceptions across 412 agencies (311 with reason, link and date); 179 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -70,7 +70,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Long shape jumps kept | `keepLongShapeJumps` | 3 | 3 | 2 | 2 | 2 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 86 | 86 | 85 | 85 | 85 |
+| Feed with no end date accepted | `noFeedEnd` | 85 | 85 | 84 | 84 | 84 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
@@ -198,8 +198,11 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | trimet | `shared/listsKeptAsMain.ts` | routes 6 and 35 on weekdays from 7 to 11 PM keep the route list line they had before their two paths were read apart | the new number leaves out their more frequent buses before 9 and 10 PM | CIV-6520 | 2026-12-25 |
 | rtd-denver | `shared/stopRoutes.ts` | route GS to Federal Center at Downtown Boulder Station on weekdays from 6 to 9 AM keeps the 2 trips its stop card line had before platforms in use were read first | its 8:21 AM bus is saved at two gates, so the busier gate would count it twice; goes with CIV-7277 step 1 | CIV-7668 | 2026-12-26 |
 | niagara | `shared/cutTripStops.ts` | routes 209 at stops 3071 and 3427 and 216 at stop 3305 keep the route card's words on a stop card | Niagara's cleanup takes out the short trips that leave there, so the count finds no bus; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-27 |
+| bart | `shared/endOnlyStationLines.ts` | the Green line at Berryessa / North San Jose in the evening is left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
+| communitytransit | `shared/endOnlyStationLines.ts` | routes 901 and 166 at Cathcart Park & Ride, 904 at Marysville Cedar and Grove, 907 at Stanwood I-5 and 908 at Snohomish Park & Ride, in the parts of weekdays their buses only end there, are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
 | octranspo | `shared/endOnlyStationLines.ts` | routes 302 at St-Laurent (weekdays from 9 AM to 3 PM) and 406 at Limebank (weekdays from 3 to 7 PM) are left off the cards of the station's other platforms | they aren't in the published timetable, so nothing shows a bus leaves there; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7668 | 2026-12-26 |
 | ttc | `shared/endOnlyStationLines.ts` | routes 87 and 506 at Main Street overnight on Sundays are left off the cards of the station's other platforms | nobody can board one there from 2 to 3 AM, the hour the route card's words name; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7668 | 2026-12-26 |
+| valleymetro | `shared/endOnlyStationLines.ts` | routes SME (weekdays from 3 to 7 PM), 70 (Saturdays and Sundays from 11 PM) and 30 (Sundays from 11 PM) at 24th St/Baseline are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
 | bangor | `shared/untimedStopRows.ts` | route V to Old Town on weekdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | bowling-green | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | broome | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
@@ -1856,7 +1859,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | waco | — | — | — | — |
 | watertowncitibus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | whitehorse | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
-| whitman-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | winston-salem | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | winter-park | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | yakima | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |

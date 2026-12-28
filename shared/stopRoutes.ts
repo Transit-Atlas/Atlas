@@ -656,7 +656,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const bitsByRoute = routePeriodBitsByAgency?.[slug];
       if (!bitsByRoute) continue;
       for (const rid of routesByAgency[slug] ?? []) {
-        if (noTripsInPeriod(bitsByRoute.get(rid) ?? [], day as DayType, period as PeriodKey) !== false || endsOnlyAtStation(clicked, slug, rid, day, period)) continue;
+        if (noTripsInPeriod(bitsByRoute.get(rid) ?? [], day as DayType, period as PeriodKey) !== false || endsOnlyAtStation(clicked, slug, rid, day, period, leavingByAgency?.[slug]?.hours != null)) continue;
         const features = fc.features
           .map(f => f.properties as unknown as ShapeProperties)
           .filter(p => (p as any).stopId == null && p.routeId === rid && p.day === day);

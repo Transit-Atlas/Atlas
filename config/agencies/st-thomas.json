@@ -21,7 +21,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 11,
+      "featureCount": 16,
       "feedExpiry": "20270526",
       "routeCount": 5,
       "problemShapes": 0,
@@ -29,12 +29,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedExpiry": "20270526",
-  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedVersion": "1/20261223 22:00:00/20261224 00:00:00",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270526",
@@ -46,13 +46,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-stthomas.zip",
   "lastPeekedExpiry": "20270526",
-  "lastServiceWeek": "0449c4704354d006",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261218",
-  "lastRawArchiveKey": "20270526-df9d5b34f5f5be1e",
-  "lastFeedContentKey": "dfecf9a3c8b0e477",
+  "lastServiceWeek": "2139551b06f73c50",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261223",
+  "lastRawArchiveKey": "20270526-680b9f8b5b5d6f07",
+  "lastFeedContentKey": "24a802283d2be188",
   "lastTimetableKey": "780fc1994a19636d",
   "timetableChangedAt": "20261123",
   "lastProcessConfigKey": "dfdc7c9012c75237",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261223"
 }
