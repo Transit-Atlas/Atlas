@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -66,6 +66,13 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
     const files = execFileSync('git', ['ls-files', '.github/scripts', 'pipeline', 'scripts', 'mcp', 'local-api', 'shared'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|mts|mjs)$/.test(f) && !/__tests__|\.test\.|\.d\.ts$/.test(f));
     expect(files.filter(f => uncounted(f, readFileSync(f, 'utf8'))), "Add `import '…/shared/count-reads.mjs';` to these").toEqual([]);
     expect(uncounted('scripts/made-up.ts', 'await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release.json`)')).toBe(true); // a new one is caught
+  });
+
+  it('comes along when a workflow puts today\'s script on an older commit', () => {
+    for (const file of readdirSync('.github/workflows')) for (const line of readFileSync(join('.github/workflows', file), 'utf8').split('\n')) {
+      const brought = /git checkout .*_SHA" -- (.*)$/.exec(line)?.[1].split(' ').filter(f => /\.\w+$/.test(f)) ?? [];
+      if (brought.some(f => readFileSync(f, 'utf8').includes('count-reads.mjs'))) expect(brought, file).toContain('shared/count-reads.mjs');
+    }
   });
 
   // The dev server's own files aren't run by themselves; scripts/devReleaseFiles.ts counts for them.
