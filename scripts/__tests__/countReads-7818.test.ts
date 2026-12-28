@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
-import { billed, endLine, fromCopy, kindOf, readers } from '../ops/count-reads.mjs';
+import { billed, endLine, fromCopy, kindOf, readers, stepShell } from '../ops/count-reads.mjs';
 
 const ACCOUNT = 'acct.r2.cloudflarestorage.com';
 
@@ -42,6 +42,12 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
     expect(endLine('a.ts', { read: 0, write: 0, list: 0 }, {})).toBeNull();
   });
 
+  it('finds the step whose log it belongs in, past a script that sends its output elsewhere', () => {
+    const table: Record<number, { name: string; parent: number }> = { 90: { name: 'node', parent: 80 }, 80: { name: 'sh', parent: 70 }, 70: { name: 'npm exec (tsx)', parent: 60 }, 60: { name: 'bash', parent: 50 }, 50: { name: 'Runner.Worker', parent: 40 }, 40: { name: 'Runner.Listener', parent: 1 }, 1: { name: 'init', parent: 0 } };
+    expect(stepShell(90, pid => table[pid])).toBe(60);
+    expect(stepShell(90, pid => (pid === 50 ? { name: 'launchd', parent: 1 } : table[pid]))).toBeNull(); // not in a job
+  });
+
   // Code the hosted Workers bundle too, where nothing may start with the module: its callers on Node import the counter.
   const IN_WORKERS: Record<string, string> = {
     'shared/r2ReadClient.ts': 'its callers on Node: live-fetch-archive, live-trip-record, r2-inventory, and privateBucket\'s',
@@ -51,18 +57,18 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
     'mcp/liveData.ts': 'as liveNowData',
     'mcp/onDemandTools.ts': 'as liveNowData',
   };
-  const readsStorage = (s: string) => /\br2ReadClient\(|\bliveArchiveClient\(|new S3Client\(/.test(s) || (/R2_PUBLIC_URL|r2PublicUrl|mcpReleaseBase|data\.transitatlas/.test(s) && /\bfetch\(|fetchFile|getText\(/.test(s));
+  const readsStorage = (s: string) => /\br2ReadClient\(|\bliveArchiveClient\(|new S3Client\(/.test(s) || (/R2_PUBLIC_URL|r2PublicUrl|mcpReleaseBase|data\.transitatlas/.test(s) && /\bfetch\(|fetchFile|getText\(|\bPMTiles\(/.test(s));
   const uncounted = (path: string, s: string) => readsStorage(s) && !/count-reads\.mjs|\/r2(\.js)?'|\/currentRelease(\.js)?'/.test(s) && !(path in IN_WORKERS);
 
   it('is loaded by every script that reads storage, however it is started', () => {
-    const files = execFileSync('git', ['ls-files', 'pipeline', 'scripts', 'mcp', 'local-api', 'shared'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|mts|mjs)$/.test(f) && !/__tests__|\.test\.|\.d\.ts$/.test(f));
+    const files = execFileSync('git', ['ls-files', '.github/scripts', 'pipeline', 'scripts', 'mcp', 'local-api', 'shared'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|mts|mjs)$/.test(f) && !/__tests__|\.test\.|\.d\.ts$/.test(f));
     expect(files.filter(f => uncounted(f, readFileSync(f, 'utf8'))), "Add `import '…/scripts/ops/count-reads.mjs';` to these").toEqual([]);
     expect(uncounted('scripts/made-up.ts', 'await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release.json`)')).toBe(true); // a new one is caught
   });
 
   it('never reaches a hosted Worker, where a module may not start anything', async () => {
     const { build } = await import('esbuild');
-    for (const w of ['atlas-live-read', 'atlas-mcp', 'daily-deploy-cron', 'gtfs-rt-archiver']) {
+    for (const w of ['atlas-site-test', 'atlas-live-read', 'atlas-mcp', 'daily-deploy-cron', 'gtfs-rt-archiver']) {
       const { metafile } = await build({ entryPoints: [`workers/${w}/src/index.ts`], bundle: true, write: false, metafile: true, platform: 'node', format: 'esm', logLevel: 'silent', packages: 'external', external: ['cloudflare:*'], loader: { '.html': 'text', '.md': 'text' } });
       expect(Object.keys(metafile.inputs).filter(f => f.includes('count-reads')), w).toEqual([]);
     }

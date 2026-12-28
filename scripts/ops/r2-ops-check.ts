@@ -334,7 +334,7 @@ async function hourlyCounts(account: string, day: string, bucket: string, cls: '
   return [...byHour].map(([hour, requests]) => ({ hour, requests }));
 }
 
-const github = (path: string) => fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || CODE_REPO}/actions/runs${path}`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' } });
+const github = (path: string) => fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || CODE_REPO}/actions/runs${path}`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20_000) });
 
 /** GitHub lists at most 1,000 runs for one question, and a busy day has more, so each quarter of the day is asked for by itself. */
 export const quarters = (day: string): string[] => ['00', '06', '12', '18'].map(h => `${day}T${h}:00:00Z..${day}T${String(Number(h) + 5).padStart(2, '0')}:59:59Z`);

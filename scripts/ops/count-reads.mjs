@@ -3,10 +3,11 @@
  * so it counts every request of a script it is loaded in. Whatever reads storage imports it (scripts/__tests__/countReads-7818.test.ts
  * finds one that doesn't), and _tools/run-heavy.sh loads it into any script on the Mac, a scratch one too (NODE_OPTIONS=--import). Counts and kinds of file only, never a file's name: a cloud job's log is public.
  *
- * Each run adds lines to ATLAS_READS_LOG (/tmp/atlas-reads.jsonl) and says its total by kind on stderr when it ends.
+ * Each run adds lines to ATLAS_READS_LOG (/tmp/atlas-reads.jsonl) and says its total by kind when it ends: on stderr, or in a
+ * GitHub job straight in the step's log, since many steps send a script's output to a file nobody sees.
  * `node scripts/ops/count-reads.mjs [day]` prints a day's readers, largest first.
  */
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeSync } from 'node:fs';
 import { subscribe } from 'node:diagnostics_channel';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +76,21 @@ export function readers(lines, day) {
   return [...by.values()].sort((a, b) => b.read - a.read);
 }
 
+/** A process's name and parent, on Linux. The name is in brackets and may hold anything, so it ends at the last one. */
+const procStat = pid => { const s = readFileSync(`/proc/${pid}/stat`, 'utf8'), end = s.lastIndexOf(')'); return { name: s.slice(s.indexOf('(') + 1, end), parent: Number(s.slice(end + 2).split(' ')[1]) }; };
+/** The shell GitHub's runner started for this step, whose output is the step's log; null when there is none above `pid`. */
+export function stepShell(pid, stat = procStat) {
+  for (let at = stat(pid); at.parent > 1; pid = at.parent, at = stat(pid)) if (stat(at.parent).name.startsWith('Runner.Worker')) return pid;
+  return null;
+}
+function tell(line) {
+  if (process.env.GITHUB_ACTIONS) try {
+    const shell = stepShell(process.pid);
+    if (shell) { appendFileSync(`/proc/${shell}/fd/1`, `${line}\n`); return; }
+  } catch { /* on stderr instead */ }
+  try { writeSync(2, `${line}\n`); } catch { /* a count never stops the script it counts */ }
+}
+
 function watch() {
   const counts = new Map(), ops = { read: 0, write: 0, list: 0 }, kinds = {};
   const add = hit => {
@@ -95,7 +111,7 @@ function watch() {
     try { appendFileSync(logFile(), `${JSON.stringify(line)}\n`); } catch { /* a count never stops the script it counts */ }
   };
   setInterval(save, SAVE_MS).unref();
-  process.on('exit', () => { save(); const line = endLine(scriptName(), ops, kinds); if (line) process.stderr.write(`${line}\n`); });
+  process.on('exit', () => { save(); const line = endLine(scriptName(), ops, kinds); if (line) tell(line); });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
