@@ -118,13 +118,11 @@ function calendarWeeks(trend: readonly LiveTrendWeek[]): Array<LiveTrendWeek & {
 }
 /**
  * CIV-5237: the published trend with this run's weeks added: one entry per calendar week (CIV-6241), newest first, at most
- * LIVE_TREND_MAX_WEEKS. A week this run also reached gets its new figures, unless the run had fewer good days of it.
+ * LIVE_TREND_MAX_WEEKS. A week this run also reached gets its new figures.
  */
 export function mergeTrend(published: readonly LiveTrendWeek[] | undefined, fresh: readonly LiveTrendWeek[] | undefined): LiveTrendWeek[] | undefined {
   const byWeek = new Map<string, LiveTrendWeek>();
-  for (const w of calendarWeeks([...(published ?? []), ...(fresh ?? [])])) {
-    if (w.healthyDates.length >= (byWeek.get(w.week)?.healthyDates.length ?? 0)) byWeek.set(w.week, w);
-  }
+  for (const w of calendarWeeks([...(published ?? []), ...(fresh ?? [])])) byWeek.set(w.week, w);
   return byWeek.size ? [...byWeek].sort(([a], [b]) => b.localeCompare(a)).slice(0, LIVE_TREND_MAX_WEEKS).map(([, w]) => w) : undefined;
 }
 /** The trend a published route file holds; a route held back by hand carries it beside its reason (CIV-6241). */

@@ -185,7 +185,8 @@ export function weekSplit(dates: readonly string[], health: readonly DayHealth[]
  * CIV-5237 (Ryan, "1": "a week-by-week trend"): the calendar weeks, Monday to Sunday, that lie wholly inside the days recorded, newest
  * first (CIV-6241: one entry a week, and none overlaps another). `recorded` is every service date the recordings hold for the whole agency,
  * so a weekday-only route still has whole weeks. Its first date is left out: a recording starts partway through it. `dates` are the
- * route's own; a week it didn't run in is skipped.
+ * route's own; a week it didn't run in is skipped, and so is one with none of its dates before it: the route may have been first recorded
+ * partway through that week (November 23, 2026: 10 routes recorded on the Monday, 221 by the Thursday). A later run has the earlier dates.
  */
 export function trendWeekSplit(dates: readonly string[], health: readonly DayHealth[], recorded: Iterable<string>): Array<{ week: string; dates: string[]; healthy: string[] }> {
   const has = new Set(dates), ok = new Set(health.filter(h => h.healthy).map(h => h.date));
@@ -193,7 +194,7 @@ export function trendWeekSplit(dates: readonly string[], health: readonly DayHea
   return [...new Set([...whole].map(mondayOf))].sort().reverse().flatMap(week => {
     const days = weekEndingOn(daysAfter(week, LIVE_WINDOW_DAYS - 1));
     const own = days.filter(d => has.has(d));
-    return days.every(d => whole.has(d)) && own.length ? [{ week, dates: own, healthy: own.filter(d => ok.has(d)) }] : [];
+    return days.every(d => whole.has(d)) && own.length && dates.some(d => d < week) ? [{ week, dates: own, healthy: own.filter(d => ok.has(d)) }] : [];
   });
 }
 

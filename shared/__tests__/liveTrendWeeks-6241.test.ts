@@ -37,9 +37,24 @@ describe('CIV-6241: Live\'s saved trend has one entry per calendar week', () => 
     expect(trendWeekSplit(recorded, good(recorded), recorded).map(w => w.week)).toEqual(['2026-12-21']);
     expect(run('2026-12-14', 14).map(w => w.week)).toEqual(['2026-12-21']);
   });
+  it('doesn\'t save the week a route was first recorded in, though other routes were recorded all week (November 25)', () => {
+    expect(weeks(run('2026-11-22', 22, d => d >= '2026-11-25'))).toEqual(['2026-12-07 2026-12-07 7', '2026-11-30 2026-11-30 7']);
+    expect(weeks(run('2026-11-22', 22))?.at(-1)).toBe('2026-11-23 2026-11-23 7'); // a route recorded from the start
+  });
   it('saves a weekday-only route\'s week, a holiday it doesn\'t run included, and skips a week it never ran', () => {
-    expect(weeks(run('2026-12-13', 15, d => isWeekday(d) && d !== '2026-12-25'))).toEqual(['2026-12-21 2026-12-21 4', '2026-12-14 2026-12-14 5']);
+    const weekdays = (d: string) => isWeekday(d) && d !== '2026-12-25';
+    expect(weeks(run('2026-12-11', 18, weekdays))).toEqual(['2026-12-21 2026-12-21 4', '2026-12-14 2026-12-14 5']);
+    // Daily runs from December 14 on: every week that has ended is saved by one of them.
+    let saved: LiveTrendWeek[] | undefined;
+    for (const first of days('2026-11-29', 30)) saved = mergeTrend(saved, run(first, 16, weekdays));
+    expect(weeks(saved)).toEqual(['2027-01-04 2027-01-04 5', '2026-12-28 2026-12-28 5', '2026-12-21 2026-12-21 4', '2026-12-14 2026-12-14 5', '2026-12-07 2026-12-07 5']);
     expect(weeks(run('2026-12-13', 15, d => d < '2026-12-20'))).toEqual(['2026-12-14 2026-12-14 6']);
+  });
+  it('gives every week several mornings to be saved, so a missed run or two loses none, even where a run\'s days begin on its Monday', () => {
+    // The runs that save the week of January 11, by the first date they hold; the last whole day is 15 later.
+    const savedBy = (runs: (d: string) => boolean) => days('2026-12-28', 21).filter(first => run(first, 16, runs).some(w => w.week === '2027-01-11'));
+    expect(savedBy(() => true)).toEqual(days('2027-01-02', 9));
+    expect(savedBy(isWeekday)).toEqual(days('2027-01-02', 7)); // needs the Friday before
   });
   it('keeps the whole calendar weeks already saved and drops the overlapping and two-day ones (504, December 28)', () => {
     const old = [days('2026-12-20', 7), days('2026-12-13', 7), days('2026-12-08', 7), days('2026-12-07', 7), days('2026-12-11', 2), days('2026-12-07', 2), days('2026-12-01', 7), days('2026-11-30', 7), days('2026-11-28', 2)].map(d => entry(d));
@@ -51,11 +66,10 @@ describe('CIV-6241: Live\'s saved trend has one entry per calendar week', () => 
     const old = [days('2026-12-14', 5), days('2026-12-07', 5), days('2026-12-03', 2)].map(d => entry(d));
     expect(mergeTrend(old, undefined)?.map(w => w.week)).toEqual(['2026-12-14', '2026-12-07']);
   });
-  it('gives a week its new figures, unless this run had fewer good days of it', () => {
+  it('gives a week read again its new figures, even with fewer good days, so a re-read leaves no week on an older method', () => {
     const saved = mergeTrend(undefined, run('2026-12-13'))!;
-    expect(mergeTrend(saved, run('2026-12-13', 15, () => true, 0.3))![0].bands.all?.late?.share).toBe(0.3);
-    const thin = run('2026-12-13', 15, () => true, 0.3).map(w => ({ ...w, healthyDates: w.healthyDates.slice(1) }));
-    expect(mergeTrend(saved, thin)![0].bands.all?.late?.share).toBe(0.1);
+    const again = run('2026-12-13', 15, () => true, 0.3).map(w => ({ ...w, healthyDates: w.healthyDates.slice(1) }));
+    expect(mergeTrend(saved, again)!.map(w => w.bands.all?.late?.share)).toEqual([0.3, 0.3]);
   });
   it('keeps a year at most, and nothing when there is nothing', () => {
     const many = Array.from({ length: LIVE_TREND_MAX_WEEKS + 5 }, (_, i) => entry(days(days('2025-01-06', 7 * i + 1).at(-1)!, 7)));
