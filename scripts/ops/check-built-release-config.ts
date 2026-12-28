@@ -31,8 +31,8 @@ export function builtStampOf(head: string): BuiltStamp | null {
 
 type Get = (key: string) => Promise<string | null>;
 
-/** What reading the release's agency files gave: each file's stamp, the agencies with no file there, and the files that couldn't be read, by key. */
-export interface ReadStamps { stamps: Map<string, BuiltStamp | null>; missing: string[]; unread: Map<string, string> }
+/** What reading the release's agency files gave: each file's stamp, the agencies with no file there, and the agencies whose file couldn't be read. */
+export interface ReadStamps { stamps: Map<string, BuiltStamp | null>; missing: string[]; unread: Map<string, { key: string; why: string }> }
 
 /**
  * Reads every agency's file where the release has it. A file that isn't there is told apart from one storage refused or that
@@ -48,10 +48,10 @@ export async function readStamps(slugs: readonly string[], pointer: AgencyFilePo
         if (text !== null && !readsPastStamp(text)) throw new Error('no build stamp or routes in it');
         if (text !== null) out.stamps.set(slug, builtStampOf(text));
         // The manifest says an earlier release holds it, so it must be there.
-        else if (pointer.agencyReuse?.[slug]) out.unread.set(key, "isn't there, but the release's manifest names it");
+        else if (pointer.agencyReuse?.[slug]) out.unread.set(slug, { key, why: "isn't there, but the release's manifest names it" });
         else out.missing.push(slug);
       } catch (e) {
-        out.unread.set(key, e instanceof Error ? e.message : String(e));
+        out.unread.set(slug, { key, why: e instanceof Error ? e.message : String(e) });
       }
     }
   }));
@@ -59,10 +59,16 @@ export async function readStamps(slugs: readonly string[], pointer: AgencyFilePo
   return out;
 }
 
+/** CIV-7857: agencies as this check's lines give them. Its log is public, so one that isn't on the public site is only counted. */
+export function publicNames(slugs: readonly string[], publicSlugs: ReadonlySet<string>): string {
+  const named = slugs.filter(slug => publicSlugs.has(slug)), hidden = slugs.length - named.length;
+  return [...named, ...(hidden ? [`${hidden} not on the public site`] : [])].join(', ');
+}
+
 /** The log line naming the agencies whose file names no feed, so they can't be checked; null when every one does. */
-export function noFeedLine(stamps: ReadonlyMap<string, BuiltStamp | null>): string | null {
+export function noFeedLine(stamps: ReadonlyMap<string, BuiltStamp | null>, publicSlugs: ReadonlySet<string>): string | null {
   const none = [...stamps].filter(([, s]) => !s?.feed).map(([slug]) => slug).sort();
-  return none.length ? `${none.length} agency files name no feed, so they weren't checked: ${none.join(', ')}.` : null;
+  return none.length ? `${none.length} agency files name no feed, so they weren't checked: ${publicNames(none, publicSlugs)}.` : null;
 }
 
 /**
@@ -100,17 +106,19 @@ function contentKeyAt(ref: string, path: string): string | null {
  * CIV-6659: why the reads can't vouch for the release, or null. An agency the release doesn't carry (hidden, failed) has no file, but a
  * file that couldn't be read, or no file read at all (a wrong release id), means something wasn't checked.
  */
-export function readProblem({ stamps, missing, unread }: ReadStamps): string | null {
-  if (unread.size) return `${unread.size} agency files couldn't be read (${[...unread].slice(0, 5).map(([key, why]) => `${key}: ${why}`).join('; ')}${unread.size > 5 ? '; ...' : ''}).`;
+export function readProblem({ stamps, missing, unread }: ReadStamps, publicSlugs: ReadonlySet<string>): string | null {
+  if (unread.size) {
+    const named = [...unread].filter(([slug]) => publicSlugs.has(slug)), hidden = unread.size - named.length;
+    const said = [...named.slice(0, 5).map(([, { key, why }]) => `${key}: ${why}`), ...(named.length > 5 ? ['...'] : []), ...(hidden ? [`${hidden} not on the public site`] : [])];
+    return `${unread.size} agency files couldn't be read (${said.join('; ')}).`;
+  }
   if (!stamps.size) return `no agency file is in the release (${missing.length} looked for). Check the release id.`;
   return null;
 }
 
 /** The log line for the agencies with no file in the release; hidden ones are only counted, since the log is public. Null when there are none. */
 export function missingLine(missing: readonly string[], publicSlugs: ReadonlySet<string>): string | null {
-  const named = missing.filter(slug => publicSlugs.has(slug));
-  if (!missing.length) return null;
-  return `${missing.length} agencies have no file in this release, so they weren't checked: ${[...named, ...(missing.length > named.length ? [`${missing.length - named.length} not on the public site`] : [])].join(', ')}.`;
+  return missing.length ? `${missing.length} agencies have no file in this release, so they weren't checked: ${publicNames(missing, publicSlugs)}.` : null;
 }
 
 /** The release's own list of which release holds each agency's file, as the publish uses it. Stops when it is another release's. */
@@ -129,25 +137,26 @@ async function main(): Promise<void> {
     if (f.endsWith('.json') && f !== 'order.json') configs.set(f.slice(0, -5), JSON.parse(readFileSync(join(dir, f), 'utf8')));
   }
   const read = await readStamps([...configs.keys()], pointerFrom(readFileSync('tmp/atlas-release-manifest.json', 'utf8'), releaseId), keptOnDisk(r2Get));
-  const problem = readProblem(read);
+  const { agencies } = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: Array<Record<string, unknown>> };
+  const publicSlugs = new Set(publicCatalogSlugs(agencies));
+  const problem = readProblem(read, publicSlugs);
   if (problem) {
     console.error(`::error::can't check ${releaseId}'s config: ${problem}`);
     process.exit(1);
   }
   const { stamps } = read;
-  const { agencies } = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: Array<Record<string, unknown>> };
-  const missing = missingLine(read.missing, new Set(publicCatalogSlugs(agencies)));
+  const missing = missingLine(read.missing, publicSlugs);
   if (missing) console.log(missing);
-  const unchecked = noFeedLine(stamps);
+  const unchecked = noFeedLine(stamps, publicSlugs);
   if (unchecked) console.log(`::warning::${unchecked}`);
   const refs = NEWER_REFS.filter(ref => ref === 'origin/main' || git('branch', '-r', '--list', ref).trim());
   const { wrong: bad, unrecorded } = configMismatches(stamps, slug => contentKeyIn(configs.get(slug)), slug => refs.map(ref => contentKeyAt(ref, `${dir}/${slug}.json`)));
-  if (unrecorded.length) console.log(`::warning::${unrecorded.length} agencies' configs record no feed here, and no newer config records the one their file names, so they weren't checked: ${unrecorded.join(', ')}.`);
+  if (unrecorded.length) console.log(`::warning::${unrecorded.length} agencies' configs record no feed here, and no newer config records the one their file names, so they weren't checked: ${publicNames(unrecorded, publicSlugs)}.`);
   const stamped = [...stamps.values()].filter(s => s?.feed).length;
   if (bad.length) {
     const runs = [...new Set(bad.map(s => stamps.get(s)?.runId).filter(Boolean))];
     console.error(`::error::config_ref isn't the config ${releaseId} was built from: ${bad.length} agencies' files were built from a feed `
-      + `this config doesn't record (${bad.join(', ')}). Use the head commit of the config pull request opened by the refresh `
+      + `this config doesn't record (${publicNames(bad, publicSlugs)}). Use the head commit of the config pull request opened by the refresh `
       + `that built it${runs.length ? ` (run ${runs.join(', ')})` : ''}, not the commit the refresh started from.`);
     process.exit(1);
   }
