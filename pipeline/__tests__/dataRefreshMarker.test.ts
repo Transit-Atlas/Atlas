@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { keepCount } from '../../scripts/ops/agency-id-issues';
+import { generateAgencyIndex } from '../../scripts/agencyIndexGeneration';
 import { canRebuildPmtilesAfterRefresh, dataRefreshGuardError, hashIndex, type DataRefreshMarker, writeRefreshRunResult } from '../dataRefreshMarker';
 
 // Never write the real tmp/atlas-refresh-result.json: a running refresh reads it to decide
@@ -29,6 +31,37 @@ describe('data refresh marker guard', () => {
     fs.writeFileSync(indexPath, '{"agencies":[{"slug":"changed"}]}');
     expect(dataRefreshGuardError(marker, indexPath)).toContain('agency index changed');
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  describe('the list as the refresh workflow leaves it (CIV-7769)', () => {
+    /** The refresh stamps the list; `change` edits the configs; the list is made again and checked. */
+    const after = (change: (dir: string, edit: (fields: object) => void) => void) => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-list-')), dir = path.join(root, 'agencies'), indexPath = path.join(root, 'index.json');
+      const file = path.join(dir, 'barrie.json');
+      fs.mkdirSync(dir);
+      for (const name of ['order.json', 'barrie.json']) fs.writeFileSync(path.join(dir, name), name === 'order.json' ? '["barrie"]' : fs.readFileSync('config/agencies/barrie.json'));
+      const makeList = () => fs.writeFileSync(indexPath, generateAgencyIndex(dir).contents);
+      const edit = (fields: object) => fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), ...fields }));
+      edit({ cities: undefined });
+      makeList();
+      const marker: DataRefreshMarker = { generatedAt: '', source: 'refresh', slugs: ['barrie'], indexSha256: hashIndex(indexPath), complete: true };
+      change(dir, edit);
+      makeList();
+      const error = dataRefreshGuardError(marker, indexPath);
+      fs.rmSync(root, { recursive: true, force: true });
+      return error;
+    };
+
+    it('is taken after an agency id is reported', () => {
+      expect(after(dir => keepCount({ slug: 'barrie', id: '124', routes: 3 } as never, dir))).toBeNull();
+    });
+    it('is taken after a missing city list is filled', () => {
+      expect(after((_dir, edit) => edit({ cities: ['Barrie, Ontario'] }))).toBeNull();
+    });
+    it('is refused after any other change', () => {
+      expect(after((_dir, edit) => edit({ lastFeedContentKey: 'another feed' }))).toContain('agency index changed');
+      expect(after((_dir, edit) => edit({ excludeRouteShortNames: ['8'] }))).toContain('agency index changed');
+    });
   });
 
   it('marks a batch incomplete when one requested agency is stale', () => {

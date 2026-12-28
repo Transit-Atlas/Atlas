@@ -11,9 +11,9 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=45",
   "lastFeedExpiry": "20270331",
-  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedVersion": "202612280/20261227 21:00:00/20261228 04:00:00",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270331",
@@ -28,7 +28,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 44,
+      "featureCount": 67,
       "feedExpiry": "20270331",
       "routeCount": 16,
       "problemShapes": 0,
@@ -36,7 +36,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -46,11 +46,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=45",
   "lastPeekedExpiry": "20270331",
-  "lastServiceWeek": "22cf002f727cc8df",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270331-ccc4a62d1437ca18",
-  "lastFeedContentKey": "586cc09e5e8b9f4a",
+  "lastServiceWeek": "5e33c7b53fe6c7d3",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261227",
+  "lastRawArchiveKey": "20270331-19a8ce40a2bc462d",
+  "lastFeedContentKey": "ef116689a5feff82",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
     "attribution": "required",
@@ -71,5 +71,6 @@
     "Strathcona D (Oyster Bay - Buttle Lake), British Columbia",
     "Nanaimo H, British Columbia"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261227"
 }

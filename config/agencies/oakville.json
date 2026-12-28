@@ -25,13 +25,13 @@
   "lastFeedExpiry": "20270227",
   "lastFeedVersion": "S1000484_S1000487",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-725/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Oakville, Ontario",
     "Burlington, Ontario",
     "Mississauga, Ontario"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
@@ -45,15 +45,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 132,
+      "featureCount": 110,
       "feedExpiry": "20270227",
-      "routeCount": 35,
+      "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.arcgis.com/sharing/rest/content/items/d78a1c1ad6a940009de8b68839a8f606/data",
@@ -62,7 +62,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b9b771924915b315",
+  "lastServiceWeek": "945d5a8b63a7b317",
   "feedObtainedAt": "20261219",
   "lastFeedStart": "20261101",
   "lastTimetableKey": "497655f2a6ecbaab",
@@ -70,6 +70,9 @@
   "lastProcessConfigKey": "762926ba70cb9aca",
   "lastRawArchiveKey": "20270227-e51ec5e7fecf7e40",
   "lastFeedContentKey": "18e645614d093ccc",
-  "nextResumeDate": "20261231",
-  "historyWaiting": "holiday"
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261101",
+  "temporaryService": true,
+  "temporaryUntil": "2027-01-03"
 }

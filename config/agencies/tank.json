@@ -61,12 +61,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedExpiry": "20270319",
   "lastFeedVersion": "20261217",
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270319",
@@ -79,12 +79,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8cdc97a42072e15a",
+  "lastServiceWeek": "8ad596fa21b11ad4",
   "feedObtainedAt": "20261221",
   "lastRawArchiveKey": "20270319-5a1fa1a09c2f339f",
   "lastFeedContentKey": "4c84a53c4cba7ba7",
   "lastTimetableKey": "5bcd159fb5ea4e36",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "3feefab7b9751d0d",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261217"
 }

@@ -180,7 +180,10 @@
     "Keep the release files it read": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." },
     "Share them with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." },
     "Find the list it made": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7745)." },
-    "Share the list with later jobs": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7745)." }
+    "Share the list with later jobs": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7745)." },
+    "Pack the timetables it had to read": { "hides": 1, "why": "Only saves later jobs from reading the same timetables again. Without it they read them from storage, as every job did before (CIV-7761)." },
+    "Share the timetables with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same timetables again. Without it they read them from storage, as every job did before (CIV-7761)." },
+    "Share the second list with later jobs": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7761)." }
   },
   "worker-routes.yml": {
     "job read": { "hides": 1, "why": "Soft only in the daily deploy (report_only). The uptime check alerts when the saved list is missing or over 26 hours old. A hand run fails." }
