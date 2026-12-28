@@ -111,6 +111,7 @@
     "Say how many storage reads the kept release files left": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
     "Pack the release files it had to read": { "hides": 3, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
     "Share them with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share every folder's list with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
     "Share the list of them with later runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
     "Build the Atlas Studio MCP files (dry run)": { "hides": 1, "why": "Dry run only: the run page shows a warning." },
     "Warn while the refresh safety stop is on": { "hides": 1, "why": "Only a warning: whoever starts the rebuild decides." },
