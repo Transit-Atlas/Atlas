@@ -120,6 +120,16 @@ function matchTrips(usual: RouteCopy, other: RouteCopy, from: string, to: string
 
 export const hidesRoute = (agency: ShownOnceAgency, route: string): boolean => !!agency.excludeRouteShortNames?.includes(route);
 
+/** The routes this agency leaves out because the agency they are paired with shows them now: route number -> that agency. */
+export function shownElsewhere(slug: string, agencies: readonly ShownOnceAgency[]): Record<string, string> {
+  const bySlug = new Map(agencies.map(a => [a.slug, a]));
+  const agency = bySlug.get(slug);
+  return Object.fromEntries(shownOncePairs(agencies).flatMap(({ route, usual, other }) => {
+    const partner = bySlug.get(slug === usual ? other : slug === other ? usual : '');
+    return agency && partner && hidesRoute(agency, route) && !hidesRoute(partner, route) ? [[route, partner.slug]] : [];
+  }));
+}
+
 /** Sets whether an agency leaves the route out, with the reason docs/data/AGENCY_EXCEPTIONS.md needs. */
 export function setHidden(agency: ShownOnceAgency & { exceptionNotes?: Record<string, unknown> }, pair: ShownOncePair, hide: boolean, date: string): void {
   const rest = (agency.excludeRouteShortNames ?? []).filter(r => r !== pair.route);

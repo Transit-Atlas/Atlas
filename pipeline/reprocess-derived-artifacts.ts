@@ -57,7 +57,7 @@ import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { holdRun } from './heldRunFiles.js';
 import { reprocessArchivePick } from './archivePick.js';
-import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict } from './shownOnce.js';
+import { hidesRoute, readRouteCopy, shownElsewhere, shownOncePairs, shownOnceVerdict } from './shownOnce.js';
 import { timetableUsed, type TimetableUsed } from './timetablesUsed.js';
 import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
@@ -278,7 +278,7 @@ async function pinnedExpiredFeed(agency: Agency): Promise<Buffer | null> {
   return matchesExpiredFeedPin(agency.expiredFeedPin, { feedVersion, feedExpiry }) ? buf : null;
 }
 
-async function processAgency(agency: Agency, fareOverrides: FareOverrides): Promise<ReportRow> {
+async function processAgency(agency: Agency, fareOverrides: FareOverrides, registry: Agency[]): Promise<ReportRow> {
   const row: ReportRow = { slug: agency.slug, status: 'failed', liveFeedExpiry: agency.lastFeedExpiry ?? null };
   try {
     const localPath = localArchivePath(agency.slug);
@@ -331,7 +331,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(body, agencyTodayYmd(agency)) }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, shownElsewhere: shownElsewhere(agency.slug, registry), pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(body, agencyTodayYmd(agency)) }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
@@ -572,7 +572,7 @@ async function main(): Promise<void> {
   if (shard) {
     const mine = shardTargets(targets, shard, agency => agency.slug);
     console.log(`Shard ${shard.index}/${shard.count}: reprocessing ${mine.length} of ${targets.length} ${includeHidden ? 'named (hidden included)' : 'production-visible'} agencies from archived GTFS (concurrency ${concurrency}).`);
-    const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides)), concurrency);
+    const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides, index.agencies)), concurrency);
     const result: ShardResult<ReportRow, unknown, unknown> = {
       shard,
       slugs: mine.map(agency => agency.slug),
@@ -603,7 +603,7 @@ async function main(): Promise<void> {
     for (const [slug, dates] of merged.processedExpiries) processedExpiries.set(slug, dates);
     rows.push(...merged.rows);
   } else {
-    const tasks = targets.map(agency => () => processAgency(agency, fareOverrides));
+    const tasks = targets.map(agency => () => processAgency(agency, fareOverrides, index.agencies));
     rows.push(...await runWithConcurrency(tasks, concurrency));
   }
 
