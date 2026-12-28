@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workerErrorLines, workerRuns, type WorkerRuns } from '../ops/workerErrors';
+import { workerErrorLines, workerHourLines, workerHours, workerRuns, type WorkerRuns } from '../ops/workerErrors';
 
 const run = (worker: string, status: string, hour: string, requests: number, date = '2026-12-27'): WorkerRuns => ({ worker, status, date, hour, requests });
 const hours = (at: Record<number, number>) => Array.from({ length: 24 }, (_, h) => at[h] ?? 0).join(' ');
@@ -43,5 +43,18 @@ describe('Worker failures in the daily check (CIV-7781)', () => {
     expect(await workerRuns(graphql, 'acct', '2026-12-21', '2026-12-27')).toEqual([run('atlas-live-read', 'success', '13', 3)]);
     expect(asked).toEqual([{ a: 'acct', from: '2026-12-21T00:00:00Z', to: '2026-12-27T23:59:59Z', w: 'atlas-%' }]);
     await expect(workerRuns((async () => ({ viewer: { accounts: [] } })) as never, 'acct', '2026-12-27', '2026-12-27')).rejects.toThrow('no figures');
+  });
+});
+
+describe("A day's Worker runs by hour (CIV-7779)", () => {
+  it("adds each Atlas Worker's runs and the requests they made, hour by hour, and names no other project's", async () => {
+    const got = (scriptName: string, hour: string, requests: number, subrequests: number) => ({ sum: { requests, subrequests }, dimensions: { scriptName, datetimeHour: `2026-12-27T${hour}:00:00Z` } });
+    const graphql = (async () => ({ viewer: { accounts: [{ workersInvocationsAdaptive: [got('atlas-studio-mcp', '10', 5, 40), got('atlas-studio-mcp', '10', 1, 2), got('atlas-studio-mcp', '23', 2, 9), got('someone-elses', '10', 7, 7)] }] } })) as never;
+    expect(workerHourLines(await workerHours(graphql, 'acct', '2026-12-27'), '2026-12-27')).toEqual([
+      'Workers by hour on 2026-12-27, 00 to 23 (UTC):',
+      `  atlas-studio-mcp runs: 8; ${hours({ 10: 6, 23: 2 })}`,
+      `  atlas-studio-mcp requests they made: 51; ${hours({ 10: 42, 23: 9 })}`,
+    ]);
+    expect(workerHourLines([], '2026-12-27')).toEqual(['Workers by hour on 2026-12-27: Cloudflare gave no runs.']);
   });
 });
