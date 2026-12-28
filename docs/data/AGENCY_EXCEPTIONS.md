@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1322 config exceptions across 415 agencies (318 with reason, link and date); 184 in code.
+1321 config exceptions across 414 agencies (317 with reason, link and date); 213 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -58,7 +58,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference stop set | `refStopOverrides` | 5 | 5 | 5 | 5 | 4 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
-| Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
+| Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 1 | 1 | 1 | 1 | 1 |
 | Route number from long name | `routeNumberFromLongName` | 1 | 1 | 0 | 0 | 0 |
 | History name from description | `historyNameFromDesc` | 1 | 1 | 0 | 0 | 0 |
 | History keeps routes the map excludes | `historyKeepsExcludedRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -242,7 +242,33 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | yarts | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | yuba-sutter | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | ontario-northland | `shared/routeCardEmptyCard.ts` | North Bay - Timmins keeps one direction on weekdays and Saturdays from 6 to 9 AM | its one bus to Cochrane leaves its last stop before 6 AM and arrives at 6:20, and the data counts that arrival; the only added direction of 599 with this fault | CIV-7056 | 2026-12-24 |
-| go | `shared/routeCardEmptyCard.ts` | route 30 keeps its hours and gets no row on Saturdays and Sundays from 6 to 9 AM | the row would give 1 trip where 3 buses leave (6:40, 8:30 and 8:35), and the card's "runs only from 6–7 AM and 8–9 AM" is right | CIV-7056 | 2026-12-24 |
+| go | `shared/routeCardEmptyCard.ts` | route 30's row on Saturdays and Sundays from 6 to 9 AM counts the buses that leave its first stop, not the ones that pass the card's stop | 1 passes that stop and 3 leave (6:40, 8:30 and 8:35) | CIV-7056 | 2026-12-24 |
+| akron | `shared/routeCardSetOffRows.ts` | one row of route 22 on Sundays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (1 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| cape-cod | `shared/routeCardSetOffRows.ts` | one row of the route with no name on Saturdays from 7 to 11 PM says "Irregular" | the published file's trip count doesn't match the timetable (3 for 4), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| cttransit | `shared/routeCardSetOffRows.ts` | one row of route 212 on weekdays from 11 PM to 2 AM says "Irregular" | the published file's trip count doesn't match the timetable (2 for 3), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| exo-terrebonne | `shared/routeCardSetOffRows.ts` | one row of route 30 on weekdays from 3 to 7 PM and route 30 on weekdays from 7 to 11 PM says "Irregular" | the published file's trip count doesn't match the timetable (9 for 10, 3 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| gcrta | `shared/routeCardSetOffRows.ts` | one row of route 26-26A on weekdays from 2 to 6 AM says "Irregular" | the published file's trip count doesn't match the timetable (3 for 8), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| gptc | `shared/routeCardSetOffRows.ts` | one row of route R3 on weekdays from 2 to 6 AM says "Irregular" | the published file's trip count doesn't match the timetable (1 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| modesto | `shared/routeCardSetOffRows.ts` | one row of route 90 on weekdays from 3 to 7 PM says "Irregular" | the published file's trip count doesn't match the timetable (3 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| mta-maryland | `shared/routeCardSetOffRows.ts` | one row of route 70 on weekdays from 11 PM to 2 AM says "Irregular" | the published file's trip count doesn't match the timetable (2 for 3), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| njt | `shared/routeCardSetOffRows.ts` | one row of route 67 on Saturdays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (1 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| omniride | `shared/routeCardSetOffRows.ts` | one row of route 60 on Saturdays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (1 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| pace-bus | `shared/routeCardSetOffRows.ts` | one row of route 530 on Saturdays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (2 for 4), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| samtrans | `shared/routeCardSetOffRows.ts` | one row of route 292 on weekdays from 2 to 6 AM says "Irregular" | the published file's trip count doesn't match the timetable (4 for 5), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| sbmtd | `shared/routeCardSetOffRows.ts` | one row of route 5 on weekdays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (1 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| smart | `shared/routeCardSetOffRows.ts` | one row of route 730 on Saturdays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (2 for 3), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| stjoseph-mo | `shared/routeCardSetOffRows.ts` | one row of route 6 on weekdays from 2 to 6 AM says "Irregular" | the published file's trip count doesn't match the timetable (2 for 1), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| summit-stage | `shared/routeCardSetOffRows.ts` | one row of the route with no number on every day from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (1 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| tor | `shared/routeCardSetOffRows.ts` | one row of route 59 on Saturdays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (2 for 4), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| valley-regional-transit | `shared/routeCardSetOffRows.ts` | one row of route 40 on weekdays from 3 to 7 PM says "Irregular" | the published file's trip count doesn't match the timetable (2 for 1), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| vvta | `shared/routeCardSetOffRows.ts` | one row of route 27 on weekdays from 6 to 9 AM says "Irregular" | the published file's trip count doesn't match the timetable (1 for 2), until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| broward-transit | `shared/routeCardSetOffRows.ts` | one row of route 11 on Sundays from 6 to 9 AM says "Irregular" | the published file gives 3 trips from 8 to 9 AM, but the first leaves at 7:16, until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| rtcsnv | `shared/routeCardSetOffRows.ts` | one row of route 103 on weekdays and Sundays from 2 to 6 AM says "Irregular" | the published file counts 3 trips for 7 on weekdays and 2 for 4 on Sundays, until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| njt | `shared/routeCardSetOffRows.ts` | route 163S on weekdays from 11 PM to 2 AM gets no row for one direction | the published file counts buses that way, but none sets off in the agency's own file, until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| santa-cruz-metro | `shared/routeCardSetOffRows.ts` | route 2N on Sundays from 6 to 9 AM gets no row for one direction | the published file counts buses that way, but none sets off in the agency's own file, until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| victoria | `shared/routeCardSetOffRows.ts` | route 70X on Saturdays and Sundays from 6 to 9 AM gets no row for one direction | the published file counts buses that way, but none sets off in the agency's own file, until CIV-7174 counts each trip at its first stop | CIV-7057 | 2026-12-25 |
+| njt | `shared/routeCardSetOffRows.ts` | the southbound row of route 133 on weekdays from 3 to 7 PM says "Irregular" | one line stands for two branches, so neither its wait nor its start (4:26 PM) fits both, until CIV-7477 reads each branch's start | CIV-7057 | 2026-12-25 |
+| mwrta | `shared/routeCardSetOffRows.ts` | the row of route RT302 to Southborough on weekdays from 3 to 7 PM says "Irregular" | its wait would start at 4:20 PM, and a bus leaves at 3:20, until CIV-7477 reads each branch's start | CIV-7057 | 2026-12-25 |
 | miway | `shared/routeListRange.ts` | route 107's list takes one direction's words on Sundays from 9 AM to 3 PM | both directions name long gaps in different words, so the list would name none and overstate the service, until CIV-7135 ships | CIV-7056 | 2026-12-24 |
 | octranspo | `shared/routeCardSharedLine.ts` | shows the Shared stretch line only in a route card direction that splits | a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206) | CIV-3965 | 2026-12-05 |
 | rideon | `shared/routeBranch.ts` | derives Orange/Blue branch for Ride On route FLASH from the headsign | Ride On publishes Flash Orange and Flash Blue under one GTFS route record | — | — |
@@ -265,6 +291,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | sfmta | `shared/routeVariants.ts` | keeps Muni 38R as its own card, not a branch | Muni's lettered Rapid and Express routes are their own services (38R beside 38) | CIV-3994 | — |
 | thebus | `shared/routeVariants.ts` | excludes TheBus 1 and 1L from branch-variant folding | TheBus 1 and 1L are separate routes | https://github.com/Transit-Atlas/Atlas/issues/303 | — |
 | thunder-bay | `shared/routeVariants.ts` | excludes 3M from branch-variant folding | 3M shares only 3 terminal stops with 3C/3J, so it is left out of that family | CIV-115 | — |
+| ycat | `pipeline/lateStartStops.ts` | stop 79 of route 4 reads its own late start on weekdays ("every 60 min from 4:32 PM") | two of the twelve buses miss the stop, and a stop's from / until words come from the stop its row is measured at, which has none | https://linear.app/civic-minds/issue/CIV-7598 | 2026-12-27 |
+| cta | `shared/frequencySegments.ts` | the Pink Line's stations read the slower of their two platforms when the frequency filter draws part of the line | each trip runs out and back, so a station has both platforms at one place, and every 12 toward the Loop beside every 10 toward 54th/Cermak drew it as dashes; stays by name, because at other agencies the slower of two stops at one place would hide good service (CIV-7715) | https://linear.app/civic-minds/issue/CIV-7670 | 2026-12-27 |
+| ycat | `pipeline/stretchWithNoRow.ts` | stop 509 of route 5 is no stretch of its own on weekdays and Saturdays, so the row keeps the end times of its other stops ("until 5:37 PM") and 509 its own trip count | only every other bus serves 509, and with the file's stops in order it became the row's own stretch | https://linear.app/civic-minds/issue/CIV-7670 | 2026-12-27 |
 | windsor | `shared/routeVariants.ts` | excludes Transway 1A and 1C from branch-variant folding | Transway 1A and 1C are separate routes sharing only a short downtown segment | — | — |
 | bart | `src/components/Interval/sidebar/useSuggestedRoutes.ts` | applies BART's direction-suffix grouping to suggested-route keys and labels | same BART one-route-per-direction naming (see routeSuggestion.ts) | — | — |
 | bart | `src/utils/routeSuggestion.ts` | strips the -N/-S suffix so BART directions group as one suggested route | BART publishes one route per direction with a -N/-S suffix | — | — |
@@ -1705,7 +1734,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | pvta | — | PVTA publishes each UMass and Five College week as its own short calendar (finals to Dec 22-23, then winter break), so no weekday pattern repeats long enough t… | CIV-5959 | 2026-12-15 |
-| wsf | — | WSF lists its central Sound routes only about 2 weeks ahead (one-day calendars) and the islands about 7 weeks, so the voted week of a later month has none of t… | CIV-5563 | 2026-12-13 |
 
 ## Route number from long name (`routeNumberFromLongName`)
 

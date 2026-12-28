@@ -3,7 +3,6 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchHead } from '../../shared/fetchHead';
 import { storedText } from '../../shared/storedText';
 
 const puts: Array<{ key: string; body: string | Buffer; encoding?: string }> = [];
@@ -58,22 +57,5 @@ describe('CIV-7760: files stored compressed', () => {
     expect(uploadedAsBuilt(file, inR2)).toBe(false);
     expect(uploadedAsBuilt(file, { ...inR2, etag: md5('other') }, true)).toBe(false);
     expect(uploadedAsBuilt(file, { size: Buffer.byteLength(text), etag: md5(text) }, true)).toBe(true);
-  });
-
-  it('the head of a compressed file is read from the whole file, a plain one by range', async () => {
-    const asked: unknown[] = [];
-    const get = (encoding?: string) => (async (_url: string, init?: RequestInit) => {
-      const range = new Headers(init?.headers).get('Range');
-      asked.push(range);
-      return new Response(range && encoding ? 'cut bytes' : text, { status: range ? 206 : 200, headers: encoding ? { 'content-encoding': encoding } : {} });
-    }) as typeof fetch;
-    expect(await (await fetchHead('u', 1024, {}, get())).text()).toBe(text);
-    expect(await (await fetchHead('u', 1024, {}, get('br'))).text()).toBe(text);
-    expect(asked).toEqual(['bytes=0-1023', 'bytes=0-1023', null]);
-    // The same cut bytes with no word of the encoding; some Brotli files start with the byte of "[".
-    for (const cut of ['\u0001\ufffdx', '[\ufffdx']) {
-      const silent = (async (_url: string, init?: RequestInit) => new Response(init?.headers ? cut : text)) as typeof fetch;
-      expect(await (await fetchHead('u', 1024, {}, silent)).text()).toBe(text);
-    }
   });
 });

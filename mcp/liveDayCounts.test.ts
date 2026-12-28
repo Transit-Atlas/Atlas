@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { agencyDayCounts, daysToSave, usableSavedDays, type DayCountStore, type SavedDays } from './liveDayCounts';
 import { liveCoverage } from '../shared/liveCoverage';
 import { snapshotsPerDay } from '../shared/liveArchiveDay';
+import { dayRecordKey, type DayRecord } from '../shared/liveDayRecord';
 import { dayListKey } from '../shared/liveSlotFiles';
 import { daysAfter } from '../shared/routeMetrics';
 import { LIVE_RAW_KEPT_DAYS } from '../shared/rules/live';
@@ -37,15 +38,15 @@ describe('the days an agency has recordings for (CIV-6370)', () => {
     const a = archive(), all = await counts(null, a);
     expect(inOrder(all)).toEqual([['2026-12-20', 1300], ['2026-12-21', 1300], ['2026-12-22', 1400], ['2026-12-23', 200], ['2026-12-24', 1400], ['2026-12-26', 1400],
       ['2026-12-27', 1400], ['2026-12-28', 1390], ['2026-12-29', 1380], ['2026-12-30', 300]]);
-    expect(a.listed).toHaveLength(8);
+    expect(a.listed).toHaveLength(9);
   });
 
-  it('gives the same days and the same coverage from the saved counts, with two listings', async () => {
+  it('gives the same days and the same coverage from the saved counts, with two listings and the records\' own', async () => {
     const all = await counts(null), a = archive();
     const next = await counts(daysToSave(all, TODAY), a);
     expect(inOrder(next)).toEqual(inOrder(all));
     expect(liveCoverage(SLUG, next, TODAY)).toEqual(liveCoverage(SLUG, all, TODAY));
-    expect(a.listed).toEqual([`live/${SLUG}/`, `positions/${SLUG}/`]);
+    expect(a.listed).toEqual([`live/${SLUG}/`, 'day-files-checked/', `positions/${SLUG}/`]);
   });
 
   it('catches up from any earlier run, days in files of their own included', async () => {
@@ -62,6 +63,53 @@ describe('the days an agency has recordings for (CIV-6370)', () => {
     const all = await counts(null, archive(late));
     expect([all.get('2026-12-28'), all.get('2026-12-30')]).toEqual([1391, 301]);
     for (const ranOn of ['2026-12-28', '2026-12-29']) expect(inOrder(await counts(daysToSave(all, ranOn), archive(late)))).toEqual(inOrder(all));
+  });
+
+  // CIV-7845: each day's record, as live-day-files writes it from the same recordings.
+  const recorded = (days: Record<string, number[]>): Record<string, string> => Object.fromEntries(Object.entries(days).map(([d, ms]) =>
+    [dayRecordKey(d, true), JSON.stringify({ files: { [SLUG]: { bytes: 1, md5: '', snapshots: ms.length, minutes: ms.length, first: at(d, ms[0]) } }, failed: 0, noFile: [] } satisfies DayRecord)]));
+  const records = recorded({ '2026-12-21': minutes(600, 700), '2026-12-22': minutes(1400), '2026-12-23': minutes(200), '2026-12-24': minutes(1400), '2026-12-26': minutes(1400) });
+  const withRecords = (v2s: string[], more = records) => {
+    const a = archive([...v2s, ...Object.keys(more)]), read: string[] = [];
+    return { listed: a.listed, read, store: { ...a.store, getV2: async (key: string) => { if (key in more) read.push(key); return more[key] ?? a.store.getV2(key); } } };
+  };
+
+  it('gives the same counts from the days\' records as from the recordings, before and after those are deleted (CIV-7845)', async () => {
+    const all = await counts(null);
+    expect(inOrder(await counts(null, withRecords(own)))).toEqual(inOrder(all));
+    expect(inOrder(await counts(null, withRecords([])))).toEqual(inOrder(all)); // the old recorder's part of December 21 included
+    expect(inOrder(await counts(null, withRecords(own.filter(k => k.includes('2026-12-24')))))).toEqual(inOrder(all));
+    expect(inOrder(await counts(null, archive([])))).not.toEqual(inOrder(all)); // without records they would be missing
+  });
+
+  it('still counts a recording that came after the day\'s file was made, and a day whose record has no minutes as it is listed', async () => {
+    expect((await counts(null, withRecords([...own, v2Key('2026-12-23', 900)]))).get('2026-12-23')).toBe(201);
+    const none = { [dayRecordKey('2026-12-22', true)]: JSON.stringify({ files: { [SLUG]: { bytes: 1, md5: '', snapshots: 9 } }, failed: 0, noFile: [] } satisfies DayRecord) };
+    expect(inOrder(await counts(null, withRecords(own, none)))).toEqual(inOrder(await counts(null)));
+  });
+
+  it('counts from the record of a day another agency failed on, until the finished one is there', async () => {
+    const all = await counts(null), { [dayRecordKey('2026-12-24', true)]: day24, ...rest } = records;
+    expect(inOrder(await counts(null, withRecords([], { ...rest, [dayRecordKey('2026-12-24', false)]: day24 })))).toEqual(inOrder(all));
+    const both = withRecords([], { ...records, [dayRecordKey('2026-12-24', false)]: 'not read' });
+    expect(inOrder(await counts(null, both))).toEqual(inOrder(all));
+  });
+
+  it('a record that can\'t be read fails that agency\'s count, never a short one, and not the next agency\'s', async () => {
+    const a = withRecords([]), dayRecords = { list: null, days: new Map() };
+    let broken = true;
+    const store = { ...a.store, getV2: async (key: string) => { if (broken && key in records) throw new Error('500'); return a.store.getV2(key); } };
+    const count = () => agencyDayCounts({ slug: SLUG, onRecorder: true, today: TODAY, saved: null, store, dayRecords });
+    await expect(count()).rejects.toThrow('500');
+    broken = false;
+    expect(inOrder(await count())).toEqual(inOrder(await counts(null)));
+  });
+
+  it('reads each day\'s record once for every agency together, and only those after the last saved day', async () => {
+    const a = withRecords(own), dayRecords = { list: null, days: new Map() };
+    for (const slug of [SLUG, 'hamilton', SLUG]) await agencyDayCounts({ slug, onRecorder: true, today: TODAY, saved: { '2026-12-23': 200 }, store: a.store, dayRecords });
+    expect(a.read).toEqual([dayRecordKey('2026-12-24', true), dayRecordKey('2026-12-26', true)]);
+    expect(a.listed.filter(p => p.startsWith('day-files'))).toHaveLength(1);
   });
 
   it('keeps neither of the two latest days, which can still gain a file', async () => {
