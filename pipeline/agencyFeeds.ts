@@ -1,4 +1,5 @@
 import { assertPublishFlagsSet } from './publishFlags.js';
+import { isZipBuffer } from './downloadFeed.js';
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
@@ -299,10 +300,6 @@ export { downloadFeedBuffer } from './downloadFeed.js';
  */
 export function supplementalArchiveStem(slug: string, index: number): string {
   return `${slug}--supplemental-${index + 1}`;
-}
-
-export function isZipBuffer(buf: Buffer): boolean {
-  return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b;
 }
 
 /**

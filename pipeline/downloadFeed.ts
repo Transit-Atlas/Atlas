@@ -3,6 +3,8 @@ import { FEED_DOWNLOAD_MAX_BYTES } from './feedSizeLimits.js';
 
 /** CIV-2976 D4: the one feed download's timeout (its size limit is in feedSizeLimits.ts, shared with the zip checks). */
 export const FEED_DOWNLOAD_TIMEOUT_MS = 180_000;
+/** CIV-7900: how long to wait before each new try when a server answers with something other than a zip, such as a web page. */
+const NOT_A_ZIP_WAITS_MS = [3_000, 10_000];
 const FEED_DOWNLOAD_USER_AGENT = 'atlas-frequency-map/1.0';
 
 const tooLargeMessage = (maxBytes: number) => `feed download too large: exceeds the ${maxBytes}-byte limit`;
@@ -49,13 +51,21 @@ const isCurlTooLarge = (error: unknown): boolean => {
   return code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' || status === 63;
 };
 
-/**
- * Download a GTFS zip, falling back to curl for hosts whose TLS chain Node rejects (e.g. NFTA; curl uses the system
- * trust store). The one copy (CIV-2976 D4): refresh, the agency feed loader and process-gtfs all read it. Both paths
- * stop at the one size limit (feedSizeLimits.ts); an oversized feed is refused at once, with no curl retry of it.
- */
-export async function downloadFeedBuffer(url: string, options: { maxBytes?: number } = {}): Promise<Buffer> {
-  const maxBytes = options.maxBytes ?? FEED_DOWNLOAD_MAX_BYTES;
+/** Whether a file starts as a zip does. The one copy (CIV-7900): the download, the extra feeds and the feed checks read it. */
+export function isZipBuffer(buf: Buffer): boolean {
+  return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b;
+}
+
+/** The size and first few words of an answer that isn't a zip. The address's own query values (an API key) are left out: this is printed in public logs. */
+function notAZipMessage(buf: Buffer, url: string): string {
+  let start = buf.subarray(0, 2_000).toString('utf8');
+  for (const value of new URL(url).searchParams.values()) if (value) start = start.replaceAll(value, '…');
+  const words = start.replace(/[^\x20-\x7e…]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return `not a zip file (${buf.length} bytes${words ? `, starting "${words}"` : ''})`;
+}
+
+/** One request, falling back to curl for hosts whose TLS chain Node rejects (e.g. NFTA; curl uses the system trust store). */
+async function downloadOnce(url: string, maxBytes: number): Promise<Buffer> {
   try {
     return await downloadViaFetch(url, maxBytes);
   } catch (fetchError) {
@@ -66,5 +76,22 @@ export async function downloadFeedBuffer(url: string, options: { maxBytes?: numb
       if (isCurlTooLarge(curlError)) throw new Error(tooLargeMessage(maxBytes));
       throw fetchError instanceof Error ? fetchError : new Error(String(fetchError));
     }
+  }
+}
+
+/**
+ * Download a GTFS zip. The one copy (CIV-2976 D4): refresh, the agency feed loader and process-gtfs all read it. Both
+ * paths stop at the one size limit (feedSizeLimits.ts); an oversized feed is refused at once, with no curl retry of it.
+ * CIV-7900: an answer that isn't a zip is asked for again, twice at most, then refused. An agency's server can answer
+ * with a web page one moment and the timetable the next (CAT Savannah).
+ */
+export async function downloadFeedBuffer(url: string, options: { maxBytes?: number; waitsMs?: readonly number[] } = {}): Promise<Buffer> {
+  const maxBytes = options.maxBytes ?? FEED_DOWNLOAD_MAX_BYTES;
+  const waits = options.waitsMs ?? NOT_A_ZIP_WAITS_MS;
+  for (let tries = 0; ; tries++) {
+    const buf = await downloadOnce(url, maxBytes);
+    if (isZipBuffer(buf)) return buf;
+    if (tries >= waits.length) throw new Error(notAZipMessage(buf, url));
+    await new Promise(resolve => setTimeout(resolve, waits[tries]));
   }
 }

@@ -41,7 +41,8 @@ export default defineConfig({
         // CIV-7887: a map update runs the tests with its own settings; blank here, so they see what every other run sees (testsOwnSettings-7887).
         env: { ATLAS_PUBLISH_FLAGS: 'none', ATLAS_RELEASE_READS: '', ATLAS_STORE_COMPRESSED: '', ATLAS_ARCHIVE_LISTING: '' },
         // CIV-2975: generates public/data/index.json and the catalogs, which aren't committed.
-        globalSetup: ['./src/test/agencyDataSetup.ts'],
+        // CIV-7888: the second fails the run for a connection to storage after its test file had ended.
+        globalSetup: ['./src/test/agencyDataSetup.ts', './src/test/refusedAtEnd.ts'],
         projects: [
             {
                 extends: true,

@@ -367,6 +367,8 @@ describe('rushHourOnlyAgency', () => {
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, midday: 60, pm: 30 })] })).toBe(false);
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, pm: 30, limited: ['evening'] })] })).toBe(false);
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, noRegular: ['midday'] })] })).toBe(false);
+    // CIV-7749: VRE's two lines have a train or two at midday, ACE one still finishing its morning run.
+    expect(rushHourOnlyAgency({ routes: [route({ am: 20, pm: 50, noRegular: ['midday'], fewTrips: ['midday'] })] })).toBe(true);
     expect(rushHourOnlyAgency({ routes: [] })).toBe(false);
   });
 
