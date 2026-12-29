@@ -87,3 +87,10 @@ export function isMovedRoute(from: string, to: string, agencies: readonly Sharin
     return p?.routeId === target.routeId && shownUnder[publishedRouteNumber({ route_short_name: p.routeShortName, route_long_name: p.routeLongName })] === target.agencySlug;
   });
 }
+
+/** Whether the stop found under the other agency is one the shared routes use: the same stop ID, served there by a route that moved (CIV-7897). */
+export function isMovedStop(from: string, to: string, agencies: readonly SharingAgency[], features: GeoJSON.Feature[]): boolean {
+  const [slug, stopId] = to.split('::');
+  const stop = features.find(f => (f.properties as { stopId?: string } | null)?.stopId === stopId)?.properties as { routeIds?: string[] } | undefined;
+  return !!stop?.routeIds?.some(id => isMovedRoute(from, `${slug}::${id}`, agencies, features));
+}

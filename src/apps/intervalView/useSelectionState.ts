@@ -7,7 +7,7 @@ import type { Agency } from '../../App';
 import { FEATURES } from '../../../shared/config';
 import { routeKeyForShortName, splitRouteKey } from '../../../shared/routeKey';
 import { localDateIn } from '../../../shared/onDemandAvailability';
-import { isMovedRoute, movedRouteKeys, resolveRouteSelectionForDay, routeBackOn, routeOnAnyDay, type MissingRoute } from '../../utils/routeSelection';
+import { isMovedRoute, isMovedStop, movedRouteKeys, resolveRouteSelectionForDay, routeBackOn, routeOnAnyDay, type MissingRoute } from '../../utils/routeSelection';
 import { parseStopBackTarget, resolveStopBack, STOP_BACK_PARAM, stopBackTarget, type StopBackRoute, type StopBackSnapshot, type StopBackTarget } from '../../utils/stopBack';
 import { linkValueUnknown } from '../../utils/linkSelection';
 import { useMissingLinkCard } from '../../hooks/useMissingLinkCard';
@@ -139,7 +139,7 @@ export function useStopCardBack({ stopBackTargetState, agencies, layers, setSele
   return stopCardBack;
 }
 
-export function useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setOnDemandStopAgencySlug }: {
+export function useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setSelectedStop, setOnDemandStopAgencySlug, onMovedRoute }: {
   agencies: Agency[];
   allAgencies: Agency[] | undefined;
   selectedRoute: string | null;
@@ -153,6 +153,9 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
   onLiveRouteSelected: IntervalProps['onLiveRouteSelected'];
   setSelectedRoute: (route: string | null) => void;
   setOnDemandStopAgencySlug: (slug: string | null) => void;
+  setSelectedStop: (stop: string | null) => void;
+  /** A link's route or stop was found under another agency (CIV-7897). */
+  onMovedRoute: (agencySlug: string) => void;
 }) {
   // A route the card can't show (no service on this day, or not in the agency's data) says why in the card's place
   // (N17, N18) instead of the card vanishing; picking that route's day again brings the card back.
@@ -182,6 +185,7 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
     const looking = moved.current?.at === selectedRoute ? moved.current : null;
     const wrongRoute = !!looking && !isMovedRoute(looking.from, selectedRoute, linkCatalog, fc.features);
     const resolvedRoute = wrongRoute ? null : resolveRouteSelectionForDay(selectedRoute, slug, fc.features, day);
+    if (looking && !wrongRoute) { moved.current = null; onMovedRoute(slug); }
     if (resolvedRoute && resolvedRoute !== selectedRoute) {
       setSelectedRoute(resolvedRoute);
     } else if (!resolvedRoute) {
@@ -197,7 +201,21 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
       clearMapSelection();
       setMissingRoute(missing);
     }
-  }, [selectedRoute, layers, day, clearMapSelection, linkCatalog, onLiveRouteSelected, setSelectedRoute]);
+  }, [selectedRoute, layers, day, clearMapSelection, linkCatalog, onLiveRouteSelected, setSelectedRoute, onMovedRoute]);
+  // CIV-7897: a link to a stop its agency no longer shows, because only a moved route used it, opens the same stop under the other agency.
+  const movedStop = useRef<{ from: string; at: string; next: string[] } | null>(null);
+  useEffect(() => {
+    const [slug, stopId] = selectedStop?.split('::') ?? [];
+    const fc = slug ? layers[slug] : undefined;
+    if (!selectedStop || !stopId || !fc) return;
+    const looking = movedStop.current?.at === selectedStop ? movedStop.current : null;
+    if (looking && isMovedStop(looking.from, selectedStop, linkCatalog, fc.features)) { movedStop.current = null; onMovedRoute(slug); return; }
+    if (!looking && (movedStop.current?.from === selectedStop || fc.features.some(f => (f.properties as { stopId?: string } | null)?.stopId === stopId))) return;
+    const [at, ...next] = looking ? looking.next : movedRouteKeys(selectedStop, linkCatalog);
+    const from = looking?.from ?? selectedStop;
+    // Not there either: back to the link's own stop, whose card says it couldn't be found.
+    if (at || looking) { movedStop.current = { from, at: at ?? '', next }; setSelectedStop(at ?? from); }
+  }, [selectedStop, layers, linkCatalog, setSelectedStop, onMovedRoute]);
   // The same for a stop (N36) or an on-demand service: the note shows and the value leaves the address bar (#1191).
   const clearOnDemandLink = useCallback(() => setOnDemandStopAgencySlug(null), [setOnDemandStopAgencySlug]);
   const { missing: missingLinkCard, dismiss: dismissMissingLinkCard } = useMissingLinkCard({
