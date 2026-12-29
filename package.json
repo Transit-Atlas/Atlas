@@ -124,8 +124,8 @@
     "publish-on-demand:staging": "ATLAS_ENV=staging npx tsx pipeline/publish-on-demand.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1185.0",
-    "@aws-sdk/lib-storage": "^3.1185.0",
+    "@aws-sdk/client-s3": "^3.1193.0",
+    "@aws-sdk/lib-storage": "^3.1193.0",
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
     "@deck.gl/mapbox": "^9.4.2",
@@ -135,13 +135,13 @@
     "gtfs-realtime-bindings": "^3.0.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.90.0",
-    "maplibre-gl": "^6.21.0",
-    "papaparse": "^5.7.1",
+    "maplibre-gl": "^6.22.0",
+    "papaparse": "^5.7.2",
     "pbf": "^5.2.0",
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.4"
+    "react-router": "^8.5.5"
   },
   "overrides": {
     "@emnapi/core": "1.11.3",
@@ -151,17 +151,17 @@
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@cloudflare/workers-types": "^5.20261209.1",
     "@emnapi/core": "1.11.3",
     "@emnapi/runtime": "1.11.3",
     "@mapbox/vector-tile": "^3.0.0",
-    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
+    "@maplibre/maplibre-gl-style-spec": "^27.6.0",
     "@tailwindcss/vite": "^4.3.4",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/geojson": "^7946.0.16",
-    "@types/papaparse": "^5.5.2",
+    "@types/papaparse": "^5.5.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.3.1",
@@ -174,9 +174,9 @@
     "playwright": "^1.66.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.4",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
+    "typescript-eslint": "^8.76.0",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
