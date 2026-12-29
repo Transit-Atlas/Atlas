@@ -88,6 +88,7 @@ export const slimCatalog = (catalog: McpAgency[]): McpAgency[] => catalog.map(a 
   ...(a.lastFeedExpiry != null ? { lastFeedExpiry: a.lastFeedExpiry } : {}), ...(a.noFeedEnd ? { noFeedEnd: true } : {}), ...(a.noFeedEnd && a.noFeedEndRolling ? { noFeedEndRolling: true } : {}),
   ...(a.timetableChangedAt != null ? { timetableChangedAt: a.timetableChangedAt } : {}), ...(a.lastRefreshedAt != null ? { lastRefreshedAt: a.lastRefreshedAt } : {}),
   ...(a.temporaryService && a.temporaryUntil ? { temporaryService: true, temporaryUntil: a.temporaryUntil } : {}),
+  ...(a.temporaryWeekend ? { temporaryWeekend: a.temporaryWeekend } : {}),
   ...(a.listingEndedOn ? { listingEndedOn: a.listingEndedOn } : {}),
   ...(a.center ? { center: a.center } : {}), ...(a.feedCredit ? { feedCredit: a.feedCredit } : {}),
   ...(a.dataLicense ? { dataLicense: a.dataLicense } : {}),
