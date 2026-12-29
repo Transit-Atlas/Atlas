@@ -7,8 +7,7 @@ import { isOneGapRow } from './routeContract';
 import { rowStretchReading, SHARED_STRETCH_RATIO, type StretchRowReading } from './stretchCard';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
 import { periodKeyForHour } from './config';
-import { isHourInPeriod } from './rules/periods';
-import { rowBoardsAt, rowHasNoOwnTrips } from './ownDepartures';
+import { rowHasNoOwnTrips, rowStopCounts } from './ownDepartures';
 import { COUNTS_BY_ARRIVAL_ROWS } from './arrivalHourCards';
 import { countsDropOffOnlyBus } from './dropOffOnlyRows';
 import { mayMissUntimedBus } from './untimedStopRows';
@@ -59,7 +58,7 @@ function stretchSlot(d: ShapeProperties) {
 import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { pooledListIsEven, totalDepartures } from './combinedService';
 import { directionStretch, rowCardPeriodEdge, rowOwnStop, rowStretch, tailStretches } from './measuringStop';
-import { ownTripsInPeriod } from './routeRuns';
+import { ownTripsInPeriod, tripsInPeriod } from './routeRuns';
 import { isLongWait, namesTwoLongWaits } from './oneLongWait';
 
 /**
@@ -361,7 +360,7 @@ export function unsteadyDirectionFallback(d: ShapeProperties, period: TimePeriod
  */
 /** A row's own departures in a period (departuresByHour), the count rule D and MIN_CARD_ROW_DEPARTURES read. */
 function ownDeparturesIn(d: ShapeProperties, period: Exclude<TimePeriod, 'all'>): number {
-  return totalDepartures(Object.entries(d.departuresByHour ?? {}).filter(([h]) => isHourInPeriod(Number(h), period)).map(([, n]) => n));
+  return tripsInPeriod(d.departuresByHour, period);
 }
 
 /**
@@ -403,11 +402,11 @@ export function rowRunsUnderHalfItsStretch(d: ShapeProperties): boolean {
 function mayCountAnArrival(d: ShapeProperties, period: PeriodKey): boolean {
   if (countsDropOffOnlyBus(d, period) || COUNTS_BY_ARRIVAL_ROWS.has(`${d.agencySlug}::${d.routeId}::${d.directionId}|${d.day}|${period}`)) return true;
   if (!d.stopOrder && !d.stopOwnDepartures) return false;
-  const leaves = (d.stopOrder ?? []).slice(0, -1).filter(id => rowBoardsAt(d, id)).flatMap(id => d.stopOwnDepartures?.[id] ?? []);
-  if (leaves.length === 0) return true;
+  const { leaving, at } = rowStopCounts(d);
+  if (leaving === 0) return true;
   const buses = ownDeparturesAtMapStop(d, period)?.count ?? ownTripsInPeriod(d, period);
-  const there = leaves.map(at => at[period] ?? 0);
-  return buses < MIN_CARD_ROW_DEPARTURES && (Math.max(...there) < buses || Math.min(...there) > buses);
+  const there = at[period].leaves;
+  return buses < MIN_CARD_ROW_DEPARTURES && (there.most < buses || there.fewest > buses);
 }
 
 /**
@@ -416,7 +415,7 @@ function mayCountAnArrival(d: ShapeProperties, period: PeriodKey): boolean {
  * of 2 or 3 there is right far more often, so it keeps its count (CIV-7068).
  */
 const oneOfSeveral = (d: ShapeProperties, period: PeriodKey): boolean => ownDeparturesAtMapStop(d, period)?.count === 1
-  && ownDeparturesIn({ departuresByHour: d.ownDeparturesByHour } as ShapeProperties, period) >= MIN_SCHEDULE_DEPARTURES;
+  && tripsInPeriod(d.ownDeparturesByHour, period) >= MIN_SCHEDULE_DEPARTURES;
 
 /**
  * CIV-6775 (Strategy, 2026-12-23): whether the row's own buses in a period can be told where the card reads it. Not where the map's stop
@@ -432,12 +431,12 @@ export function ownTripsKnown(d: ShapeProperties, period: PeriodKey): boolean {
   if (d.tripsLeftOut?.includes(period) && !ownDeparturesAtMapStop(d, period)) return false;
   if (oneOfSeveral(d, period)) return false;
   const stop = d.ownDeparturesByHour ? rowStretch(d)?.departuresByHour : undefined;
-  const mostAtAStop = Math.max(0, ...Object.values(d.stopOwnDepartures ?? {}).map(at => at?.[period] ?? 0));
+  const mostAtAStop = rowStopCounts(d).at[period].most;
   // A row not read at the map's stop counts its own hours: fewer than one of its stops counts, they leave its buses out (SEPTA 98 to
   // Norristown, weekday evening: 1 in its hours, 3 or 4 at every stop).
   if (!stop) return ownDeparturesIn(d, period) >= mostAtAStop;
   if (rowRunsAllItsStretch(d)) return true;
-  const atLastStop = ownDeparturesIn({ departuresByHour: d.ownDeparturesByHour } as ShapeProperties, period);
+  const atLastStop = tripsInPeriod(d.ownDeparturesByHour, period);
   const atMapStop = ownDeparturesAtMapStop(d, period);
   if (atMapStop) {
     const missed = atLastStop - atMapStop.count;
@@ -470,7 +469,7 @@ function ownDeparturesForNumber(d: ShapeProperties, period: PeriodKey): number {
   // None of its own counted at the map's stop in the period: the stop's buses are other branches', so its own day's count holds
   // (NJ Transit 13 to Industrial Way West, Saturday evening: 3 buses, where the shared stretch's stop has 4). With none in its day's
   // count either, the stop's few buses still give no number (NJ Transit 834 to Highlands, weekday AM peak).
-  const own = ownDeparturesIn({ departuresByHour: d.ownDeparturesByHour } as ShapeProperties, period);
+  const own = tripsInPeriod(d.ownDeparturesByHour, period);
   return own > 0 ? Math.min(atStop, own) : atStop;
 }
 

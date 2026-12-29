@@ -8,7 +8,7 @@ vi.mock('../r2.js', async original => {
   return {
     ...(await original<object>()), r2Put: put, r2PutFile: put, r2PutArchive: put, r2PutArchiveJson: put,
     r2Get: async (key: string) => r2.files.get(key) ?? null, r2GetArchive: async (key: string) => r2.files.get(key) ?? null, r2GetArchiveBuffer: async (key: string) => r2.zips.get(key) ?? null,
-    r2List: async () => [], r2ListObjects: async () => [], r2ListArchive: async () => [], r2ListArchiveObjects: async () => [], r2DeleteKeys: async () => 0,
+    r2List: async () => [], r2ListObjects: async () => [], r2ListArchive: async () => [], r2ListArchiveObjects: async () => [], r2ListOneLevel: async () => ({ folders: [], objects: [] }), r2DeleteKeys: async () => 0,
   };
 });
 vi.mock('../feedPeek.js', async original => ({ ...(await original<object>()), downloadFeed: async () => { if (!r2.feed) throw new Error('HTTP 503'); return r2.feed; } }));
