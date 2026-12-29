@@ -79,10 +79,13 @@ function waitsOf(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>,
  */
 function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, nights?: { before: Reading[]; next: Reading[] } | null): Record<string, string> {
   const agreed = (days: ReadonlyArray<ReturnType<typeof nightOf>>) => { const known = days.filter(d => d != null); return known[0] && known.every(d => d!.first === known[0]!.first && d!.last === known[0]!.last) ? known[0] : null; };
-  const own = agreed(readings.map(r => nightOf(startsOf(r).map(onPeriodClock)))), late = !nights ? own : agreed(readings.map((r, i) => {
+  // Where one reading can't tell which buses are this night's, the others don't speak for it (CTA 79 at 2754 on Saturday).
+  let unknown = false;
+  const own = agreed(readings.map(r => nightOf(startsOf(r).map(onPeriodClock)))), weekend = !nights ? own : agreed(readings.map((r, i) => {
     const starts = startsOf(r), before = nightStartsAfter(startsOf(nights.before[i]), starts), mine = before && starts.filter(t => !before.includes(t + MINUTES_PER_DAY)), night = mine && nightStartsAfter(mine, startsOf(nights.next[i]));
+    if (!night) unknown = true;
     return night && nightOf([...mine!.map(onPeriodClock), ...night]);
-  }));
+  })), late = unknown ? null : weekend;
   const out = { ...words };
   for (const key of PERIOD_KEYS) {
     const day = key === 'late' ? late : own;

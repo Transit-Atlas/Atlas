@@ -51,6 +51,8 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
       (withStopLongestWaits({ routes: [{ route: '373', destinations: [{ towards: 'Steeles', direction: 1, periods: words }] }] }, day, new Map([['373', '373']]), nights).routes[0].destinations[0] as { periods: Record<string, string> }).periods[LATE];
     expect(late(saturday, { before: weekday, next: sunday })).toBe('Every 22 min from 11 PM to 1:22 AM');
     expect(late(sunday, { before: saturday, next: weekday })).toBe('Every 22 min from 11 PM to 1:18 AM');
+    // Where the day before can't say which buses were its own, the words stay.
+    expect(late(saturday, { before: [{ trips: trips('Steeles', [at(1, 0), at(4, 0)]) }], next: sunday })).toBe(words[LATE]);
     // The next day has no bus here: the night's last is the day's own, before midnight.
     expect(late(saturday, { before: weekday, next: null })).toBe('Every 22 min from 11 PM to 11:38 PM');
   });
