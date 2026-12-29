@@ -99,6 +99,8 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
   const gone = [...a].flatMap(([k, ts]) => ts.slice(count(b, k)));
   // Every run of a trip is held against the new run with the same place among them, so one trip's gain never hides another's loss.
   const shorter = [...a].flatMap(([k, ts]) => ts.flatMap((t, i) => { const n = b.get(k)?.[i]; return n && n.stops.length < t.stops.length ? [t.stops.length - n.stops.length] : []; }));
+  let lost = 0;
+  for (const n of shorter) lost += n;
   const kept = new Set([...now.trips, ...now.unmatched].map(id)), runsGone = was.unmatched.filter(u => !kept.has(id(u))).length;
   const unmatched = new Set(now.unmatched.map(id)), elsewhere = new Set([...others].filter(([d]) => d !== was.date).flatMap(([, d]) => d.trips.map(id)));
   const buses = tripsBy(now.trips, t => t.vehicleId ?? '');
@@ -119,7 +121,7 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
     routes: [ra.size, rb.size], routesAdded: [...rb.keys()].filter(r => !ra.has(r)).length, routesGone: [...ra.keys()].filter(r => !rb.has(r)).length,
     routesChanged: routes.filter(r => JSON.stringify(ra.get(r)) !== JSON.stringify(rb.get(r))).length, fewer,
     startsMoved: moved.length, startsLater: moved.filter(s => s > 0).length, middleMove: middle(moved),
-    shorter: shorter.length, stopTimesLost: shorter.flatMap(n => Array<number>(n).fill(1)).length, runsGone,
+    shorter: shorter.length, stopTimesLost: lost, runsGone,
     aside: now.routesSetAside?.length ?? 0, smaller: gone.length > 0 || shorter.length > 0 || runsGone > 0,
   };
 }
