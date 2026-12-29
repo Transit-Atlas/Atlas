@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import embark from '../../../../config/agencies/embark.json';
 import yolobus from '../../../../config/agencies/yolobus.json';
@@ -25,6 +25,7 @@ const layers = {
   other: file(line('1', '1')),
 };
 
+let pick: (route: string | null) => void;
 function open(link: string, { files = layers, list = agencies, day = 'Weekday' as DayType }: { files?: Record<string, GeoJSON.FeatureCollection>; list?: Agency[]; day?: DayType } = {}) {
   const onMovedRoute = vi.fn();
   const hook = renderHook(({ now }) => {
@@ -33,6 +34,7 @@ function open(link: string, { files = layers, list = agencies, day = 'Weekday' a
       agencies: list, allAgencies: undefined, selectedRoute: route, selectedStop: null, selectedAgencySlug: null, searchFocused: false, onDemandStopAgencySlug: null,
       layers: now, day, clearMapSelection: () => setRoute(null), onLiveRouteSelected: undefined, setSelectedRoute: setRoute, setSelectedStop: () => {}, setOnDemandStopAgencySlug: () => {}, onMovedRoute,
     });
+    pick = setRoute;
     return { route, missingRoute };
   }, { initialProps: { now: files } });
   return { ...hook, onMovedRoute };
@@ -92,6 +94,12 @@ describe('a link to a route that moved to another agency (CIV-7897)', () => {
     const { result, onMovedRoute } = open(link);
     await waitFor(() => expect(result.current).toEqual({ route: null, missingRoute: expect.objectContaining({ key: link, found: false }) }));
     expect(onMovedRoute).not.toHaveBeenCalled();
+  });
+  it('that is not found leaves the other agency’s route with that ID free to open next', async () => {
+    const { result } = open('embark::6099');
+    await waitFor(() => expect(result.current.missingRoute).toEqual(expect.objectContaining({ key: 'embark::6099' })));
+    act(() => pick('citylink-edmond::6099'));
+    await waitFor(() => expect(result.current.route).toBe('citylink-edmond::6099'));
   });
   it('stays where it is while its own agency still shows it, or the other agency is not on the map', async () => {
     const kept = open('embark::6048', { files: { ...layers, embark: file(line('6048', '2')) } });

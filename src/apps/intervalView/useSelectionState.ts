@@ -198,6 +198,7 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
         if (at) { moved.current = { from: looking?.from ?? selectedRoute, at, next }; setSelectedRoute(at); return; }
         if (looking) missing.key = looking.from;
       }
+      moved.current = null; // the search is over: picking the other agency's own route next is not part of it
       clearMapSelection();
       setMissingRoute(missing);
     }
