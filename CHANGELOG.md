@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The Map does less work as it opens**: to check that its routes were drawing, it unpacked every route in every map tile it had, several times over.
+- **Atlas Studio says when an agency's Saturday or Sunday timetable is temporary**: it said so only for weekdays, so London's 24 Boxing Day routes read as its usual Saturday, which has 29.
 - **Atlas Studio can count only the routes you name between two stops, and says when one of them stops or starts partway through the hours**: asked about Calgary 8 and 105 on a Sunday evening, it counted the 82 too and never said the 105's last bus is at 8:53 PM.
 - **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
 - **Atlas Studio’s stop answers end with the stop’s own last bus**: TTC 373 at Weston and Aura Lea read “every 30 min from 2 AM to 6 AM” on Saturday, when its last bus leaves at 4:35 AM.

@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { config } from 'dotenv';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEYS, takeRefused } from '../../src/test/noRealStorage';
+import { BETA_SITE_URL, DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL, LIVE_READ_ORIGIN } from '../../shared/rules/paths';
+import { KEY_FILES, STORAGE_KEYS, takeRefused } from '../../src/test/noRealStorage';
 
 const HOST = 'made-up.r2.cloudflarestorage.com';
 const made = { R2_ACCOUNT_ID: 'made-up', R2_ACCESS_KEY_ID: 'made-up', R2_SECRET_ACCESS_KEY: 'made-up', R2_BUCKET_NAME: 'made-up' };
@@ -35,7 +36,10 @@ describe('no test reaches real storage (CIV-7888)', () => {
   it('refuses the connection where a test puts keys back, and remembers it so the test fails', async () => {
     const client = new S3Client({ region: 'auto', endpoint: `https://${HOST}`, credentials: { accessKeyId: 'made-up', secretAccessKey: 'made-up' }, maxAttempts: 1 });
     await expect(client.send(new PutObjectCommand({ Bucket: 'made-up', Key: 'atlas/example.json', Body: '{}' }))).rejects.toThrow(/tried to reach real storage/);
-    expect(takeRefused().every(h => h.endsWith(HOST))).toBe(true);
+    // The client puts the bucket's name in front of the host.
+    const refused = takeRefused();
+    expect(refused.length).toBeGreaterThan(0);
+    expect(refused.filter(h => h !== HOST && !h.endsWith(`.${HOST}`))).toEqual([]);
     for (const [k, v] of Object.entries(made)) vi.stubEnv(k, v);
     const { getR2Client } = await import('../../pipeline/r2');
     await expect(getR2Client().send(new PutObjectCommand({ Bucket: 'made-up', Key: 'atlas/example.json', Body: '{}' }), { abortSignal: AbortSignal.timeout(4_000) })).rejects.toThrow();
@@ -52,6 +56,45 @@ describe('no test reaches real storage (CIV-7888)', () => {
     const said = await new Promise<string>((yes, no) => net.connect((server.address() as net.AddressInfo).port, '127.0.0.1').on('data', d => yes(String(d))).on('error', no));
     server.close();
     expect(said).toBe('ok'); expect(takeRefused()).toEqual([]);
+  });
+
+  it('takes no keys from a file in the home folder where the blanks are read as missing', async () => {
+    const { nowSource, readTokenEnv } = await import('../../mcp/liveNowData');
+    const { mainCheckoutEnv } = await import('../../local-api/mcp-coverage'), { LIVE_READ_KEYS_FILE_ENV } = await import('../../local-api/liveReadKeysFile');
+    expect(KEY_FILES).toContain(LIVE_READ_KEYS_FILE_ENV);
+    expect(STORAGE_KEYS.filter(k => readTokenEnv(process.env)[k])).toEqual([]);
+    expect(nowSource()).toBeNull();
+    expect(mainCheckoutEnv()).toEqual({});
+  });
+
+  it('refuses our public files, the live reader and Google\'s figures too, and says what to import', async () => {
+    const ours = [DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL, LIVE_READ_ORIGIN, 'https://analyticsdata.googleapis.com', 'https://oauth2.googleapis.com'];
+    for (const origin of ours) await expect(fetch(`${origin}/made-up`).catch(e => { throw e.cause ?? e; })).rejects.toThrow(/savedReads/);
+    expect(takeRefused()).toEqual(ours.map(o => new URL(o).host));
+  });
+
+  it('refuses each of these addresses, also where the name ends in a dot', async () => {
+    const hosts = [HOST, 'made-up.s3.amazonaws.com', 'api.cloudflare.com', 'made-up.r2.dev', 'made-up.workers.dev', 'made-up.transitatlas.fyi', 'made-up.googleapis.com'].flatMap(h => [h, `${h}.`]);
+    for (const host of hosts) await expect(new Promise((_, no) => net.connect(443, host).on('error', no)), host).rejects.toThrow(/real storage/);
+    expect(takeRefused()).toEqual(hosts);
+  });
+
+  // The guard's whole point: with its afterEach gone, this passes and so fails the run.
+  it.fails('fails a test whose own code swallows the refusal', async () => { await fetch(`https://${HOST}/x`).catch(() => null); });
+  it('checks once more when the file ends, for a connection made outside a test', () => {
+    expect(readFileSync('src/test/noRealStorage.ts', 'utf8')).toMatch(/^afterAll\(failIfRefused\);$/m);
+  });
+
+  it('answers a saved read without connecting', async () => {
+    const real = globalThis.fetch;
+    try {
+      await import('../../src/test/savedReads');
+      expect((await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/live/made-up/manifest.json`)).status).toBe(404);
+      const { onDemandOnlyAgencies } = await import('../../mcp/onDemandTools');
+      expect(await onDemandOnlyAgencies('flex')).toEqual([]);
+      expect(takeRefused()).toEqual([]);
+      await expect(fetch(`https://${HOST}/x`)).rejects.toThrow(); expect(takeRefused()).toEqual([HOST]);
+    } finally { globalThis.fetch = real; }
   });
 
   it('blanks every storage key the code names', () => {

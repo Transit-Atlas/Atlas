@@ -505,6 +505,7 @@ export async function refreshAgency(
       listingEnd: primary.listingEnd,
       resumeDate: primary.resumeDate,
       temporaryService: primary.temporaryService,
+      temporaryWeekend: primary.temporaryWeekend,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,
