@@ -5,10 +5,12 @@ import https from 'node:https';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { config } from 'dotenv';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BETA_SITE_URL, DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL, LIVE_READ_ORIGIN } from '../../shared/rules/paths';
+import refusedAtEnd from '../../src/test/refusedAtEnd';
 import { KEY_FILES, STORAGE_KEYS, takeRefused } from '../../src/test/noRealStorage';
 
 const HOST = 'made-up.r2.cloudflarestorage.com';
@@ -29,8 +31,27 @@ describe('no test reaches real storage (CIV-7888)', () => {
 
   it('stops a write the test forgot to mock, before it connects', async () => {
     const { r2PutBytes } = await import('../../pipeline/r2');
-    await expect(r2PutBytes('atlas/example.json', Buffer.from('{}'), 'application/json')).rejects.toThrow(/Missing env var/);
-    expect(takeRefused()).toEqual([]);
+    // The code around a write can swallow this error (.catch(() => null)); what is remembered fails the test all the same.
+    await r2PutBytes('atlas/example.json', Buffer.from('{}'), 'application/json').then(() => { throw new Error('wrote'); }, e => expect(String(e)).toMatch(/Missing env var/));
+    expect(takeRefused()).toEqual(['R2_BUCKET_NAME asked for']);
+  });
+
+  const connect = `require('node:net').connect(443, '${HOST}').on('error', e => console.log(e.message))`;
+  it('refuses in a program the test starts and in a worker thread, and the test hears of both', async () => {
+    expect(execFileSync(process.execPath, ['-e', connect], { encoding: 'utf8' })).toMatch(/tried to reach real storage/);
+    expect(takeRefused()).toEqual([HOST]);
+    const thread = new Worker(connect, { eval: true, stdout: true });
+    await new Promise(done => thread.on('exit', done));
+    expect(takeRefused()).toEqual([HOST]);
+  });
+
+  it('fails the run for a connection made after its test file has ended', () => {
+    vi.stubEnv('ATLAS_TEST_REFUSED_DIR', ''); // put back afterwards: the run's own folder stays as it was
+    const end = refusedAtEnd(), dir = process.env.ATLAS_TEST_REFUSED_DIR!;
+    execFileSync(process.execPath, ['-e', connect], { env: { ...process.env, ATLAS_TEST_REFUSED: join(dir, 'late') } });
+    expect(end).toThrow(HOST);
+    const quiet = refusedAtEnd();
+    expect(quiet).not.toThrow();
   });
 
   it('refuses the connection where a test puts keys back, and remembers it so the test fails', async () => {
