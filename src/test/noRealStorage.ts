@@ -29,7 +29,7 @@ for (const name of KEY_FILES) process.env[name] = '/dev/null';
 const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)$/i;
 /** Our own published files, sites and readers (noRealStorage-7888.test.ts checks each address the code reads is here). */
 const PUBLIC_HOST = /(^|\.)(r2\.dev|transitatlas\.fyi|workers\.dev)$/i;
-const howToFix = (host: string) => PUBLIC_HOST.test(host) ? "Import src/test/savedReads.ts, or give the test's own answer" : 'Mock what it reads and writes in pipeline/r2.ts';
+const howToFix = (host: string) => PUBLIC_HOST.test(host) ? 'Import src/test/savedReads.ts, or answer the read in the test' : 'Mock what it reads and writes in pipeline/r2.ts';
 interface Guard { refused: string[] }
 type GuardedConnect = typeof net.Socket.prototype.connect & { guard?: Guard };
 
