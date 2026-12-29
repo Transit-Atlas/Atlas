@@ -276,7 +276,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const frequencySegmentOverlay = useRouteOverlays(mapRef, mapLoaded, {
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
-    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
+    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug, q, agencies,
   });
 
   useMapInit(mapRef, mapContainerRef, mapLoaded, {

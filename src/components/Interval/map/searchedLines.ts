@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { Agency } from '../../../App';
 import { searchFold } from '../../../../shared/searchFold';
 import type { ShapeProperties } from '../../../../shared/cardTypes';
@@ -7,17 +8,15 @@ import { matchesRouteQuery } from '../../../utils/searchResults';
 const MIN_NAME_QUERY_CHARS = 3;
 
 /**
- * The agency a search names, so that searching an agency actually restricts the visible routes on the map (in addition
- * to sidebar stats): by slug prefix, or by name from MIN_NAME_QUERY_CHARS letters.
+ * The agencies a search names, whose whole networks stay on the map: by slug prefix, or by name from MIN_NAME_QUERY_CHARS letters.
+ * They join the routes the text finds and never replace them (CIV-7896): "King" names Kingston's agency, and with only the TTC on the map
+ * keeping that agency alone left nothing drawn.
  */
-export function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
-  const folded = searchFold(ql);
-  if (folded && agencies && agencies.length) {
-    for (const a of agencies) {
-      if (searchFold(a.slug || '').startsWith(folded) || (folded.length >= MIN_NAME_QUERY_CHARS && [a.name || '', ...(a.fullNames ?? [])].some(name => searchFold(name).includes(folded)))) return a.slug;
-    }
-  }
-  return null;
+export function searchedAgencies(typed: string, agencies: Agency[]): string[] {
+  const folded = searchFold(typed);
+  if (!folded) return [];
+  return (agencies ?? []).filter(a => searchFold(a.slug || '').startsWith(folded)
+    || (folded.length >= MIN_NAME_QUERY_CHARS && [a.name || '', ...(a.fullNames ?? [])].some(name => searchFold(name).includes(folded)))).map(a => a.slug);
 }
 
 /**
@@ -26,13 +25,30 @@ export function matchSearchAgency(ql: string, agencies: Agency[]): string | null
  */
 export function searchedLines(typed: string, agencies: Agency[]): (slug: string, p: ShapeProperties) => boolean {
   if (!typed.trim()) return () => true;
-  const named = matchSearchAgency(typed.trim().toLowerCase(), agencies);
-  if (named) return slug => slug === named;
+  const named = new Set(searchedAgencies(typed, agencies));
   const answers = new Map<string, boolean>();
   return (slug, p) => {
+    if (named.has(slug)) return true;
     const key = `${slug}::${p.routeId}::${p.routeShortName}::${p.routeLongName}`;
     let kept = answers.get(key);
     if (kept === undefined) answers.set(key, kept = matchesRouteQuery({ ...p, agencySlug: slug } as ShapeProperties, typed));
     return kept;
   };
+}
+
+/**
+ * CIV-7896: the frequency pieces drawn over the lines, for the routes a typed text keeps. They carry no name to filter by, so with a frequency filter
+ * on, a search left every other route's pieces drawn. `layers` gives each piece's route its number and name.
+ */
+export function searchedPieces<F extends GeoJSON.Feature>(pieces: F[], typed: string, agencies: Agency[], layers: Record<string, GeoJSON.FeatureCollection> | undefined): F[] {
+  if (!typed.trim() || !pieces.length) return pieces;
+  const searched = searchedLines(typed, agencies), kept = new Set<string>();
+  for (const slug of new Set(pieces.map(f => f.properties?.agencySlug as string))) {
+    for (const { properties: p } of layers?.[slug]?.features ?? []) if (p?.routeId && searched(slug, p as ShapeProperties)) kept.add(`${slug}::${p.routeId}`);
+  }
+  return pieces.filter(f => kept.has(`${f.properties?.agencySlug}::${f.properties?.routeId}`));
+}
+
+export function useSearchedPieces<F extends GeoJSON.Feature>(pieces: F[], typed: string, agencies: Agency[], layers: Record<string, GeoJSON.FeatureCollection> | undefined): F[] {
+  return useMemo(() => searchedPieces(pieces, typed, agencies, layers), [pieces, typed, agencies, layers]);
 }

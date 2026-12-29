@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Typing a route's name leaves only the routes it finds on the map**: "Yonge" kept every line drawn, because the map looked only at route numbers; a route without a number lost its line instead.
+- **Typing a route's name leaves only the routes it finds on the map**: "Yonge" kept every line drawn, because the map looked only at route numbers, and a text that also names an agency ("King" is in Kingston) hid every other agency; with a frequency filter on, other routes' stretches stayed too.
 - **Search finds a route by its number when the agency puts the number only in the name**: "2" didn't find Citylink Edmond's Route 2, nor "7" Met Transit's 7.
 - **The Map does less work as it opens**: to check that its routes were drawing, it unpacked every route in every map tile it had, several times over.
 - **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.

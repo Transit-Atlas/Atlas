@@ -21,11 +21,11 @@ export function routeTextMatchRank(r: RouteMatchFields, query: string): number {
   if (!q) return 99;
   const qNorm = stripLeadingZeros(q);
   const number = numberOf(r), shortName = searchFold(number);
-  const shortNorm = stripLeadingZeros(shortName);
+  const shortNorm = shortName && stripLeadingZeros(shortName); // no number is not the number 0
   const routeId = searchFold(r.visibleId ?? '');
   const longName = searchFold(r.longName ?? '');
   // #1774: a number written with or without its spaces or hyphens is the same number ("50U" and "50-U" are Guelph's "50 U").
-  const qCompact = stripLeadingZeros(compactRouteNumber(query)), shortCompact = stripLeadingZeros(compactRouteNumber(number));
+  const qCompact = stripLeadingZeros(compactRouteNumber(query)), shortCompact = number && stripLeadingZeros(compactRouteNumber(number));
   if (shortName === q || shortNorm === qNorm || (qCompact !== '' && shortCompact === qCompact)) return 0;
   if (shortName.startsWith(q) || shortNorm.startsWith(qNorm) || (qCompact !== '' && shortCompact.startsWith(qCompact))) return 1;
   if (routeId === q) return 2;

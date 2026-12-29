@@ -23,6 +23,7 @@ describe('CIV-7896: a route whose number is only in its name', () => {
     expect(['2', 'Route 2', '02'].map(typed => rank(EDMOND_2, typed))).toEqual([0, 6, 0]);
     expect(['100X', '100', '1', '00'].map(typed => rank(EDMOND_100X, typed))).toEqual([0, 1, 1, 4]);
     expect(rank(route('town', 'x', '', 'Route Verte'), 'v')).toBe(8);
+    expect(rank(route('town', 'x', '', 'Route Verte'), '0')).toBe(8);
   });
   it('is read from the start of the name, with "Route", "Rt", "#" or nothing before it', () => {
     expect(['Route 100X Expresslink', 'ROUTE 2/Blue', 'Rt 4X Conway', '#1 MCC', '10 VIDAL', '7', 'Route Verte', 'Midland 5', ''].map(route_long_name => publishedRouteNumber({ route_long_name })))

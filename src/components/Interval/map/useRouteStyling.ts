@@ -1,4 +1,4 @@
-import { matchSearchAgency } from './searchedLines';
+import { searchedAgencies } from './searchedLines';
 import { useNamesTilesMiss } from './useNamesTilesMiss';
 import { routeTextTileFilter } from '../../../../shared/routeMatchTiles';
 import { useEffect } from 'react';
@@ -193,7 +193,7 @@ function buildRouteFilter({
   ql, agencies, tileFilter, frequencySegmentOverlay, showRouteLayers, nightServiceView,
   frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes, namesTilesMiss,
 }: RouteFilterInput): { routeFilter: any; historyYearAgencyMatch: any } {
-  const matchedAgencySlug = matchSearchAgency(ql, agencies);
+  const named = ql ? searchedAgencies(ql, agencies) : [];
 
   // See broadenFilterForPartialMatches' doc comment: pulls #317 partial-match routes back into
   // routes-layer's filter, which tileFilter's own headway clause otherwise excludes them from.
@@ -209,9 +209,8 @@ function buildRouteFilter({
     // global PMTiles route layer empty so it cannot duplicate or hide the local result.
     routeFilter = ['==', ['get', 'agencySlug'], ''];
   } else if (ql) {
-    const searchClause = matchedAgencySlug
-      ? ['==', ['get', 'agencySlug'], matchedAgencySlug]
-      : routeTextTileFilter(ql, namesTilesMiss);
+    const found = routeTextTileFilter(ql, namesTilesMiss);
+    const searchClause = named.length ? ['any', ['in', ['get', 'agencySlug'], ['literal', named]], found] : found;
     routeFilter = concatFilters(effectiveTileFilter, searchClause);
   } else {
     routeFilter = effectiveTileFilter;

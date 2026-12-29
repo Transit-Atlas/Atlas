@@ -44,7 +44,8 @@ describe('useRouteTileStatus (CIV-4091)', () => {
 
   // CIV-7896: a search that left an agency no line in the tiles brought back its whole network from here, numbered routes only.
   it('keeps only the lines the typed text finds, a route with no number included', () => {
-    const agencies = [{ slug: 'ttc', name: 'TTC' }, { slug: 'citylink-edmond', name: 'Citylink Edmond' }] as Agency[];
+    // "Yonge" and "Route 2" name an agency that isn't on the map; it must not take the others' lines away.
+    const agencies = [{ slug: 'kingston', name: 'Kingston Transit' }, { slug: 'yonge-shuttle', name: 'Route 2 Shuttle' }, { slug: 'ttc', name: 'TTC' }, { slug: 'citylink-edmond', name: 'Citylink Edmond' }] as Agency[];
     const of = (...routes: Array<[string, string, string]>) => ({ type: 'FeatureCollection' as const, features: routes.map(([routeId, routeShortName, routeLongName]) => line({ routeId, routeShortName, routeLongName })) });
     const layers = { ttc: of(['1', '1', 'Yonge-University'], ['504', '504', 'King']), 'citylink-edmond': of(['6048', '', 'Route 2'], ['6053', '', 'Route 100X Expresslink']) };
     const { result, rerender } = renderHook(({ q }) => useRouteTileStatus({ current: null }, false, {
@@ -55,6 +56,7 @@ describe('useRouteTileStatus (CIV-4091)', () => {
     expect(drawn('Yonge')).toEqual(['1']);
     expect(drawn('Route 2')).toEqual(['6048']);
     expect(drawn('2')).toEqual(['6048']);
+    expect(drawn('King')).toEqual(['504']);
     expect(drawn('TTC')).toEqual(['1', '504']);
     expect(drawn('no such route')).toEqual([]);
   });
