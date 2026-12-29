@@ -8,9 +8,9 @@ import { syncBuiltinESMExports } from 'node:module';
 import net from 'node:net';
 import threads from 'node:worker_threads';
 
-const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)$/i;
-/** Our own published files, sites and readers (noRealStorage-7888.test.ts checks each address the code reads is here). */
-const PUBLIC_HOST = /(^|\.)(r2\.dev|transitatlas\.fyi|workers\.dev)$/i;
+const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)\.?$/i;
+/** Our own published files, sites and readers (noRealStorage-7888.test.ts checks each address the code reads is here), and Google's figures, whose key is in the home folder (local-api/analytics.ts). */
+const PUBLIC_HOST = /(^|\.)(r2\.dev|transitatlas\.fyi|workers\.dev|googleapis\.com)\.?$/i;
 
 /** @param {string} host */
 export const howToFix = host => PUBLIC_HOST.test(host) ? 'Import src/test/savedReads.ts, or answer the read in the test' : 'Mock what it reads and writes in pipeline/r2.ts';

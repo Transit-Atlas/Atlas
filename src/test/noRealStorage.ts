@@ -29,9 +29,10 @@ export const STORAGE_KEYS = [
   'CLOUDFLARE_API_TOKEN',
 ] as const;
 for (const key of STORAGE_KEYS) process.env[key] = '';
-/** Two readers take blank keys as missing and turn to a file of read-only keys in the home folder (mcp/liveNowData.ts, local-api/liveReadKeysFile.ts). Both read an empty one here. */
-export const KEY_FILES = ['ATLAS_MCP_R2_READ_ENV', 'ATLAS_LIVE_READ_KEYS_FILE'] as const;
+/** Readers that turn to a key file in the home folder where the keys are blank (mcp/liveNowData.ts, local-api/liveReadKeysFile.ts, local-api/analytics.ts). They read an empty one here. */
+export const KEY_FILES = ['ATLAS_MCP_R2_READ_ENV', 'ATLAS_LIVE_READ_KEYS_FILE', 'GA4_KEY_FILE'] as const;
 for (const name of KEY_FILES) process.env[name] = '/dev/null';
+process.env.GA4_PROPERTY_ID = '';
 
 // This test file's refusals; what is left here after it has ended fails the run (refusedAtEnd.ts).
 const log = process.env.ATLAS_TEST_REFUSED = join(process.env.ATLAS_TEST_REFUSED_DIR ?? tmpdir(), `${process.pid}-${randomUUID()}`);

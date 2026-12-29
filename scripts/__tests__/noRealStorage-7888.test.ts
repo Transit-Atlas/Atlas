@@ -88,10 +88,22 @@ describe('no test reaches real storage (CIV-7888)', () => {
     expect(mainCheckoutEnv()).toEqual({});
   });
 
-  it('refuses our public files and the live reader too, and says what to import', async () => {
-    const ours = [DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL, LIVE_READ_ORIGIN];
+  it('refuses our public files, the live reader and Google\'s figures too, and says what to import', async () => {
+    const ours = [DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL, LIVE_READ_ORIGIN, 'https://analyticsdata.googleapis.com', 'https://oauth2.googleapis.com'];
     for (const origin of ours) await expect(fetch(`${origin}/made-up`).catch(e => { throw e.cause ?? e; })).rejects.toThrow(/savedReads/);
     expect(takeRefused()).toEqual(ours.map(o => new URL(o).host));
+  });
+
+  it('refuses each of these addresses, also where the name ends in a dot', async () => {
+    const hosts = [HOST, 'made-up.s3.amazonaws.com', 'api.cloudflare.com', 'made-up.r2.dev', 'made-up.workers.dev', 'made-up.transitatlas.fyi', 'made-up.googleapis.com'].flatMap(h => [h, `${h}.`]);
+    for (const host of hosts) await expect(new Promise((_, no) => net.connect(443, host).on('error', no)), host).rejects.toThrow(/real storage/);
+    expect(takeRefused()).toEqual(hosts);
+  });
+
+  // The guard's whole point: with its afterEach gone, this passes and so fails the run.
+  it.fails('fails a test whose own code swallows the refusal', async () => { await fetch(`https://${HOST}/x`).catch(() => null); });
+  it('checks once more when the file ends, for a connection made outside a test', () => {
+    expect(readFileSync('src/test/noRealStorage.ts', 'utf8')).toMatch(/^afterAll\(failIfRefused\);$/m);
   });
 
   it('answers a saved read without connecting', async () => {
