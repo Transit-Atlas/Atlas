@@ -48,7 +48,8 @@ export function askedAgain({ now = Date.now, mostEach = MOST_EACH, mostInAll = M
      */
     async file<T extends StoredObject>(key: string, read: () => Promise<T>, whole: (object: T) => Promise<Buffer>, newest = false): Promise<Answer | T> {
       while (!newest && asking.has(key)) await asking.get(key);
-      const had = newest ? null : good(key);
+      if (newest && kept.has(key)) drop(key); // whatever this read finds, the older answer is done with
+      const had = good(key);
       if (had) {
         answered++;
         if (had === 'missing') throw missing();

@@ -59,13 +59,16 @@ describe("a cloud job's small files asked for again (CIV-7913)", () => {
     expect(textOf(await again.file('a', read, whole))).toBe('release 1');
     expect(textOf(await again.file('a', read, whole, true))).toBe('release 2');
     expect(textOf(await again.file('a', read, whole))).toBe('release 2');
+    // One that fails doesn't leave the older answer behind.
+    await expect(again.file('a', async () => { throw new Error('ECONNRESET'); }, whole, true)).rejects.toThrow('ECONNRESET');
+    expect(textOf(await again.file('a', read, whole))).toBe('release 3');
     // Nor does it take the answer of a read that began before it.
     let send!: (o: ReturnType<typeof file>) => void;
     const slow = again.file('b', () => new Promise(done => { send = done; }), whole);
-    expect(textOf(await again.file('b', read, whole, true))).toBe('release 3');
+    expect(textOf(await again.file('b', read, whole, true))).toBe('release 4');
     send(file('old'));
     await slow;
-    expect(textOf(await again.file('b', read, whole))).toBe('release 3');
+    expect(textOf(await again.file('b', read, whole))).toBe('release 4');
   });
 
   it('are known to be wanted new by a cache header or an address made new, and a count asks that way', () => {
