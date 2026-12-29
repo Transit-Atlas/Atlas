@@ -88,7 +88,26 @@ const stopTimes = (d: TripRecordDay) => d.trips.flatMap(t => t.stops).length;
 const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 const reached = (t: TripRecordTrip) => [t.stops[0]?.[1] ?? 0, t.stops.at(-1)?.[1] ?? 0];
 
-/** One day before and after. `smaller`: any trip, stop time of a trip, or run without a timetable trip that it had is gone, whatever was added. Routes are named by their place in the day's own list, never by number: the log is public. */
+/** How many of a run's calls, stop by stop, the new run hasn't got. */
+function stopsLost(t: TripRecordTrip, n: TripRecordTrip): number {
+  const left = new Map<string, number>();
+  for (const [stop] of n.stops) left.set(stop, (left.get(stop) ?? 0) + 1);
+  return t.stops.filter(([stop]) => { const has = left.get(stop) ?? 0; left.set(stop, has - 1); return has <= 0; }).length;
+}
+
+/** Each saved run of one trip with its new one: same bus first, then the nearest start. A trip nearly always has one run. */
+function ownRuns(was: readonly TripRecordTrip[], now: readonly TripRecordTrip[]): [TripRecordTrip, TripRecordTrip][] {
+  const far = ([t, n]: readonly [TripRecordTrip, TripRecordTrip]) => (t.vehicleId === n.vehicleId ? 0 : 1e9) + Math.abs(reached(t)[0] - reached(n)[0]);
+  const used = new Set<TripRecordTrip>(), out: [TripRecordTrip, TripRecordTrip][] = [];
+  for (const [t, n] of was.flatMap(t => now.map(n => [t, n] as const)).sort((x, y) => far(x) - far(y))) {
+    if (used.has(t) || used.has(n)) continue;
+    used.add(t).add(n);
+    out.push([t, n]);
+  }
+  return out;
+}
+
+/** One day before and after. `smaller`: anything it had is gone (a trip, a stop of a trip, its bus number, all or part of a run without a timetable trip), whatever was added. Routes are named by their place in the day's own list, never by number: the log is public. */
 export function compareDay(was: TripRecordDay, now: TripRecordDay, others: ReadonlyMap<string, TripRecordDay> = new Map()) {
   const id = (t: { route: string; tripId: string }) => `${t.route}|${t.tripId}`;
   const a = tripsBy(was.trips, id), b = tripsBy(now.trips, id);
@@ -97,15 +116,21 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
   const routes = [...new Set([...ra.keys(), ...rb.keys()])];
   const count = (m: Map<string, TripRecordTrip[]>, k: string) => m.get(k)?.length ?? 0;
   const gone = [...a].flatMap(([k, ts]) => ts.slice(count(b, k)));
-  // Every run of a trip is held against the new run with the same place among them, so one trip's gain never hides another's loss.
-  const shorter = [...a].flatMap(([k, ts]) => ts.flatMap((t, i) => { const n = b.get(k)?.[i]; return n && n.stops.length < t.stops.length ? [t.stops.length - n.stops.length] : []; }));
-  let lost = 0;
-  for (const n of shorter) lost += n;
+  // Every run of a trip is held against its own new run, so one's gain never hides another's loss.
+  let shorter = 0, lost = 0, busGone = 0, runsShorter = 0;
+  for (const [k, ts] of a) for (const [t, n] of ownRuns(ts, b.get(k) ?? [])) {
+    const missing = stopsLost(t, n);
+    if (missing > 0) { shorter++; lost += missing; }
+    if (t.vehicleId != null && n.vehicleId == null) busGone++;
+  }
   // A run without a timetable trip is kept as one, or as a trip it was found to be: counted by id, past the trips already gone.
   const tally = (runs: readonly { route: string; tripId: string }[]) => { const m = new Map<string, number>(); for (const r of runs) m.set(id(r), (m.get(id(r)) ?? 0) + 1); return m; };
   const before = tally([...was.trips, ...was.unmatched]), after = tally([...now.trips, ...now.unmatched]);
   let runsGone = 0;
   for (const [k, n] of tally(was.unmatched)) runsGone += Math.min(n, Math.max(0, before.get(k)! - (after.get(k) ?? 0) - Math.max(0, count(a, k) - count(b, k))));
+  const seen = (runs: TripRecordDay['unmatched']) => { const m = new Map<string, number>(); for (const r of runs) m.set(id(r), (m.get(id(r)) ?? 0) + r.lastT - r.firstT); return m; };
+  const span = seen(now.unmatched);
+  for (const [k, secs] of seen(was.unmatched)) if (span.has(k) && span.get(k)! < secs) runsShorter++;
   const unmatched = new Set(now.unmatched.map(id)), elsewhere = new Set([...others].filter(([d]) => d !== was.date).flatMap(([, d]) => d.trips.map(id)));
   const buses = tripsBy(now.trips, t => t.vehicleId ?? '');
   const why = { otherDay: 0, noTimetableTrip: 0, secondCopy: 0, busOnOtherTrip: 0, notFound: 0, shortNotFound: 0 };
@@ -125,15 +150,15 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
     routes: [ra.size, rb.size], routesAdded: [...rb.keys()].filter(r => !ra.has(r)).length, routesGone: [...ra.keys()].filter(r => !rb.has(r)).length,
     routesChanged: routes.filter(r => JSON.stringify(ra.get(r)) !== JSON.stringify(rb.get(r))).length, fewer,
     startsMoved: moved.length, startsLater: moved.filter(s => s > 0).length, middleMove: middle(moved),
-    shorter: shorter.length, stopTimesLost: lost, runsGone,
-    aside: now.routesSetAside?.length ?? 0, smaller: gone.length > 0 || shorter.length > 0 || runsGone > 0,
+    shorter, stopTimesLost: lost, busGone, runsGone, runsShorter,
+    aside: now.routesSetAside?.length ?? 0, smaller: gone.length + shorter + busGone + runsGone + runsShorter > 0,
   };
 }
 
 const line = (c: ReturnType<typeof compareDay>) => {
   const w = c.why;
   return `trips ${c.trips.join(' -> ')} (${c.added} added, ${c.gone} gone${c.gone ? `: ${w.secondCopy} were a second run of a trip kept, ${w.noTimetableTrip} now without a timetable trip, ${w.otherDay} on another day, ${w.busOnOtherTrip} whose bus is on another trip, ${w.notFound} not found, ${w.shortNotFound} of those with under 3 stops` : ''}); `
-    + `stop times ${c.stopTimes.join(' -> ')}; ${c.shorter} trips kept have fewer, ${c.stopTimesLost} in all; without a timetable trip ${c.unmatched.join(' -> ')}, ${c.runsGone} gone; routes ${c.routes.join(' -> ')} (${c.routesAdded} added, ${c.routesGone} gone, ${c.routesChanged} changed); `
+    + `stop times ${c.stopTimes.join(' -> ')}; ${c.shorter} trips kept lost ${c.stopTimesLost} of them, ${c.busGone} lost their bus number; without a timetable trip ${c.unmatched.join(' -> ')}, ${c.runsGone} gone, ${c.runsShorter} shorter; routes ${c.routes.join(' -> ')} (${c.routesAdded} added, ${c.routesGone} gone, ${c.routesChanged} changed); `
     + `starts moved ${c.startsMoved}, ${c.startsLater} later, middle ${c.middleMove} s${c.aside ? `; ${c.aside} routes set aside` : ''}${c.smaller ? `; SMALLER${c.fewer.length ? `: ${c.fewer.map(r => `#${r.place} -${r.by}`).join(', ')}` : ''}` : ''}`;
 };
 

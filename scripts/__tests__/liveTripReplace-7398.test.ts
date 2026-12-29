@@ -58,10 +58,18 @@ describe('comparing a saved day with the new one', () => {
     // The second run of one trip is held against the second.
     expect(compareDay(day(D1, [long(trip('1', 'a'), 5), long(trip('1', 'a', 900), 5)]), day(D1, [long(trip('1', 'a'), 9), long(trip('1', 'a', 900), 1)]))).toMatchObject({ shorter: 1, smaller: true });
   });
+  it('is smaller when a stop was swapped or doubled, a bus number went, or an extra run hides a cut one', () => {
+    const with3 = (stops: string[]) => ({ ...trip('1', 'a'), stops: stops.map((s, i) => [s, 100 + i, 0] as [string, number, number]) });
+    for (const stops of [['A', 'B', 'X'], ['A', 'B', 'B']]) expect(compareDay(day(D1, [with3(['A', 'B', 'C'])]), day(D1, [with3(stops)]))).toMatchObject({ shorter: 1, stopTimesLost: 1, smaller: true });
+    expect(compareDay(was1, day(D1, [trip('1', 'a'), { ...trip('1', 'b'), vehicleId: null as never }]))).toMatchObject({ busGone: 1, smaller: true });
+    expect(compareDay(day(D1, [trip('1', 'a', 900, 'v2')]), day(D1, [trip('1', 'a', 100, 'v1'), { ...trip('1', 'a', 900, 'v2'), stops: [['A', 900, 0]] }]))).toMatchObject({ added: 1, shorter: 1, stopTimesLost: 2, smaller: true });
+    expect(compareDay(day(D1, [trip('1', 'a', 900, 'v2')]), day(D1, [trip('1', 'a', 100, 'v1'), trip('1', 'a', 900, 'v2')])).smaller).toBe(false);
+  });
   it('is smaller when a run without a timetable trip is gone, but not when it found its trip', () => {
     const lone = [{ route: '1', tripId: 'u', vehicleId: 'v', firstT: 1, lastT: 2 }];
     expect(compareDay(day(D1, [], lone), day(D1, []))).toMatchObject({ runsGone: 1, smaller: true });
     expect(compareDay(day(D1, [], lone), day(D1, [trip('1', 'u')]))).toMatchObject({ runsGone: 0, smaller: false });
+    expect(compareDay(day(D1, [], [{ ...lone[0], lastT: 900 }]), day(D1, [], lone))).toMatchObject({ runsGone: 0, runsShorter: 1, smaller: true });
     // Two runs under one id, or a run beside a trip of that id: the id is still there, and one of them isn't.
     expect(compareDay(day(D1, [], [...lone, ...lone]), day(D1, [], lone))).toMatchObject({ runsGone: 1, smaller: true });
     expect(compareDay(day(D1, [trip('1', 'u')], lone), day(D1, [trip('1', 'u')]))).toMatchObject({ runsGone: 1, smaller: true });
