@@ -11,6 +11,7 @@ ok: true
  "scheduleRead": "Monday",
  "scheduleValidThrough": "no end date",
  "scheduleValidThroughNote": "Say with the figures that the agency's schedule gives no end date.",
+ "today": "Atlas has not read which service Petaluma Transit runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "routes": [
   {
    "route": "3 — Eastside Clockwise",

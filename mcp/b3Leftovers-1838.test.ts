@@ -15,7 +15,7 @@ describe('round b3 leftovers', () => {
   it('#1838, #1823: slow spots and routes_near tell the answer to give every row listed', () => {
     expect(MCP_ANSWER_NOTES.giveEveryRow(10, 'stretches')).toBe('Give all 10 stretches listed here, not a few of them: a short list reads as the whole list. Name none that isn\'t listed. If you leave one out, name it and say why.');
     expect(src('./speedTools.ts')).toMatch(/everyRowNote: MCP_ANSWER_NOTES\.giveEveryRow\(Math\.min\(n, ranked\.length\), 'stretches'\)/);
-    expect(src('./tools.ts')).toMatch(/everyRowNote: MCP_ANSWER_NOTES\.giveEveryRow\(res\.routes\.length, 'routes'\)/);
+    expect(src('./nearTools.ts')).toMatch(/everyRowNote: MCP_ANSWER_NOTES\.giveEveryRow\(res\.routes\.length, 'routes'\)/);
   });
   it('#1817: every tool says Atlas is read-only and its figures are the agency\'s schedule', () => {
     expect(TOOL_RULES).toMatch(/Atlas is read-only, and its figures are each agency's published schedule: .*never edit files or agree a figure is wrong without a tool's answer showing it\./);

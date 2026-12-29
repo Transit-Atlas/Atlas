@@ -5,7 +5,7 @@
 import { clockTime, hourRange } from '../../shared/timeText';
 import { routeRuns } from '../../shared/routeRuns';
 import type { PeriodKey } from '../../shared/config';
-import { MINUTES_PER_DAY, SPARKLINE_START_HOUR, isHourInPeriod } from '../../shared/rules/periods';
+import { MINUTES_PER_DAY, PERIOD_MINUTES, SPARKLINE_START_HOUR, isHourInPeriod } from '../../shared/rules/periods';
 import { nightGradeOf, runsThroughNight } from './night';
 import type { RouteRows } from './routes';
 import { cardRows } from './cardRows';
@@ -71,6 +71,11 @@ export const shorterTrips = (list: ReadonlyArray<{ start: number; stops: number 
 export const shorterTripsOf = (span: ShortFirstFields | null | undefined): ShortFirstFields => ({
   ...(span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {}), ...(span?.firstIsShort ? { firstIsShort: span.firstIsShort } : {}), ...(span?.lastIsShort ? { lastIsShort: span.lastIsShort } : {}),
 });
+/** These starts without those from 2 AM on that come before the first, or the first shorter trip, a span gives: it left them out as the night before's (CIV-7752). */
+export function startsOfDay(starts: readonly number[], span: ({ first: string | null } & ShortFirstFields) | null | undefined): number[] {
+  const first = exactFirstMinutes(span), from = first == null ? -Infinity : Math.min(first, ...(span?.shorterTripsFirst ?? []).flatMap(t => serviceClockMinutes(t.leaves) ?? []));
+  return starts.filter(t => t < PERIOD_MINUTES.overnight.start - MINUTES_PER_DAY || Math.floor(t) >= from);
+}
 /** A line's span beside its directions': the shorter trips are listed there, and a short first a direction already says isn't said twice. `directions` are the ones the answer gives, or it is never said (TransLink 008). */
 export const withoutListedTrips = <S extends { first: string | null } & ShortFirstFields>(span: S, directions: ReadonlyArray<{ firstIsShort?: string }>): Omit<S, 'shorterTripsFirst'> => {
   const { shorterTripsFirst: _shorter, firstIsShort, ...rest } = span;
