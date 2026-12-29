@@ -84,7 +84,7 @@ const tripsBy = (trips: readonly TripRecordTrip[], key: (t: TripRecordTrip) => s
   for (const t of trips) m.set(key(t), [...(m.get(key(t)) ?? []), t]);
   return m;
 };
-const stopTimes = (d: TripRecordDay) => d.trips.reduce((n, t) => n + t.stops.length, 0);
+const stopTimes = (d: TripRecordDay) => d.trips.flatMap(t => t.stops).length;
 const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 const reached = (t: TripRecordTrip) => [t.stops[0]?.[1] ?? 0, t.stops.at(-1)?.[1] ?? 0];
 
@@ -111,7 +111,7 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
   const moved = [...a].flatMap(([k, [t]]) => { const n = b.get(k)?.[0]; return n && t.stops[0]?.[0] === n.stops[0]?.[0] ? [n.stops[0][1] - t.stops[0][1]] : []; }).filter(s => s !== 0);
   const fewer = routes.map(r => ({ place: place.get(r)!, by: count(ra, r) - count(rb, r) })).filter(r => r.by > 0);
   return {
-    trips: [was.trips.length, now.trips.length], added: [...b].reduce((n, [k, ts]) => n + Math.max(0, ts.length - count(a, k)), 0), gone: gone.length, why,
+    trips: [was.trips.length, now.trips.length], added: [...b].flatMap(([k, ts]) => ts.slice(count(a, k))).length, gone: gone.length, why,
     stopTimes: [stopTimes(was), stopTimes(now)], unmatched: [was.unmatched.length, now.unmatched.length],
     routes: [ra.size, rb.size], routesAdded: [...rb.keys()].filter(r => !ra.has(r)).length, routesGone: [...ra.keys()].filter(r => !rb.has(r)).length,
     routesChanged: routes.filter(r => JSON.stringify(ra.get(r)) !== JSON.stringify(rb.get(r))).length, fewer,
