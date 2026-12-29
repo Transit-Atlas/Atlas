@@ -3,7 +3,7 @@
  * day's first trips (4:00). Each reading carries its own first and last trip, and "until" or "from" with the trip after or before it.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { memoryStore } from '../shared/mcpMemoryStore';
+import { memoryStore, ordinaryDates } from '../shared/mcpMemoryStore';
 
 const every = (first: number, wait: number, count: number) => Array.from({ length: count }, (_, i) => ({ start: first + wait * i, minutes: 9 }));
 // Sunday's night: the 300 leaves every 10 min from 2:05 to 4:35 AM, then at 5:35. Weekday's own: the 29 every 4 min from 4:32 to 4:52, then every 20 from 5:15.
@@ -18,7 +18,7 @@ afterEach(() => { delete process.env.ATLAS_MCP_NOW_AT; });
 
 async function askedAt(utcHour: number, minute: number): Promise<Record<string, any>> {
   const data = await import('./atlasData');
-  data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: [] } }));
+  data.useStore(memoryStore({ serviceDates: ordinaryDates('fixture', '20261212'), catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: [] } }));
   // Monday, December 14, 2026 in Toronto (UTC-5).
   process.env.ATLAS_MCP_NOW_AT = String(Date.UTC(2026, 11, 14, utcHour, minute) / 1000);
   return await (await import('./tools')).handlers.combined_frequency({ agency: 'FX', from_stop: 'A', to_stop: 'B', from_time: 'now' }) as Record<string, any>;

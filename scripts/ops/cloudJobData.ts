@@ -22,6 +22,8 @@ export function publicDataAnswer(object: StoredObject): { status: number; header
   return { status: object.ContentRange ? 206 : 200, headers };
 }
 
+/** The start of that line, for the daily check to add up (namedReaders.ts, CIV-7818): the reads, and the listings where it says them. */
+export const CHAT_JOB_READS = /^R2 reads by this job: (\d+)(?:, and (\d+) listings)?\./;
 /** CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. */
 export function jobReadsText(reads: number, lists = 0, copy: { answered: number; stopped: string | null; problems: readonly string[]; retried?: ReadonlyArray<readonly [why: string, times: number]> } = { answered: 0, stopped: null, problems: [] },
   failed: ReadonlyArray<readonly [key: string, why: string]> = [], tiles: { answered: number; problems: readonly string[] } = { answered: 0, problems: [] }): string {

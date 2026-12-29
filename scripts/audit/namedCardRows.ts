@@ -88,7 +88,12 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
       const way = `${agency}::${p.routeShortName ?? ''}::${p.day}::${Number(p.directionId ?? 0)}`;
       return [way, `${way}::${String(p.headsign ?? '').trim().toLowerCase()}`];
     }));
-    return own.filter(name => { const [, short, day, , ...rest] = name.split('::'); return !held.has([agency, short, day, ...rest].join('::')); });
+    return own.filter(name => {
+      const [, short, day, , direction, sign] = name.split('::');
+      if (held.has([agency, short, day, direction, ...(sign === undefined ? [] : [sign])].join('::'))) return false;
+      // The card can draw a sister route's direction (NJ Transit 163S shows the 163's).
+      return sign !== undefined || !cardPlaces(agency, lines, day, new Set([short])).has(`${agency}::${short}::${direction}|${day}`);
+    });
   }
   if (kind === 'list') {
     const days = new Set(lines.map(({ properties: p }) => `${agency}::${p.routeId}|${p.day}`));

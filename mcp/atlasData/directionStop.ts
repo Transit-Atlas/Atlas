@@ -5,6 +5,7 @@
  */
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
+import { nightStartsAfter } from '../../shared/nightStarts';
 import { dayFirstAfterNightTail } from '../../shared/timetable';
 import { serviceClock, serviceClockMinutes } from './serviceSpan';
 import type { DirectionSpan } from './cardLines';
@@ -21,6 +22,12 @@ const latest = (list: readonly OriginTrip[]) => list.reduce((a, b) => (leaves(b)
 /** The same trip on the clock of the day before, where an after-midnight bus is that day's last. */
 const aDayLater = (t: OriginTrip): OriginTrip => ({ ...t, at: new Map([...t.at].map(([place, v]) => [place, { ...v, dep: v.dep + MINUTES_PER_DAY }])) });
 
+/** CIV-7752: the next day's early trips of this direction that end this day's night (nightStartsAfter), a day later; null where that can't be told. */
+export function nightTrips(day: readonly OriginTrip[], next: readonly OriginTrip[]): OriginTrip[] | null {
+  const night = nightStartsAfter(day.map(leaves), next.map(leaves));
+  return night && next.map(aDayLater).filter(t => night.includes(leaves(t)));
+}
+
 /** The place most trips start at, where it starts at least half. */
 function mainStart(trips: readonly OriginTrip[]): string | null {
   const most = mostStartAt(trips);
@@ -36,20 +43,22 @@ export function mostStartAt(trips: readonly OriginTrip[]): string {
   return [...count].filter(([, n]) => n === most).map(([place]) => place).reduce((a, b) => (before(b, a) ? b : a));
 }
 
-/** `fullFirst`: where the span's first is its first full-route bus, the buses before it are already named (shorterTripsFirst). `ownNight`: this day's own file holds the buses after its midnight. */
-export function timedAtOneStop(asGiven: DirectionSpan, all: readonly OriginTrip[], nameOf: (place: string) => string | null, fullFirst: number | null = null, ownNight = false): DirectionSpan {
+/** `night`: the early trips of the next day's file that end this night, a day later (nightTrips), and `priorNight`: when this day's own that end the night before leave; null where either can't be told. `fullFirst`: where the span's first is its first full-route bus, the buses before it are already named (shorterTripsFirst). `ownNight`: this day's own file holds the buses after its midnight. */
+export function timedAtOneStop(asGiven: DirectionSpan, all: readonly OriginTrip[], nameOf: (place: string) => string | null, fullFirst: number | null = null, ownNight = false, night: readonly OriginTrip[] | null = null, priorNight: readonly number[] | null = null): DirectionSpan {
   if (!all.length || (asGiven.first == null && asGiven.last == null)) return asGiven;
   // The night before's after-midnight trips written as 0:xx are no first of this day.
   // A break found only later on isn't the night's: DRT 901 runs from 5:53 AM to 12:36 AM with one more bus at 5:31, and that one is no first.
   // Nor is a morning gap where the first already given comes before it: NJ Transit 501 runs at 4:30, 5:25 and 6:30 AM, then from 9:30.
   const afterTail = dayFirstAfterNightTail(all.map(leaves)), given = asGiven.first == null ? null : serviceClockMinutes(asGiven.first);
-  const dayFirst = afterTail != null && afterTail < NOON && (given == null || given >= Math.floor(afterTail)) ? afterTail : null;
+  const morning = priorNight && all.map(leaves).filter(start => !priorNight.includes(start + MINUTES_PER_DAY));
+  const dayFirst = morning ? (priorNight!.length && morning.length ? Math.min(...morning) : null) : afterTail != null && afterTail < NOON && (given == null || given >= Math.floor(afterTail)) ? afterTail : null;
   // A bus of the night before is no shorter trip ahead of this day's first (LIRR West Hempstead: 12:22 AM beside a last at 12:22 AM).
   const span = dayFirst == null ? asGiven : withoutShorterBefore(asGiven, dayFirst);
   // Those trips are this day's last buses: the file writes CTA 28's 12:25 AM as 0:25, and without it the last read 11:55 PM. On a weekday they always are
-  // (`ownNight`; CTA 67: 2:16 AM). A Saturday's or Sunday's are the night before's, so none later than the last given counts (NJ Transit 139 on Sunday: 12:41 AM, not Saturday night's 2:07; CIV-7752 has that night).
+  // (`ownNight`; CTA 67: 2:16 AM). A Saturday's or Sunday's are the night before's, so this night's are read from the next day's file (`night`, CIV-7752: CTA 12 on Saturday, 1:18 AM and not Friday night's 1:22).
+  // Where that can't say, none later than the last given counts (NJ Transit 139 on Sunday: 12:41 AM, not Saturday night's 2:07).
   const givenLast = span.last == null ? null : serviceClockMinutes(span.last);
-  const ending = dayFirst == null || givenLast == null ? all : all.map(t => (leaves(t) < dayFirst && (ownNight || Math.floor(leaves(t)) + MINUTES_PER_DAY <= givenLast) ? aDayLater(t) : t));
+  const ending = night ? [...all, ...night] : dayFirst == null || givenLast == null ? all : all.map(t => (leaves(t) < dayFirst && (ownNight || Math.floor(leaves(t)) + MINUTES_PER_DAY <= givenLast) ? aDayLater(t) : t));
   // Only where the buses before it are named: TTC 44's 5:16 AM from another stop, and Gary R3's 6 AM, were on no list.
   const floor = fullFirst != null && span.first === serviceClock(fullFirst) && (span.shorterTripsFirst?.length || span.firstIsShort) ? fullFirst : dayFirst;
   const fromFloor = floor == null ? all : all.filter(t => leaves(t) >= floor);

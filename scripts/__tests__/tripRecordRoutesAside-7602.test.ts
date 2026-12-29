@@ -177,6 +177,14 @@ describe('why an agency failed', () => {
     expect(failedInBody(quietFailuresBody('w', listed, 'https://x/1'))).toEqual([...listed].sort());
     expect(withReasons([], 'x, timetable: a')).toEqual([]);
   });
+
+  // CIV-7846: a browser ends a comment at --!> as well as at -->.
+  it.each(['-->', '--!>', '--|>'])('keeps the hidden line whole when a reason holds %s', end => {
+    const listed = withReasons(['Record the trips'], `x, timetable: a ${end} b\ny, build: c`);
+    expect(listed).toHaveLength(3);
+    expect(listed.join('')).not.toContain('>');
+    expect(failedInBody(quietFailuresBody('w', listed, 'url'))).toEqual([...listed].sort());
+  });
 });
 
 it("only the trip record's own job sets routes aside, and never for the TTC, whose record comes from its report", () => {

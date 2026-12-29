@@ -21,6 +21,7 @@ vi.mock('../r2', async importOriginal => {
     ...(await importOriginal<typeof import('../r2')>()),
     r2PutFile: vi.fn(async (key: string, file: string) => put(key, fs.readFileSync(file))),
     r2Put: vi.fn(async (key: string, body: string) => put(key, Buffer.from(body))),
+    r2PutBytes: vi.fn(async (key: string, body: Buffer) => put(key, body)),
     r2List: vi.fn(async (prefix: string) => [...bucket.keys()].filter(k => k.startsWith(prefix))),
     r2ListObjects: vi.fn(async (prefix: string) => [...bucket].filter(([k]) => k.startsWith(prefix)).map(([key, o]) => ({ key, lastModified: null, ...o }))),
   };
