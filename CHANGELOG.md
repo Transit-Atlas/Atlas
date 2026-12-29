@@ -6,11 +6,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The Map does less work as it opens**: to check that its routes were drawing, it unpacked every route in every map tile it had, several times over.
-- **Atlas Studio says when an agency's Saturday or Sunday timetable is temporary**: it said so only for weekdays, so London's 24 Boxing Day routes read as its usual Saturday, which has 29.
-- **Atlas Studio can count only the routes you name between two stops, and says when one of them stops or starts partway through the hours**: asked about Calgary 8 and 105 on a Sunday evening, it counted the 82 too and never said the 105's last bus is at 8:53 PM.
-- **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
 - **Atlas Studio’s stop answers end with the stop’s own last bus**: TTC 373 at Weston and Aura Lea read “every 30 min from 2 AM to 6 AM” on Saturday, when its last bus leaves at 4:35 AM.
+- **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
 - **Big agencies' routes are ready sooner**: Atlas counted the same buses again for every question a card asked, which slowed large agencies such as the TTC.
+- **Atlas Studio says when an agency's Saturday or Sunday timetable is temporary**: it said so only for weekdays, so London's 24 Boxing Day routes read as its usual Saturday, which has 29.
 - **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus. At a station a train calls at twice, the count is of its call toward the place on its sign.
 - **Atlas Studio stays on the map's week when a map update fails or is undone**: it could give one week's routes with another week's trips.
 - **Stop cards no longer count a line's trips twice at some stops**: Clinton's ferry to Mukilteo said "4 trips" from 11 PM to 1 AM where 2 boats leave, and 14 other agencies had a stop like it.
@@ -28,6 +27,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **AI answers time a direction's first and last trip at one stop its buses leave**: a time from one stop could be given beside another's name (ACE trains "leave Tracy" at Stockton's times).
 - **Atlas Studio's lists give each route the same first and last trip as the route's own answer**: hundreds started later or stopped earlier (Brampton's 4 on Saturday at 5:45 AM, not 5:03), and a first or last trip that runs only part of the route now says so.
 - **Cards on Live's reports and the internal pages are a pale grey instead of white in light mode, and Build stats' chat chart sits on one too**: the white stood out more than the figures on it.
+- **Atlas Studio can count only the routes you name between two stops, and says when one of them stops or starts partway through the hours**: asked about Calgary 8 and 105 on a Sunday evening, it counted the 82 too and never said the 105's last bus is at 8:53 PM.
 - **Atlas Studio says “usually every X” only where most waits are close to X**: a stop with waits from 4 to 44 minutes read “usually every 24”. It now gives the number of trips and the shortest and longest wait.
 - **Atlas Studio no longer says a route isn't in the schedule when it may only be off for the holidays**: Hamilton 42, a Saturday route, read as gone “on any day” in the week its December 26 trips were cancelled.
 - **Atlas Studio counts every bus between two neighbouring stops**: it left out those timed at both stops in the same minute, so TransLink 618 had “too few trips” on Saturday middays where a bus runs every 30 min.
