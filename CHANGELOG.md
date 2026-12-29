@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Typing a route's name leaves only the routes it finds on the map**: "Yonge" kept every line drawn, because the map looked only at route numbers; a route without a number lost its line instead.
 - **Search finds a route by its number when the agency puts the number only in the name**: "2" didn't find Citylink Edmond's Route 2, nor "7" Met Transit's 7.
+- **The Map does less work as it opens**: to check that its routes were drawing, it unpacked every route in every map tile it had, several times over.
 - **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
 - **Big agencies' routes are ready sooner**: Atlas counted the same buses again for every question a card asked, which slowed large agencies such as the TTC.
 - **Atlas Studio says when an agency's Saturday or Sunday timetable is temporary**: it said so only for weekdays, so London's 24 Boxing Day routes read as its usual Saturday, which has 29.
