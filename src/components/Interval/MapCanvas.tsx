@@ -225,7 +225,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
   useBasemapLoading(mapRef, mapLoaded, lightMode, onBasemapLoadingChangeRef);
   const { pmtilesRoutesAvailable, localRouteData } = useRouteTileStatus(mapRef, mapLoaded, {
-    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, onTileLoadingChangeRef,
+    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, q, onTileLoadingChangeRef,
   });
   const mapContextPanelRef = useMapContextPanel({
     mapContextAgencies, mapContextMeasured, onMapContextAgencyCountChange, onMapContextRouteCountChange,

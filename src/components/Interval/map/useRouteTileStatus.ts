@@ -5,7 +5,9 @@ import type { TimePeriod } from '../../../hooks/useIntervalStats';
 import type { ColorVisionMode } from '../../../../shared/colors';
 import { routeFilterColourHeadway } from '../../../../shared/routeHeadwayFilter';
 import { markAtlasLatest } from '../../../lib/performance';
+import type { ShapeProperties } from '../../../../shared/cardTypes';
 import { localRouteHeadwayColor } from './routeStyle';
+import { searchedLines } from './searchedLines';
 import { agencyPreviewOnly } from '../../../../shared/agencyShows';
 
 /** Runs `run` when the browser is free (at most 500 ms later); setTimeout where requestIdleCallback is missing (Safari). */
@@ -26,7 +28,7 @@ function cancelWhenBrowserFree(handle: number): void {
 export function useRouteTileStatus(
   mapRef: React.RefObject<maplibregl.Map | null>,
   mapLoaded: boolean,
-  { agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode = true, onTileLoadingChangeRef }: {
+  { agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode = true, q = '', onTileLoadingChangeRef }: {
     agencies: Agency[];
     layers?: Record<string, GeoJSON.FeatureCollection>;
     filteredLayers?: Record<string, GeoJSON.FeatureCollection>;
@@ -35,6 +37,8 @@ export function useRouteTileStatus(
     colorMode: ColorVisionMode;
     /** CIV-6343: the dark map's Infrequent is lighter. */
     lightMode?: boolean;
+    /** The text typed in the search: these lines follow it as the tiles' do. */
+    q?: string;
     onTileLoadingChangeRef: React.RefObject<((loading: boolean) => void) | undefined>;
   },
 ) {
@@ -128,12 +132,14 @@ export function useRouteTileStatus(
         || (agencyPreviewOnly(a) && a.pmtilesPending))
       .map(a => a.slug));
     const sourceLayers = mapFilteredLayers ?? filteredLayers ?? layers ?? {};
+    const searched = searchedLines(q, agencies);
     const features = Object.entries(sourceLayers).flatMap(([slug, collection]) => {
       if (!localSlugs.has(slug)) return [];
       return collection.features.flatMap(feature => {
         const properties = feature.properties as Record<string, any> | null;
-        if (!properties?.routeId || !properties.routeShortName) return [];
+        if (!properties?.routeId || !(properties.routeShortName || properties.routeLongName)) return [];
         if (feature.geometry.type !== 'LineString' && feature.geometry.type !== 'MultiLineString') return [];
+        if (!searched(slug, properties as ShapeProperties)) return [];
         const periodHeadway = routeFilterColourHeadway(properties, period);
         return [{
           ...feature,
@@ -146,7 +152,7 @@ export function useRouteTileStatus(
       });
     });
     return { type: 'FeatureCollection', features };
-  }, [agencies, filteredLayers, layers, mapFilteredLayers, period, pmtilesRouteAgencies, colorMode, lightMode]);
+  }, [agencies, filteredLayers, layers, mapFilteredLayers, period, pmtilesRouteAgencies, colorMode, lightMode, q]);
 
   return { pmtilesRoutesAvailable, localRouteData };
 }

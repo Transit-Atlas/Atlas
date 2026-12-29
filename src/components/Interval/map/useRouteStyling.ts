@@ -1,6 +1,6 @@
+import { matchSearchAgency } from './searchedLines';
 import { useNamesTilesMiss } from './useNamesTilesMiss';
 import { routeTextTileFilter } from '../../../../shared/routeMatchTiles';
-import { searchFold } from '../../../../shared/searchFold';
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
@@ -34,9 +34,6 @@ export interface RoutesForStop {
   stopName?: string | null;
   siblingIdsByAgency?: Record<string, Set<string>>;
 }
-
-/** Letters typed before an agency's name can match (CIV-3743: a search length). */
-const MIN_NAME_QUERY_CHARS = 3;
 
 export interface RouteStylingInput {
   agencies: Agency[];
@@ -182,20 +179,6 @@ function routeLayerPresence(map: maplibregl.Map) {
     hasRoutesHit: !!map.getLayer('routes-hit-layer'),
     hasStops: !!map.getLayer('stops-layer'),
   };
-}
-
-/**
- * The agency a search names, so that searching an agency actually restricts the visible routes on the map (in addition
- * to sidebar stats): by slug prefix, or by name from MIN_NAME_QUERY_CHARS letters.
- */
-function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
-  const folded = searchFold(ql);
-  if (folded && agencies && agencies.length) {
-    for (const a of agencies) {
-      if (searchFold(a.slug || '').startsWith(folded) || (folded.length >= MIN_NAME_QUERY_CHARS && [a.name || '', ...(a.fullNames ?? [])].some(name => searchFold(name).includes(folded)))) return a.slug;
-    }
-  }
-  return null;
 }
 
 type RouteFilterInput = Pick<RouteStylingInput,

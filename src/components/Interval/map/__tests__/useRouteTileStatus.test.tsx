@@ -42,6 +42,23 @@ describe('useRouteTileStatus (CIV-4091)', () => {
     expect(result.current.localRouteData.features.map(f => f.properties?.routeId)).toEqual(['map']);
   });
 
+  // CIV-7896: a search that left an agency no line in the tiles brought back its whole network from here, numbered routes only.
+  it('keeps only the lines the typed text finds, a route with no number included', () => {
+    const agencies = [{ slug: 'ttc', name: 'TTC' }, { slug: 'citylink-edmond', name: 'Citylink Edmond' }] as Agency[];
+    const of = (...routes: Array<[string, string, string]>) => ({ type: 'FeatureCollection' as const, features: routes.map(([routeId, routeShortName, routeLongName]) => line({ routeId, routeShortName, routeLongName })) });
+    const layers = { ttc: of(['1', '1', 'Yonge-University'], ['504', '504', 'King']), 'citylink-edmond': of(['6048', '', 'Route 2'], ['6053', '', 'Route 100X Expresslink']) };
+    const { result, rerender } = renderHook(({ q }) => useRouteTileStatus({ current: null }, false, {
+      agencies, layers, period: 'all', colorMode: 'default', q, onTileLoadingChangeRef: { current: undefined },
+    }), { initialProps: { q: '' } });
+    const drawn = (q: string) => { rerender({ q }); return result.current.localRouteData.features.map(f => f.properties?.routeId); };
+    expect(drawn('')).toEqual(['1', '504', '6048', '6053']);
+    expect(drawn('Yonge')).toEqual(['1']);
+    expect(drawn('Route 2')).toEqual(['6048']);
+    expect(drawn('2')).toEqual(['6048']);
+    expect(drawn('TTC')).toEqual(['1', '504']);
+    expect(drawn('no such route')).toEqual([]);
+  });
+
   // CIV-4184 (#2188): each search keystroke restyles the map, and the 'idle' after it ran the tile check (tens of ms of tile
   // reads) at once, right as the next key landed. It now waits for a free moment, and a burst of idles runs it once.
   it('runs the tile check after map idle only when the browser is free, once per burst', () => {
