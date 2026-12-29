@@ -83,9 +83,12 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   const named = (toward: string) => towardsOfDeparture(toward, r.rows[0]?.routeShortName ?? null, r.rows[0]?.routeLongName ?? null);
   const boardedAt = new Map<string, Set<number>>();
   const boarded = new Map<string, ReturnType<typeof endAt> | null>();
+  // A place is the station where a stop has one, which the list can leave out: then any stop of it names it.
+  const stopList = await data.stopsOf(a), stopNames = new Map([...stopList.flatMap(s => (s.parent ? [[s.parent, s.name] as const] : [])), ...stopList.map(s => [s.id, s.name] as const)]);
+  const parentOf = new Map(stopList.flatMap(s => (s.parent ? [[s.id, s.parent] as const] : [])));
   /** Every time people can board the routes' trips at a stop, and which trips, so none of them is said to leave from other stops; null where its times can't be read. */
   const visitsAt = async (stop: string) => {
-    const place = (await data.stopsOf(a)).find(s => s.id === stop)?.parent ?? stop;
+    const place = parentOf.get(stop) ?? stop;
     const visits = await store.timetableShard?.(a.slug, shardFor(index, place)).catch(() => null);
     return visits?.[stop] ?? visits?.[place] ?? null;
   };
@@ -97,8 +100,6 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     return at;
   };
   const opens = firstOpenCall(index);
-  // A place is the station where a stop has one, which the list can leave out: then any stop of it names it.
-  const stopList = await data.stopsOf(a), stopNames = new Map([...stopList.flatMap(s => (s.parent ? [[s.parent, s.name] as const] : [])), ...stopList.map(s => [s.id, s.name] as const)]);
   const leaving = new Map<string, Leaving | null>();
   /** The trips of a direction that call at a stop nobody can board them at, each with its start; null where people can board there, or where a trip's start isn't found. */
   const leavingFrom = async (dirId: number, stop: string): Promise<Leaving | null> => {
