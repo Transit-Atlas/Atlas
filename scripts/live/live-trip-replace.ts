@@ -88,7 +88,7 @@ const stopTimes = (d: TripRecordDay) => d.trips.reduce((n, t) => n + t.stops.len
 const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 const reached = (t: TripRecordTrip) => [t.stops[0]?.[1] ?? 0, t.stops.at(-1)?.[1] ?? 0];
 
-/** One day before and after. Routes are named by their place in the day's own list, never by number: the log is public. */
+/** One day before and after. `smaller`: any trip it had is gone, or it has fewer stop times, whatever was added. Routes are named by their place in the day's own list, never by number: the log is public. */
 export function compareDay(was: TripRecordDay, now: TripRecordDay, others: ReadonlyMap<string, TripRecordDay> = new Map()) {
   const id = (t: { route: string; tripId: string }) => `${t.route}|${t.tripId}`;
   const a = tripsBy(was.trips, id), b = tripsBy(now.trips, id);
@@ -116,7 +116,7 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
     routes: [ra.size, rb.size], routesAdded: [...rb.keys()].filter(r => !ra.has(r)).length, routesGone: [...ra.keys()].filter(r => !rb.has(r)).length,
     routesChanged: routes.filter(r => JSON.stringify(ra.get(r)) !== JSON.stringify(rb.get(r))).length, fewer,
     startsMoved: moved.length, startsLater: moved.filter(s => s > 0).length, middleMove: middle(moved),
-    aside: now.routesSetAside?.length ?? 0, smaller: now.trips.length < was.trips.length || fewer.length > 0,
+    aside: now.routesSetAside?.length ?? 0, smaller: gone.length > 0 || stopTimes(now) < stopTimes(was),
   };
 }
 
@@ -139,7 +139,7 @@ export async function compare(store: Store, slug: string, dir: string, say: Say)
     if (c.smaller) smaller++;
     say(`${o.date}: ${line(c)}`);
   }
-  say(`${old.length} saved days compared, ${smaller} smaller somewhere, ${old.filter(o => !now.has(o.date)).length} with no new file; code ${codeOf(now, old.map(o => o.date))}`);
+  say(`${old.length} saved days compared, ${smaller} that lost something, ${old.filter(o => !now.has(o.date)).length} with no new file; code ${codeOf(now, old.map(o => o.date))}`);
 }
 
 export async function copy(store: Store, slug: string, say: Say) {

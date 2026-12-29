@@ -48,6 +48,10 @@ describe('comparing a saved day with the new one', () => {
     const c = compareDay(was1, day(D1, [trip('1', 'a'), trip('2', 'n'), trip('2', 'm')]));
     expect(c).toMatchObject({ gone: 1, smaller: true, fewer: [{ place: 1, by: 1 }] });
   });
+  it('is smaller when a trip was swapped for another, or a trip kept lost its stops', () => {
+    expect(compareDay(was1, day(D1, [trip('1', 'a'), trip('1', 'x')]))).toMatchObject({ gone: 1, added: 1, fewer: [], smaller: true });
+    expect(compareDay(was1, day(D1, [trip('1', 'a'), { ...trip('1', 'b'), stops: [['A', 100, 0]] }]))).toMatchObject({ gone: 0, smaller: true });
+  });
   it('says where each trip that is gone went', () => {
     const was = day(D1, [trip('1', 'a'), trip('1', 'a', 500), trip('1', 'b'), trip('1', 'c'), trip('1', 'd', 100, 'bus'), trip('1', 'e')]);
     const now = day(D1, [trip('1', 'a'), trip('1', 'x', 100, 'bus')], [{ route: '1', tripId: 'b', vehicleId: 'vb', firstT: 1, lastT: 2 }]);
