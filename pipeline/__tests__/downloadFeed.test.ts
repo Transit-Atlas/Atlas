@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { downloadFeedBuffer } from '../downloadFeed.js';
+import { pickFeedSource } from '../feedPeek.js';
 
 const url = 'https://127.0.0.1:1/feed.zip';
 
@@ -39,5 +40,42 @@ describe('downloadFeedBuffer size limit', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(stream, { status: 200, headers: { 'content-length': '999' } })));
     await expect(downloadFeedBuffer(url, { maxBytes: 10 })).rejects.toThrow(/feed download too large/);
     expect(pulled).not.toHaveBeenCalled();
+  });
+});
+
+describe('an answer that is not a zip (CIV-7900)', () => {
+  const page = (text = '<!DOCTYPE html>\n<html><title>Just a moment</title>') => new Response(text, { status: 200 });
+  const waitsMs = [1, 1];
+
+  it('is asked for again, and the timetable that follows is used', async () => {
+    const answers = [page(), chunkedResponse(['PK\u0003\u0004', 'zip-bytes'])];
+    const fetched = vi.fn(async () => answers.shift()!);
+    vi.stubGlobal('fetch', fetched);
+    expect((await downloadFeedBuffer(url, { waitsMs })).toString()).toBe('PK\u0003\u0004zip-bytes');
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it('is refused after three answers, with its size and first words', async () => {
+    const fetched = vi.fn(async () => page());
+    vi.stubGlobal('fetch', fetched);
+    await expect(downloadFeedBuffer(url, { waitsMs })).rejects.toThrow('not a zip file (50 bytes, starting "<!DOCTYPE html> <html><title>Just a moment</title>")');
+    expect(fetched).toHaveBeenCalledTimes(3);
+  });
+
+  it('an empty answer is refused too', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => page('')));
+    await expect(downloadFeedBuffer(url, { waitsMs })).rejects.toThrow('not a zip file (0 bytes)');
+  });
+
+  it("never prints the address's key when the page repeats it", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => page('No access for made-up-key today')));
+    await expect(downloadFeedBuffer(`${url}?api_key=made-up-key`, { waitsMs })).rejects.toThrow('starting "No access for  today"'.replace('  ', ' … '));
+  });
+
+  it('that never turns into a timetable leaves refresh with no source and the reason, not a crash', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => page()));
+    const picked = await pickFeedSource([{ kind: 'configured', url }], { download: u => downloadFeedBuffer(u, { waitsMs }), expiryToday: '20270104', log: () => {} });
+    expect(picked.buf).toBeNull();
+    expect(picked.firstCandidateError?.message).toMatch(/^not a zip file/);
   });
 });
