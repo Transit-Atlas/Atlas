@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { askedAgain } from '../ops/askedAgain';
+import { askedAgain, BrokeOff, wantsNewest } from '../ops/askedAgain';
 
 const file = (text: string) => ({ ContentLength: text.length, ETag: '"e"', text });
 const whole = async (o: { text: string }) => Buffer.from(o.text);
@@ -29,7 +30,7 @@ describe("a cloud job's small files asked for again (CIV-7913)", () => {
     const broken = vi.fn(async () => { throw new Error('ECONNRESET'); }), short = vi.fn(async () => ({ ...file('whole'), text: 'who' }));
     for (let i = 0; i < 2; i++) {
       await expect(again.file('broken', broken, whole)).rejects.toThrow('ECONNRESET');
-      await expect(again.file('short', short, whole)).rejects.toThrow('broke off');
+      await expect(again.file('short', short, whole)).rejects.toBeInstanceOf(BrokeOff);
     }
     expect([broken.mock.calls.length, short.mock.calls.length]).toEqual([2, 2]);
   });
@@ -40,5 +41,36 @@ describe("a cloud job's small files asked for again (CIV-7913)", () => {
     const read = vi.fn(async () => file('12345'));
     for (const key of ['a', 'b', 'a', 'b']) expect(textOf(await again.file(key, read, whole))).toBe('12345');
     expect([read.mock.calls.length, again.answered()]).toEqual([3, 1]);
+  });
+
+  it('make room for new ones once they are too old', async () => {
+    let now = 0;
+    const again = askedAgain({ now: () => now, mostInAll: 8 }), read = vi.fn(async () => file('12345'));
+    await again.file('a', read, whole);
+    now = 300_000;
+    for (let i = 0; i < 2; i++) await again.file('b', read, whole);
+    expect([read.mock.calls.length, again.answered()]).toEqual([2, 1]);
+  });
+
+  it('are read from storage every time by a request that asks for the newest, which later ones then get', async () => {
+    const again = askedAgain();
+    let n = 0;
+    const read = async () => file(`release ${++n}`);
+    expect(textOf(await again.file('a', read, whole))).toBe('release 1');
+    expect(textOf(await again.file('a', read, whole, true))).toBe('release 2');
+    expect(textOf(await again.file('a', read, whole))).toBe('release 2');
+    // Nor does it take the answer of a read that began before it.
+    let send!: (o: ReturnType<typeof file>) => void;
+    const slow = again.file('b', () => new Promise(done => { send = done; }), whole);
+    expect(textOf(await again.file('b', read, whole, true))).toBe('release 3');
+    send(file('old'));
+    await slow;
+    expect(textOf(await again.file('b', read, whole))).toBe('release 3');
+  });
+
+  it('are known to be wanted new by a cache header or an address made new, and a count asks that way', () => {
+    const asks = [['/a.json', {}], ['/a.json?atlas_internal=1', {}], ['/a.json?v=2', {}], ['/a.json', { 'cache-control': 'no-cache' }], ['/a.json', { pragma: 'no-cache' }]] as const;
+    expect(asks.map(([url, headers]) => wantsNewest(url, headers))).toEqual([false, false, true, true, true]);
+    expect(readFileSync(new URL('../ops/cloud-count.sh', import.meta.url), 'utf8')).toMatch(/curl [^\n]*-H 'cache-control: no-cache' [^\n]*atlas\/release\.json/);
   });
 });

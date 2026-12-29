@@ -24,7 +24,7 @@ import '../../pipeline/loadEnv.js';
 import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../../pipeline/r2.js';
 import { kindOf } from '../../shared/count-reads.mjs';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
-import { askedAgain } from './askedAgain.js';
+import { askedAgain, BrokeOff, wantsNewest } from './askedAgain.js';
 import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey } from './cloudJobData.js';
 import { isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, statusOf, type Listed, TIMETABLES, why } from './releaseCopy.js';
 import { publicTimetableSlugs } from './publicTimetables.js';
@@ -164,7 +164,7 @@ createServer(async (req, res) => {
       return;
     }
     if (req.method === 'GET' && !req.headers.range && !copy.keeps(key)) {
-      const got = await again.file(key, () => get(key), async object => Buffer.from(await object.Body!.transformToByteArray()));
+      const got = await again.file(key, () => get(key), async object => Buffer.from(await object.Body!.transformToByteArray()), wantsNewest(req.url, req.headers));
       if ('body' in got) {
         const { status, headers } = publicDataAnswer(got.object);
         res.writeHead(status, headers).end(got.body);
@@ -183,6 +183,7 @@ createServer(async (req, res) => {
     if (req.method === 'HEAD') { body.destroy(); res.end(); return; }
     body.on('error', error => res.destroy(error)).pipe(res);
   } catch (error) {
+    if (error instanceof BrokeOff) { res.destroy(); return; }
     const status = statusOf(error) ?? (error instanceof ReleaseChanged ? 409 : 502);
     if (status !== 404) console.error(`${key}: ${String(error)}`);
     if (status !== 404 && status !== 409) failed.push([key.replace(/[^\w./%-]/g, '').slice(0, 150), why(error)]);
