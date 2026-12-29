@@ -1,4 +1,6 @@
-import { routeNumberSpellings, searchFold } from '../../../../shared/searchFold';
+import { useNamesTilesMiss } from './useNamesTilesMiss';
+import { routeTextTileFilter } from '../../../../shared/routeMatchTiles';
+import { searchFold } from '../../../../shared/searchFold';
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
@@ -198,7 +200,7 @@ function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
 
 type RouteFilterInput = Pick<RouteStylingInput,
   'agencies' | 'tileFilter' | 'frequencySegmentOverlay' | 'showRouteLayers' | 'nightServiceView'
-  | 'frequentServiceView' | 'filterToAgencies' | 'agencyFilterSlugs' | 'historyOverlay' | 'liveRoutesOnly' | 'onlyRoutes'> & { ql: string };
+  | 'frequentServiceView' | 'filterToAgencies' | 'agencyFilterSlugs' | 'historyOverlay' | 'liveRoutesOnly' | 'onlyRoutes'> & { ql: string; namesTilesMiss: readonly string[] };
 
 /**
  * The route lines' filter (search, agency allowlist, History's year view, Live's routes), and the History year view's
@@ -206,15 +208,9 @@ type RouteFilterInput = Pick<RouteStylingInput,
  */
 function buildRouteFilter({
   ql, agencies, tileFilter, frequencySegmentOverlay, showRouteLayers, nightServiceView,
-  frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
+  frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes, namesTilesMiss,
 }: RouteFilterInput): { routeFilter: any; historyYearAgencyMatch: any } {
   const matchedAgencySlug = matchSearchAgency(ql, agencies);
-
-  // Substring match as an unambiguous expression — legacy-style ['in', string, …]
-  // makes MapLibre classify the whole combined filter as legacy syntax and reject it.
-  const contains = (prop: string, text = ql): any =>
-    ['>=', ['index-of', text, ['downcase', ['coalesce', ['get', prop], '']]], 0];
-  const searchAnyField: any = ['any', ...routeNumberSpellings(ql).map(text => contains('routeShortName', text)), contains('routeId'), contains('agencySlug')];
 
   // See broadenFilterForPartialMatches' doc comment: pulls #317 partial-match routes back into
   // routes-layer's filter, which tileFilter's own headway clause otherwise excludes them from.
@@ -232,7 +228,7 @@ function buildRouteFilter({
   } else if (ql) {
     const searchClause = matchedAgencySlug
       ? ['==', ['get', 'agencySlug'], matchedAgencySlug]
-      : searchAnyField;
+      : routeTextTileFilter(ql, namesTilesMiss);
     routeFilter = concatFilters(effectiveTileFilter, searchClause);
   } else {
     routeFilter = effectiveTileFilter;
@@ -657,6 +653,7 @@ export function useRouteStyling(
   }: RouteStylingInput,
 ) {
   // Update Vector Tile Styling & Filters dynamically on parameters change
+  const namesTilesMiss = useNamesTilesMiss(layers, q || '');
   // CIV-4184 (#2188): the effect reads the agency layers only for a selected stop's serving routes, so an agency finishing
   // its load (search prefetches while typing) doesn't rerun every route filter and paint call when no stop is selected.
   const stopLayers = selectedStop && routesForStop?.siblingIdsByAgency ? layers : undefined;
@@ -673,7 +670,7 @@ export function useRouteStyling(
     const gateHeadwayExpr: any = tileDrawGateHeadwayExpr(period);
     const { routeFilter, historyYearAgencyMatch } = buildRouteFilter({
       ql, agencies, tileFilter, frequencySegmentOverlay, showRouteLayers, nightServiceView,
-      frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
+      frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes, namesTilesMiss,
     });
 
     const hoveredDirection = hoveredDirectionOf(hoveredBranch, selectedRoute);
@@ -722,5 +719,5 @@ export function useRouteStyling(
     }
 
     applyStopVisibility(map, has.hasStops, { showRouteLayers, stopZoomTier, selectedStop, routesForStop, lightMode });
-  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, lightMode, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes]);
+  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, lightMode, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes, namesTilesMiss]);
 }
