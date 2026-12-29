@@ -51,6 +51,17 @@ describe('comparing a saved day with the new one', () => {
   it('is smaller when a trip was swapped for another, or a trip kept lost its stops', () => {
     expect(compareDay(was1, day(D1, [trip('1', 'a'), trip('1', 'x')]))).toMatchObject({ gone: 1, added: 1, fewer: [], smaller: true });
     expect(compareDay(was1, day(D1, [trip('1', 'a'), { ...trip('1', 'b'), stops: [['A', 100, 0]] }]))).toMatchObject({ gone: 0, smaller: true });
+    // Another trip's gain, or a new trip, hides nothing.
+    const long = (t: ReturnType<typeof trip>, n: number) => ({ ...t, stops: Array.from({ length: n }, (_, i) => [`s${i}`, 100 + i, 0] as [string, number, number]) });
+    expect(compareDay(day(D1, [long(trip('1', 'a'), 30), long(trip('1', 'b'), 3)]), day(D1, [long(trip('1', 'a'), 3), long(trip('1', 'b'), 30)]))).toMatchObject({ shorter: 1, stopTimesLost: 27, smaller: true });
+    expect(compareDay(day(D1, [long(trip('1', 'a'), 30)]), day(D1, [long(trip('1', 'a'), 1), long(trip('1', 'n'), 40)]))).toMatchObject({ shorter: 1, smaller: true });
+    // The second run of one trip is held against the second.
+    expect(compareDay(day(D1, [long(trip('1', 'a'), 5), long(trip('1', 'a', 900), 5)]), day(D1, [long(trip('1', 'a'), 9), long(trip('1', 'a', 900), 1)]))).toMatchObject({ shorter: 1, smaller: true });
+  });
+  it('is smaller when a run without a timetable trip is gone, but not when it found its trip', () => {
+    const lone = [{ route: '1', tripId: 'u', vehicleId: 'v', firstT: 1, lastT: 2 }];
+    expect(compareDay(day(D1, [], lone), day(D1, []))).toMatchObject({ runsGone: 1, smaller: true });
+    expect(compareDay(day(D1, [], lone), day(D1, [trip('1', 'u')]))).toMatchObject({ runsGone: 0, smaller: false });
   });
   it('says where each trip that is gone went', () => {
     const was = day(D1, [trip('1', 'a'), trip('1', 'a', 500), trip('1', 'b'), trip('1', 'c'), trip('1', 'd', 100, 'bus'), trip('1', 'e')]);

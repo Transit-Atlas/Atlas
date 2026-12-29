@@ -88,7 +88,7 @@ const stopTimes = (d: TripRecordDay) => d.trips.flatMap(t => t.stops).length;
 const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 const reached = (t: TripRecordTrip) => [t.stops[0]?.[1] ?? 0, t.stops.at(-1)?.[1] ?? 0];
 
-/** One day before and after. `smaller`: any trip it had is gone, or it has fewer stop times, whatever was added. Routes are named by their place in the day's own list, never by number: the log is public. */
+/** One day before and after. `smaller`: any trip, stop time of a trip, or run without a timetable trip that it had is gone, whatever was added. Routes are named by their place in the day's own list, never by number: the log is public. */
 export function compareDay(was: TripRecordDay, now: TripRecordDay, others: ReadonlyMap<string, TripRecordDay> = new Map()) {
   const id = (t: { route: string; tripId: string }) => `${t.route}|${t.tripId}`;
   const a = tripsBy(was.trips, id), b = tripsBy(now.trips, id);
@@ -97,6 +97,9 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
   const routes = [...new Set([...ra.keys(), ...rb.keys()])];
   const count = (m: Map<string, TripRecordTrip[]>, k: string) => m.get(k)?.length ?? 0;
   const gone = [...a].flatMap(([k, ts]) => ts.slice(count(b, k)));
+  // Every run of a trip is held against the new run with the same place among them, so one trip's gain never hides another's loss.
+  const shorter = [...a].flatMap(([k, ts]) => ts.flatMap((t, i) => { const n = b.get(k)?.[i]; return n && n.stops.length < t.stops.length ? [t.stops.length - n.stops.length] : []; }));
+  const kept = new Set([...now.trips, ...now.unmatched].map(id)), runsGone = was.unmatched.filter(u => !kept.has(id(u))).length;
   const unmatched = new Set(now.unmatched.map(id)), elsewhere = new Set([...others].filter(([d]) => d !== was.date).flatMap(([, d]) => d.trips.map(id)));
   const buses = tripsBy(now.trips, t => t.vehicleId ?? '');
   const why = { otherDay: 0, noTimetableTrip: 0, secondCopy: 0, busOnOtherTrip: 0, notFound: 0, shortNotFound: 0 };
@@ -116,14 +119,15 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
     routes: [ra.size, rb.size], routesAdded: [...rb.keys()].filter(r => !ra.has(r)).length, routesGone: [...ra.keys()].filter(r => !rb.has(r)).length,
     routesChanged: routes.filter(r => JSON.stringify(ra.get(r)) !== JSON.stringify(rb.get(r))).length, fewer,
     startsMoved: moved.length, startsLater: moved.filter(s => s > 0).length, middleMove: middle(moved),
-    aside: now.routesSetAside?.length ?? 0, smaller: gone.length > 0 || stopTimes(now) < stopTimes(was),
+    shorter: shorter.length, stopTimesLost: shorter.flatMap(n => Array<number>(n).fill(1)).length, runsGone,
+    aside: now.routesSetAside?.length ?? 0, smaller: gone.length > 0 || shorter.length > 0 || runsGone > 0,
   };
 }
 
 const line = (c: ReturnType<typeof compareDay>) => {
   const w = c.why;
   return `trips ${c.trips.join(' -> ')} (${c.added} added, ${c.gone} gone${c.gone ? `: ${w.secondCopy} were a second run of a trip kept, ${w.noTimetableTrip} now without a timetable trip, ${w.otherDay} on another day, ${w.busOnOtherTrip} whose bus is on another trip, ${w.notFound} not found, ${w.shortNotFound} of those with under 3 stops` : ''}); `
-    + `stop times ${c.stopTimes.join(' -> ')}; without a timetable trip ${c.unmatched.join(' -> ')}; routes ${c.routes.join(' -> ')} (${c.routesAdded} added, ${c.routesGone} gone, ${c.routesChanged} changed); `
+    + `stop times ${c.stopTimes.join(' -> ')}; ${c.shorter} trips kept have fewer, ${c.stopTimesLost} in all; without a timetable trip ${c.unmatched.join(' -> ')}, ${c.runsGone} gone; routes ${c.routes.join(' -> ')} (${c.routesAdded} added, ${c.routesGone} gone, ${c.routesChanged} changed); `
     + `starts moved ${c.startsMoved}, ${c.startsLater} later, middle ${c.middleMove} s${c.aside ? `; ${c.aside} routes set aside` : ''}${c.smaller ? `; SMALLER${c.fewer.length ? `: ${c.fewer.map(r => `#${r.place} -${r.by}`).join(', ')}` : ''}` : ''}`;
 };
 
