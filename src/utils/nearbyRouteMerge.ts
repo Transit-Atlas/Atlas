@@ -13,6 +13,8 @@ export interface NearbyRouteReading {
   limited: boolean;
   /** The filter finds no regular cadence in this period: shown as "Irregular", not a number. */
   noRegular?: boolean;
+  /** CIV-7749: noRegular only for a trip or two in the period (routeListDisplay). */
+  tripsOnly?: true;
   /** CIV-6775: the card's trips in place of "Irregular" (routeListDisplay). */
   tripsText?: string;
   /** Lower end of a shared-stretch range (display only). */
@@ -49,10 +51,14 @@ export function mergeNearbyRouteReading(existing: NearbyRoute, reading: NearbyRo
     next.estimated = reading.estimated;
     next.colorHeadway = reading.colorHeadway;
   }
+  const otherWords = [next, reading].some(r => r.limited || (r.noRegular && !r.tripsOnly));
+  next.tripsOnly = holdsWords && !otherWords && (next.tripsOnly || reading.tripsOnly) ? true : undefined;
   next.limited = holdsWords && (next.limited || reading.limited);
   next.noRegular = holdsWords && (next.noRegular === true || reading.noRegular === true);
   next.tripsText = holdsWords && next.tripsText === reading.tripsText ? next.tripsText : undefined;
-  if (stop.distanceMeters < next.distanceMeters) {
+  // CIV-7749: a route listed for a trip or two names the nearest stop one of them leaves from, not one they never come to.
+  const firstWithTrip = reading.tripsOnly && existing.headway == null && !existing.limited && !existing.noRegular;
+  if (firstWithTrip || stop.distanceMeters < next.distanceMeters) {
     next.distanceMeters = stop.distanceMeters;
     next.nearestStopName = stop.stopName;
   }

@@ -1,5 +1,6 @@
 /** Shared stop-hub expansion: same-name siblings + proximity hubs (150 m). */
 import { metresBetween } from '../../shared/geoDistance';
+import { periodBitsFor, type NearStop } from './nearbyRoutesRule';
 
 export const STOP_HUB_PROXIMITY_M = 150;
 
@@ -154,11 +155,11 @@ export function nearbyRouteClosestStops(
   ownStopIds: ReadonlySet<string> | undefined,
   ownRouteIds: ReadonlySet<string> | undefined,
   maxMeters: number,
-): Map<string, { stopName: string; dist: number }> {
-  const closest = new Map<string, { stopName: string; dist: number }>();
+): Map<string, { stopName: string; dist: number; stops: NearStop[] }> {
+  const closest: ReturnType<typeof nearbyRouteClosestStops> = new Map();
   for (const f of features) {
     if (f.geometry?.type !== 'Point') continue;
-    const p = f.properties as { stopId?: string; stopName?: string; routeIds?: string[] } | null;
+    const p = f.properties as { stopId?: string; stopName?: string; routeIds?: string[]; routePeriodBits?: unknown } | null;
     if (!p?.stopId || !p.routeIds?.length || ownStopIds?.has(p.stopId)) continue;
     const [flon, flat] = (f.geometry as GeoJSON.Point).coordinates;
     const d = metresBetween({ lat, lon }, { lat: flat, lon: flon });
@@ -166,7 +167,8 @@ export function nearbyRouteClosestStops(
     for (const rid of p.routeIds) {
       if (ownRouteIds?.has(rid)) continue;
       const existing = closest.get(rid);
-      if (!existing || d < existing.dist) closest.set(rid, { stopName: p.stopName ?? '', dist: d });
+      const stops = [...(existing?.stops ?? []), { stopId: p.stopId, routeId: rid, distanceMeters: d, periodBits: periodBitsFor(p, rid) }];
+      closest.set(rid, !existing || d < existing.dist ? { stopName: p.stopName ?? '', dist: d, stops } : { ...existing, stops });
     }
   }
   return closest;

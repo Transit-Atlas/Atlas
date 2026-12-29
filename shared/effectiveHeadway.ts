@@ -195,6 +195,8 @@ export interface RouteListDisplay {
   limited: boolean;
   /** The filter's null for a route that does run in the period: show "Irregular". */
   noRegular?: boolean;
+  /** CIV-7749: noRegular only because Atlas counts a trip in the period: Atlas Studio gives the count, and an agency stays "rush hour only". */
+  tripsOnly?: true;
   /** CIV-6775: with no number, the card's own words where every row of it gives the same trips ("3 trips from 3–7 PM"), in place of "Irregular". */
   tripsText?: string;
   /** Lower end of a display-only range on the shared stretch; absent when there is none or the range rule hides it. */
