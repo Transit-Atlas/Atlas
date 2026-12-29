@@ -19,7 +19,7 @@
   "timezone": "America/Edmonton",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bowvalley.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -40,28 +40,29 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270228-053900e0f0f566a6",
-  "lastFeedContentKey": "9c5e477c65fb750a",
+  "lastRawArchiveKey": "20270228-e544bed1aa0378f6",
+  "lastFeedContentKey": "2379dc08c04cf89d",
   "lastFeedExpiry": "20270228",
   "lastPeekedExpiry": "20270228",
-  "lastFeedStart": "20261210",
-  "lastFeedVersion": "202612230/20261211 15:46:46/20261223 04:00:00",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedStart": "20261222",
+  "lastFeedVersion": "202612240/20261223 12:40:11/20261224 04:00:00",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "24a9d53a93eb1ae3",
-  "feedObtainedAt": "20261211",
-  "lastTimetableKey": "07cd20d82d2dc6fe",
-  "timetableChangedAt": "20261211",
+  "lastServiceWeek": "2b9b61f377ece5a0",
+  "feedObtainedAt": "20261228",
+  "lastTimetableKey": "f2e176652a6ce8ee",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "888d0df8b108916c",
   "cities": [
     "Canmore, Alberta",
     "Banff, Alberta",
     "Improvement District No. 9 Banff, Alberta"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261222"
 }

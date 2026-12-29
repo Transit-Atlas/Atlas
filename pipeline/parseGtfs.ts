@@ -2,9 +2,10 @@ import './pipelineTimeZone.js';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
 import { StringDecoder } from 'node:string_decoder';
-import { GtfsData, GtfsShape, GtfsCalendar, GtfsCalendarDate, ShapeAnomaly } from '../types/gtfs';
+import { GtfsData, GtfsShape, GtfsCalendar, GtfsCalendarDate, GtfsStopTime, ShapeAnomaly } from '../types/gtfs';
 import { haversineDistance, bearing, bearingDiff } from './utils.js';
 import { dayNumber } from './service-days/days.js';
+import { orderTripStops } from './tripStopOrder.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
 
 /**
@@ -21,6 +22,7 @@ export const parseCsvResult = <T>(text: string): { rows: T[]; errors: string[] }
 /**
  * CIV-5850: a CSV with no header row, as arrays of fields, read in parseCsv's dialect (values trimmed, blank lines
  * skipped; quoted commas, doubled quotes and newlines kept). For files whose header the caller matches itself.
+ * Keep it: only the population study in Transit-Atlas/Atlas-Population reads it (populationStudyReads-5836.test.ts).
  */
 export const parseCsvRecords = (text: string): string[][] =>
     Papa.parse<string[]>(text, { skipEmptyLines: csvConfig.skipEmptyLines, transform: csvConfig.transform }).data;
@@ -644,6 +646,8 @@ export const parseGtfsZip = async (
     }
 
     dropFeedSeconds(gtfsData, options.secondsRoutes);
+    const reordered = orderTripStops((gtfsData.stopTimes ?? []) as GtfsStopTime[]);
+    if (reordered > 0) onStatus?.(`Put the stops of ${reordered} trip(s) in stop_sequence order; stop_times.txt lists them out of order (CIV-7670).`);
 
     if (rawShapes) {
         // Agency opt-in: rural highway shapes can have several multi-kilometre steps between

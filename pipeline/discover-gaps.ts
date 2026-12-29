@@ -14,6 +14,7 @@
  *
  * The log has counts only, because the weekly job's log is public; --show N prints the first N names on your own machine.
  */
+import '../shared/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { readAgencyConfigs } from './agencyConfigFiles.js';
@@ -54,10 +55,13 @@ async function ntdRows<T>(url: string, query: Record<string, string>): Promise<T
   return rows;
 }
 
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/** The address answered, with something that can't be a timetable. */
+const wrongAnswer = (error: unknown) => /too large|^not a zip/.test(messageOf(error));
 /** A failure worth one more try on its own: a dropped or slow connection, or a certificate only curl accepts, never a refusal. */
-const worthRetry = (error: unknown) => !/^HTTP |too large/.test(error instanceof Error ? error.message : String(error));
+const worthRetry = (error: unknown) => !/^HTTP /.test(messageOf(error)) && !wrongAnswer(error);
 
-/** Open an agency's addresses in turn and keep the first with service ahead. */
+/** Open an agency's addresses in turn and keep the first with service ahead. A web page isn't asked for again (`waitsMs`): many of these addresses only ever serve one. */
 async function openTimetable(gap: GapAgency, today: string, curl: boolean): Promise<{ read?: ReadGap; unread?: UnreadGap; retry: boolean }> {
   let ended: TimetableRead | null = null;
   let retry = false;
@@ -65,10 +69,10 @@ async function openTimetable(gap: GapAgency, today: string, curl: boolean): Prom
   for (const feed of gap.feeds) {
     let buf: Buffer;
     try {
-      buf = await downloadFeedBuffer(feed, { maxBytes: DOWNLOAD_MAX_BYTES, timeoutMs: DOWNLOAD_TIMEOUT_MS, curl });
+      buf = await downloadFeedBuffer(feed, { maxBytes: DOWNLOAD_MAX_BYTES, timeoutMs: DOWNLOAD_TIMEOUT_MS, curl, waitsMs: [] });
     } catch (error) {
       retry ||= worthRetry(error);
-      unreadable ||= /too large/.test(error instanceof Error ? error.message : String(error));
+      unreadable ||= wrongAnswer(error);
       continue;
     }
     try {

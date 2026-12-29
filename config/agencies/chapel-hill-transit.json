@@ -17,7 +17,7 @@
     "Chapel Hill, North Carolina",
     "Carrboro, North Carolina"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -41,9 +41,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -70,5 +71,8 @@
     }
   },
   "lastProcessConfigKey": "8d97b337deb84284",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "refusedFeedSha256": "643ec3084d729cba51f63a2d5a78182b0540cac5867192d450af5bc4160bd93a",
+  "refusedSince": "20261228",
+  "refusedConfigKey": "95ec35dc8cdf3096"
 }

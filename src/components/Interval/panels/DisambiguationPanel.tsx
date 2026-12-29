@@ -23,6 +23,8 @@ export interface DisambigRoute {
   routeType?: number;
   /** No dot where the map draws nothing for the day and period (#1246). */
   color?: string;
+  /** The route lists' words for that colour, read aloud only (CIV-7391). */
+  frequency?: string;
 }
 
 export interface DisambiguationPanelProps {
@@ -82,6 +84,7 @@ export const DisambiguationPanel: React.FC<DisambiguationPanelProps> = ({
                   shortName={label.primary}
                   name={label.secondary}
                   dotColor={r.color}
+                  right={r.frequency && <span className="sr-only">{r.frequency}</span>}
                   onClick={() => { setSelectedRoute(r.key); setDisambiguationRoutes(null); }}
                 />
               );

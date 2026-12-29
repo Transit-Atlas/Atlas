@@ -182,7 +182,7 @@ ok: true
     "Midday: no regular frequency (no service), so it does not meet every 15 min",
     "Evening: every 117 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:24 AM",
    "last": "2:30 AM (after midnight)"
   },
   {
@@ -210,7 +210,7 @@ ok: true
     "Midday: every 68 min (Irregular), not every 15 min or better",
     "Evening: every 62 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:40 AM",
    "last": "2:20 AM (after midnight)"
   },
   {
@@ -281,7 +281,7 @@ ok: true
     "Midday: every 65 min (Irregular), not every 15 min or better",
     "Evening: every 86 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 6 AM hour",
+   "first": "6:16 AM",
    "last": "12:08 AM (after midnight)"
   },
   {
@@ -337,7 +337,7 @@ ok: true
     "Midday: every 35 min (every 19–35 min), not every 15 min or better",
     "Evening: every 80 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5 AM",
    "last": "10:10 PM",
    "endsBeforeSpanCloses": true
   },
@@ -366,7 +366,7 @@ ok: true
     "Midday: every 127 min (every 65 min), not every 15 min or better",
     "Evening: every 125 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:45 AM",
    "last": "12:45 AM (after midnight)"
   },
   {
@@ -380,7 +380,7 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 65 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:05 AM",
    "last": "10:50 PM",
    "endsBeforeSpanCloses": true
   },
@@ -409,7 +409,7 @@ ok: true
     "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
     "Evening: every 120 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 6 AM hour",
+   "first": "6:10 AM",
    "last": "10:55 PM",
    "endsBeforeSpanCloses": true
   },
@@ -438,7 +438,7 @@ ok: true
     "Midday: every 131 min (every 131 min), not every 15 min or better",
     "Evening: every 117 min (every 91–117 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:39 AM",
    "last": "1:04 AM (after midnight)"
   },
   {
@@ -460,11 +460,11 @@ ok: true
    "name": "94 — Pickering / Square One",
    "figures": [
     "every 60–130 min",
-    "Irregular"
+    "every 55–63 min"
    ],
    "why": [
     "Midday: every 120 min (every 60–130 min), not every 15 min or better",
-    "Evening: every 63 min (Irregular), not every 15 min or better"
+    "Evening: every 63 min (every 55–63 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "2:30 AM (after midnight)"

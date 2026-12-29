@@ -1,3 +1,4 @@
+import { boundText, type BoundStored } from '../../../shared/storedText';
 import { STUDIO_FILES_PREFIX } from '../../../shared/studioFiles';
 import { studioVehiclesFileName, type StudioVehiclesFile } from '../../../shared/studioVehicles';
 
@@ -10,7 +11,7 @@ import { studioVehiclesFileName, type StudioVehiclesFile } from '../../../shared
  */
 export const ROUTE_MODES_TTL_MS = 60 * 60 * 1000;
 
-type Getter = { get(key: string): Promise<{ json<T>(): Promise<T> } | null> };
+type Getter = { get(key: string): Promise<BoundStored | null> };
 const cache = new Map<string, { at: number; modeOf: ((routeId: string) => number | undefined) | undefined }>();
 
 export async function routeModeOf(bucket: Getter | undefined, slug: string, now = Date.now()): Promise<((routeId: string) => number | undefined) | undefined> {
@@ -20,7 +21,7 @@ export async function routeModeOf(bucket: Getter | undefined, slug: string, now 
   let modeOf: ((routeId: string) => number | undefined) | undefined;
   try {
     const obj = await bucket.get(`${STUDIO_FILES_PREFIX}${studioVehiclesFileName(slug)}`);
-    const modes = obj ? (await obj.json<StudioVehiclesFile>()).routeModes : undefined;
+    const modes = obj ? (JSON.parse(await boundText(obj)) as StudioVehiclesFile).routeModes : undefined;
     if (modes && typeof modes === 'object') modeOf = routeId => modes[routeId];
   } catch {
     modeOf = undefined;

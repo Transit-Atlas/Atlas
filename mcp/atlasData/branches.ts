@@ -8,7 +8,7 @@ import { STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { stopMatchText } from '../../shared/stopNameText';
 import { feedPlaceName } from '../../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../../shared/format';
-import { directionHourly, tailStretches } from '../../shared/measuringStop';
+import { directionHourly, rowOwnStop, tailStretches } from '../../shared/measuringStop';
 import { hourlyHeadways, mainStretch } from '../../shared/routeReadingFields';
 import { totalDepartures } from '../../shared/combinedService';
 import { stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
@@ -20,7 +20,7 @@ import type { RouteRows } from './routes';
 import { store } from './state';
 import { dayStartHas, startsInWindow, windowHas } from './timeWindows';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
-import { directionStretch, rowStretch } from '../../shared/measuringStop';
+import { directionStretch } from '../../shared/measuringStop';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
 import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
@@ -120,7 +120,7 @@ function cardHourReader(rows: readonly ShapeProperties[]): (row: ShapeProperties
     const own = series.get(row);
     const hourly = own ? Object.fromEntries(Object.entries(own).map(([h, v]) => [h, v])) : (hourlyHeadways(read, 'row') as Record<string, number | null> | undefined);
     // The stop the card read the row at: its stretch's measuring stop where readCardAtMapStop moved it, else its own.
-    const stop = own && directionStretch(row)?.refStop != null ? directionStretch(row)!.refStop! : read !== row ? (rowStretch(row) as { refStop?: string | null } | null)?.refStop ?? null : null;
+    const stop = own && directionStretch(row)?.refStop != null ? directionStretch(row)!.refStop! : read !== row ? rowOwnStop(row) : null;
     const mainTrips = own ? (directionStretch(row) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour : undefined;
     // #1621: the column is read at the main stretch's stop, so an hour with fewer than two trips there has no gap of its own to
     // give (TTC 304 Saturday 1-2 AM: one trip at its branch end read "every 9", the gap to its next trip, while none passed
@@ -471,7 +471,10 @@ export function rowEndStop(row: ShapeProperties): string | null {
  * are one row (TTC 29 northbound runs to Wilson Station from either of two loops), their trips counted once where they carry
  * the same departures (a shared trunk) and added where they differ; a "via" pattern that reads differently is its own row.
  */
-export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRows) {
+/** CIV-7070: the one stop a branch is said to run from, the stop where most of its trips start, and a sentence where some of its trips never leave it. Null where it can't be told. `kept` is a stop that must stay the one named. */
+export type BranchStart = (direction: number, end: string, trips: number, kept: string | null) => Promise<{ from: string; startsNote?: string } | null>;
+
+export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRows, startOfBranch?: BranchStart) {
   const name = await stopNamesFor(agency, day, r);
   // CIV-4954: where the agency skips layover stops (CIV-4022), a branch starts and ends at stops riders can use by name.
   const skipLayovers = (await store.meta()).get(agency.slug)?.lastOpenStopNames === true;
@@ -502,13 +505,19 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
     if (from && !g.from.includes(from)) g.from.push(from);
     if (row.headsign) g.headsigns.add(String(row.headsign));
   }
+  // CIV-7070: OC Transpo 19, Sunday: "from Hurdman D, 27 trips", where 5 of them start at St-Laurent and never call there.
+  const starts = new Map(await Promise.all([...groups.values()].filter(g => g.from.length).map(async g => {
+    const order = g.rows[0].stopOrder as string[], end = rowEndStop(g.rows[0]);
+    return [g, end ? await startOfBranch?.(Number(g.branch.direction), end, totalDepartures([...g.hours.values()]), skipLayovers ? startOf(order)! : null) ?? null : null] as const;
+  })));
   const list = [...groups.values()].map(g => {
-    const merged = g.rows.length > 1 && g.from.length > 1;
+    const start = starts.get(g) ?? null, merged = g.rows.length > 1 && g.from.length > 1;
     const b = {
       ...g.branch,
       trips: totalDepartures([...g.hours.values()]),
       // Rows that start at different stops but end at the same one are a single way to the end.
-      ...(merged ? { towards: g.headsigns.size === 1 ? towardsName([...g.headsigns][0], r.shortName, r.longName) : g.branch.towards, from: g.from.join(' or '), startsAt: g.from } : {}),
+      ...(merged ? { towards: g.headsigns.size === 1 ? towardsName([...g.headsigns][0], r.shortName, r.longName) : g.branch.towards, from: g.from.join(' or '), ...(start ? {} : { startsAt: g.from }) } : {}),
+      ...(start ? { from: start.from } : {}),
     };
     // CIV-2915: where it goes and its end stops in normal case, as the map shows them ("HAMILTON GO CENTRE" -> "Hamilton GO Centre").
     // #1623: the stops its trips reach, to check its destination against.
@@ -517,6 +526,7 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
       ...b, stopNames,
       ...('from' in b ? { from: b.startsAt ? b.startsAt.map(feedPlaceName).join(' or ') : placeOrNull(b.from), to: placeOrNull(b.to) } : {}),
       ...(b.startsAt ? { startsAt: b.startsAt.map(feedPlaceName) } : {}),
+      ...(start?.startsNote ? { startsNote: start.startsNote } : {}),
     };
   }).filter(b => b.trips > 0);
   // #1623 : the end stops' places, to tell a short turn from a stop beside the place its headsign names.

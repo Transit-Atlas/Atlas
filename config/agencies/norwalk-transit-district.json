@@ -1,5 +1,8 @@
 {
   "slug": "norwalk-transit-district",
+  "searchAliases": [
+    "Wheels"
+  ],
   "officialName": "Norwalk Transit District",
   "region": "Connecticut",
   "ntdId": "10057",

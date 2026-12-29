@@ -14,7 +14,7 @@ import { periodEdgeLongestWait, periodEdgeText } from './periodEdgeWords';
 import { MIN_SCHEDULE_DEPARTURES, ROW_OWN_WAIT_MAX_TRIP_SHARE } from './rules/frequency';
 import { keptRowTrips, type TripWords } from './keptRowWords';
 import { countOf } from './overflowText';
-import { rowStretch } from './measuringStop';
+import { rowOwnStop, rowStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { noNumberRowLabel } from './noticeCopy/routeLabels';
 import type { PeriodKey } from './config';
@@ -234,7 +234,7 @@ function ownBusesRange(d: ShapeProperties, ctx: RouteCardRowContext, number: Row
  * midday: about every 12, not the stretch's every 8), and otherwise its own trips and their hours (NJ Transit 27 to Branch Brook
  * Park, weekday 3-7 PM: 5 of the stretch's 24). A row reading words or no regular service keeps them.
  */
-function ownBusesSwap(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumber, words: RowWords): { own: number } | { trips: string; count?: number; hours?: Array<[number, number]> } | undefined {
+function ownBusesSwap(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumber, words: RowWords): { own: number } | { trips: string; count?: number; said?: TripWords } | undefined {
   const { period } = ctx;
   if (period === 'all' || period === 'overnight' || ctx.hoveredHour != null || ctx.stretchValues === false) return undefined;
   // The stretch's own words ("every 8 min, with one 20 min gap" on NJ Transit 27 to Branch Brook Park) are the shared
@@ -254,7 +254,7 @@ function ownBusesSwap(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
 
 /** A row's own trips in a period and the hours they run, never its stretch's: at the stop the card reads where the data has them there. */
 function ownTrips(d: ShapeProperties, period: TimePeriod): TripWords {
-  const ref = (rowStretch(d) as { refStop?: string | null } | null)?.refStop;
+  const ref = rowOwnStop(d);
   const key = period as PeriodKey;
   const ownCount = ref != null ? d.stopOwnDepartures?.[ref]?.[key] ?? 0 : 0;
   const edge = ref != null ? d.stopPeriodEdges?.[ref]?.[key] : undefined;
@@ -280,10 +280,10 @@ export const ownTripsWords = (d: ShapeProperties, period: TimePeriod): string =>
  * Undefined where the row's buses are all of the stretch's there. Data without own counts at that stop keeps CIV-4280's reading
  * (the row's own number where it runs at most half its stretch's trips and that wait is longer), as it read before.
  */
-export function ownBusesReading(d: ShapeProperties, period: TimePeriod, shown: number): { own: number } | { trips: string; count?: number; hours?: Array<[number, number]> } | undefined {
+export function ownBusesReading(d: ShapeProperties, period: TimePeriod, shown: number): { own: number } | { trips: string; count?: number; said?: TripWords } | undefined {
   if (period === 'all' || period === 'overnight') return undefined;
-  const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null;
-  const ref = stretch?.refStop;
+  const stretch = rowStretch(d) as { departuresByHour?: Record<string, number> } | null;
+  const ref = rowOwnStop(d);
   const counts = ref != null ? d.stopOwnDepartures?.[ref] : undefined;
   if (!stretch || ref == null) return undefined;
   if (!counts) {
@@ -299,12 +299,12 @@ export function ownBusesReading(d: ShapeProperties, period: TimePeriod, shown: n
   if (ownCount === 0) return undefined;
   const hw = d.stopOwnPeriodHeadways?.[ref]?.[key];
   if (ownCount >= MIN_SCHEDULE_DEPARTURES && typeof hw === 'number') return hw > shown ? { own: hw } : undefined;
-  const { words, trips, hours } = ownTrips(d, period);
-  return { trips: words, count: trips, hours };
+  const said = ownTrips(d, period);
+  return { trips: said.words, count: said.trips, said };
 }
 
 /** CIV-4425: a row with too few of its own buses for a number reads their trips and hours, never the stretch's figure. */
-function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumber, trips: string, count?: number, hours?: Array<[number, number]>): RouteCardRowValue {
+function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumber, trips: string, count?: number, said?: TripWords): RouteCardRowValue {
   const colour = rowColour(d, ctx, true, undefined, undefined);
   return {
     displayH: undefined,
@@ -314,7 +314,8 @@ function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
     rowNoRegular: false,
     edgeText: trips,
     tripCount: count,
-    tripHours: hours,
+    tripSpan: said?.span,
+    tripHours: said?.hours,
     ownBuses: true,
     headwayLabel: undefined,
     colorHeadway: colour.colorHeadway,
@@ -326,7 +327,7 @@ function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowV
   const unswapped = rowNumber(d, ctx);
   const plainWords0 = rowWords(d, ctx, unswapped);
   const swap = ownBusesSwap(d, ctx, unswapped, plainWords0);
-  if (swap && 'trips' in swap) return ownTripsOnly(d, ctx, unswapped, swap.trips, swap.count, swap.hours);
+  if (swap && 'trips' in swap) return ownTripsOnly(d, ctx, unswapped, swap.trips, swap.count, swap.said);
   const number = swap != null ? { ...unswapped, displayH: swap.own } : unswapped;
   // CIV-6775: its own buses' wait is held to the 4-trip rule too (NJ Transit 505 to Venice Park, weekday midday: 3 buses, "every 137").
   // One whose schedule starts or ends in the period keeps its figure only with that time (CIV-4873; NJ Transit 161 to Paterson, Sunday

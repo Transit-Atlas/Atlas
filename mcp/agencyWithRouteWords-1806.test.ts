@@ -2,6 +2,7 @@
  * Atlas-Internal#1806 (CIV-5353 round b3 T25): list_agencies "RFTA BRT" found no agency, so the answer said Atlas doesn't
  * cover RFTA. Leading words that name exactly one agency, followed by one of its route names, find that agency.
  */
+import '../src/test/savedReads';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

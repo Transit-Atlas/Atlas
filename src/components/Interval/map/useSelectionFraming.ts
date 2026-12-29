@@ -6,6 +6,7 @@ import { getAgencyBounds, type getRegionalView } from '../../../utils/regionView
 import { routeKeyForShortName, splitRouteKey } from '../../../../shared/routeKey';
 import { fitTargetForPoints, routeFitTarget, routeLinesForFit } from '../../../utils/routeFitTarget';
 import { lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
+import { stopPlace } from '../../../../shared/stopPlace';
 import { MAP_MOVE_MS, ROUTE_CARD_FRAME_ATTR, cardBesideMap, ensureRouteOnScreen, paddedCenter, routeFitStep, sameRouteKey, selectionFramePadding } from './routeFraming';
 import { shouldApplyResetView } from './resetView';
 import { moveMapView } from './mapView';
@@ -85,7 +86,7 @@ export function useSelectionFraming(
       flownAgencyRef.current = selectedAgencySlug;
       const [lat, lon] = agency.center;
       const view = { center: [lon, lat] as [number, number], zoom: 12 };
-      moveMapView(map, 'user-pick', fromLink ? { jump: view } : { fly: { ...view, duration: MAP_MOVE_MS, essential: true } });
+      moveMapView(map, 'user-pick', fromLink ? { jump: view } : { fly: { ...view, duration: MAP_MOVE_MS } });
     }
   }, [selectedAgencySlug, agencies, mapLoaded, mapRef, initialMapCenter]);
 
@@ -233,8 +234,8 @@ export function useSelectionFraming(
       // Live's card (framePadding): the padding goes into the centre so the camera doesn't keep it for later fits
       // (routeFraming). The main map keeps its own fly until that change is reviewed for it.
       moveMapView(map, 'user-pick', { fly: framePadding
-        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: MAP_MOVE_MS, essential: true }
-        : { center: target.center, zoom, padding, duration: MAP_MOVE_MS, essential: true } });
+        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: MAP_MOVE_MS }
+        : { center: target.center, zoom, padding, duration: MAP_MOVE_MS } });
       fittedRouteRef.current = fitKey;
     }
   }, [selectedRoute, mapLoaded, layers, framePadding, frameCard, vehicleCardOpen, cardWait, mapRef, initialMapCenter, linkRouteKey]);
@@ -256,12 +257,12 @@ export function useSelectionFraming(
       if (stopFeature && stopFeature.geometry.type === 'Point') {
         const [lon, lat] = stopFeature.geometry.coordinates;
         flownStopRef.current = selectedStop;
+        if (!stopPlace({ lat, lon })) return; // CIV-7785: a stop with no location has nowhere to fly to
         if (stopFromVehicleCard === selectedStop && map.getBounds().contains([lon, lat])) return;
         moveMapView(map, 'user-pick', { fly: {
           center: [lon, lat],
           zoom: 16,
           duration: MAP_MOVE_MS,
-          essential: true,
         } });
       }
     }

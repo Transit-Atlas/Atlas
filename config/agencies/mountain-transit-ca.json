@@ -20,7 +20,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-107/latest.zip",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": "UTC: 29-Jun-2026 16:59",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Big Bear Lake, California",
     "Lake Arrowhead, California",
@@ -31,7 +31,7 @@
     "Yucaipa, California",
     "Highland, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -58,13 +58,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b2f79d7e004429ae",
+  "lastServiceWeek": "3b44550e3bbf843c",
   "feedObtainedAt": "20260629",
   "lastFeedStart": "20260629",
   "lastTimetableKey": "612ef2cebc272b0a",
@@ -77,5 +77,6 @@
   "lastProcessConfigKey": "edc643144647e419",
   "lastRawArchiveKey": "20270101-a6205f72f612da62",
   "lastFeedContentKey": "4045381d38a1ba63",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20210102"
 }

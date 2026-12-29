@@ -12,7 +12,7 @@ import { directionPieceTreatments } from './branchReadings';
 import type { PeriodKey } from './config';
 import { firstMainStretch } from './routeReadingFields';
 import { directionStretch } from './measuringStop';
-import { departuresInPeriodClockHours } from './routeRuns';
+import { ownTripsInPeriod } from './routeRuns';
 import { rowHasNoOwnTrips } from './ownDepartures';
 
 export interface RouteCardDirectionGroup {
@@ -27,6 +27,8 @@ export interface RouteCardDirectionGroup {
   idleStretchFeatures?: ShapeProperties[];
   /** #1185: the one row of a main stretch several patterns to one destination share, and the pooled value it reads. */
   pooledMain?: { feature: ShapeProperties; headway: number };
+  /** CIV-7057: a direction on a card read from start and end times, whose one row can leave out buses that share its stretch: its hour bars count them too. */
+  wholeStretchBars?: true;
   /** CIV-6844: read for the route lists or the hide setting, which pick a row's destination without the card's own-number rule. */
   forList?: true;
 }
@@ -246,18 +248,17 @@ function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod
  */
 export function runningRowsOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties[] {
   if (period === 'all') return [];
-  const trips = (d: ShapeProperties) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
-  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && trips(d) > 0 && !rowHasNoOwnTrips(d, period));
+  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && ownTripsInPeriod(d, period) > 0 && !rowHasNoOwnTrips(d, period));
   const listed = group.realTier.filter(d => own.includes(d));
   if (listed.length > 0) return listed;
   const stretches = stretchRowFeatures(own, period, group.forList);
   if (stretches.length > 0) return stretches;
-  if (own.length > 0) return [own.reduce((a, b) => (trips(b) > trips(a) ? b : a))];
+  if (own.length > 0) return [own.reduce((a, b) => (ownTripsInPeriod(b, period) > ownTripsInPeriod(a, period) ? b : a))];
   // Every trip runs under another sign (OC Transpo 24 Saturday late: 2 trips to Blair, none to St-Laurent): the direction's main row, or its
   // busiest branch where it has none (SEPTA 63 Sunday overnight), stands for them, and the card leaves its destination out. A short trip's
   // row doesn't (Yakima 2 "to City Hall" counts the whole route's trips).
-  const other = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && trips(d) > 0 && d.stretchRole !== 'variant');
-  return other.sort((a, b) => Number(b.stretchRole === 'main') - Number(a.stretchRole === 'main') || trips(b) - trips(a)).slice(0, 1);
+  const other = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && ownTripsInPeriod(d, period) > 0 && d.stretchRole !== 'variant');
+  return other.sort((a, b) => Number(b.stretchRole === 'main') - Number(a.stretchRole === 'main') || ownTripsInPeriod(b, period) - ownTripsInPeriod(a, period)).slice(0, 1);
 }
 
 /**

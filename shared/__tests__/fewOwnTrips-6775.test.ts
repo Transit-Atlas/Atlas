@@ -74,10 +74,10 @@ describe('a card row with 1 to 3 of its own buses says its trips (CIV-6775)', ()
     expect(rowTo(card('njt-13-Saturday', 'Saturday', 'evening'), 'INDUSTRIAL WAY WEST VIA CLIFTON COMMONS')).toMatchObject({ label: '3 trips from 7–11 PM', headway: undefined });
   });
   it('never reads the whole stop\'s waits as a range (NJ Transit 163 to Ridgewood Terminal, weekday PM peak: 3 buses, "every 1–36 min")', () => {
-    expect(rowTo(card('njt-163', 'Weekday', 'pmPeak'), 'RIDGEWOOD TERMINAL')).toMatchObject({ label: '3 trips from 3–5 PM and 6–7 PM', headway: undefined });
+    expect(rowTo(card('njt-163', 'Weekday', 'pmPeak'), 'RIDGEWOOD TERMINAL')).toMatchObject({ label: '3 trips from 3–7 PM', headway: undefined });
   });
   it('keeps those trips, and never the shared stop\'s wait, under a hovered or tapped hour (NJ Transit 163 to Ridgewood Terminal, 3, 5 and 6 PM)', () => {
-    for (const hour of [15, 17, 18]) expect(rowTo(card('njt-163', 'Weekday', 'pmPeak', hour), 'RIDGEWOOD TERMINAL')).toMatchObject({ label: '3 trips from 3–5 PM and 6–7 PM', headway: undefined });
+    for (const hour of [15, 17, 18]) expect(rowTo(card('njt-163', 'Weekday', 'pmPeak', hour), 'RIDGEWOOD TERMINAL')).toMatchObject({ label: '3 trips from 3–7 PM', headway: undefined });
   });
   it('leaves its trips on a card that would have no row at all (Vine E, weekday AM peak)', () => {
     expect(card('vine-e', 'Weekday', 'amPeak').map(r => r.label)).toEqual(['2 trips from 7–9 AM']);
@@ -87,6 +87,13 @@ describe('a card row with 1 to 3 of its own buses says its trips (CIV-6775)', ()
   });
   it('gets no number back from the row\'s own reading under a branch piece (NJ Transit 400, weekday PM peak)', () => {
     expect(rowTo(card('njt-400-Weekday', 'Weekday', 'pmPeak'), 'BLACKWOOD CAMDN COLLEGE')).toMatchObject({ label: '3 trips from 3–7 PM', headway: undefined });
+  });
+  // CIV-6925: the Belmawr row's own buses gave "3 trips from 3–4 PM and 5–7 PM" on the same card as Blackwood's "3 trips from 3–7 PM".
+  it('names one span on every row, so a card has one style for its hours (NJ Transit 400, weekday PM peak)', () => {
+    const rows = [...card('njt-400-Weekday', 'Weekday', 'pmPeak'), ...card('njt-400', 'Weekday', 'pmPeak')];
+    const said = rows.map(r => (r.words ?? r.label ?? '').replace(/\u2060/g, '').replace(/\s/g, ' ')).filter(w => /^[123] trips? from /.test(w));
+    expect(rowTo(rows, 'PHILADELPHIA BELMWR IND PK')?.words?.replace(/\u2060/g, '').replace(/\s/g, ' ')).toBe('3 trips from 3–7 PM');
+    expect(said.filter(w => w.includes(' and '))).toEqual([]);
   });
   it('says its trips where the card gave an uneven period\'s range (Space Coast 8 weekday PM peak: 3 buses, "every 92–154 min")', () => {
     expect(rowTo(card('space-coast-8', 'Weekday', 'pmPeak'), 'West Cocoa Loop')).toMatchObject({ label: expect.stringMatching(/^3 trips from /), headway: undefined });
@@ -201,8 +208,11 @@ describe('the hours line under rows that say their trips (CIV-6775)', () => {
     expect(periodLine('njt-195', 'Weekday', 'evening').text).toBeUndefined();
   });
   // Its buses run every hour of midday somewhere on the route, so "only from 10 AM–12 PM and 1–3 PM" is true only at the map's stop.
-  it('adds nothing where a row names a break of its own (PVTA WS, weekday midday)', () => {
+  it('adds nothing where a bus the other way runs in the hour it leaves out (PVTA WS, weekday midday)', () => {
     expect(periodLine('pvta-ws', 'Weekday', 'midday').text).toBeUndefined();
+  });
+  it('nor where only a trip counted stop by stop runs in it (PVTA WS, Saturday midday: 12:03 PM at Ware Walmart)', () => {
+    expect(periodLine('pvta-ws-Saturday', 'Saturday', 'midday').text).toBeUndefined();
   });
 });
 

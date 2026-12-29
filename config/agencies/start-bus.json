@@ -26,10 +26,10 @@
   "timezone": "America/Denver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-80188/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270119",
+  "expiredFeedCheckExpiry": "20270126",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -40,30 +40,30 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 22,
-      "feedExpiry": "20270119",
+      "feedExpiry": "20270126",
       "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270119-d83b6ca68e175fea",
-  "lastFeedContentKey": "90b945c98c38d3c8",
-  "lastFeedExpiry": "20270119",
-  "lastPeekedExpiry": "20270119",
-  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270126-93dafa7744f86289",
+  "lastFeedContentKey": "e6c77447082d20f0",
+  "lastFeedExpiry": "20270126",
+  "lastPeekedExpiry": "20270126",
+  "lastFeedStart": "20261227",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4dadad08d345962e",
-  "feedObtainedAt": "20261221",
-  "lastTimetableKey": "2f6be01799302e76",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "cf583567c873ea5e",
+  "feedObtainedAt": "20261228",
+  "lastTimetableKey": "783c2798d385ee5c",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "8adf6f62ad95ec7d",
   "cities": [
     "Jackson, Wyoming",
@@ -76,5 +76,6 @@
     "Driggs, Idaho",
     "Teton Village, Wyoming"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261227"
 }

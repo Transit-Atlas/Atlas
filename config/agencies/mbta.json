@@ -1,5 +1,8 @@
 {
   "slug": "mbta",
+  "searchAliases": [
+    "The T"
+  ],
   "officialName": "Massachusetts Bay Transportation Authority",
   "shortName": "MBTA",
   "displayArea": "Greater Boston",
@@ -61,10 +64,10 @@
     }
   ],
   "lastFeedExpiry": "20270403",
-  "lastFeedVersion": "Winter 2027, 2026-12-17T21:33:26+00:00, version D",
+  "lastFeedVersion": "Winter 2027, 2026-12-24T17:22:21+00:00, version D",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-437/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Boston, Massachusetts",
     "Quincy, Massachusetts",
@@ -151,32 +154,32 @@
     "Framingham Center, Massachusetts",
     "Nashua, New Hampshire"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
   "feedQuality": {
     "status": "review",
-    "score": 85,
+    "score": 86,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "6 route shapes needed adjustment before display.",
-      "7 route have stops whose frequency differs from the overall route schedule."
+      "6 route have stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 7,
       "routeHeadwayMismatches": 11,
-      "featureCount": 1106,
+      "featureCount": 1094,
       "feedExpiry": "20270403",
-      "routeCount": 181,
+      "routeCount": 180,
       "problemShapes": 6,
       "problemShapeRoutes": 1,
-      "mismatchRoutes": 7,
+      "mismatchRoutes": 6,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -218,9 +221,9 @@
     }
   ],
   "lastPeekedExpiry": "20270403",
-  "lastServiceWeek": "2f071051163723fa",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261210",
+  "lastServiceWeek": "538de670c4bae54b",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261217",
   "branchReadCorrections": [
     {
       "routeShortName": "id:CR-Providence",
@@ -231,10 +234,10 @@
       "reason": "Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughton runs every 25; its trains each skip a different stop, so the branch was never read."
     }
   ],
-  "lastRawArchiveKey": "20270403-b9adca76a4809437",
-  "lastFeedContentKey": "e74c7890a49911cb",
-  "lastTimetableKey": "a4266d7eb4d98b9a",
-  "timetableChangedAt": "20261221",
+  "lastRawArchiveKey": "20270403-9f5e3a6b599dfb44",
+  "lastFeedContentKey": "f58ca1d46247d5a3",
+  "lastTimetableKey": "8d032a4a01a5741e",
+  "timetableChangedAt": "20261228",
   "shows": {
     "liveMap": "mac"
   },
@@ -246,5 +249,6 @@
     }
   },
   "lastProcessConfigKey": "aa2dd955543772cb",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261217"
 }

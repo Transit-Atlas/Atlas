@@ -19,11 +19,11 @@
   "ntdId": "80004",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Billings, Montana"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -48,18 +48,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "feedRefreshStatus": "stale",
-  "feedRefreshError": "unreadable zip (135168 bytes: Corrupted zip: can't find end of central directory)",
-  "feedRefreshErrorAt": "20261221",
-  "feedRefreshRetryCount": 1,
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
   "lastServiceWeek": "baa3ef4358a8a932",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-d4383417abc2cccf",
-  "lastFeedContentKey": "936fdd30abab6403",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261227",
+  "lastRawArchiveKey": "20270127-08645526eebeed83",
+  "lastFeedContentKey": "e2ec9f724558fa70",
   "lastTimetableKey": "a9ee8a8d519bdaba",
   "timetableChangedAt": "20261130",
   "noFeedEndRolling": true,
@@ -71,5 +70,7 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "df398bcd094d1a4e"
+  "lastProcessConfigKey": "df398bcd094d1a4e",
+  "lastServiceStart": "20250101",
+  "historyWaiting": "holiday"
 }

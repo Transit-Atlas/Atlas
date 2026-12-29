@@ -1,6 +1,7 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): v3-weeks. Runs when the entry imports it; code moved verbatim.
 import { bandForHour, headwayBandStat, segmentKey, type TimeBand } from '../../../shared/segmentDelay.js';
 import { adherenceReport, tripStartLateness } from '../../../shared/stopDelay.js';
+import { HOLD_DEFAULTS } from '../../../shared/segmentHolds.js';
 import { gapCounter, gapRatioCounter } from '../../../shared/liveCutoffs.js';
 import { addGapCounts, BUNCHED_GAP_SEC, stopBunching } from '../../../shared/bunching.js';
 import { delayStatus } from '../../../shared/liveDelayStatus.js';
@@ -12,7 +13,7 @@ import { DAY_TYPES, dayTypeOfDate, type DayType } from '../../../shared/rules/da
 import { periodTripsByDay } from '../../../shared/livePeriods.js';
 import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW } from './setup.js';
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
-import { delaysExcluded, runDelays, tripOutcomes } from './runs.js';
+import { delaysExcluded, feedSorted, runDelays, serviceDateOf, tripOutcomes } from './runs.js';
 import { headwayByStop, headwayByStopHour, segGeom } from './headways.js';
 import { BANDS, bandsV3, buildupV3, bunchingV3, goodLimits, goodRuns, goodWindowDates, healthV3, inGoodDays, inWindow, nearCutoffShare, lastServiceDate, orderIndex, r1, r3, reachedDates, stopInfo, stopOrder, stopStatsV3, windowDates, windowLimits, windowRuns } from './v3-core.js';
 import { mainPatternRows, mainRunTimes, runningTimeV3 } from './v3-runtime.js';
@@ -114,14 +115,14 @@ const weeklyV3 = {
   ...Object.fromEntries(DAY_TYPES.map(day => [LIVE_WEEK_DAY_KEY[day], weekPairForDay(day)])),
 };
 
-// CIV-5237 (Ryan, "1"): every week the window reaches, newest first, with its main figures for the whole day and each time
+// CIV-5237 (Ryan, "1"): every whole calendar week the recordings hold (CIV-6241), newest first, with its main figures for the whole day and each time
 // of day. The weekly run reaches two weeks; live-publish adds them to the published trend, and a one-off longer run fills it.
 const trendFigures = (days: readonly string[], band: TimeBand | 'all') => {
   const m = weekMetrics(days, band);
   return { late: m.late, bunching: m.bunching, delivered: m.delivered && { share: m.delivered.share, seen: m.delivered.seen, notSeen: m.delivered.notSeen }, extraWait: m.extraWait };
 };
-const trendV3 = trendWeekSplit(reachedDates, healthV3, lastServiceDate).map(w => ({
-  dates: w.dates, healthyDates: w.healthy,
+const trendV3 = trendWeekSplit(reachedDates, healthV3, new Set(feedSorted.map(serviceDateOf))).map(w => ({
+  week: w.week, ...(w.unproven && { unproven: w.unproven }), dates: w.dates, healthyDates: w.healthy,
   bands: Object.fromEntries(BANDS.map(band => [band, trendFigures(w.healthy, band)])),
 }));
 
@@ -185,7 +186,7 @@ export const v3 = {
   schema: 3,
   window: { days: windowDates.length, dates: windowDates, requestedDays: DAYS, goodDates: goodWindowDates },
   thresholds: { earlyAtOrBelowMin: WINDOW.earlyAtOrBelowMin, lateAtOrAboveMin: WINDOW.lateAboveMin, onTimeWindowPublished: WINDOW.published, bunchedGapSec: BUNCHED_GAP_SEC },
-  method: 'Delay at a stop = the time the car left it (interpolated between archived positions, at the point 25 m past the stop on the trip\'s shape) minus the timetable\'s departure for that trip at that stop. Departure, not arrival: at terminals a car arrives and waits, which would look early. Trips are matched by trip number; a run 15+ min off its own trip is reassigned when another scheduled trip on the same pattern fits within 3 min at 80% of stops, otherwise dropped; passages over an hour off are dropped. Estimated from positions: the ' + LIVE.shortName + ' feed has no delay values. Positions come about every minute, so each time is interpolated; ' + Math.round(nearCutoffShare * 100) + '% of timepoint departures fall within 0.75 min of an on-time cutoff, where a small error can change the label. "Early" means the car left before the timetable\'s time; cars often wait to leave on time, so lateness is the reliable figure and the headline is the share that is not late.',
+  method: 'Delay at a stop = the time the car left it (interpolated between archived positions, at the point 25 m past the stop on the trip\'s shape, or, where it stood still for ' + HOLD_DEFAULTS.minSec / 60 + ' minutes or more just past its first stop (within ' + HOLD_DEFAULTS.nearM + ' m, Live\'s own limits for standing at any stop), 25 m on from where it last stood there; a car seen standing at the stop itself, two reports in a row in one place, left it at the 25 m point after its last stand there) minus the timetable\'s departure for that trip at that stop. Departure, not arrival: at terminals a car arrives and waits, which would look early. Trips are matched by trip number; a run 15+ min off its own trip is reassigned when another scheduled trip on the same pattern fits within 3 min at 80% of stops, otherwise dropped; passages over an hour off are dropped. Estimated from positions: the ' + LIVE.shortName + ' feed has no delay values. Positions come about every minute, so each time is interpolated; ' + Math.round(nearCutoffShare * 100) + '% of timepoint departures fall within 0.75 min of an on-time cutoff, where a small error can change the label. "Early" means the car left before the timetable\'s time; cars often wait to leave on time, so lateness is the reliable figure and the headline is the share that is not late.',
   leftOut: {
     /** Runs seen in the window under a trip number that is not in the timetable (unscheduled buses, extra moves). */
     noTimetableTrip: windowLimits.noTimetableTrip,
