@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { getR2Client, IMMUTABLE_CACHE_CONTROL, isRetryableR2Error, privateLiveBucketName, r2ObjectHeaders, r2PutFile } from '../r2.js';
+import { takeRefused } from '../../src/test/noRealStorage.js';
 
 function connectAggregateError(codes: string[]): AggregateError {
   const children = codes.map(code => Object.assign(new Error(`connect ${code}`), { code }));
@@ -130,5 +131,6 @@ describe('privateLiveBucketName (CIV-2988)', () => {
     withEnv({ MCP_LIVE_BUCKET: '', R2_BUCKET_NAME: 'atlas' }, () => {
       expect(() => privateLiveBucketName()).toThrow(/MCP_LIVE_BUCKET/);
     });
+    expect(takeRefused()).toEqual(['MCP_LIVE_BUCKET asked for']); // the missing name is what this checks (CIV-7888)
   });
 });
