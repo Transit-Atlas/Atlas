@@ -34,6 +34,7 @@ import {
   formatGateSummary,
   gateRunId,
   gateOverridesForRun,
+  hiddenPeerReader,
   liveReleaseAgencies,
   publicBucketGetter,
   readLiveSummary,
@@ -113,7 +114,7 @@ async function main(): Promise<void> {
     getLive: cachedSummaryReader(slug => readLiveSummary(slug, get, livePrefixes(slug))),
     // Like publish: visible peers are the release itself, hidden/staged ones only warn.
     registry: newRelease ? index.agencies.filter(a => !agencyShowsPublicly(a as ShowsEntry)) : index.agencies,
-    getHiddenLive: cachedSummaryReader(slug => readLiveSummary(slug, get, ['atlas'])),
+    getHiddenLive: hiddenPeerReader(get),
     todayYmd: slug => agencyTodayYmd(index.agencies.find(a => a.slug === slug) ?? {}),
     allowMissingLive: true,
     liveListed: await liveReleaseAgencies(get),

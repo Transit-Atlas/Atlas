@@ -16,7 +16,7 @@ vi.mock('../refresh/state.js', async () => {
   const { summarizeArtifact } = await import('../releaseDiffSummary.js');
   return {
     forceRefresh: false, gateChecked: [], gateFlags: [], gateOverrides: { allow: [], allowDrop: false }, gateRegistry: [], gateRunPeers: [], agencyIdNotes: r2.notes,
-    readRefreshLive: async (slug: string) => { const map = r2.files.get(`atlas/${slug}.json`); return map ? summarizeArtifact(map, r2.files.get(`atlas/${slug}-stops.json`) ?? null, slug) : null; },
+    readHiddenPeer: async () => null, readRefreshLive: async (slug: string) => { const map = r2.files.get(`atlas/${slug}.json`); return map ? summarizeArtifact(map, r2.files.get(`atlas/${slug}-stops.json`) ?? null, slug) : null; },
     refreshLiveListed: async () => new Set(r2.files.has('atlas/example.json') ? ['example'] : []),
   };
 });
