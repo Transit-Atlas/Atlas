@@ -128,11 +128,14 @@ export async function routesOn(agency: CatalogAgency, day: DayType): Promise<Rou
   return [...byKey.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
 }
 
+/** Each id a route's rows carry, once. */
+export const rowRouteIds = (r: Pick<RouteRows, 'rows'>): string[] => [...new Set(r.rows.map(row => String(row.routeId)))];
+
 export function summarize(r: RouteRows, slug: string, buses?: LastBuses): RouteSummary {
   const runs = routeRuns(r.rows as never, undefined);
   return {
     key: r.key, name: r.name, shortName: r.shortName, longName: r.longName, mode: r.mode,
-    routeIds: [...new Set(r.rows.map(row => String(row.routeId)))],
+    routeIds: rowRouteIds(r),
     figures: Object.fromEntries(PERIOD_KEYS.map(k => [k, listFigure(r, k, buses)])) as Record<PeriodKey, PeriodFigure>,
     span: serviceSpan(r),
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,

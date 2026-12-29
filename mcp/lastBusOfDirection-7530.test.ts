@@ -7,7 +7,7 @@ import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { busesEachWay, cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf, serviceEndsIn, tripWaysAfter } from './atlasData/cardLines';
+import { busesEachWay, cardModelFor, cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf, serviceEndsIn, tripWaysAfter } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
 import { listFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
@@ -69,6 +69,24 @@ describe("a direction's last bus", () => {
 });
 
 /** CTA 6's row (its direction, stop and last), with a timetable of these trips: sign, start, time at the row's stop (null where it doesn't call), and whether it ends there. */
+describe('the route\'s card, kept while its words are read', () => {
+  it('is made once for each part of the day, and again for another route or other direction names', () => {
+    const [a, b] = Object.values(rows).slice(0, 2).map(r => ({ rows: r })), late = cardModelFor(a, 'late'), words = JSON.stringify(late);
+    expect(late).not.toBeNull();
+    expect(cardModelFor(a, 'late')).toBe(late);
+    expect(cardModelFor(a, 'evening')).not.toBe(late);
+    expect(cardModelFor(a, 'late')).toBe(late);
+    expect(cardModelFor(a, 'late', {})).not.toBe(late);
+    expect(JSON.stringify(cardModelFor(b, 'late'))).not.toBe(words);
+    expect(JSON.stringify(cardModelFor(a, 'late'))).toBe(words);
+  });
+  it('lists read after others give the same words as read alone', () => {
+    const words = (order: string[]) => Object.fromEntries(order.map(k => [k, (['evening', 'late', 'overnight'] as const).map(p => listFigure({ rows: rows[k] } as RouteRows, p))]));
+    const keys = Object.keys(rows);
+    expect(words([...keys].reverse())).toEqual(words(keys));
+  });
+});
+
 describe('the last bus people can board, and the later ones from other stops', () => {
   const { dirId, stop, last } = lastsOfDirections(rows.cta6)[0];
   type Made = Array<[sign: string, start: number, at: number | null, ends?: true, more?: { again?: number; dropOnly?: true; shut?: true; days?: number }]>;

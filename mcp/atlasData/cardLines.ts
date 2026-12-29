@@ -488,8 +488,18 @@ function labelled(groups: RouteCardDirectionGroup[], context?: CardDirectionCont
   return groups.map(g => (labels.has(g.dirId) ? { ...g, boundLabel: labels.get(g.dirId) } : g));
 }
 
+/** The models of the last route read. A list's words read a route's card up to nine times for each part of the day, and making it is most of the work (CIV-7530: Studio's files took 3.5 times as long). */
+let lastRead: { rows: RouteRows['rows']; context?: CardDirectionContext; models: Map<TimePeriod, RouteCardModel | null> } | null = null;
+
 /** The card's one model for a part of the day, or null where the card shows no service in it (CIV-4789 reads the same model for branch figures). */
 export function cardModelFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext): RouteCardModel | null {
+  if (lastRead?.rows !== r.rows || lastRead.context !== context) lastRead = { rows: r.rows, context, models: new Map() };
+  const { models } = lastRead;
+  if (!models.has(period)) models.set(period, makeCardModel(r, period, context));
+  return models.get(period)!;
+}
+
+function makeCardModel(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext): RouteCardModel | null {
   // CIV-4917: the card reads each row at the map's stop (CIV-3676, shared/routeCardRoute.ts); route_frequency's lines read the same.
   const raw = markTripsLeftOut(cardRows(r.rows));
   const feats = raw.map(p => readCardAtMapStop(p));
