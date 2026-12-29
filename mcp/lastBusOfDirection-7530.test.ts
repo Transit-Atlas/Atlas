@@ -166,7 +166,7 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(MCP_ANSWER_NOTES.laterFromOtherStops('buses', [{ towards: ['Polo Park'], last: 1424 }, far])).toBe('Other buses on this route leave later from other stops, toward Polo Park; the last leaves at 12:01 AM.');
   });
   it('gives a list every end the route\'s own line gives, where each way has one wait (CTA 47, weekday late: until 12:59 AM one way and 1:50 the other)', () => {
-    const one = /(?:^|: )Every [\d–]+ min from [^,]+ to ([^,]+)$/, told: string[] = [];
+    const one = /(?:^|: )Every [\d–]+ min from [^,]+ to (\d{1,2}(?::\d{2})? [AP]M)(?: on part of the route)?$/, told: string[] = [];
     for (const [name, own] of Object.entries(rows)) for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight'] as const) {
       const r = { rows: own, key: name, name, shortName: name, longName: null, mode: 'bus' } as unknown as RouteRows;
       const line = cardPeriodFor(r, period).schedule, ends = line?.split('; ').map(l => one.exec(l)?.[1]), list = listFigure(r, period);
