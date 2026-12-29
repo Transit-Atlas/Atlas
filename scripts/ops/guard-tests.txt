@@ -205,6 +205,7 @@ scripts/__tests__/hangRetry-6344.test.ts
 scripts/__tests__/guardTimeout-7390.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/hiddenFailures-6103.test.ts
+scripts/__tests__/hiddenPeerReader-7901.test.ts
 scripts/__tests__/historyAgencyListBuild-5884.test.ts
 scripts/__tests__/historyRebuildMatrix-5857.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
