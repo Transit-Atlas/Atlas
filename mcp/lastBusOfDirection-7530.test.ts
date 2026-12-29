@@ -1,6 +1,7 @@
 /** CIV-7530: a schedule line ends at its direction's last bus, though that bus's stretch has no first time saved (its first leaves before the day's hours). Rows from release-my307ee9. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
@@ -177,6 +178,13 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(`${told.at(-1)}: ${list.schedule}`).toMatch(new RegExp(`until .*\\b${last}\\b`));
     }
     expect(told.length).toBeGreaterThan(0);
+  });
+  it('takes no hours from a line with another wait than the list\'s (TCAT 10 at midday: its own line has only the "Last Loop" buses, every 24 min to 11:48 AM, and every 12 runs on past 3 PM)', () => {
+    const saved = JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, 'gate/data/tcat.json.gz'))).toString()) as { features: Array<{ properties: RouteRows['rows'][number] }> };
+    const r = { rows: saved.features.map(f => f.properties).filter(p => p.routeShortName === '10' && p.day === 'Weekday'), key: '10', name: '10', shortName: '10', longName: null, mode: 'bus' } as unknown as RouteRows;
+    expect(cardPeriodFor(r, 'midday').schedule).toBe('Every 24 min from 9 AM to 11:48 AM');
+    expect(listFigure(r, 'midday').shown).toBe('every 12 min');
+    expect(listFigure(r, 'midday').schedule ?? '').not.toContain('11:48');
   });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {

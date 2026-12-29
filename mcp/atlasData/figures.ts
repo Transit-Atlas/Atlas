@@ -406,7 +406,7 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
   }
   const line = cardPeriodFor(r, period, undefined, undefined, buses), ownLine = line.schedule?.replace(line.others ?? '', '') ?? null;
   // Where every way has one wait and its own hours, a list reads them from the route's own line, so the two never disagree. Not where a way gives trips: Winnipeg 74's two to the university aren't every 33 minutes until 2 AM.
-  const ways = /^every /.test(f.shown) ? hoursOfWays(ownLine, period) : null, ends = ways ?? (/^every /.test(f.shown) ? serviceEndsIn(r, period, buses) : null);
+  const ways = /^every /.test(f.shown) ? hoursOfWays(ownLine, period, f.shown) : null, ends = ways ?? (/^every /.test(f.shown) ? serviceEndsIn(r, period, buses) : null);
   // The words' one end can be only one way's (Pace 505 on Saturday: 4:37 PM, and the other way runs to 5:10), and words with only a start name no end (AC Transit NX: from 4:45 PM, and the last at 6:15).
   const plain = /^(every [\d–]+ min) (?:from|until) \d{1,2}(?::\d{2})? [AP]M$/.exec(f.shown)?.[1];
   const everyEnd = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(ownLine, period)
@@ -421,10 +421,13 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
 }
 
 /** Each way's first start and last end in a route's own schedule line, where every way has one wait from one time to another; null otherwise, or where they all fill the part of the day. */
-function hoursOfWays(line: string | null, period: PeriodKey): { start: [number, number]; end: [number, number] } | null {
+function hoursOfWays(line: string | null, period: PeriodKey, shown: string): { start: [number, number]; end: [number, number] } | null {
   const { start, end } = PERIOD_MINUTES[period], ways = (line ?? '').split('; ').map(l => (/(?:^|: )Every [\d–]+ min from [^,]+ to [^,]+$/.test(l) ? timesIn(l, start) : []));
   // A shared stretch's hours aren't a way's: other buses run past it (CTA Purple Line on Saturday: the stretch to 1:26 AM, trains until 1:58).
   if (!ways.length || ways.some(w => w.length !== 2) || /Shared stretch/.test(line ?? '')) return null;
+  // Nor are the hours of buses with another wait than the list's: TCAT 10's own line at midday gives only its "Last Loop" buses, every 24 min to 11:48 AM, and the list's every 12 run on past 3 PM.
+  const wait = (l: string) => /every ([\d–]+) min/i.exec(l)?.[1];
+  if (!line!.split('; ').some(l => wait(l) === wait(shown))) return null;
   const from = ways.map(w => w[0]), to = ways.map(w => w[1]);
   return from.every(t => t === start) && to.every(t => t === end) ? null : { start: [Math.min(...from), Math.max(...from)], end: [Math.min(...to), Math.max(...to)] };
 }
