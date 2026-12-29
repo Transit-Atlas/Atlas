@@ -101,7 +101,11 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
   const shorter = [...a].flatMap(([k, ts]) => ts.flatMap((t, i) => { const n = b.get(k)?.[i]; return n && n.stops.length < t.stops.length ? [t.stops.length - n.stops.length] : []; }));
   let lost = 0;
   for (const n of shorter) lost += n;
-  const kept = new Set([...now.trips, ...now.unmatched].map(id)), runsGone = was.unmatched.filter(u => !kept.has(id(u))).length;
+  // A run without a timetable trip is kept as one, or as a trip it was found to be: counted by id, past the trips already gone.
+  const tally = (runs: readonly { route: string; tripId: string }[]) => { const m = new Map<string, number>(); for (const r of runs) m.set(id(r), (m.get(id(r)) ?? 0) + 1); return m; };
+  const before = tally([...was.trips, ...was.unmatched]), after = tally([...now.trips, ...now.unmatched]);
+  let runsGone = 0;
+  for (const [k, n] of tally(was.unmatched)) runsGone += Math.min(n, Math.max(0, before.get(k)! - (after.get(k) ?? 0) - Math.max(0, count(a, k) - count(b, k))));
   const unmatched = new Set(now.unmatched.map(id)), elsewhere = new Set([...others].filter(([d]) => d !== was.date).flatMap(([, d]) => d.trips.map(id)));
   const buses = tripsBy(now.trips, t => t.vehicleId ?? '');
   const why = { otherDay: 0, noTimetableTrip: 0, secondCopy: 0, busOnOtherTrip: 0, notFound: 0, shortNotFound: 0 };

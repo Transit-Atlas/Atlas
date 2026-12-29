@@ -62,6 +62,10 @@ describe('comparing a saved day with the new one', () => {
     const lone = [{ route: '1', tripId: 'u', vehicleId: 'v', firstT: 1, lastT: 2 }];
     expect(compareDay(day(D1, [], lone), day(D1, []))).toMatchObject({ runsGone: 1, smaller: true });
     expect(compareDay(day(D1, [], lone), day(D1, [trip('1', 'u')]))).toMatchObject({ runsGone: 0, smaller: false });
+    // Two runs under one id, or a run beside a trip of that id: the id is still there, and one of them isn't.
+    expect(compareDay(day(D1, [], [...lone, ...lone]), day(D1, [], lone))).toMatchObject({ runsGone: 1, smaller: true });
+    expect(compareDay(day(D1, [trip('1', 'u')], lone), day(D1, [trip('1', 'u')]))).toMatchObject({ runsGone: 1, smaller: true });
+    expect(compareDay(day(D1, [trip('1', 'u')], lone), day(D1, [trip('1', 'u')], lone))).toMatchObject({ gone: 0, runsGone: 0, smaller: false });
   });
   it('says where each trip that is gone went', () => {
     const was = day(D1, [trip('1', 'a'), trip('1', 'a', 500), trip('1', 'b'), trip('1', 'c'), trip('1', 'd', 100, 'bus'), trip('1', 'e')]);
