@@ -67,6 +67,13 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     expect(row.allDestinations![LATE]).toBe(words[LATE]);
     expect(read({}).allDestinations![LATE]).toMatch(/to 1(:\d\d)? AM$/);
   });
+  it('never starts every destination together after a row that keeps the part\'s start: GO 15 at 02619, Brantford\'s from 9 AM', () => {
+    const MID = 'Midday (9 AM–3 PM)', row = { towards: 'Brantford', direction: 1, periods: { [MID]: 'Every 106 min from 9 AM to 2:59 PM' } };
+    const at3 = [...trips('Brantford', [at(8, 0), at(14, 59), at(18, 0)]), ...trips('Aldershot', [at(11, 28), at(12, 40), at(13, 50)])];
+    const all = (rows: Array<{ towards: string; direction: number; periods: Record<string, string> }>) => (withStopLongestWaits({ routes: [{ route: '373', destinations: rows, allDestinations: { [MID]: 'Every 70 min from 9 AM to 3 PM' } }] }, [{ trips: at3 }], new Map([['373', '373']])).routes[0] as unknown as { allDestinations: Record<string, string> }).allDestinations[MID];
+    expect(all([row, { towards: 'Aldershot', direction: 1, periods: { [MID]: 'Every 70 min from 11:28 AM to 1:50 PM' } }])).toBe('Every 70 min from 9 AM to 3 PM');
+    expect(all([{ ...row, periods: { [MID]: '1 trip from 2–3 PM' } }, { towards: 'Aldershot', direction: 1, periods: { [MID]: 'Every 70 min from 11:28 AM to 1:50 PM' } }])).toBe('Every 70 min from 11:28 AM to 2:59 PM');
+  });
   it('counts a bus at the very start of the part: CTA 55 at 14122, 2:00 and then 4:59 AM', () => {
     const words = { [NIGHT]: 'Every 40 min from 2 AM to 6 AM' };
     expect(read(words, trips('Steeles', [at(0, 8), at(0, 33), at(1, 0), at(1, 30), at(2, 0), at(4, 59), at(5, 24), at(5, 44), ...every(at(6, 2), at(23, 44), 10)])).periods).toEqual(words);

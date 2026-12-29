@@ -123,10 +123,12 @@ function edgesIn(at: readonly number[], start: number, end: number, every: numbe
   return { first: into?.[1] ?? null, last: breaks.find(([a, b]) => inside(a) && b >= end)?.[0] ?? null };
 }
 
-/** Whether words run from the part of the day's own start or to its own end. */
-function runsWhole(words: string, label: string): boolean {
-  const key = PERIOD_KEYS.find(k => periodWithHours(k) === label);
-  return key != null && (words.includes(` from ${clockTime(PERIOD_MINUTES[key].start)} `) || words.endsWith(` to ${clockTime(PERIOD_MINUTES[key].end)}`));
+/** Whether one line's hours in a part of the day start before another's or end after them. */
+function runsOutside(row: string, all: string, label: string): boolean {
+  const start = PERIOD_MINUTES[PERIOD_KEYS.find(k => periodWithHours(k) === label)!].start;
+  const edges = (words: string) => [...words.matchAll(/\d{1,2}(?::\d{2})? [AP]M/g)].map(m => { const t = serviceClockMinutes(m[0])!; return t < start - 1 ? t + MINUTES_PER_DAY : t; });
+  const own = edges(row), whole = edges(all);
+  return own.length > 1 && whole.length > 1 && (own[0] < whole[0] || own.at(-1)! > whole.at(-1)!);
 }
 
 /** Whether a row with a figure is left with no longest wait: a destination's, or every destination together's (one row alone in a part of the day says it for both). */
@@ -179,8 +181,9 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
     const together = oneWay ? waitsOf([sides], shared, r.allDestinations) : {};
     if (Object.keys(together).length) any = true;
     const all = r.allDestinations, cut = all && oneWay ? wordsToOwnEnds([sides], all, nights === 'unread' ? [] : around && nightsOf({ own: sides, ...around }, all => [all])) : all;
-    // A row that keeps the part's own start or end, since its buses can't be told apart, is never outside the line for them all (Hamilton 35 at 356261, "via Garth").
-    const allDestinations = cut && Object.fromEntries(Object.entries(cut).map(([label, words]) => [label, words !== all![label] && destinations.some((row, i) => rows[i].periods?.[label] && row.periods?.[label] === rows[i].periods![label] && figureIn(row.periods![label]) != null && runsWhole(row.periods![label], label)) ? all![label] : words]));
+    // The line for every destination is never narrower than one of its rows: a row can keep the part's own start or end where this one moved (Hamilton 35 at 356261, GO 15 at 02619).
+    const outside = (label: string, words: string) => destinations.some(row => row.periods?.[label] && figureIn(row.periods[label]) != null && runsOutside(row.periods[label], words, label));
+    const allDestinations = cut && Object.fromEntries(Object.entries(cut).map(([label, words]) => [label, words !== all![label] && outside(label, words) ? all![label] : words]));
     return { ...r, destinations, ...(allDestinations ? { allDestinations } : {}), ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
   });
   return {
