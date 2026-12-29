@@ -184,6 +184,19 @@ describe('the release gate, for a route moved to the other agency (CIV-7883)', (
   it('legitimate: still holds the 138 when neither agency would show it, or its own agency lost it while meant to show it', () => {
     for (const hidden of [{ yolobus: ['138'], sacrt: ['138'] }, {}]) expect(gate('yolobus', hidden, without('138')).map(f => f[0])).toEqual(['red']);
   });
+  it('legitimate: needs all three: named as shared, left out here, and shown by the other agency', () => {
+    const passes = (shared: boolean, leftOut: boolean, shownThere: boolean) => {
+      const both = [
+        { slug: 'yolobus', ...(shared ? { shownUnder: { 138: 'sacrt' } } : {}), ...(leftOut ? { excludeRouteShortNames: ['138'] } : {}) },
+        { slug: 'sacrt', ...(shownThere ? {} : { excludeRouteShortNames: ['138'] }) },
+      ];
+      return evaluateAgency({ slug: 'yolobus', live: summary(lines), next: summary(without('138')), service: { shownElsewhere: shownElsewhere('yolobus', both) }, allowMissingLive: true }, [], '20270103')
+        .every(f => f.flag !== 'line-lost' || f.level !== 'red');
+    };
+    const YES_NO = [true, false];
+    const passing = YES_NO.flatMap(a => YES_NO.flatMap(b => YES_NO.map(c => [a, b, c]))).filter(([a, b, c]) => passes(a, b, c));
+    expect(passing).toEqual([[true, true, true]]);
+  });
   it('is not looked for later as a line out for a holiday', () => {
     expect(lostLines(summary(lines), summary(without('138')), { shownElsewhere: { 138: 'sacrt' } })).toEqual([{ line: '138', text: expect.any(String), pass: 'shown-elsewhere' }]);
   });

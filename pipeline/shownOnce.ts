@@ -130,6 +130,11 @@ export function shownElsewhere(slug: string, agencies: readonly ShownOnceAgency[
   }));
 }
 
+/** Of the routes left out for another agency (shownElsewhere), those that agency's files in this release have: the configs say who should show one, the files who does. */
+export function shownInRelease(elsewhere: Record<string, string>, linesOf: (slug: string) => ReadonlySet<string> | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(elsewhere).filter(([route, slug]) => linesOf(slug)?.has(route)));
+}
+
 /** Sets whether an agency leaves the route out, with the reason docs/data/AGENCY_EXCEPTIONS.md needs. */
 export function setHidden(agency: ShownOnceAgency & { exceptionNotes?: Record<string, unknown> }, pair: ShownOncePair, hide: boolean, date: string): void {
   const rest = (agency.excludeRouteShortNames ?? []).filter(r => r !== pair.route);
