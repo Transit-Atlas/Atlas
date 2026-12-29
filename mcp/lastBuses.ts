@@ -85,7 +85,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   const boarded = new Map<string, ReturnType<typeof endAt> | null>();
   // A place is the station where a stop has one, which the list can leave out: then any stop of it names it.
   const stopList = await data.stopsOf(a), stopNames = new Map([...stopList.flatMap(s => (s.parent ? [[s.parent, s.name] as const] : [])), ...stopList.map(s => [s.id, s.name] as const)]);
-  const parentOf = new Map(stopList.flatMap(s => (s.parent ? [[s.id, s.parent] as const] : [])));
+  const parentOf = new Map([...stopList].reverse().map(s => [s.id, s.parent] as const));
   /** Every time people can board the routes' trips at a stop, and which trips, so none of them is said to leave from other stops; null where its times can't be read. */
   const visitsAt = async (stop: string) => {
     const place = parentOf.get(stop) ?? stop;

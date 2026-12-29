@@ -204,7 +204,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     allHistory,
     // CIV-3206: built from the History file this checkout reads, as the release build builds it.
     async historyNetwork(slug) { const ag = (await allHistory())?.find(x => x.slug === slug); return ag ? buildHistoryNetwork(ag) : null; },
-    evict(slug) { features.delete(slug); stopped.delete(slug); ordinary.delete(slug); timetables.delete(slug); },
+    evict(slug) { features.delete(slug); stopLists.delete(slug); stopped.delete(slug); ordinary.delete(slug); timetables.delete(slug); },
   };
   return store;
 }
