@@ -250,6 +250,7 @@ scripts/__tests__/mergeTimeoutRerun-7390.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/mondayRefreshStart-6237.test.ts
 scripts/__tests__/moveTeamIssue-5399.test.ts
+scripts/__tests__/noRealStorage-7888.test.ts
 scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
@@ -297,6 +298,7 @@ scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
+scripts/__tests__/testsOwnSettings-7887.test.ts
 scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts

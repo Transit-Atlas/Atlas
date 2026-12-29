@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio can count only the routes you name between two stops, and says when one of them stops or starts partway through the hours**: asked about Calgary 8 and 105 on a Sunday evening, it counted the 82 too and never said the 105's last bus is at 8:53 PM.
 - **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
 - **Big agencies' routes are ready sooner**: Atlas counted the same buses again for every question a card asked, which slowed large agencies such as the TTC.
 - **Asked about buses "right now" on a holiday, Atlas Studio says what the agency's timetable runs that day**: it gave the ordinary weekday, so Kingston and Ann Arbor, with no buses on December 25, read as running as usual.
