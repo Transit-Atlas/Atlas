@@ -62,6 +62,12 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(namesMatchingNothing(list, 'rtd-denver', [f(gs)])).toEqual([]);
     for (const change of [{ routeId: 'GS2' }, { directionId: 0 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'rtd-denver', [f({ ...gs, ...change })])).toEqual(['rtd-denver::GS::1|Weekday|amPeak']);
   });
+  it('a row named by its direction is found where the card draws it from a sister route (NJ Transit 163S)', () => {
+    const own = { routeId: '56', routeShortName: '163S', directionId: 1, headsign: 'UPPER RIDGEWOOD', day: 'Weekday' }, sister = { routeId: '55', routeShortName: '163', directionId: 0, headsign: 'NEW YORK', day: 'Weekday' };
+    const list = { kind: 'way' as const, names: ['njt::163S::Weekday::late::0'] };
+    expect(namesMatchingNothing(list, 'njt', [f(own), f(sister)])).toEqual([]);
+    expect(namesMatchingNothing(list, 'njt', [f(own)])).toEqual(['njt::163S::Weekday::late::0']);
+  });
   it('a row named by its direction, and by its sign, is missed once either changes (CIV-7057)', () => {
     const own = { routeId: '103', routeShortName: '103', directionId: 1, headsign: 'Decatur & Blue Diamond', day: 'Weekday' };
     const plain = 'rtcsnv::103::Weekday::overnight::1', signed = `${plain}::decatur & blue diamond`, noName = 'cape-cod::::Saturday::evening::0';
