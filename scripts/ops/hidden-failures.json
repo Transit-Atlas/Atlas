@@ -21,7 +21,8 @@
     "Roll up last week": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." }
   },
   "cloudflare-site-test.yml": {
-    "job deploy": { "hides": 1, "why": "Only for the test and beta copies in the daily deploy (report_only), which must not hold a data release. The deploy's cloudflare-report job files an issue naming the copy; the live copy and a hand run fail." }
+    "job deploy": { "hides": 1, "why": "Only for the test and beta copies in the daily deploy (report_only), which must not hold a data release. The deploy's cloudflare-report job files an issue naming the copy; the live copy and a hand run fail." },
+    "Take the History list from the daily deploy": { "hides": 1, "why": "Without it the build uses the saved list of agencies with History. The daily health check raises that list when it is out of date and the deploy couldn't fetch the published one." }
   },
   "daily-feed-check.yml": {
     "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
@@ -72,11 +73,13 @@
   },
   "live-report-refresh.yml": {
     "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
-    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." },
     "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." },
     "Encrypt the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. Nothing is handed on, so the trip-record job fails and shows it." },
     "Download the trip record files (none when a route was not analysed)": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." },
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." }
+  },
+  "live-day-files.yml": {
+    "Make the day files": { "hides": 1, "why": "\"Say when the day files were not made\" opens an issue after a daily run, and the last step fails the run." }
   },
   "live-trip-record.yml": {
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue after a daily run, and the last step fails the run." }
@@ -102,12 +105,19 @@
     "Auto-merge agency pages pull request once checks pass": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." }
   },
   "rebuild-release.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The release is already out. The next morning's daily job makes the table again and opens an issue when it fails." },
     "Download the new feed of each agency whose feedUrl changed": { "hides": 2, "why": "Dry run only: the report names each feed that could not be downloaded." },
     "Reprocess each feed switch on its new feed (dry run)": { "hides": 1, "why": "Dry run only: the step writes an error naming each switch it could not build, and the full reprocess still runs." },
     "Summarize the period figures": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Summarize the trips files": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Record the build settings": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Build Atlas Studio's buses-needed and schedule-change files (dry run)": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
+    "Serve the release files earlier dry runs kept": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Say how many storage reads the kept release files left": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Pack the release files it had to read": { "hides": 3, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share them with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share every folder's list with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share the list of them with later runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
     "Build the Atlas Studio MCP files (dry run)": { "hides": 1, "why": "Dry run only: the run page shows a warning." },
     "Warn while the refresh safety stop is on": { "hides": 1, "why": "Only a warning: whoever starts the rebuild decides." },
     "Move the stamps onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
@@ -127,6 +137,7 @@
     "Commit the spend lines to Atlas-Internal": { "hides": 1, "why": "After three pushes that lose a race with another run it warns instead of failing the calling job; the spend file is kept until a push succeeds." }
   },
   "refresh-feeds.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The release is already out. The next morning's daily job makes the table again and opens an issue when it fails." },
     "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
     "File publisher emails for feeds the gate held": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Report agency ids a config leaves out": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
@@ -165,10 +176,12 @@
     "Report stale builds and thin recorder days": { "hides": 1, "why": "The Live files are already out. \"Say when the stale build report failed\" opens an issue." }
   },
   "vercel-daily-deploy.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The next step opens an issue when it fails." },
     "Call the atlas-beta Deploy Hook (production, main; never fails the run)": { "hides": 1, "why": "The beta site must not stop the main deploy. The failed-deploy issue names it." },
     "Report the MCP answer gate": { "hides": 1, "why": "Only files the issue: the gate itself fails the run." },
     "Smoke check the live MCP": { "hides": 1, "why": "Tries again for two minutes, then fails the step." },
     "Publish the on-demand zones' beta release": { "hides": 1, "why": "The beta zones must not stop the main deploy. The failed-deploy issue names it." },
+    "job history-list": { "hides": 1, "why": "Without it the site builds use the saved list. The daily health check raises that list when it is out of date." },
     "job what-runs": { "hides": 1, "why": "Only writes the log line for each address. Each part's own deploy step fails the run, and going red here would stop a waiting data release." },
     "Fetch this run's list of where each address leads": { "hides": 1, "why": "Without the list, the next step says that where an address leads isn't known." },
     "Report a failed daily deploy": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." },

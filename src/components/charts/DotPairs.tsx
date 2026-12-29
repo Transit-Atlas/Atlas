@@ -56,7 +56,7 @@ const tickLabelClass = (tick: number) => (tick === 0.25 || tick === 0.75 ? 'hidd
 export function DotPairKey({ first, second, series }: { first: string; second: string; series?: DotPairSeries }) {
   const items = [
     { key: 'first' as const, label: first, swatch: 'bg-[var(--text-primary)]' },
-    { key: 'second' as const, label: second, swatch: 'border-2 border-[var(--text-muted)] bg-[var(--bg-panel)]' },
+    { key: 'second' as const, label: second, swatch: 'border-2 border-[var(--text-muted)] bg-[var(--bg-card)]' },
   ];
   return (
     <>
@@ -145,7 +145,7 @@ export default function DotPairs({ groups, label, details, firstHeader, secondHe
                   <span className="relative block h-4 transition-opacity" style={{ opacity: isFaded ? FADED_OPACITY : undefined }} aria-hidden="true">
                     {AXIS_TICKS.map(tick => <span key={tick} className="absolute inset-y-0 w-px bg-[var(--border-primary)]" style={{ left: `${tick * 100}%` }} />)}
                     <span className={`absolute top-[7px] h-[2px] rounded-full bg-[var(--text-muted)] ${SERIES_PART}`} style={{ ...seriesFade(series, 'line'), left: `${low * 100}%`, width: `${(high - low) * 100}%` }} />
-                    <span className={`${DOT} border-2 border-[var(--text-muted)] bg-[var(--bg-panel)] ${SERIES_PART}`} style={{ ...seriesFade(series, 'second'), left: `${pair.second * 100}%` }} />
+                    <span className={`${DOT} border-2 border-[var(--text-muted)] bg-[var(--bg-card)] ${SERIES_PART}`} style={{ ...seriesFade(series, 'second'), left: `${pair.second * 100}%` }} />
                     <span className={`${DOT} bg-[var(--text-primary)] ${SERIES_PART}`} style={{ ...seriesFade(series, 'first'), left: `${pair.first * 100}%` }} />
                   </span>
                   <span className={`text-right ${valueWeight} ${SERIES_PART}`} style={seriesFade(series, 'first')}>{valueText(pair.first)}</span>

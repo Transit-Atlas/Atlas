@@ -4,9 +4,14 @@ import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths'
 
 /** CIV-6257: the clean-up that runs after every publish, over a made-up bucket, once releases take packed files from earlier ones. */
 const bucket = new Map<string, string>();
+const listed: string[] = [];
 vi.mock('../r2.js', () => ({
   r2Get: async (key: string) => bucket.get(key) ?? null,
-  r2ListObjects: async (prefix: string) => [...bucket.keys()].filter(k => k.startsWith(prefix)).map(key => ({ key, size: bucket.get(key)!.length })),
+  r2ListOneLevel: async (prefix: string) => {
+    const under = [...bucket.keys()].filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length));
+    return { folders: [...new Set(under.filter(k => k.includes('/')).map(k => k.split('/')[0]))], objects: under.filter(k => !k.includes('/')).map(k => ({ key: prefix + k })) };
+  },
+  r2ListObjects: async (prefix: string) => [...bucket.keys()].filter(k => { listed.push(prefix); return k.startsWith(prefix); }).map(key => ({ key, size: bucket.get(key)!.length })),
   r2DeleteKeys: async (keys: string[]) => { for (const k of keys) bucket.delete(k); return keys.length; },
 }));
 const { pruneOldReleases } = await import('../pruneReleases');
@@ -44,6 +49,53 @@ describe('old-release clean-up with reused files', () => {
     await pruneOldReleases({ dryRun: false });
     expect(packs(1)).toEqual([]);
     expect(packs(7)).toHaveLength(6);
+  });
+
+  // CIV-7815: today's shape. The live release takes most agencies' files, and MCP files, from releases that aren't kept.
+  it('keeps every file the live release takes from an older release, and what a release missing from the list takes', async () => {
+    const agency = (n: number, slug: string) => ['', '-stops', '-stretches'].map(s => `atlas/releases/${id(n)}/agencies/${slug}${s}.json`);
+    const names = (n: number, agencyReuse: Record<string, string>) => bucket.set(`atlas/releases/${id(n)}/manifest.json`, JSON.stringify({ releaseId: id(n), agencyReuse }));
+    for (const slug of ['ttc', 'yrt', 'drt']) for (const k of agency(1, slug)) bucket.set(k, slug);
+    publish(1, ['ttc', 'yrt', 'drt'], {});
+    names(1, {});
+    for (const n of [2, 3, 4, 5]) {
+      publish(n, ['go'], n === 5 ? { 'agencies/ttc': id(1) } : n === 3 ? { 'agencies/yrt': id(1) } : {});
+      names(n, n === 5 ? { ttc: id(1) } : n === 3 ? { yrt: id(1) } : {});
+    }
+    bucket.set(RELEASE_POINTER_KEY, JSON.stringify({ releaseId: id(5), agencyReuse: { ttc: id(1) } }));
+    // Release 3 fell off the list, so 2, 4 and 5 are kept by name and 3 is left alone.
+    bucket.set(RELEASE_HISTORY_KEY, JSON.stringify((JSON.parse(bucket.get(RELEASE_HISTORY_KEY)!) as Array<{ releaseId: string }>).filter(r => r.releaseId !== id(3))));
+    await pruneOldReleases({ dryRun: false });
+    const left = [...bucket.keys()].filter(k => k.startsWith(`atlas/releases/${id(1)}/`));
+    const mcp = (slug: string) => ['rows.pack', 'rows.pack.json', 'stops.json'].map(f => `${releaseMcpPrefix(id(1))}/agencies/${slug}/${f}`);
+    expect(left.sort()).toEqual([...agency(1, 'ttc'), ...agency(1, 'yrt'), ...mcp('ttc'), ...mcp('yrt')].sort());
+    expect([2, 3, 4, 5].map(n => packs(n).length)).toEqual([3, 3, 3, 3]);
+  });
+
+  // CIV-7873: a clean-up listed every file of every release, about 100 paid listings.
+  it('lists the files of the releases it deletes, and of no other', async () => {
+    for (const n of [1, 2, 3, 4, 5]) publish(n, ['ttc'], {});
+    listed.length = 0;
+    await pruneOldReleases({ dryRun: false });
+    expect([...new Set(listed)].sort()).toEqual([`atlas/releases/${id(1)}/`, `atlas/releases/${id(2)}/`]);
+  });
+
+  it('counts no folder as a release that has only a marker in it, so the ways back are three real ones', async () => {
+    for (const n of [1, 2, 3, 4]) publish(n, ['ttc'], {});
+    for (const k of [...bucket.keys()]) if (k.startsWith(`atlas/releases/${id(3)}/`)) bucket.delete(k);
+    bucket.set(`atlas/releases/${id(3)}/`, '');
+    await pruneOldReleases({ dryRun: false });
+    expect([1, 2, 4].map(n => packs(n).length)).toEqual([3, 3, 3]);
+  });
+
+  it('deletes no agency file while a newer release that is still going up has no manifest yet', async () => {
+    const key = `atlas/releases/${id(1)}/agencies/ttc.json`;
+    bucket.set(key, 'ttc');
+    for (const n of [1, 2, 3, 4]) { publish(n, ['ttc'], {}); bucket.set(`atlas/releases/${id(n)}/manifest.json`, '{}'); }
+    bucket.set(`atlas/releases/${id(9)}/agencies/yrt.json`, 'yrt');
+    await pruneOldReleases({ dryRun: false });
+    expect(bucket.has(key)).toBe(true);
+    expect(packs(1)).toEqual([]);
   });
 
   it('deletes nothing when a kept release cannot say what it reuses', async () => {

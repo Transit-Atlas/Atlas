@@ -40,8 +40,18 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # CIV-7839: the public address refuses GitHub's machines, so these are read from storage with keys that can only read, in a step
+      # of its own: the check below is given the ids of the other keys under the same names, to look up when they end.
+      - name: Read the live release, the list of releases and the History list
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/ops/health-data.ts "$RUNNER_TEMP/health-data.json"
       - name: Check errors and tokens
         env:
+          HEALTH_DATA: ${{ runner.temp }}/health-data.json
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           # Reads the daily deploy's and Monday refresh's run lists (section 4); actions: read above is all it gets.
           GITHUB_TOKEN: ${{ github.token }}
@@ -60,7 +70,6 @@ jobs:
           LINEAR_API_KEY_BUG_TRIAGE: ${{ secrets.LINEAR_API_KEY_BUG_TRIAGE }}
           LINEAR_API_KEY_DATA_WATCH: ${{ secrets.LINEAR_API_KEY_DATA_WATCH }}
           LINEAR_API_KEY_FEED_WATCH: ${{ secrets.LINEAR_API_KEY_FEED_WATCH }}
-          LINEAR_API_KEY_DECISION_CHECK: ${{ secrets.LINEAR_API_KEY_DECISION_CHECK }}
           ANTHROPIC_API_KEY_BUG_TRIAGE: ${{ secrets.ANTHROPIC_API_KEY_BUG_TRIAGE }}
           ANTHROPIC_API_KEY_DATA_WATCH: ${{ secrets.ANTHROPIC_API_KEY_DATA_WATCH }}
           ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}

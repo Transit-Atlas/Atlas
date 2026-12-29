@@ -30,6 +30,8 @@ const REAL = { dry_run: 'false' };
 export const TIMED_JOBS: readonly TimedJob[] = [
   // Daily
   { workflow: 'r2-ops-check.yml', inputs: REAL, minute: 50, hours: [6] },
+  // CIV-7824: before the Live jobs below, which read yesterday's recordings from the file this makes.
+  { workflow: 'live-day-files.yml', inputs: { mode: 'write', scheduled: 'true' }, minute: 35, hours: [8] },
   { workflow: 'live-report-refresh.yml', inputs: { mode: 'publish', scheduled: 'true' }, minute: 20, hours: [11, 14, 19] },
   { workflow: 'health-check.yml', inputs: REAL, minute: 20, hours: [11] },
   // `scheduled`: the 14:xx and 19:xx runs are backups that skip once the day's refresh succeeded (CIV-2177), and Studio's
@@ -39,8 +41,6 @@ export const TIMED_JOBS: readonly TimedJob[] = [
   { workflow: 'live-trip-record.yml', inputs: { mode: 'write', scheduled: 'true' }, minute: 5, hours: [13] },
   { workflow: 'daily-feed-check.yml', inputs: REAL, minute: 5, hours: [14] },
   { workflow: 'data-landed-check.yml', minute: 35, hours: [15] },
-  // CIV-5841: the past-decision check on items Waiting on Ryan, every hour (it skips itself until its Linear key exists).
-  { workflow: 'decision-check.yml', minute: 35, hours: Array.from({ length: 24 }, (_, h) => h) },
   // Mondays
   { workflow: 'agency-gaps-weekly.yml', minute: 5, hours: [11], weekday: MONDAY },
   { workflow: 'r2-inventory-weekly.yml', minute: 5, hours: [11], weekday: MONDAY },

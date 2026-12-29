@@ -1,4 +1,5 @@
 #!/usr/bin/env npx tsx
+import '../../shared/count-reads.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
 import JSZip from 'jszip';

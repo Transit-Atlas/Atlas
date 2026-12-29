@@ -4,6 +4,7 @@ import { branchDisplayPeriodHeadway, buildRouteFacts } from './routeFacts';
 import { earliestFeedExpiry, isAgencyFeedExpired } from './feedAvailability';
 import { shortDate } from './dateText';
 import { readCardAtMapStop } from './routeCardMapStop';
+import { tripStartsOf } from './routeCardSetOffRows';
 import { markTripsLeftOut } from './tripsLeftOut';
 
 /** The route card's route for one day and period: its features, lettered variants folded in (CIV-844: each Compare map's card). */
@@ -13,7 +14,8 @@ export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayer
   // every feature first (the whole TTC on each call, several calls a render) held Studio's route card back by seconds, and
   // a fresh copy also missed buildRouteFacts's cache every time. The same features come back, in the same order.
   const onDay = (p: ShapeProperties) => !!p.routeId && (p.day === undefined || p.day === currentDay);
-  const withSlug = (slug: string, f: GeoJSON.Feature) => ({ ...f, properties: { ...f.properties, agencySlug: slug } });
+  const withSlug = (slug: string, f: GeoJSON.Feature) => ({ ...f, properties: { ...f.properties, agencySlug: slug,
+    tripStarts: tripStartsOf(nonCorridorLayers[slug], f.properties as unknown as ShapeProperties, currentDay) } });
   let features: GeoJSON.Feature[] = [];
   for (const [layerSlug, fc] of Object.entries(nonCorridorLayers)) {
     for (const f of fc.features) {

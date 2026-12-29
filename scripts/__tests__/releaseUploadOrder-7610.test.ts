@@ -189,3 +189,10 @@ describe('refuse-uploaded-rerun.sh', () => {
   });
   it('is valid bash', () => { execFileSync('bash', ['-n', join(root, '.github/scripts/refuse-uploaded-rerun.sh')]); });
 });
+
+// CIV-7815: both publish a release from the older commit that built it, with today's publish script put on top. That script needs the
+// list's reader, and an older commit's clean-up would delete a release the list lacks.
+it.each(['publish-built-release.yml', 'publish-pending-release.yml'])('%s publishes with today\'s clean-up and the list it deletes by', file => {
+  const line = read(`.github/workflows/${file}`).split('\n').find(l => l.includes('"$FIX_SHA" --'))!;
+  for (const f of ['pipeline/publish-data-release.ts', 'pipeline/pruneReleases.ts', 'pipeline/releasePrune.ts', 'pipeline/searchPrune.ts', 'shared/releaseHistory.ts', 'shared/count-reads.mjs']) expect(`${line} `).toContain(` ${f} `);
+});

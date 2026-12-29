@@ -33,29 +33,27 @@ import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
 import { MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, isPackFile, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
 import { packFolder } from './packFolder';
+import { carryServiceDates } from './serviceDatesFile';
+import type { ServiceDateTable } from '../shared/serviceDates';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
-import { agencyFileKey, agencyHolder, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { agencyFileKey, agencyHolder, TIMETABLE_SUFFIX } from '../shared/agencyReuse.js';
+import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../shared/releaseTimetable.js';
 import { BUILD_DIR, BUILT_RELEASE_FILE, RELEASE_AGENCIES_DIR } from '../pipeline/builtRelease.js';
-import { readHeldFile, readHeldRun } from '../pipeline/heldRunFiles.js';
 import { cutList } from './listCut.js';
 
-assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--held-files': 'flag', '--live-release': 'flag', '--build-only': 'flag', '--upload-built': 'flag', '--count-writes': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--live-release': 'flag', '--build-only': 'flag', '--upload-built': 'flag', '--count-writes': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const dataDir = opt('--data-dir');
 const only = opt('--only')?.split(',').filter(Boolean);
-const timetablePrefix = opt('--timetable-prefix');
 const liveRelease = args.includes('--live-release');
 // CIV-7610: the release workflows build every file first and upload only once nothing can fail but the upload itself.
 const buildOnly = args.includes('--build-only'), uploadBuilt = args.includes('--upload-built');
 if ((buildOnly && (uploadBuilt || dryRun)) || (liveRelease && (buildOnly || uploadBuilt))) throw new Error('--build-only and --upload-built go alone, and never with --live-release.');
-if (timetablePrefix && !/^atlas\/runs\/[A-Za-z0-9_-]+$/.test(timetablePrefix)) throw new Error(`--timetable-prefix must be atlas/runs/<run id>, got ${timetablePrefix}.`);
-// CIV-7610: a rebuild's timetables are still on this machine: they go up after its release has passed every check.
-const heldRun = args.includes('--held-files') ? readHeldRun(timetablePrefix) : null;
 const work = resolve('tmp/mcp-release');
 const routes = join(work, 'routes');
 const out = join(work, 'out');
@@ -64,26 +62,28 @@ const manifestPath = resolve('tmp/atlas-release-manifest.json');
 // CIV-4852 (Ryan, 2026-12-09, picked 1): --live-release names the release the public pointer (atlas/release.json) serves now,
 // read from the public address with a cache-bust as publish-data-release reads it, instead of a local build's manifest. It
 // writes only that release's mcp/ folder: no pointer, tiles or GeoJSON.
-async function livePointer(): Promise<AgencyFilePointer> {
+async function livePointer(): Promise<TimetablePointer> {
   const res = await fetch(`${r2PublicUrl('atlas/release.json')}?v=${Date.now().toString(36)}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Could not read atlas/release.json: HTTP ${res.status}.`);
   const live = await res.json() as Partial<ReleaseManifest>;
   if (!live.releaseId || !/^release-[a-z0-9]+$/.test(live.releaseId)) throw new Error('atlas/release.json has no valid releaseId.');
   const agencyPrefix = releaseAgenciesPrefix((live as ReleaseManifest).releaseId);
   if (live.agencyPrefix !== agencyPrefix) throw new Error(`atlas/release.json's agencyPrefix is not ${agencyPrefix}.`);
-  return { releaseId: live.releaseId, agencyPrefix, agencyReuse: live.agencyReuse };
+  return { releaseId: live.releaseId, agencyPrefix, agencyReuse: live.agencyReuse, agencyTimetables: live.agencyTimetables, sourcePrefix: live.sourcePrefix };
 }
 // CIV-7610: with --build-only the release isn't uploaded yet: its manifest and agency files are in build-pmtiles' folder. A resumed
 // rebuild has no such folder: its release is already in R2, named by the local manifest.
 const builtReleaseFile = resolve(BUILD_DIR, BUILT_RELEASE_FILE);
-const localBuild = buildOnly && existsSync(builtReleaseFile) ? (JSON.parse(readFileSync(builtReleaseFile, 'utf8')) as { manifest: AgencyFilePointer }).manifest : null;
+const localBuild = buildOnly && existsSync(builtReleaseFile) ? (JSON.parse(readFileSync(builtReleaseFile, 'utf8')) as { manifest: TimetablePointer }).manifest : null;
+/** Is the agency's copy in this release still in the build's folder? */
+const builtHere = (slug: string): boolean => !!localBuild && agencyHolder(localBuild, slug) === localBuild.releaseId;
 /** One of the release's agency files: from the build's folder, or from the release that holds it in R2. */
 const agencyFile = async (slug: string, suffix = ''): Promise<string | null> => {
-  if (!localBuild || agencyHolder(localBuild, slug) !== localBuild.releaseId) return r2Get(agencyFileKey(release!, slug, suffix)); // CIV-6370: where the release holds it
+  if (!builtHere(slug)) return r2Get(agencyFileKey(release!, slug, suffix)); // CIV-6370: where the release holds it
   const file = resolve(BUILD_DIR, RELEASE_AGENCIES_DIR, `${slug}${suffix}.json`);
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
 };
-const release = localBuild ? localBuild : liveRelease ? await livePointer() : existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) as AgencyFilePointer : null;
+const release = localBuild ? localBuild : liveRelease ? await livePointer() : existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) as TimetablePointer : null;
 if (!release && !dryRun) throw new Error('No tmp/atlas-release-manifest.json: run build-pmtiles first (or use --dry-run).');
 const releaseId = release?.releaseId ?? `dry-run-${process.env.GITHUB_RUN_ID ?? 'local'}`;
 
@@ -92,6 +92,7 @@ const catalog = (JSON.parse(readFileSync(resolve('public/data/catalog-public.jso
 
 const missing: string[] = [];
 let unpackedCount = 0;
+let datesKept: Awaited<ReturnType<typeof carryServiceDates>> = null;
 const hosted = await hostedReads();
 const cannotPack = hosted.cannot(MCP_READS_PACKS, 'packs'), cannotReuse = hosted.cannot(MCP_READS_REUSE, 'reused files');
 
@@ -122,6 +123,7 @@ async function buildFiles(): Promise<void> {
   } else console.log('Studio files: MCP_LIVE_BUCKET not set, so only those this run built (tmp/studio).');
 
   let timetables = 0;
+  const sharedTimetables: string[] = [];
   let stopEdgeFiles = 0;
   // 1. Route files, one flat folder of <slug>.json (the layout the disk store reads with ATLAS_MCP_DATA_DIR).
   if (dataDir) {
@@ -139,14 +141,15 @@ async function buildFiles(): Promise<void> {
       const body = await agencyFile(slug);
       if (body == null) { missing.push(slug); return; }
       writeFileSync(join(routes, `${slug}.json`), body);
-      // CIV-3205: the timetable this run staged (--timetable-prefix, the run prefix), else the published one; none is fine.
-      const tt = (heldRun ? readHeldFile(heldRun, slug, '-timetable') : timetablePrefix ? await r2Get(`${timetablePrefix}/${slug}-timetable.json`) : null) ?? await r2Get(`atlas/${slug}-timetable.json`);
+      // CIV-7775: the release's own timetable; the shared one only for a release that has none. None at all is fine.
+      const tt = builtHere(slug) ? await agencyFile(slug, TIMETABLE_SUFFIX) : await readReleaseTimetable(release!, slug, r2Get, s => sharedTimetables.push(s));
       if (tt != null) { writeFileSync(join(routes, `${slug}-timetable.json`), tt); timetables++; }
       // CIV-5390: the stop-edges file the app reads beside the agency file; without it stop_frequency read each row's trips
       // at its measuring stop (YRT 85 at Rutherford GO Platform 5, Evening: "5 trips" where 2 leave).
       const edges = await agencyFile(slug, '-stop-edges');
       if (edges != null) { writeFileSync(join(routes, `${slug}-stop-edges.json`), edges); stopEdgeFiles++; }
     }), 6);
+    if (sharedTimetables.length) console.log(sharedTimetableLine(releaseId, sharedTimetables));
   }
   console.log(`Route files: ${catalog.length - missing.length} of ${catalog.length} public agencies${missing.length ? ` (none for ${missing.sort().join(', ')})` : ''}.${dataDir ? '' : ` Timetables: ${timetables}. Stop edges: ${stopEdgeFiles}.`}`);
 
@@ -164,6 +167,13 @@ async function buildFiles(): Promise<void> {
   const env = { ...process.env, ATLAS_ROOT: process.cwd(), ATLAS_MCP_DATA_DIR: routes, ATLAS_MCP_HISTORY_FILE: resolve(historyFile), ATLAS_MCP_RELEASE: releaseId };
   const run = spawnSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'mcp/splitRelease.ts', out, ...(only ?? [])], { env, stdio: 'inherit' });
   if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.status}).`);
+
+  // 3a. CIV-7507: what each of the next weeks' dates runs. Only the live table's entries that still hold are carried over here; the rest are
+  // made after this by mcp/releaseServiceDates.ts, a step of its own, so the table can never hold a release.
+  datesKept = await carryServiceDates(out, routes, catalog, releaseId, async () => {
+    const live = dataDir ? null : await r2Get(`${releaseMcpPrefix((await livePointer()).releaseId)}/${splitPaths.serviceDates}`);
+    return live ? JSON.parse(live) as ServiceDateTable : null;
+  });
 
   // Live figures (CIV-1860) are not in the release: they go to a private bucket (mcp/releaseLivePrivate.ts).
 
@@ -183,7 +193,7 @@ async function buildFiles(): Promise<void> {
 }
 
 /** CIV-7610: what --build-only leaves beside the files for --upload-built. */
-interface BuiltMcp { releaseId: string; missing: string[]; unpackedCount: number }
+interface BuiltMcp { releaseId: string; missing: string[]; unpackedCount: number; datesKept: typeof datesKept }
 const builtMcpFile = join(work, 'built.json');
 if (uploadBuilt) {
   if (!existsSync(builtMcpFile)) throw new Error(`No ${builtMcpFile}: run releaseMcpFiles.ts --build-only first.`);
@@ -191,6 +201,7 @@ if (uploadBuilt) {
   if (was.releaseId !== releaseId) throw new Error(`The MCP files were built for ${was.releaseId}, not for ${releaseId}.`);
   missing.push(...was.missing);
   unpackedCount = was.unpackedCount;
+  datesKept = was.datesKept;
 } else await buildFiles();
 
 // 4. Upload what changed, manifest last.
@@ -248,7 +259,7 @@ async function plan(checkReader = true): Promise<{ send: string[]; reuse: Record
   }
   return { ...planReuse(releaseId, built, earlier, ownUsable), why };
 }
-const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort() } as Record<string, unknown>;
+const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort(), serviceDates: datesKept } as Record<string, unknown>;
 const say = (p: Awaited<ReturnType<typeof plan>>) => {
   const groups = Object.keys(p.reuse).length;
   const reused = [...built.keys()].filter(f => { const g = mcpReuseGroup(f); return g != null && g in p.reuse; }).length;
@@ -270,7 +281,7 @@ if (dryRun) {
   writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`Dry run: ${files.length} files, ${bytes} bytes. Keys:\n${files.map(f => `  ${prefix}/${f}`).join('\n')}`);
 } else if (buildOnly) {
-  writeFileSync(builtMcpFile, JSON.stringify({ releaseId, missing: missing.sort(), unpackedCount } satisfies BuiltMcp));
+  writeFileSync(builtMcpFile, JSON.stringify({ releaseId, missing: missing.sort(), unpackedCount, datesKept } satisfies BuiltMcp));
   console.log(`Built ${files.length} MCP files (${report.megabytes} MB) for ${releaseId}; nothing uploaded. Upload them with --upload-built.`);
 } else {
   const p = await plan();

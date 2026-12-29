@@ -2,7 +2,7 @@
  * A row's own departures in a period (CIV-1074), shared by the pipeline's noOwnServiceByPeriod and the stop card (#1904).
  * Fewer than MIN_OWN_DEPARTURES of its own in a period means the row does not run there itself.
  */
-import { MINUTES_PER_DAY, PERIOD_MINUTES, type PeriodKey } from './config.js';
+import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from './config.js';
 
 export const MIN_OWN_DEPARTURES = 3;
 
@@ -58,6 +58,54 @@ export function stretchRowWithoutOwnTrips(p: {
   return ownDeparturesInPeriod(p.departuresByHour, period) < MIN_OWN_DEPARTURES;
 }
 
+interface RowStops {
+  stopOrder?: readonly string[];
+  stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>>;
+  arriveOnlyStops?: string[];
+  dropOffOnlyStops?: string[];
+}
+
+/** A row's own trips at its stops in one period. */
+interface StopCounts {
+  /** The most at any of its stops, listed in its order or not. */
+  most: number;
+  /** The most at a stop in its order. */
+  mostInOrder: number;
+  /** The fewest and most at the stops people can board at, before the last. */
+  leaves: { fewest: number; most: number };
+}
+
+export interface RowStopCounts {
+  /** How many stops in its order have a count, and how many people can board at before the last do. */
+  counted: number;
+  leaving: number;
+  at: Record<PeriodKey, StopCounts>;
+}
+
+const stopCounts = new WeakMap<object, { from: RowStops; counts: RowStopCounts }>();
+
+/**
+ * CIV-7748: a row's own trips at its stops, every period counted in one pass and kept with the row's data. The card asks for them many times a
+ * row, and counting every stop each time made loading an agency half as slow again. Counted afresh when any list it reads is another one.
+ */
+export function rowStopCounts(p: RowStops): RowStopCounts {
+  const own = p.stopOwnDepartures;
+  const kept = own && stopCounts.get(own);
+  if (kept && kept.from.stopOrder === p.stopOrder && kept.from.arriveOnlyStops === p.arriveOnlyStops && kept.from.dropOffOnlyStops === p.dropOffOnlyStops) return kept.counts;
+  const inOrder = (p.stopOrder ?? []).filter(id => own?.[id] != null).map(id => own![id]);
+  const leaves = (p.stopOrder ?? []).slice(0, -1).filter(id => own?.[id] != null && rowBoardsAt(p, id)).map(id => own![id]);
+  const all = Object.values(own ?? {});
+  const count = (at: Partial<Record<PeriodKey, number>> | undefined, period: PeriodKey) => at?.[period] ?? 0;
+  const at = Object.fromEntries(PERIOD_KEYS.map(period => [period, {
+    most: Math.max(0, ...all.map(a => count(a, period))),
+    mostInOrder: Math.max(0, ...inOrder.map(a => count(a, period))),
+    leaves: { fewest: Math.min(...leaves.map(a => count(a, period))), most: Math.max(...leaves.map(a => count(a, period))) },
+  }])) as Record<PeriodKey, StopCounts>;
+  const counts = { counted: inOrder.length, leaving: leaves.length, at };
+  if (own) stopCounts.set(own, { from: { stopOrder: p.stopOrder, arriveOnlyStops: p.arriveOnlyStops, dropOffOnlyStops: p.dropOffOnlyStops }, counts });
+  return counts;
+}
+
 /**
  * CIV-5144 (Ryan, 2026-12-11, picked 1, "1"): a card row is hidden in any period where it has no trips of its own: none of its
  * own trips (its headsign's, stopOwnDepartures) leaves any of its stops in the period (Yakima 2 "to City Hall", a short trip
@@ -66,8 +114,8 @@ export function stretchRowWithoutOwnTrips(p: {
  */
 export function rowHasNoOwnTrips(p: { stopOrder?: readonly string[]; stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>> }, period: PeriodKey | 'all'): boolean {
   if (period === 'all' || !p.stopOwnDepartures || !p.stopOrder?.length) return false;
-  const counted = p.stopOrder.filter(id => p.stopOwnDepartures![id] != null);
-  return counted.length > 0 && counted.every(id => (p.stopOwnDepartures![id][period] ?? 0) === 0);
+  const counts = rowStopCounts(p);
+  return counts.counted > 0 && counts.at[period].mostInOrder === 0;
 }
 
 /** CIV-5144: a card row value with nothing beside its name: no figure, no words, not limited, not "Irregular". */

@@ -75,6 +75,8 @@ interface Props {
   onClick?: () => void;
   /** While the sparkline is hovered: keep the row's pre-hover size so the card does not jump. */
   holdLayout?: boolean;
+  /** Where the size before pointing is kept, when another copy of this row reads it too; else the row keeps its own. */
+  heldSize?: React.RefObject<HeldSize | null>;
   /** A trailing chevron: the row opens a list (Live's direction rows). Off by default. */
   chevron?: boolean;
   /** Any other figure at the right end of the row, in place of a frequency (Live's vehicle delay). */
@@ -92,7 +94,7 @@ interface Props {
 /** Longer than this, a value counts as long: a plain value or range ("every 60–120 min", 16) stays beside the name. */
 export const LONG_VALUE_CHARS = 16;
 
-export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = IRREGULAR_PERIOD_SHORT_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, holdLayout = false, chevron = false, value, estimatedTimes = false }: Props) {
+export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = IRREGULAR_PERIOD_SHORT_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, heldSize: heldSizeProp, holdLayout = false, chevron = false, value, estimatedTimes = false }: Props) {
   const interactive = !!(onHoverStart && onHoverEnd);
   const clickable = !!onClick;
   const faded = dimmed || branchDimmed;
@@ -127,7 +129,8 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
   // 9:45 AM, then every 8 min"): it is never narrower than its longest word, and the value column gives way instead.
   const labelMinWidth = listRow ? 'min-w-[max(6rem,min-content)]' : labelFit ? 'min-w-max' : 'min-w-[6rem]';
   // Measured only while not held, so the held size is always the pre-hover layout.
-  const heldSize = React.useRef<HeldSize | null>(null);
+  const ownSize = React.useRef<HeldSize | null>(null);
+  const heldSize = heldSizeProp ?? ownSize;
   React.useLayoutEffect(() => {
     if (holdLayout || !rowRef.current) return;
     heldSize.current = {

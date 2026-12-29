@@ -5,6 +5,7 @@
  */
 import { LIVE_MIN_HEALTHY_DAYS_PER_WEEK } from '../shared/rules/live';
 import type { LiveV3 } from '../shared/liveDashboard';
+import type { StoredPart } from '../shared/storedText';
 
 /** The one file that says which run each agency's Studio Live files are in. Written last, in one write. */
 export const STUDIO_LIVE_POINTER = 'studio-live/current.json';
@@ -13,12 +14,45 @@ export const STUDIO_LIVE_KEEP_RUNS = 3;
 
 export const studioLiveRunPrefix = (runId: string) => `studio-live/runs/${runId}/`;
 
+/** One joined object: where each of its files ends, in bytes. With `br`, each file in it is compressed on its own (CIV-7760). */
+export interface StudioLivePack { file: string; ends: number[]; br?: true }
+
+/** The most one joined object holds, so the job never keeps more than this in memory for an upload. */
+const PACK_MAX_BYTES = 64 * 1024 * 1024;
+
+/**
+ * CIV-7705: an agency's files joined, a few objects in place of about 250. A reader asks for one file's bytes, so opening
+ * one takes one read of the same size as before.
+ */
+export function* packStudioFiles(files: Iterable<{ body: Uint8Array; br?: boolean }>, max = PACK_MAX_BYTES): Generator<{ pack: StudioLivePack; body: Buffer }> {
+  let bodies: Uint8Array[] = [], ends: number[] = [], br = false, n = 0;
+  const done = () => { const out = { pack: { file: `pack-${++n}.bin`, ends, ...(br ? { br: true as const } : {}) }, body: Buffer.concat(bodies) }; bodies = []; ends = []; return out; };
+  for (const f of files) {
+    const end = ends.at(-1) ?? 0;
+    if (ends.length && (end + f.body.length > max || br !== !!f.br)) yield done();
+    br = !!f.br;
+    bodies.push(f.body);
+    ends.push((ends.at(-1) ?? 0) + f.body.length);
+  }
+  if (ends.length) yield done();
+}
+
+/** Each of an agency's files by name, with the object it is in. */
+export function studioFilePlaces(a: Pick<StudioLiveAgency, 'files' | 'packs'>): Map<string, { file: string; part?: StoredPart }> {
+  if (!a.packs) return new Map(a.files.map(f => [f, { file: f }]));
+  const places = a.packs.flatMap(p => p.ends.map((end, i) => ({ file: p.file, part: { offset: p.ends[i - 1] ?? 0, length: end - (p.ends[i - 1] ?? 0), ...(p.br ? { br: true as const } : {}) } })));
+  if (places.length !== a.files.length) throw new Error(`The pointer names ${a.files.length} files, and its joined ones hold ${places.length}.`);
+  return new Map(a.files.map((f, i) => [f, places[i]]));
+}
+
 export interface StudioLiveAgency {
   /** The run that holds this agency's files. */
   run: string;
   builtAt: string;
   /** File names under `studio-live/runs/<run>/<slug>/`. */
   files: string[];
+  /** CIV-7705: the run's files joined into a few, in the order of `files`. Without it each is an object of its own. */
+  packs?: StudioLivePack[];
   thisWeekGoodDays: number;
   lastWeekGoodDays: number;
 }

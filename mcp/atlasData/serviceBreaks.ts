@@ -51,6 +51,9 @@ function directionBreaks(starts: readonly number[]): Array<{ at: Break; usual: n
   return gaps.filter(emptyHour).map(at => ({ at, usual: usualWaitAround(gaps, at) })).filter(({ at, usual }) => isLongWait(at, usual));
 }
 
+/** CIV-7404: when these trips start again after the one at `at`, where the wait between is a break by the same rule (CIV-7012); null where it is only their usual wait. */
+export const breakAfter = (starts: readonly number[], at: number): number | null => directionBreaks(starts).find(b => b.at[0] === at)?.at[1] ?? null;
+
 /**
  * Atlas-Internal#1890: the breaks in the timetable's own trip starts, so they are on the same clock as first and last: a direction's
  * from its starts, and the whole route's (CIV-7012) from every direction's starts together. The rows' breaks are read at a stop along

@@ -7,6 +7,7 @@
  *
  * Usage: npx tsx scripts/corridors/count-stretches.ts <out.json> <slug> [<slug>...]
  */
+import '../../shared/count-reads.mjs';
 import { writeFileSync } from 'node:fs';
 import { findCombinedStretches, stretchFeatures, type CombinedStretch, type RouteLineFeature } from '../../pipeline/combinedStretches';
 import { collapseBunched } from '../../shared/combinedService';
@@ -19,9 +20,12 @@ import { metresBetween, lonLatPoint } from '../../shared/geoDistance';
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY } from '../../shared/rules/paths';
 import { DAY_BIT, VISIT_FIELDS, splitTimetable, tripsBetween, type Timetable } from '../../shared/timetable';
 import { placeOfStop, stretchReading } from '../../pipeline/combinedStretches';
-import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { agencyFileKey } from '../../shared/agencyReuse';
+import { publicBucketGetter } from '../../pipeline/releaseDiffBaseline';
+import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../../shared/releaseTimetable';
 
 const base = (process.env.VITE_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
+const getText = publicBucketGetter(base);
 const get = async <T>(key: string): Promise<T> => { const r = await fetch(`${base}/${key}`); if (!r.ok) throw new Error(`${key}: ${r.status}`); return r.json() as Promise<T>; };
 /** A wait's public tier rank, 0 the most frequent. */
 const tier = publicTierIndex;
@@ -44,10 +48,12 @@ function skippers(t: Timetable, s: CombinedStretch, bit: number): number {
 }
 
 const [out, ...slugs] = process.argv.slice(2);
-const release = await get<AgencyFilePointer>(RELEASE_POINTER_KEY);
+const release = await get<TimetablePointer>(RELEASE_POINTER_KEY);
 const report: Record<string, unknown> = {};
 for (const slug of slugs) {
-  const t = await get<Timetable>(`atlas/${slug}-timetable.json`);
+  const text = await readReleaseTimetable(release, slug, getText, s => console.warn(sharedTimetableLine(release.releaseId, [s])));
+  if (text == null) throw new Error(`${slug}: no timetable.`);
+  const t = JSON.parse(text) as Timetable;
   const lines = await get<{ features: RouteLineFeature[] }>(agencyFileKey(release, slug));
   const placeOf = placeOfStop(t);
   const perDay: Record<string, unknown> = {};
