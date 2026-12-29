@@ -6,7 +6,7 @@ import { splitTimetable, type Timetable } from '../shared/timetable';
 const LATE = 'Late (11 PM–2 AM)';
 vi.mock('./atlasData', async original => ({
   ...(await original<object>()),
-  stopFrequency: async () => ({ matched: 'Alpha St', routes: [{ route: '29', destinations: [{ towards: 'Beta', direction: 0, periods: { [LATE]: 'Every 20 min from 11 PM to 2 AM' } }], allDestinations: { [LATE]: 'Every 20 min from 11 PM to 2 AM' } }], routeIdsRead: null, stopIdsRead: ['A1'], noNumber: [] }),
+  stopFrequency: async () => ({ matched: 'Alpha St', routes: [{ route: '29', destinations: [{ towards: 'Beta', direction: 0, periods: { [LATE]: 'Every 20 min from 11 PM to 2 AM' } }] }], routeIdsRead: null, stopIdsRead: ['A1'], noNumber: [] }),
 }));
 const data = await import('./atlasData'), { handlers } = await import('./tools');
 
@@ -25,14 +25,13 @@ async function lateOn(day: string, failing?: number, run = trips) {
     stops: async () => [{ id: 'A1', name: 'Alpha St', lat: 43.71, lon: -79.41, routeIds: ['29'] }, { id: 'B1', name: 'Beta St', lat: 43.72, lon: -79.41, routeIds: ['29'] }],
     timetableIndex: async () => index, timetableShard: async (_: string, n: number) => { if (++reads === failing) throw new Error('not read'); return shards[n].places; },
   } as never);
-  const r = (await handlers.stop_frequency({ agency: 'FX', stop_id: 'A1', day })) as { routes: Array<{ destinations: Array<{ periods: Record<string, string> }>; allDestinations: Record<string, string> }> };
-  return { all: r.routes[0].allDestinations[LATE], words: r.routes[0].destinations[0].periods[LATE], reads };
+  const r = (await handlers.stop_frequency({ agency: 'FX', stop_id: 'A1', day })) as { routes: Array<{ destinations: Array<{ periods: Record<string, string> }> }> };
+  return { words: r.routes[0].destinations[0].periods[LATE], reads };
 }
 
 it('ends each night at its own last bus', async () => {
   expect((await lateOn('Saturday')).words).toBe('Every 20 min from 11 PM to 1 AM');
   expect((await lateOn('Sunday')).words).toBe('Every 20 min from 11 PM to 1:40 AM');
-  expect((await lateOn('Saturday')).all).toBe('Every 20 min from 11 PM to 1 AM');
 });
 
 it('keeps the words where the next day\'s file can\'t be read', async () => {

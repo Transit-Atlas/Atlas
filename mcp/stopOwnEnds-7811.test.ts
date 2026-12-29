@@ -59,43 +59,26 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     // The next day has no bus here: the night's last is the day's own, before midnight.
     expect(late(saturday, { before: weekday, next: null })).toBe('Every 22 min from 11 PM to 11:38 PM');
   });
-  it('never gives every destination together an earlier end than a row that keeps the part\'s own: Hamilton 35 at 356261, "via Garth"', () => {
-    const words = { [LATE]: 'Every 35 min from 11 PM to 2 AM' }, day = [{ trips: [...trips('Steeles via Garth', every(at(6, 0), at(25, 0), 60)), ...trips('Steeles', every(at(6, 26), at(25, 26), 60))] }];
-    const read = (first: Record<string, string>) => withStopLongestWaits({ routes: [{ route: '373', allDestinations: words, destinations: [{ towards: 'Steeles via Garth', direction: 1, periods: first }, { towards: 'Steeles', direction: 1, periods: {} }] }] }, day, new Map([['373', '373']])).routes[0];
-    const row = read({ [LATE]: 'Every 70 min from 11 PM to 2 AM' });
-    expect((row.destinations[0] as { periods: Record<string, string> }).periods[LATE]).toBe('Every 70 min from 11 PM to 2 AM');
-    expect(row.allDestinations![LATE]).toBe(words[LATE]);
-    expect(read({}).allDestinations![LATE]).toMatch(/to 1(:\d\d)? AM$/);
+  it('leaves a route\'s words where it has two rows that way, and its line for every destination: GCRTA 26-26A at 02806, CityLink NAVY at 1973', () => {
+    const EVENING = 'Evening (7–11 PM)', words = { [EVENING]: 'Every 29 min from 7 PM to 11 PM' }, together = { [EVENING]: 'Every 28 min from 7 PM to 11 PM' };
+    const buses = [...trips('Turners Station', every(at(17, 19), at(22, 22), 30)), ...trips('Dundalk', [at(19, 39)])];
+    const card = (destinations: Array<{ towards: string; direction: number; periods: Record<string, string> }>) =>
+      withStopLongestWaits({ routes: [{ route: '373', destinations, allDestinations: together }] }, [{ trips: buses }], new Map([['373', '373']])).routes[0] as unknown as { destinations: Array<{ periods: Record<string, string> }>; allDestinations: Record<string, string> };
+    const both = card([{ towards: 'Turners Station', direction: 1, periods: words }, { towards: 'Dundalk', direction: 1, periods: { [EVENING]: '1 trip from 7–8 PM' } }]);
+    expect([both.destinations[0].periods, both.allDestinations]).toEqual([words, together]);
+    // A row the other way doesn't count.
+    const other = card([{ towards: 'Turners Station', direction: 1, periods: words }, { towards: 'Dundalk', direction: 0, periods: {} }]);
+    expect(other.destinations[0].periods).toEqual({ [EVENING]: 'Every 29 min from 7 PM to 10:19 PM' });
   });
-  it('never starts every destination together after a row that keeps the part\'s start: GO 15 at 02619, Brantford\'s from 9 AM', () => {
-    const MID = 'Midday (9 AM–3 PM)', row = { towards: 'Brantford', direction: 1, periods: { [MID]: 'Every 106 min from 9 AM to 2:59 PM' } };
-    const at3 = [...trips('Brantford', [at(8, 0), at(14, 59), at(18, 0)]), ...trips('Aldershot', [at(11, 28), at(12, 40), at(13, 50)])];
-    const all = (rows: Array<{ towards: string; direction: number; periods: Record<string, string> }>) => (withStopLongestWaits({ routes: [{ route: '373', destinations: rows, allDestinations: { [MID]: 'Every 70 min from 9 AM to 3 PM' } }] }, [{ trips: at3 }], new Map([['373', '373']])).routes[0] as unknown as { allDestinations: Record<string, string> }).allDestinations[MID];
-    expect(all([row, { towards: 'Aldershot', direction: 1, periods: { [MID]: 'Every 70 min from 11:28 AM to 1:50 PM' } }])).toBe('Every 70 min from 9 AM to 3 PM');
-    expect(all([{ ...row, periods: { [MID]: '1 trip from 2–3 PM' } }, { towards: 'Aldershot', direction: 1, periods: { [MID]: 'Every 70 min from 11:28 AM to 1:50 PM' } }])).toBe('Every 70 min from 11:28 AM to 2:59 PM');
-  });
-  it('reads the widest of a row\'s hours: TTC 300 at 573 gives two sets, to 9 AM and to 8:21', () => {
-    const row = { towards: 'Kennedy', direction: 0, periods: { [AM]: 'Every 10 min from 6 AM to 9 AM; with every branch that shares this stretch counted together, every 5 min from 6 AM to 8:21 AM' } };
-    const kennedy = trips('Kennedy', every(at(5, 1), at(7, 41), 10)), park = trips('Victoria Park Stn', every(at(7, 46), at(8, 26), 5));
-    const got = withStopLongestWaits({ routes: [{ route: '373', destinations: [row, { towards: 'Victoria Park Stn', direction: 0, periods: { [AM]: 'Every 5 min from 8:12 AM to 9 AM' } }], allDestinations: { [AM]: 'Every 5 min from 6 AM to 9 AM' } }] }, [{ trips: [...kennedy, ...park].map(t => ({ ...t, direction: 0 })) }], new Map([['373', '373']]));
-    expect((got.routes[0] as unknown as { allDestinations: Record<string, string> }).allDestinations[AM]).toBe('Every 5 min from 6 AM to 9 AM');
-  });
-  it('keeps a row\'s end where a bus whose sign has no row leaves after it, unless a line for every destination counts it: CityLink NAVY at 1973', () => {
+  it('keeps a lone row\'s end where a bus to another place leaves after it', () => {
     const EVENING = 'Evening (7–11 PM)', words = { [EVENING]: 'Every 29 min from 7 PM to 11 PM' };
-    const buses = [...trips('Turners Station', every(at(17, 19), at(22, 22), 30)), ...trips('Turner Station', [at(22, 50), at(23, 37), at(24, 38)])];
-    expect(read(words, buses).periods).toEqual(words);
-    const beside = { towards: 'Dundalk', direction: 1, periods: { [EVENING]: '1 trip from 7–8 PM' } };
-    expect(read(words, buses, [beside]).periods).toEqual(words);
-    // With its own row, that bus is not this one's.
-    expect(read(words, buses, [beside, { towards: 'Turner Station', direction: 1, periods: { [EVENING]: '1 trip from 10–11 PM' } }]).periods).toEqual({ [EVENING]: 'Every 29 min from 7 PM to 10:19 PM' });
-    const all = withStopLongestWaits({ routes: [{ route: '373', destinations: [{ towards: 'Turners Station', direction: 1, periods: words }, beside], allDestinations: { [EVENING]: 'Every 28 min from 7 PM to 11 PM' } }] }, [{ trips: buses }], new Map([['373', '373']]));
-    expect((all.routes[0].destinations[0] as { periods: Record<string, string> }).periods).toEqual({ [EVENING]: 'Every 29 min from 7 PM to 10:19 PM' });
+    expect(read(words, [...trips('Steeles', every(at(17, 19), at(22, 22), 30)), ...trips('Finch', [at(22, 50), at(23, 37), at(24, 38)])]).periods).toEqual(words);
   });
   it('counts a bus at the very start of the part: CTA 55 at 14122, 2:00 and then 4:59 AM', () => {
     const words = { [NIGHT]: 'Every 40 min from 2 AM to 6 AM' };
     expect(read(words, trips('Steeles', [at(0, 8), at(0, 33), at(1, 0), at(1, 30), at(2, 0), at(4, 59), at(5, 24), at(5, 44), ...every(at(6, 2), at(23, 44), 10)])).periods).toEqual(words);
   });
-  it('reads every break of a day with more than one: GCRTA 26-26A at 02806, to Crocker Park at 4:51 AM and from 8 to 9:59 PM', () => {
+  it('reads every break of a day with more than one: 4:51 AM and from 8 to 9:59 PM', () => {
     const EVENING = 'Evening (7–11 PM)';
     expect(read({ [EVENING]: 'Every 60 min from 7 PM to 11 PM' }, trips('Steeles', [at(4, 51), at(20, 0), at(20, 59), at(21, 59)])).periods).toEqual({ [EVENING]: 'Every 60 min from 8 PM to 9:59 PM' });
   });

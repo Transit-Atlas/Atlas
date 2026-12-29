@@ -115,21 +115,12 @@ function nightsOf(way: { own: Reading; before: Reading; next: Reading }, reading
 
 /**
  * The first bus of a part of the day where a break in service runs into it, and the last where one runs out of it, each by CIV-7012's rule for a break. A day can
- * have more than one (GCRTA 26-26A to Crocker Park: from 8 PM to 9:59 PM, and none all afternoon). Null where buses run on past that edge.
+ * have more than one (a bus at 4:51 AM, none all afternoon, then 8 PM to 9:59 PM). Null where buses run on past that edge.
  */
 function edgesIn(at: readonly number[], start: number, end: number, every: number): { first: number | null; last: number | null } {
   const breaks = breaksRoundTheDay(at).filter(([a, b]) => b - a > every + EDGE_GAP_ALLOWANCE_MINUTES), inside = (t: number) => t > start && t < end;
   const into = breaks.map(([a, b]) => (b >= MINUTES_PER_DAY + PERIOD_MINUTES.amPeak.start ? [a - MINUTES_PER_DAY, b - MINUTES_PER_DAY] : [a, b])).find(([a, b]) => inside(b) && a < start);
   return { first: into?.[1] ?? null, last: breaks.find(([a, b]) => inside(a) && b >= end)?.[0] ?? null };
-}
-
-/** Whether one line's hours in a part of the day start before another's or end after them. */
-function runsOutside(row: string, all: string, label: string): boolean {
-  const start = PERIOD_MINUTES[PERIOD_KEYS.find(k => periodWithHours(k) === label)!].start;
-  const edges = (words: string) => [...words.matchAll(/\d{1,2}(?::\d{2})? [AP]M/g)].map(m => { const t = serviceClockMinutes(m[0])!; return t < start - 1 ? t + MINUTES_PER_DAY : t; });
-  const own = edges(row), whole = edges(all);
-  // A row can give two sets of hours (TTC 300 at 573: "… to 9 AM; …every 5 min from 6 AM to 8:21 AM"): the widest counts.
-  return own.length > 1 && whole.length > 1 && (Math.min(...own) < Math.min(...whole) || Math.max(...own) > Math.max(...whole));
 }
 
 /** Whether a row with a figure is left with no longest wait: a destination's, or every destination together's (one row alone in a part of the day says it for both). */
@@ -167,15 +158,10 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
       // A trip whose sign names no place could be any row's: where there are several, none gets a wait that may have skipped it (PVPTA's Silver, 4:52 PM).
       if (!alone && mine.flat().some(t => !stopMatchText(t.towards))) return row;
       const readings = readingsOf(sides);
-      // A bus that way whose sign has no row then, and no line for every destination counts it, may be this row's: its words stay where that bus leaves outside them
-      // (CityLink NAVY at 1973: "Turner Station" at 11:37 PM beside the row "Turners Station"; Ride On 75 at 14832).
-      const signedElsewhere = (t: DirectionTrip, label: string) => { const sign = stopMatchText(t.towards); return rows.some(x => { const at = stopMatchText(x.towards ?? ''); return x.direction === row.direction && x.periods?.[label] != null && (at === sign || placeOf(at) === placeOf(sign)); }); };
-      const wordsOf = (label: string, words: string) => {
-        const loose = (all: Reading): Reading[] => (r.allDestinations?.[label] != null ? [] : [ofWay(all).map(x => x.filter(t => stopMatchText(t.towards) === text || !signedElsewhere(t, label)))]);
-        const at = nights === 'unread' ? [] : around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => [...readingsOf(all, true), ...loose(all)]);
-        return wordsToOwnEnds([...readings, ...loose(sides)], { [label]: words }, at)[label];
-      };
-      return { ...row, ...(row.periods ? { periods: Object.fromEntries(Object.entries(row.periods).map(([label, words]) => [label, wordsOf(label, words)])) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
+      // CIV-7811: only where the route has one row that way, so its words are all that say when buses leave. With several, which row a bus is on can be unclear
+      // (CityLink NAVY at 1973: "Turner Station" beside the row "Turners Station"), so they stay until CIV-7277's step 3.3.
+      const ownEnds = (words: Record<string, string>) => wordsToOwnEnds(readings, words, nights === 'unread' ? [] : around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => readingsOf(all, true)));
+      return { ...row, ...(row.periods && onlyRow ? { periods: ownEnds(row.periods) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
     });
     // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
     // every 60 together), and only where they all go one way.
@@ -189,11 +175,7 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
     const ways = [...new Set(sides.flat().map(t => t.direction))], oneWay = ways.length === 1 && ways[0] != null;
     const together = oneWay ? waitsOf([sides], shared, r.allDestinations) : {};
     if (Object.keys(together).length) any = true;
-    const all = r.allDestinations, cut = all && oneWay ? wordsToOwnEnds([sides], all, nights === 'unread' ? [] : around && nightsOf({ own: sides, ...around }, all => [all])) : all;
-    // The line for every destination is never narrower than one of its rows: a row can keep the part's own start or end where this one moved (Hamilton 35 at 356261, GO 15 at 02619).
-    const outside = (label: string, words: string) => destinations.some(row => row.periods?.[label] && figureIn(row.periods[label]) != null && runsOutside(row.periods[label], words, label));
-    const allDestinations = cut && Object.fromEntries(Object.entries(cut).map(([label, words]) => [label, words !== all![label] && outside(label, words) ? all![label] : words]));
-    return { ...r, destinations, ...(allDestinations ? { allDestinations } : {}), ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
+    return { ...r, destinations, ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
   });
   return {
     ...card, routes,
