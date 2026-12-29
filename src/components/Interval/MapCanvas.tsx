@@ -37,6 +37,7 @@ import { useMapContext, useMapContextPanel } from './map/useMapContext';
 import { useBasemapLoading, useBasemapTheme, useRouteTileLoading } from './map/useMapLoadingEvents';
 import { useRouteTileStatus } from './map/useRouteTileStatus';
 import { useMapClickEvents, useMapClickHandler } from './map/useMapClick';
+import type { ViewportBounds } from '../../hooks/useIntervalStats';
 import { mapSearchText } from './map/searchedLines';
 import { useRouteOverlays } from './map/useRouteOverlays';
 import { useMapInit } from './map/useMapInit';
@@ -168,7 +169,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     hintTimerRef.current = setTimeout(() => setMapHint(null), 2500);
   };
 
-  const { bounds: viewBounds, setBoundsAndZoom } = useViewport();
+  const { setBoundsAndZoom } = useViewport();
+  // This map's own view: the shared one is of whichever map in Compare moved last.
+  const [viewBounds, setViewBounds] = useState<ViewportBounds | null>(null);
   const lineText = useMemo(() => mapSearchText(q, agencies, layers, selectedAgencies, viewBounds), [q, agencies, layers, selectedAgencies, viewBounds]);
   const onDemandStatus = useOnDemandStatus();
   const historyOverlay = useSideHistoryOverlay(secondary);
@@ -210,7 +213,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const selectedAgencySlugRef = useRef(selectedAgencySlug);
   const onOnDemandStopClickRef = useRef(onOnDemandStopClick);
   const onOnDemandZoneClickRef = useRef(onOnDemandZoneClick);
-  const onBoundsChangeRef = useRef(onBoundsChange);
+  const onBoundsChangeRef = useRef<MapCanvasProps['onBoundsChange']>((b, z) => { setViewBounds(b); onBoundsChange(b, z); });
   const onUserMoveRef = useRef(onUserMove);
   onUserMoveRef.current = onUserMove;
   const onMapReadyRef = useRef(onMapReady);
@@ -267,7 +270,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     onOnDemandStopClickRef.current = onOnDemandStopClick;
     onOnDemandZoneClickRef.current = onOnDemandZoneClick;
     selectedAgencySlugRef.current = selectedAgencySlug;
-    onBoundsChangeRef.current = onBoundsChange;
+    onBoundsChangeRef.current = (b, z) => { setViewBounds(b); onBoundsChange(b, z); };
     onTileLoadingChangeRef.current = onTileLoadingChange;
     onBasemapLoadingChangeRef.current = onBasemapLoadingChange;
     onClearSelectionRef.current = onClearSelection;
