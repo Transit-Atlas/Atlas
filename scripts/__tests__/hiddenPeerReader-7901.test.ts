@@ -21,12 +21,18 @@ function calls(text: string): boolean[] {
 }
 
 describe("the release check's reader of hidden agencies (CIV-7901)", () => {
-  const found = readdirSync(DIR, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts') && !f.includes('__tests__'))
-    .flatMap(file => calls(readFileSync(join(DIR, file), 'utf8')).map(ok => ({ file, ok })));
+  const files = readdirSync(DIR, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts') && !f.includes('__tests__'))
+    .map(file => ({ file, text: readFileSync(join(DIR, file), 'utf8') }));
+  const found = files.flatMap(({ file, text }) => calls(text).map(ok => ({ file, ok })));
 
   it('is given by every program that runs the check', () => {
     expect(found.filter(c => !c.ok).map(c => c.file)).toEqual([]);
     expect(found.map(c => c.file).sort()).toEqual(['refresh/refreshAgency.ts', 'release-diff.ts', 'releaseGateRun.ts', 'reprocess-derived-artifacts.ts']);
+  });
+
+  it('is the shared one wherever it is made', () => {
+    const made = files.flatMap(({ file, text }) => [...text.matchAll(/\breadHiddenPeer = (\w+)\(/g)].map(m => `${file}: ${m[1]}`));
+    expect(made.sort()).toEqual(['refresh/state.ts: hiddenPeerReader', 'reprocess-derived-artifacts.ts: hiddenPeerReader']);
   });
 
   it('is missed when a call leaves it out, or passes the reader that asks the live release', () => {
