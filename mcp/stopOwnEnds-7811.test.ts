@@ -70,6 +70,10 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     const other = card([{ towards: 'Turners Station', direction: 1, periods: words }, { towards: 'Dundalk', direction: 0, periods: {} }]);
     expect(other.destinations[0].periods).toEqual({ [EVENING]: 'Every 29 min from 7 PM to 10:19 PM' });
   });
+  it('keeps words that give more than one line', () => {
+    const words = { [NIGHT]: 'Every 30 min from 2 AM to 6 AM; with every branch, every 15 min from 2 AM to 6 AM' };
+    expect(read(words, trips('Steeles', every(at(1, 35), at(4, 35), 30))).periods).toEqual(words);
+  });
   it('keeps words with two waits where the new time would come before the change: NJ Transit 166 at 671 on Saturday, last at 12:10 AM, and 167 at 3173, first at 11:54 AM', () => {
     const words = { [LATE]: 'Every 20 min from 11 PM to 12:12 AM, then every 58 min to 2 AM' }, noon = { [MIDDAY]: 'Every 30 min from 9 AM to 10:30 AM, then every 60 min to 3 PM' };
     expect(read(words, trips('Steeles', every(at(5, 10), at(24, 10), 20))).periods).toEqual(words);
