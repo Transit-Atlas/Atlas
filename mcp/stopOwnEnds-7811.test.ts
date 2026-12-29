@@ -67,4 +67,30 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     expect(row.allDestinations![LATE]).toBe(words[LATE]);
     expect(read({}).allDestinations![LATE]).toMatch(/to 1(:\d\d)? AM$/);
   });
+  it('counts a bus at the very start of the part: CTA 55 at 14122, 2:00 and then 4:59 AM', () => {
+    const words = { [NIGHT]: 'Every 40 min from 2 AM to 6 AM' };
+    expect(read(words, trips('Steeles', [at(0, 8), at(0, 33), at(1, 0), at(1, 30), at(2, 0), at(4, 59), at(5, 24), at(5, 44), ...every(at(6, 2), at(23, 44), 10)])).periods).toEqual(words);
+  });
+  it('reads every break of a day with more than one: GCRTA 26-26A at 02806, to Crocker Park at 4:51 AM and from 8 to 9:59 PM', () => {
+    const EVENING = 'Evening (7–11 PM)';
+    expect(read({ [EVENING]: 'Every 60 min from 7 PM to 11 PM' }, trips('Steeles', [at(4, 51), at(20, 0), at(20, 59), at(21, 59)])).periods).toEqual({ [EVENING]: 'Every 60 min from 8 PM to 9:59 PM' });
+  });
+  it('takes no longer wait on a route that runs all night for its first bus: NYCT S78 at 200697 on Saturday, 5:46 and then 6:19 AM', () => {
+    const words = { [AM]: 'Every 22 min from 6 AM to 9 AM' };
+    expect(read(words, trips('Steeles', [at(2, 15), at(2, 45), at(3, 15), at(3, 45), at(4, 15), at(4, 45), at(5, 16), at(5, 46), at(6, 19), at(6, 49), at(7, 20), at(7, 35), at(7, 50), at(8, 5), at(8, 20), at(8, 50), ...every(at(9, 20), at(25, 49), 20)])).periods).toEqual(words);
+  });
+  it('keeps a weekend night\'s words where the day before or after couldn\'t be read', () => {
+    const words = { [LATE]: 'Every 22 min from 11 PM to 2 AM' };
+    expect((withStopLongestWaits({ routes: [{ route: '373', destinations: [{ towards: 'Steeles', direction: 1, periods: words }] }] }, [{ trips: trips('Steeles', every(at(5, 40), at(23, 52), 22)) }], new Map([['373', '373']]), 'unread').routes[0].destinations[0] as { periods: Record<string, string> }).periods).toEqual(words);
+  });
+  it('leaves the next morning\'s buses out of a weekend night: after 1:40 AM the 3:12 is the next day\'s, not an hourly bus running late', () => {
+    const words = { [LATE]: 'Every 60 min from 11 PM to 2 AM' }, evening = every(at(5, 40), at(23, 40), 60);
+    const day = [{ trips: trips('Steeles', evening) }], next = [{ trips: trips('Steeles', [at(0, 40), at(1, 40), at(3, 12), at(4, 12), ...evening]) }];
+    expect((withStopLongestWaits({ routes: [{ route: '373', destinations: [{ towards: 'Steeles', direction: 1, periods: words }] }] }, day, new Map([['373', '373']]), { before: day, next }).routes[0].destinations[0] as { periods: Record<string, string> }).periods).toEqual({ [LATE]: 'Every 60 min from 11 PM to 1:40 AM' });
+  });
+  it('moves no start where the bus before still came within the wait and the settled allowance', () => {
+    const PM = 'PM peak (3–7 PM)', words = { [PM]: 'Every 120 min from 3 PM to 7 PM' };
+    expect(read(words, trips('Steeles', [at(14, 0), at(16, 5)])).periods).toEqual(words);
+    expect(read(words, trips('Steeles', [at(13, 0), at(16, 5)])).periods).toEqual({ [PM]: 'Every 120 min from 4:05 PM to 7 PM' });
+  });
 });

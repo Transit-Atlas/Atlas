@@ -13,6 +13,7 @@ import { EDGE_GAP_ALLOWANCE_MINUTES } from '../shared/rules/frequency';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { nightStartsAfter } from '../shared/nightStarts';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { breaksRoundTheDay } from './atlasData/serviceBreaks';
 import { serviceClockMinutes } from './atlasData/serviceSpan';
 import { departureMerge, longestWaitIn, onPeriodClock, type DirectionTrip } from './tripData';
 
@@ -77,25 +78,22 @@ function waitsOf(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>,
  * `nights`: on a weekend, each reading's starts on that day's own night (nightsOf). From 2 to 6 AM both the figure and the end are the day's own file's.
  */
 function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, nights?: number[][] | null): Record<string, string> {
-  const agreed = (days: ReadonlyArray<ReturnType<typeof nightOf>>) => { const known = days.filter(d => d != null); return known[0] && known.every(d => d!.first === known[0]!.first && d!.last === known[0]!.last) ? known[0] : null; };
-  const own = agreed(readings.map(r => nightOf(startsOf(r).map(onPeriodClock)))), late = nights ? agreed(nights.map(at => nightOf(at.map(onPeriodClock)))) : own;
-  const out = { ...words };
+  const known = (times: number[][]) => times.filter(at => new Set(at).size > 1), own = known(readings.map(r => startsOf(r).map(onPeriodClock)));
+  const late = nights ? known(nights.map(at => at.map(onPeriodClock))) : own, out = { ...words };
   for (const key of PERIOD_KEYS) {
-    const day = key === 'late' ? late : own;
-    if (!day) continue;
-    const { first, last, gap } = day;
     const label = periodWithHours(key), said = words[label], every = figureIn(said), { start, end } = PERIOD_MINUTES[key];
-    const starts = first > start && first < end, stops = last > start && last < end;
-    // Both inside one part of the day: buses run at each end of it, with the night between.
-    if (every == null || said.includes(';') || gap <= every + EDGE_GAP_ALLOWANCE_MINUTES || (starts && stops && last < first)) continue;
+    if (every == null || said.includes(';')) continue;
+    const edges = (key === 'late' ? late : own).map(at => edgesIn(at, start, end, every)), [edge] = edges;
+    if (!edge || edges.some(e => e.first !== edge.first || e.last !== edge.last)) continue;
+    const { first, last } = edge;
     const from = ` from ${clockTime(start)} `, to = ` to ${clockTime(end)}`;
     // The words' own start or end can be another bus's (GO 33, "every 38 min from 5:40 PM" with this row's last at 5:35), so a start past
     // the end, or an end less than one wait after the start, stays the part's.
     const clock = (words: string, at: RegExp) => { const m = serviceClockMinutes(at.exec(words)?.[1] ?? ''); return m == null ? null : m < start - 1 ? m + MINUTES_PER_DAY : m; };
     const ends = clock(said, / to (\d{1,2}(?::\d{2})? [AP]M)$/);
-    if (starts && ends != null && first < ends) out[label] = said.replace(from, ` from ${clockTime(first)} `);
+    if (first != null && ends != null && first < ends) out[label] = said.replace(from, ` from ${clockTime(first)} `);
     const begins = clock(out[label], / from (\d{1,2}(?::\d{2})? [AP]M) to /);
-    if (stops && out[label].endsWith(to) && begins != null && last - begins >= every) out[label] = `${out[label].slice(0, -to.length)} to ${clockTime(last)}`;
+    if (last != null && out[label].endsWith(to) && begins != null && last - begins >= every) out[label] = `${out[label].slice(0, -to.length)} to ${clockTime(last)}`;
   }
   return out;
 }
@@ -115,11 +113,14 @@ function nightsOf(way: { own: Reading; before: Reading; next: Reading }, reading
   return readingsOf(way.own).map((r, i) => (night ? [...startsOf(r).filter(t => !before!.includes(t + MINUTES_PER_DAY)), ...startsOf(next[i]).map(t => t + MINUTES_PER_DAY).filter(t => night.includes(t))] : []));
 }
 
-/** The longest gap round the clock in these times: the bus before it is the day's last and the one after it the first (TTC 506's first is at 5:29 AM, before the 6 AM the parts of the day start at). */
-function nightOf(at: readonly number[]): { first: number; last: number; gap: number } | null {
-  const times = [...new Set(at)].sort((x, y) => x - y);
-  if (times.length < 2) return null;
-  return times.map((last, i) => { const first = times[(i + 1) % times.length]; return { first, last, gap: first - last + (i + 1 === times.length ? MINUTES_PER_DAY : 0) }; }).reduce((x, y) => (y.gap > x.gap ? y : x));
+/**
+ * The first bus of a part of the day where a break in service runs into it, and the last where one runs out of it, each by CIV-7012's rule for a break. A day can
+ * have more than one (GCRTA 26-26A to Crocker Park: from 8 PM to 9:59 PM, and none all afternoon). Null where buses run on past that edge.
+ */
+function edgesIn(at: readonly number[], start: number, end: number, every: number): { first: number | null; last: number | null } {
+  const breaks = breaksRoundTheDay(at).filter(([a, b]) => b - a > every + EDGE_GAP_ALLOWANCE_MINUTES), inside = (t: number) => t > start && t < end;
+  const into = breaks.map(([a, b]) => (b >= MINUTES_PER_DAY + PERIOD_MINUTES.amPeak.start ? [a - MINUTES_PER_DAY, b - MINUTES_PER_DAY] : [a, b])).find(([a, b]) => inside(b) && a < start);
+  return { first: into?.[1] ?? null, last: breaks.find(([a, b]) => inside(a) && b >= end)?.[0] ?? null };
 }
 
 /** Whether words run from the part of the day's own start or to its own end. */
@@ -139,8 +140,8 @@ function lacksWait(routes: readonly StopRoute[]): boolean {
   });
 }
 
-/** `nights`: on a Saturday or Sunday, the stop's departures the day before and the day after. `timetableRoutes`: the timetable's name for each route on the card (timetableRouteNames). A row whose trips can't be told from another's gets no longest wait. */
-export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T, departures: Sides | null, timetableRoutes: ReadonlyMap<string, string> | null, nights?: { before: Sides | null; next: Sides | null } | null): T & { longestWaitsNote?: string; noLongestWaitNote?: string } {
+/** `nights`: on a Saturday or Sunday, the stop's departures the day before and the day after, or 'unread' where a read failed, so a late part's words stay. `timetableRoutes`: the timetable's name for each route on the card (timetableRouteNames). A row whose trips can't be told from another's gets no longest wait. */
+export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T, departures: Sides | null, timetableRoutes: ReadonlyMap<string, string> | null, nights?: { before: Sides | null; next: Sides | null } | 'unread' | null): T & { longestWaitsNote?: string; noLongestWaitNote?: string } {
   if (!card.routes) return card;
   let any = false;
   const add = (waits: Record<string, string>) => { if (!Object.keys(waits).length) return {}; any = true; return { longestWaits: waits }; };
@@ -148,7 +149,7 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
     const name = timetableRoutes?.get(r.route);
     if (!departures || name == null) return r;
     const sidesOf = (given: Sides | null) => (given ?? []).map(d => (d.trips ?? []).filter(t => t.route === name)), sides = sidesOf(departures);
-    const around = nights && { before: sidesOf(nights.before), next: sidesOf(nights.next) };
+    const around = nights && nights !== 'unread' ? { before: sidesOf(nights.before), next: sidesOf(nights.next) } : null;
     const rows = r.destinations as readonly Destination[];
     const destinations = rows.map(row => {
       const mine = sides.map(s => s.filter(t => t.direction === row.direction)), text = stopMatchText(row.towards ?? '');
@@ -163,7 +164,7 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
       // A trip whose sign names no place could be any row's: where there are several, none gets a wait that may have skipped it (PVPTA's Silver, 4:52 PM).
       if (!alone && mine.flat().some(t => !stopMatchText(t.towards))) return row;
       const readings = readingsOf(sides);
-      return { ...row, ...(row.periods ? { periods: wordsToOwnEnds(readings, row.periods, around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => readingsOf(all, true))) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
+      return { ...row, ...(row.periods ? { periods: wordsToOwnEnds(readings, row.periods, nights === 'unread' ? [] : around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => readingsOf(all, true))) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
     });
     // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
     // every 60 together), and only where they all go one way.
@@ -177,7 +178,7 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
     const ways = [...new Set(sides.flat().map(t => t.direction))], oneWay = ways.length === 1 && ways[0] != null;
     const together = oneWay ? waitsOf([sides], shared, r.allDestinations) : {};
     if (Object.keys(together).length) any = true;
-    const all = r.allDestinations, cut = all && oneWay ? wordsToOwnEnds([sides], all, around && nightsOf({ own: sides, ...around }, all => [all])) : all;
+    const all = r.allDestinations, cut = all && oneWay ? wordsToOwnEnds([sides], all, nights === 'unread' ? [] : around && nightsOf({ own: sides, ...around }, all => [all])) : all;
     // A row that keeps the part's own start or end, since its buses can't be told apart, is never outside the line for them all (Hamilton 35 at 356261, "via Garth").
     const allDestinations = cut && Object.fromEntries(Object.entries(cut).map(([label, words]) => [label, words !== all![label] && destinations.some((row, i) => rows[i].periods?.[label] && row.periods?.[label] === rows[i].periods![label] && figureIn(row.periods![label]) != null && runsWhole(row.periods![label], label)) ? all![label] : words]));
     return { ...r, destinations, ...(allDestinations ? { allDestinations } : {}), ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
