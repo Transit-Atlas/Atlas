@@ -107,6 +107,10 @@ describe('Near you and a route with a trip or two (CIV-7749)', () => {
     expect(nearYou(bays('Kipling Terminal Platform 1', 'Kipling Terminal Platform 2'))).toEqual([]);
     expect(nearYou(bays('Main St', 'Oak St'))).toEqual(['1']);
   });
+  it('reads a wait under a row whose sign names no place, by its end stop\'s name', () => {
+    const noSign = { headsign: '', stopOrder: ['HERE', 'MID', 'END'], endStopId: 'MID', stopHeadways: { HERE: 15 }, stopPeriodHeadways: { HERE: { midday: 15 } }, stopOwnPeriodHeadways: { HERE: { midday: 15 } }, stopOwnDepartures: { HERE: { midday: 4 } } };
+    expect(nearYou([point('HERE', ['1']), point('MID', [], HERE.lat + 0.005, { stopName: 'Mid Plaza' }), row('1', oneTrip(noSign))])).toEqual([]);
+  });
   it('lists the next route in place of one left out', () => {
     const entry = (routeShortName: string) => ({ routeShortName, routeLongName: '', headway: null, noRegular: true, tripsOnly: true as const, distanceMeters: 50 });
     expect(applyNearbyRoutesRule(['1', '2', '3', '4', '5', '6'].map(entry), e => e.routeShortName === '2').map(r => r.routeShortName)).toEqual(['1', '3', '4', '5', '6']);

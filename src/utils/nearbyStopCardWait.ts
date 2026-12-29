@@ -60,7 +60,7 @@ function routeShowsWait({ shortName, longName, branches, noNumber }: StopRoute, 
     const hw = stopRowHeadway(row, period) ?? null, words = stopRowWords({ hw, periodText: row.periodText, tripsText: row.tripsText, overnightCard: row.overnightCard }, period);
     if (words.limited ? namesAWait(words.label) : hw != null) return true;
     const direction = rows.filter(b => b.directionId === row.directionId);
-    return row.sharedEdge != null || (direction.length > 1 && stopRouteLineHeadway(direction, period) != null);
+    return direction[0].sharedEdge != null || (direction.length > 1 && stopRouteLineHeadway(direction, period) != null);
   });
 }
 
@@ -72,8 +72,8 @@ function cardGivesWait(slug: string, features: readonly GeoJSON.Feature[], stopI
   const number = props(own).routeShortName;
   const ids = [...new Set(at.flatMap(p => p.routeIds ?? []))].filter(id => id === routeId || (number && rows.get(id)?.some(f => props(f).routeShortName === number)));
   const lines = ids.flatMap(id => rows.get(id) ?? []);
-  // The card's own stops, and the end stops, which name a row whose sign names no place.
-  const named = [...new Set([...stops, ...lines.map(f => props(f).stopOrder?.at(-1))])].flatMap(id => (id != null && points.get(id)) || []);
+  // The card's own stops, and the rows' own, which name a row whose sign names no place.
+  const named = [...new Set([...stops, ...lines.flatMap(f => [props(f).endStopId, ...props(f).stopOrder ?? []])])].flatMap(id => (id != null && points.get(id)) || []);
   return buildStopRoutes({
     siblingIdsByAgency: { [slug]: new Set(stops) }, routesByAgency: { [slug]: new Set(ids) }, routePeriodBitsByAgency: { [slug]: stopRoutePeriodBits(at as never) },
     layers: { [slug]: { type: 'FeatureCollection', features: [...lines, ...named] } }, day, period, clicked: { slug, stopId, ownIds },
