@@ -94,6 +94,8 @@ jobs:
           if [ "$count" = 0 ]; then exit 0; fi
           export LIVE_DATA="$RUNNER_TEMP/live-data"; mkdir -p "$LIVE_DATA"
           days=$(( ($(date -u -d "$last" +%s) - $(date -u -d "$first" +%s)) / 86400 + 1 ))
+          # The timetable step reads at most 56 days at once (scripts/live/live-gtfs-for-window.ts).
+          if [ "$days" -gt 56 ]; then echo "agency $N: its old days span $days days, and at most 56 can be built at once; nothing was built or replaced"; exit 1; fi
           LABEL="agency $N" DAYS="$days" THROUGH="$last" TRIP_RECORD_AGAIN=1 bash scripts/live/live-trip-record.sh "$agency" < /dev/null
           if [ "$MODE" = compare ]; then
             npx tsx scripts/live/live-trip-replace.ts compare "$N" --new "$LIVE_DATA/trips-out"
