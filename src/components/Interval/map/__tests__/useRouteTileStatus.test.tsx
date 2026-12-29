@@ -79,9 +79,9 @@ describe('useRouteTileStatus (CIV-4091)', () => {
 
   // CIV-7755: unpacking every route in every loaded tile took over a second on a phone, only to learn that there is one.
   describe('reads the tiles themselves only when no route is on screen', () => {
-    const check = (onScreen: string[], inTiles: number) => {
+    const check = (onScreen: string[], inTiles: number, holder = 'atlas-pmtiles') => {
       const handlers: Record<string, () => void> = {}, onLoading = vi.fn();
-      const querySourceFeatures = vi.fn((source: string) => (source === 'atlas-pmtiles' ? Array(inTiles).fill({}) : []));
+      const querySourceFeatures = vi.fn((source: string) => (source === holder ? Array(inTiles).fill({}) : []));
       const map = {
         on: (event: string, fn: () => void) => { handlers[event] = fn; }, off: () => {}, querySourceFeatures,
         queryRenderedFeatures: () => onScreen.map(agencySlug => ({ properties: { agencySlug } })),
@@ -105,8 +105,8 @@ describe('useRouteTileStatus (CIV-4091)', () => {
     });
 
     it('nothing on screen: the tiles are read, and say whether they have routes', () => {
-      for (const [inTiles, available] of [[5, true], [0, false]] as const) {
-        const t = check([], inTiles);
+      for (const [inTiles, available, holder] of [[5, true, 'atlas-pmtiles'], [5, true, 'atlas-overview-pmtiles'], [0, false, 'atlas-pmtiles']] as const) {
+        const t = check([], inTiles, holder);
         act(() => t.handlers.moveend());
         expect(t.answer()).toEqual({ available, fromFiles: ['a', 'b'] });
         expect(t.querySourceFeatures).toHaveBeenCalled();

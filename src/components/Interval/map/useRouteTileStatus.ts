@@ -81,7 +81,7 @@ export function useRouteTileStatus(
     };
 
     // 'sourcedata' fires for every tile that lands, many times a second while panning, and each check
-    // deserialises every loaded route tile. Coalesce those bursts; moveend still checks at once.
+    // reads every route on screen. Coalesce those bursts; moveend still checks at once.
     let sourceDataTimer: number | undefined;
     const checkRouteTilesSoon = () => {
       if (sourceDataTimer !== undefined) return;
