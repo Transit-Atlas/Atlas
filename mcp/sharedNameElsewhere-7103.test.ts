@@ -2,6 +2,7 @@
  * CIV-7103 (Atlas-Internal#2232), the critic's fourth read: a shared name at another agency's stop a short walk away, and
  * tools that have figures for only one of the routes.
  */
+import '../src/test/savedReads';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';

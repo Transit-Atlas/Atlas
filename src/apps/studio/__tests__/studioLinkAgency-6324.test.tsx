@@ -1,5 +1,6 @@
 // CIV-6324 (#2417): a Studio link to one agency opened another: with the map last on Toronto, /studio/live/brampton was rewritten to the TTC within a
 // second, because the map's first known view counted as the map having been moved there (CIV-5797's follow-the-centre rule).
+import '../../../test/savedReads';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
