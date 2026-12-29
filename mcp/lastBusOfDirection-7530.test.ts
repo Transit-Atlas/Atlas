@@ -165,6 +165,19 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(tripWaysAfter({ rows: rows.cta28 }, 'midday', buses(880), 600)).toEqual([]);
     expect(MCP_ANSWER_NOTES.laterFromOtherStops('buses', [{ towards: ['Polo Park'], last: 1424 }, far])).toBe('Other buses on this route leave later from other stops, toward Polo Park; the last leaves at 12:01 AM.');
   });
+  it('gives a list every end the route\'s own line gives, where each way has one wait (CTA 47, weekday late: until 12:59 AM one way and 1:50 the other)', () => {
+    const one = /(?:^|: )Every [\d–]+ min from [^,]+ to ([^,]+)$/, told: string[] = [];
+    for (const [name, own] of Object.entries(rows)) for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight'] as const) {
+      const r = { rows: own, key: name, name, shortName: name, longName: null, mode: 'bus' } as unknown as RouteRows;
+      const line = cardPeriodFor(r, period).schedule, ends = line?.split('; ').map(l => one.exec(l)?.[1]), list = listFigure(r, period);
+      if (!ends?.length || !ends.every(e => e != null) || new Set(ends).size < 2 || !list.shown.startsWith('every ')) continue;
+      told.push(`${name} ${period}`);
+      const [first, last] = [ends[0]!, ends[1]!].map(e => e.replace(/ [AP]M$/, ''));
+      expect(`${told.at(-1)}: ${list.schedule}`).toMatch(new RegExp(`until .*\\b${first}\\b`));
+      expect(`${told.at(-1)}: ${list.schedule}`).toMatch(new RegExp(`until .*\\b${last}\\b`));
+    }
+    expect(told.length).toBeGreaterThan(0);
+  });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {
       const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', stop, 'End'], routes: [['6', '6']], headsigns: ['X'], tripDirections: [...starts, 0].map(() => dirId),

@@ -307,9 +307,10 @@ export function serviceEndsIn(r: Pick<RouteRows, 'rows'>, period: PeriodKey, bus
     // Where a direction gives a line for each branch, no line names its end, so it ends at its last bus from any stop (SEPTA 57 on Sunday night: 3:32 AM at one stop, and buses all night).
     return day && !shared && d.lines.length > 1 && Number.isFinite(day.last) && buses?.runsTo ? { ...day, last: buses.runsTo(d.dirId, day.last, period) } : day;
   });
-  if (!days.length || days.some(d => d == null)) return null;
-  const starts = days.map(d => (d!.first > part.start && d!.first < part.end ? d!.first : part.start));
-  const ends = days.map(d => (d!.last > part.start && d!.last < part.end ? d!.last : part.end));
+  // A way whose own day isn't known fills the part of the day, as the route's own line gives it (Montréal's 354 overnight: to 4:36 AM one way, and to 6 AM the other).
+  if (days.every(d => d == null)) return null;
+  const starts = days.map(d => (d && d.first > part.start && d.first < part.end ? d.first : part.start));
+  const ends = days.map(d => (d && d.last > part.start && d.last < part.end ? d.last : part.end));
   if (starts.every(t => t === part.start) && ends.every(t => t === part.end)) return null;
   return { start: [Math.min(...starts), Math.max(...starts)], end: [Math.min(...ends), Math.max(...ends)] };
 }

@@ -405,12 +405,12 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
     if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: more.length ? `${lines}. ${buses!.say(more)}` : lines, ...(leaves ? { leaves } : {}) };
   }
   const line = cardPeriodFor(r, period, undefined, undefined, buses), ownLine = line.schedule?.replace(line.others ?? '', '') ?? null;
-  const evenWays = !!ownLine?.split('; ').every(l => /(?:^|: )Every [\d–]+ min from [^,]+ to [^,]+$/.test(l));
-  const ends = /^every /.test(f.shown) ? serviceEndsIn(r, period, buses) : null, plain = /^(every [\d–]+ min) until \d{1,2}(?::\d{2})? [AP]M$/.exec(f.shown)?.[1];
+  // Where every way has one wait and its own hours, a list reads them from the route's own line, so the two never disagree. Not where a way gives trips: Winnipeg 74's two to the university aren't every 33 minutes until 2 AM.
+  const ways = /^every /.test(f.shown) ? hoursOfWays(ownLine, period) : null, ends = ways ?? (/^every /.test(f.shown) ? serviceEndsIn(r, period, buses) : null);
+  // The words' one end can be only one way's (Pace 505 on Saturday: 4:37 PM, and the other way runs to 5:10), and words with only a start name no end (AC Transit NX: from 4:45 PM, and the last at 6:15).
+  const plain = /^(every [\d–]+ min) (?:from|until) \d{1,2}(?::\d{2})? [AP]M$/.exec(f.shown)?.[1];
   const everyEnd = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(ownLine, period)
-    // Two ways at their own paces: the words' one end can be only one way's (Pace 505 on Saturday: 4:37 PM, and the other way runs to 5:10).
-    // Not where a way gives trips: Winnipeg 74's two to the university aren't every 33 minutes until 2 AM.
-    ?? (plain && evenWays && ends && clockTime(ends.end[0]) !== clockTime(ends.end[1]) ? scheduleToItsEnds(plain, ends) : null)
+    ?? (plain && ways && (clockTime(ways.end[0]) !== clockTime(ways.end[1]) || (/ from /.test(f.shown) && ways.end[1] < PERIOD_MINUTES[period].end)) ? scheduleToItsEnds(plain, ways) : null)
     : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, ends) : null;
   // The buses that leave later from other stops are said as the route's own answer says them (Muni's T on Saturday: to 11:36 PM, and trains until 12:49 AM).
   const whole = everyEnd ?? scheduleInPeriod(f.shown, period), more = buses && /^every /.test(f.shown) ? [...line.laterWays, ...tripWaysAfter(r, period, buses, Math.max(...timesIn(whole, PERIOD_MINUTES[period].start)))] : [];
@@ -418,6 +418,14 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
   // The map still counts the time to a start or end the words no longer name (QM24, weekday 3–7 PM: "from 4:03 PM" was a bus getting in), so its buses say how often it runs.
   const leaves = f !== read && edgeWait(read.shown, read.waitMinutes) && !edgeWait(f.shown, f.waitMinutes) ? busesEachWay(r, period, buses!, new Set()) : null;
   return { ...f, ...(schedule ? { schedule } : {}), ...(leaves ? { leaves } : {}) };
+}
+
+/** Each way's first start and last end in a route's own schedule line, where every way has one wait from one time to another; null otherwise, or where they all fill the part of the day. */
+function hoursOfWays(line: string | null, period: PeriodKey): { start: [number, number]; end: [number, number] } | null {
+  const { start, end } = PERIOD_MINUTES[period], ways = (line ?? '').split('; ').map(l => (/(?:^|: )Every [\d–]+ min from [^,]+ to [^,]+$/.test(l) ? timesIn(l, start) : []));
+  if (!ways.length || ways.some(w => w.length !== 2)) return null;
+  const from = ways.map(w => w[0]), to = ways.map(w => w[1]);
+  return from.every(t => t === start) && to.every(t => t === end) ? null : { start: [Math.min(...from), Math.max(...from)], end: [Math.min(...to), Math.max(...to)] };
 }
 
 /**
