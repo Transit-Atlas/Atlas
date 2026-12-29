@@ -73,6 +73,18 @@ describe('no test reaches real storage (CIV-7888)', () => {
     expect(takeRefused()).toEqual(ours.map(o => new URL(o).host));
   });
 
+  it('refuses each of these addresses, also where the name ends in a dot', async () => {
+    const hosts = [HOST, 'made-up.s3.amazonaws.com', 'api.cloudflare.com', 'made-up.r2.dev', 'made-up.workers.dev', 'made-up.transitatlas.fyi', 'made-up.googleapis.com'].flatMap(h => [h, `${h}.`]);
+    for (const host of hosts) await expect(new Promise((_, no) => net.connect(443, host).on('error', no)), host).rejects.toThrow(/real storage/);
+    expect(takeRefused()).toEqual(hosts);
+  });
+
+  // The guard's whole point: with its afterEach gone, this passes and so fails the run.
+  it.fails('fails a test whose own code swallows the refusal', async () => { await fetch(`https://${HOST}/x`).catch(() => null); });
+  it('checks once more when the file ends, for a connection made outside a test', () => {
+    expect(readFileSync('src/test/noRealStorage.ts', 'utf8')).toMatch(/^afterAll\(failIfRefused\);$/m);
+  });
+
   it('answers a saved read without connecting', async () => {
     const real = globalThis.fetch;
     try {

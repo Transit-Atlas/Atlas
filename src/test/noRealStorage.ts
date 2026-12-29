@@ -22,13 +22,14 @@ export const STORAGE_KEYS = [
   'CLOUDFLARE_API_TOKEN',
 ] as const;
 for (const key of STORAGE_KEYS) process.env[key] = '';
-/** Two readers take blank keys as missing and turn to a file of read-only keys in the home folder (mcp/liveNowData.ts, local-api/liveReadKeysFile.ts). Both read an empty one here. */
-export const KEY_FILES = ['ATLAS_MCP_R2_READ_ENV', 'ATLAS_LIVE_READ_KEYS_FILE'] as const;
+/** Readers that turn to a key file in the home folder where the keys are blank (mcp/liveNowData.ts, local-api/liveReadKeysFile.ts, local-api/analytics.ts). They read an empty one here. */
+export const KEY_FILES = ['ATLAS_MCP_R2_READ_ENV', 'ATLAS_LIVE_READ_KEYS_FILE', 'GA4_KEY_FILE'] as const;
 for (const name of KEY_FILES) process.env[name] = '/dev/null';
+process.env.GA4_PROPERTY_ID = '';
 
-const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)$/i;
+const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)\.?$/i;
 /** Our own published files, sites and readers (noRealStorage-7888.test.ts checks each address the code reads is here), and Google's figures, whose key is in the home folder (local-api/analytics.ts). */
-const PUBLIC_HOST = /(^|\.)(r2\.dev|transitatlas\.fyi|workers\.dev|googleapis\.com)$/i;
+const PUBLIC_HOST = /(^|\.)(r2\.dev|transitatlas\.fyi|workers\.dev|googleapis\.com)\.?$/i;
 const howToFix = (host: string) => PUBLIC_HOST.test(host) ? 'Import src/test/savedReads.ts, or answer the read in the test' : 'Mock what it reads and writes in pipeline/r2.ts';
 interface Guard { refused: string[] }
 type GuardedConnect = typeof net.Socket.prototype.connect & { guard?: Guard };
