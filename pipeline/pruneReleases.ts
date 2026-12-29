@@ -39,7 +39,7 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
     if (plan.delete.includes(id)) throw new Error(`atlas/release.json references ${id}, which the plan would delete; not pruning.`);
   }
 
-  const byId = new Map<string, Array<{ key: string; size?: number }>>();
+  const byId = new Map<string, Awaited<ReturnType<typeof r2ListObjects>>>();
   for (const id of plan.delete) {
     // Anything not under atlas/releases/<id>/ is never ours to touch.
     byId.set(id, (await r2ListObjects(`atlas/releases/${id}/`)).filter(o => releaseIdOfKey(o.key) === id));
