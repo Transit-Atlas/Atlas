@@ -15,14 +15,17 @@ describe('CIV-7896: the agencies a search names', () => {
 describe('CIV-7896: the frequency pieces a search keeps', () => {
   const layers = { ttc: layer(['504', '504', 'King'], ['95', '95', 'York Mills']), yrt: layer(['1', '1', 'Highway 7']) };
   const pieces = [['ttc', '504'], ['ttc', '95'], ['yrt', '1']].map(([agencySlug, routeId]) => feature({ agencySlug, routeId, color: '#000' }));
-  const kept = (typed: string) => searchedPieces(pieces, typed, agencies, layers).map(f => f.properties?.routeId);
+  const kept = (typed: string) => searchedPieces(pieces, typed, agencies, layers, ['ttc', 'yrt']).map(f => f.properties?.routeId);
   it('are those of the routes it finds and of the agencies it names', () => {
     expect(kept('504')).toEqual(['504']);
     expect(kept('King')).toEqual(['504']);
     expect(kept('York')).toEqual(['95', '1']);
-    expect(kept('no such route')).toEqual([]);
+  });
+  it('are all of them where the text finds no route on the map', () => {
+    expect(kept('King St')).toEqual(['504', '95', '1']);
+    expect(searchedPieces(pieces, 'Highway 7', agencies, layers, ['ttc']).length).toBe(3);
   });
   it('are the very same list with nothing typed, so the map is not redrawn', () => {
-    expect(searchedPieces(pieces, ' ', agencies, layers)).toBe(pieces);
+    expect(searchedPieces(pieces, ' ', agencies, layers, ['ttc', 'yrt'])).toBe(pieces);
   });
 });

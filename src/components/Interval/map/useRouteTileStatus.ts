@@ -127,7 +127,7 @@ export function useRouteTileStatus(
         || (agencyPreviewOnly(a) && a.pmtilesPending))
       .map(a => a.slug));
     const sourceLayers = mapFilteredLayers ?? filteredLayers ?? layers ?? {};
-    const searched = searchedLines(q, agencies);
+    const searched = searchedLines(q, agencies, layers ?? sourceLayers, Object.keys(sourceLayers));
     const features = Object.entries(sourceLayers).flatMap(([slug, collection]) => {
       if (!localSlugs.has(slug)) return [];
       return collection.features.flatMap(feature => {

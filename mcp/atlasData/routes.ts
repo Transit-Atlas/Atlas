@@ -310,6 +310,8 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
     // CIV-7896: a digit inside the number a name starts with ("1" in "Route 7-1", Beaumont) is no route's number either.
     .filter(x => x.rank <= ROUTE_TEXT_STARTS_MAX || x.r.shortName || q.length > 1)
     .filter(x => !longerNumber(publishedRouteNumber({ route_short_name: x.r.shortName, route_long_name: x.r.longName }), query))
+    // CIV-7896: digits that only start a word of a name ("89er South", Tri-Valley) come after a name that gives them whole ("80/89 City Route").
+    .map(x => ({ ...x, rank: x.rank > 0 && !x.r.shortName && whole(x.r) ? ROUTE_TEXT_MATCH_MAX : x.rank }))
     .sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
   return ranked[0]?.r ?? afterLinePrefix(routes, query);
 }

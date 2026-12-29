@@ -32,4 +32,7 @@ describe('a number that starts a route\'s name follows the same rule', () => {
   it('finds no route for a number none of them has', () => {
     expect(['1', '10', '0', '3'].map(q => findRoute(routes, q))).toEqual([null, null, null, null]);
   });
+  it('comes after a name that gives the number whole (Tri-Valley 89)', () => {
+    expect(findRoute([r('89er South'), r('80/89 City Route Mid-Day/City Commuter')], '89')?.name).toBe('80/89 City Route Mid-Day/City Commuter');
+  });
 });
