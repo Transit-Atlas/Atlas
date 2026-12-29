@@ -2,6 +2,7 @@ ok: true
 {
  "agency": "Decatur Public Transit System",
  "day": "Weekday",
+ "today": "Atlas has not read which service Decatur Public Transit System runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "matched": "E WILLIAM ST & N FRANKLIN ST",
  "stopsRead": 1,
  "servedWithoutDepartures": [

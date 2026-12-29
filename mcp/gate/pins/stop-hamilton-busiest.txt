@@ -2,6 +2,7 @@ ok: true
 {
  "agency": "Hamilton Street Railway",
  "day": "Weekday",
+ "today": "Atlas has not read which service Hamilton Street Railway runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "matched": "JAMES at JACKSON",
  "stopsRead": 2,
  "reads": "Departures at JAMES at JACKSON, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",

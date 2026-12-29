@@ -76,6 +76,57 @@ describe('useRouteTileStatus (CIV-4091)', () => {
       window.cancelIdleCallback = original.cic;
     }
   });
+
+  // CIV-7755: unpacking every route in every loaded tile took over a second on a phone, only to learn that there is one.
+  describe('reads the tiles themselves only when no route is on screen', () => {
+    const check = (onScreen: string[], inTiles: number, holder = 'atlas-pmtiles') => {
+      const handlers: Record<string, () => void> = {}, onLoading = vi.fn();
+      const querySourceFeatures = vi.fn((source: string) => (source === holder ? Array(inTiles).fill({}) : []));
+      const map = {
+        on: (event: string, fn: () => void) => { handlers[event] = fn; }, off: () => {}, querySourceFeatures,
+        queryRenderedFeatures: () => onScreen.map(agencySlug => ({ properties: { agencySlug } })),
+        getLayer: () => ({}), isSourceLoaded: () => true, getZoom: () => 10,
+      };
+      const layers = Object.fromEntries(['a', 'b'].map(slug => [slug, { type: 'FeatureCollection' as const, features: [line({ routeId: slug, routeShortName: slug })] }]));
+      const agencies = [{ slug: 'a' }, { slug: 'b' }] as Agency[];
+      const { result, unmount } = renderHook(() => useRouteTileStatus({ current: map as never }, true, {
+        agencies, layers, period: 'all', colorMode: 'default', onTileLoadingChangeRef: { current: onLoading },
+      }));
+      const answer = () => ({ available: result.current.pmtilesRoutesAvailable, fromFiles: result.current.localRouteData.features.map(f => f.properties?.routeId) });
+      return { handlers, querySourceFeatures, onLoading, answer, unmount };
+    };
+
+    it('a route on screen: the tiles are drawing, that agency comes from them, and no tile is read', () => {
+      const t = check(['a'], 5);
+      act(() => t.handlers.moveend());
+      expect(t.answer()).toEqual({ available: true, fromFiles: ['b'] });
+      expect(t.querySourceFeatures).not.toHaveBeenCalled();
+      t.unmount();
+    });
+
+    it('nothing on screen: the tiles are read, and say whether they have routes', () => {
+      for (const [inTiles, available, holder] of [[5, true, 'atlas-pmtiles'], [5, true, 'atlas-overview-pmtiles'], [0, false, 'atlas-pmtiles']] as const) {
+        const t = check([], inTiles, holder);
+        act(() => t.handlers.moveend());
+        expect(t.answer()).toEqual({ available, fromFiles: ['a', 'b'] });
+        expect(t.querySourceFeatures).toHaveBeenCalled();
+        t.unmount();
+      }
+    });
+
+    it('five seconds with no route in the tiles: every agency is drawn from its file and the loading sign ends', () => {
+      vi.useFakeTimers();
+      try {
+        const none = check([], 0), some = check([], 5);
+        act(() => { vi.advanceTimersByTime(5000); });
+        expect(none.answer()).toEqual({ available: false, fromFiles: ['a', 'b'] });
+        expect(none.onLoading).toHaveBeenCalledWith(false);
+        expect(some.answer().available).toBe(true);
+        expect(some.onLoading).not.toHaveBeenCalled();
+        none.unmount(); some.unmount();
+      } finally { vi.useRealTimers(); }
+    });
+  });
 });
 
 describe('paintColorToHex (map export)', () => {

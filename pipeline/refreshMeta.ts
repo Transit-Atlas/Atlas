@@ -2,7 +2,7 @@
  * Pure helpers for refresh.ts feed-metadata stamping.
  * Separated so unit tests can cover stamp decisions without R2.
  */
-import { addYearsYmd, isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
+import { addYearsYmd, isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta, type TemporaryWeekend } from '../shared/feedAvailability.js';
 import { PLACEHOLDER_EXPIRY_YEARS } from '../shared/rules/limits.js';
 
 export interface FeedMetaFields {
@@ -21,6 +21,8 @@ export interface FeedMetaFields {
   temporaryService?: boolean;
   /** CIV-6069: that schedule's last day (YYYY-MM-DD); always there with `temporaryService`. */
   temporaryUntil?: string;
+  /** CIV-7694: the same for its Saturday and Sunday, each with its last day; Atlas Studio reads it. Absent when neither is. */
+  temporaryWeekend?: TemporaryWeekend;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
@@ -331,6 +333,8 @@ export function stampFeedMeta(
     resumeDate?: string | null;
     /** CIV-6069: AgencyFeedResult.temporaryService; cleared when null. */
     temporaryService?: { until: string } | null;
+    /** CIV-7694: AgencyFeedResult.temporaryWeekend; cleared when null. */
+    temporaryWeekend?: TemporaryWeekend | null;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
@@ -383,6 +387,8 @@ export function stampFeedMeta(
     delete agency.temporaryUntil;
     if (opts.temporaryService) Object.assign(agency, { temporaryService: true, temporaryUntil: opts.temporaryService.until });
   }
+  if (opts.temporaryWeekend) agency.temporaryWeekend = opts.temporaryWeekend;
+  else if (opts.temporaryWeekend === null) delete agency.temporaryWeekend;
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;

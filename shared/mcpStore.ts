@@ -9,6 +9,7 @@ import type { AgencyDataLicense } from './agencyCatalog';
 import type { NightServiceFrequency } from './nightService';
 import type { RouteFilterReading } from './routeHeadwayFilter';
 import type { DayName, DayType } from './rules/days';
+import type { ServiceDateTable } from './serviceDates';
 import type { AgencyStopEdges } from './stopEdges';
 import type { PeriodKey } from './config';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
@@ -17,7 +18,7 @@ import type { HistoryNetwork } from './historyNetwork';
 import type { TimetableIndex } from './timetable';
 
 /** One public agency as the catalog lists it. */
-export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; /** The agency's own time zone (its catalog meta), so end-date wording reads its local date. */ timezone?: string | null; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null; /** CIV-6870: most of its usual weekday routes are on a temporary schedule until `temporaryUntil` (AgencyCatalogEntry's fields); both or neither. */ temporaryService?: boolean; temporaryUntil?: string; /** CIV-7090: the date its file lists most of its routes to, YYYYMMDD (AgencyCatalogEntry's field). */ listingEndedOn?: string | null; center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
+export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; /** The agency's own time zone (its catalog meta), so end-date wording reads its local date. */ timezone?: string | null; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null; /** CIV-6870: most of its usual weekday routes are on a temporary schedule until `temporaryUntil` (AgencyCatalogEntry's fields); both or neither. */ temporaryService?: boolean; temporaryUntil?: string; temporaryWeekend?: import('./feedAvailability').TemporaryWeekend; /** CIV-7090: the date its file lists most of its routes to, YYYYMMDD (AgencyCatalogEntry's field). */ listingEndedOn?: string | null; center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
 
 /** A route line from an agency's published route file (GeoJSON LineString), before the map's own normalisation. */
 export interface McpFeature { geometry: { type: string } | null; properties: Record<string, unknown> }
@@ -119,6 +120,8 @@ export interface AtlasStore {
   routeLastDays?(slug: string): Promise<Record<string, string> | null>;
   /** Optional: the agencies that have any, for a store that holds every agency's in one file. */
   agenciesWithStopped?(): Promise<Set<string>>;
+  /** Optional (CIV-7507): what each of the next weeks' dates runs at every agency, or null when this release has no table. A store without it can't tell. */
+  serviceDates?(): Promise<ServiceDateTable | null>;
   /** The ranking index, or null when it hasn't been built for the current data. */
   index(): Promise<IndexedAgency[] | null>;
   /** The routes History has for an agency, in order, as [short name, name]; null when it has none. */

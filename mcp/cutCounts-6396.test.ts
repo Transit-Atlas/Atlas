@@ -3,6 +3,7 @@
  * (routesNamedMore) and the agencies found only in route names (inRouteNamesMore) each count the rest; the notes say
  * "names", since the lists hold distinct names. on_demand_zones' matched stops are covered in mcpOnDemandZones.test.ts.
  */
+import '../src/test/savedReads';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';

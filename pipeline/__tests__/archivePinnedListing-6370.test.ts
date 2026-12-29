@@ -4,6 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ARCHIVE_LISTING_ENV, serializeArchiveListing } from '../archiveListingPin';
 import { r2ListArchiveObjects } from '../r2';
+import { takeRefused } from '../../src/test/noRealStorage';
+
+// The missing bucket is what these two check, so asking for it is no mistake here (CIV-7888).
+const bucketAsked = () => expect(new Set(takeRefused())).toEqual(new Set(['R2_ARCHIVE_BUCKET_NAME asked for']));
 
 const saved = { pin: process.env[ARCHIVE_LISTING_ENV], bucket: process.env.R2_ARCHIVE_BUCKET_NAME };
 afterEach(() => {
@@ -27,12 +31,14 @@ describe('a run with one pinned archive listing lists nothing again (CIV-6370)',
     expect((await r2ListArchiveObjects('gtfs/archive/yrt/'))[0]).toMatchObject({ size: 12, lastModified: null });
     // Outside the pinned prefix it lists the bucket as before.
     await expect(r2ListArchiveObjects('gtfs/live-surface/')).rejects.toThrow(/R2_ARCHIVE_BUCKET_NAME/);
+    bucketAsked();
   });
 
   it('with no pin it lists the bucket', async () => {
     delete process.env[ARCHIVE_LISTING_ENV];
     delete process.env.R2_ARCHIVE_BUCKET_NAME;
     await expect(r2ListArchiveObjects('gtfs/archive/ttc/')).rejects.toThrow(/R2_ARCHIVE_BUCKET_NAME/);
+    bucketAsked();
   });
 
   it('the check right before an archive write reads the live archive, and every rebuild run pins one listing', () => {

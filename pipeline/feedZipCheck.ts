@@ -4,6 +4,7 @@
  * expired) and TTC sat on its last timetable for two months. A rejected source falls through to the next one.
  */
 import JSZip from 'jszip';
+import { isZipBuffer } from './downloadFeed.js';
 import { zipCsvRows, zipEntry, zipSizeProblem, type ZipSizeLimits } from './zipRows.js';
 
 /** True when the file has a data row after its header, read from the start of the entry only (stop_times is large). */
@@ -34,7 +35,7 @@ async function hasDataRow(entry: JSZip.JSZipObject): Promise<boolean> {
  * judged separately.
  */
 export async function feedZipProblem(buf: Buffer, limits: ZipSizeLimits = {}): Promise<string | null> {
-  if (buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
+  if (!isZipBuffer(buf)) {
     return `not a zip file (got ${buf.length} bytes starting ${buf.subarray(0, 4).toString('hex')})`;
   }
   let zip: JSZip;

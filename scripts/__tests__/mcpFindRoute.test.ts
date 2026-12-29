@@ -1,3 +1,4 @@
+import '../../src/test/savedReads';
 import { describe, expect, it } from 'vitest';
 import * as data from '../../mcp/atlasData';
 import { handlers } from '../../mcp/tools';
