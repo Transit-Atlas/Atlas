@@ -11,7 +11,7 @@
  *                                             its checked copy, and each day that would lose a trip is named in --smaller
  *   restore <n>                               puts the copies back
  *
- * Nothing here deletes. A replaced day is no longer older than SAVED_BEFORE, so a second run leaves it alone.
+ * Nothing here deletes. A replaced day is newer than SAVED_BEFORE and isn't its copy, so a second run leaves it alone.
  */
 import '../../shared/count-reads.mjs';
 import { createHash } from 'node:crypto';
@@ -63,9 +63,11 @@ const dayOf = (key: string) => /(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(key)?.[1] ?
 
 export const agencies = (): string[] => [...new Set([...LIVE_TRIP_RECORD_IN_REPORT_REFRESH, ...RECORDER_SLUGS])].filter(s => LIVE_ARCHIVE_SLUGS.includes(s));
 
-/** The agency's saved days with the old start times, oldest first. */
+/** The agency's saved days with the old start times, oldest first. A day put back from its copy is one again, though its file is newer. */
 export async function oldDays(store: Store, slug: string): Promise<(Saved & { date: string })[]> {
-  return (await store.list(`${LIVE_TRIP_RECORD_PREFIX}${slug}/`)).map(o => ({ ...o, date: dayOf(o.key) })).filter(o => o.date && o.at < SAVED_BEFORE).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const copies = new Map((await store.list(`${COPIES_PREFIX}${slug}/`)).map(c => [c.key, c.etag]));
+  return (await store.list(`${LIVE_TRIP_RECORD_PREFIX}${slug}/`)).map(o => ({ ...o, date: dayOf(o.key) }))
+    .filter(o => o.date && (o.at < SAVED_BEFORE || sameTag(o.etag, copies.get(copyKey(o.key)) ?? ''))).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
 function newDays(dir: string, slug: string): Map<string, TripRecordDay> {
@@ -177,10 +179,11 @@ export async function replace(store: Store, slug: string, dir: string, code: str
 
 export async function restore(store: Store, slug: string, say: Say) {
   const copies = await store.list(`${COPIES_PREFIX}${slug}/`);
+  if (!copies.length) throw new Error('there are no copies to put back');
   for (const c of copies) {
     const key = tripRecordKey(slug, dayOf(c.key));
     await store.copy(c.key, key);
-    if (!sameTag(await store.etag(key), c.etag)) throw new Error(`${dayOf(c.key)} was not put back`);
+    if (!sameTag(await store.etag(key), c.etag) || text(await store.get(key)) !== text(await store.get(c.key))) throw new Error(`${dayOf(c.key)} was not put back`);
   }
   say(`${copies.length} old files put back`);
 }

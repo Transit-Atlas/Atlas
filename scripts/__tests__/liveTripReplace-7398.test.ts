@@ -8,9 +8,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { S3Client } from '@aws-sdk/client-s3';
 import { tripRecordKey, type TripRecordDay } from '../../shared/liveTripRecord';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
-import { codeOf, compare, compareDay, copy, COPIES_PREFIX, oldDays, replace, restore, SAVED_BEFORE, type Store } from '../live/live-trip-replace';
+import { codeOf, compare, compareDay, copy, COPIES_PREFIX, oldDays, replace, restore, s3Store, SAVED_BEFORE, type Store } from '../live/live-trip-replace';
 
 const trip = (route: string, tripId: string, start = 100, vehicleId = `v${tripId}`) => ({ route, tripId, directionId: 0, vehicleId, stops: [['A', start, 0], ['B', start + 60, 0], ['C', start + 120, 0]] as [string, number, number][] });
 const day = (date: string, trips: ReturnType<typeof trip>[], unmatched: TripRecordDay['unmatched'] = []): TripRecordDay => ({ schema: 1, agency: 'made-up', date, trips, unmatched });
@@ -99,6 +100,46 @@ describe('replacing the days', () => {
   it('stops when an earlier copy is not the saved file', async () => {
     files.set(COPIES_PREFIX + K1.slice('trips/'.length), { body: gzipSync('{}'), at: 1 });
     await expect(copy(store, 'made-up', say)).rejects.toThrow('is not the saved file');
+  });
+});
+
+describe('start to finish through the storage calls the job makes', () => {
+  /** A bucket that answers the five commands as R2 does: a put with the wrong If-Match is refused, and a missing key is a 404. */
+  const calls: string[] = [];
+  const client = { send: async (c: { constructor: { name: string }; input: { Key: string; Prefix: string; Body: Uint8Array; IfMatch?: string; CopySource: string } }) => {
+    const { Key, Prefix, Body, IfMatch, CopySource } = c.input, name = c.constructor.name.replace('Command', '');
+    calls.push(name);
+    const missing = () => Object.assign(new Error('404'), { $metadata: { httpStatusCode: 404 } });
+    if (name === 'ListObjectsV2') return { Contents: [...files].filter(([k]) => k.startsWith(Prefix)).map(([k, f]) => ({ Key: k, ETag: tag(f.body), LastModified: new Date(f.at) })) };
+    if (name === 'CopyObject') { await store.copy(CopySource.replace(/^[^/]+\//, ''), Key); return {}; }
+    if (!files.has(Key)) throw missing();
+    if (name === 'HeadObject') return { ETag: tag(files.get(Key)!.body) };
+    if (name === 'GetObject') return { Body: { transformToByteArray: async () => files.get(Key)!.body } };
+    if (name === 'PutObject') { if (IfMatch !== tag(files.get(Key)!.body)) throw new Error('412'); files.set(Key, { body: Body, at: SAVED_BEFORE + 1 }); return {}; }
+    throw new Error(name);
+  } } as unknown as S3Client;
+
+  it('copies, replaces, restores byte for byte, can replace again, and never touches another day or agency', async () => {
+    const real = s3Store(client), code = fresh(now1, now2), other = tripRecordKey('made-up-2', D1), newer = tripRecordKey('made-up', '2026-12-26');
+    saved(day('2026-12-26', [trip('1', 'z')]), SAVED_BEFORE + 1);
+    files.set(other, { body: gzipSync('{}'), at: 1 });
+    const before = new Map([...files].map(([k, f]) => [k, f.body])), now = () => new Map([...files].filter(([k]) => k.startsWith('trips/')).map(([k, f]) => [k, f.body]));
+    await compare(real, 'made-up', dir, say);
+    expect(new Set(calls)).toEqual(new Set(['ListObjectsV2', 'GetObject'])); // comparing only reads
+    expect(said.at(-1)).toContain(`code ${code}`);
+    await copy(real, 'made-up', say);
+    await replace(real, 'made-up', dir, code, new Set(), say);
+    expect([read(K1), read(K2)]).toEqual([now1, now2]);
+    expect(await oldDays(real, 'made-up')).toEqual([]); // a second run finds nothing to do
+    await restore(real, 'made-up', say);
+    expect(now()).toEqual(before);
+    await replace(real, 'made-up', dir, code, new Set(), say);
+    expect([read(K1), read(K2)]).toEqual([now1, now2]);
+    expect([files.get(other)!.body, files.get(newer)!.body]).toEqual([before.get(other), before.get(newer)]);
+    expect(calls.some(c => c.startsWith('Delete'))).toBe(false);
+  });
+  it('says so when there is no copy to put back', async () => {
+    await expect(restore(s3Store(client), 'made-up', say)).rejects.toThrow('no copies');
   });
 });
 
