@@ -128,6 +128,13 @@ export async function readLiveSummary(
   return null;
 }
 
+/**
+ * CIV-7901: hidden and staged agencies, for the duplicate check. A release doesn't hold them, so only their working copies are asked
+ * for, as publishing does (releaseGateRun.ts, which says it itself: a publish can run it beside an older copy of this file).
+ */
+export const hiddenPeerReader = (get: (key: string) => Promise<string | null>): ((slug: string) => Promise<ArtifactSummary | null>) =>
+  cachedSummaryReader(slug => readLiveSummary(slug, get, ['atlas']));
+
 /** GET a key from the public bucket; null on 404. A map update keeps a release's agency files it has read (keptOnDisk, CIV-7818). */
 export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) => Promise<string | null> {
   const base = baseUrl.replace(/\/$/, '');
