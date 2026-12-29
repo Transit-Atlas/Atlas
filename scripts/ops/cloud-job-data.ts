@@ -164,7 +164,7 @@ createServer(async (req, res) => {
       return;
     }
     if (req.method === 'GET' && !req.headers.range && !copy.keeps(key)) {
-      const got = await again.file(key, () => get(key), async object => Buffer.from(await object.Body!.transformToByteArray()), wantsNewest(req.url, req.headers));
+      const got = await again.file(key, () => get(key), async object => Buffer.concat((await (object.Body as Readable).toArray() as Array<Buffer | string>).map(part => Buffer.from(part as string))), wantsNewest(req.url, req.headers));
       if ('body' in got) {
         const { status, headers } = publicDataAnswer(got.object);
         res.writeHead(status, headers).end(got.body);
