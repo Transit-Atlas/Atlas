@@ -43,6 +43,7 @@ import {
   writeGateReport,
   type GateCandidate,
 } from './releaseDiff.js';
+import { shownElsewhere, type ShownOnceAgency } from './shownOnce.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 const argv = process.argv.slice(2);
@@ -80,7 +81,7 @@ async function main(): Promise<void> {
     candidates.push(...await runWithConcurrency(slugs.map(slug => async () => ({
       slug,
       next: await readLiveSummary(slug, get, [agencyPrefixFor(newPointer, slug)]) ?? summarizeArtifact('{"features":[]}', null),
-      service: { end: registry.get(slug)?.lastFeedExpiry ?? null },
+      service: { end: registry.get(slug)?.lastFeedExpiry ?? null, shownElsewhere: shownElsewhere(slug, index.agencies as ShownOnceAgency[]) },
       home: { center: registry.get(slug)?.center, names: configNames((registry.get(slug) ?? {}) as Record<string, unknown>) },
     })), 6));
     if (release?.agencyPrefix) livePrefixes = slug => [agencyPrefixFor(release, slug)];
@@ -103,7 +104,7 @@ async function main(): Promise<void> {
     candidates.push({
       slug,
       next,
-      service: dates ? { start: dates.feedStart, end: dates.feedExpiry } : { end: registry.get(slug)?.lastFeedExpiry ?? null },
+      service: { ...(dates ? { start: dates.feedStart, end: dates.feedExpiry } : { end: registry.get(slug)?.lastFeedExpiry ?? null }), shownElsewhere: shownElsewhere(slug, index.agencies as ShownOnceAgency[]) },
       home: { center: registry.get(slug)?.center, names: configNames((registry.get(slug) ?? {}) as Record<string, unknown>) },
     });
   }

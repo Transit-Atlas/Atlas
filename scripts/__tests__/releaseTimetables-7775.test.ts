@@ -109,6 +109,7 @@ const KNOWN: Record<string, string> = {
   'pipeline/build-pmtiles.ts': 'copies the shared one into the release',
   'pipeline/process-gtfs.ts': 'writes it',
   'pipeline/refresh/refreshAgency.ts': 'writes it',
+  'pipeline/refresh/settleShownOnce.ts': 'readReleaseTimetable; the rest writes it back',
   'pipeline/reprocess-derived-artifacts.ts': 'writes it',
   'pipeline/restore-active-feeds.ts': 'writes it',
   'pipeline/runArtifacts.ts': 'the list of files written',
