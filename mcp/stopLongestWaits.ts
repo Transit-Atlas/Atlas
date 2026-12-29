@@ -128,7 +128,8 @@ function runsOutside(row: string, all: string, label: string): boolean {
   const start = PERIOD_MINUTES[PERIOD_KEYS.find(k => periodWithHours(k) === label)!].start;
   const edges = (words: string) => [...words.matchAll(/\d{1,2}(?::\d{2})? [AP]M/g)].map(m => { const t = serviceClockMinutes(m[0])!; return t < start - 1 ? t + MINUTES_PER_DAY : t; });
   const own = edges(row), whole = edges(all);
-  return own.length > 1 && whole.length > 1 && (own[0] < whole[0] || own.at(-1)! > whole.at(-1)!);
+  // A row can give two sets of hours (TTC 300 at 573: "… to 9 AM; …every 5 min from 6 AM to 8:21 AM"): the widest counts.
+  return own.length > 1 && whole.length > 1 && (Math.min(...own) < Math.min(...whole) || Math.max(...own) > Math.max(...whole));
 }
 
 /** Whether a row with a figure is left with no longest wait: a destination's, or every destination together's (one row alone in a part of the day says it for both). */
@@ -166,7 +167,15 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
       // A trip whose sign names no place could be any row's: where there are several, none gets a wait that may have skipped it (PVPTA's Silver, 4:52 PM).
       if (!alone && mine.flat().some(t => !stopMatchText(t.towards))) return row;
       const readings = readingsOf(sides);
-      return { ...row, ...(row.periods ? { periods: wordsToOwnEnds(readings, row.periods, nights === 'unread' ? [] : around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => readingsOf(all, true))) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
+      // A bus that way whose sign has no row then, and no line for every destination counts it, may be this row's: its words stay where that bus leaves outside them
+      // (CityLink NAVY at 1973: "Turner Station" at 11:37 PM beside the row "Turners Station"; Ride On 75 at 14832).
+      const signedElsewhere = (t: DirectionTrip, label: string) => { const sign = stopMatchText(t.towards); return rows.some(x => { const at = stopMatchText(x.towards ?? ''); return x.direction === row.direction && x.periods?.[label] != null && (at === sign || placeOf(at) === placeOf(sign)); }); };
+      const wordsOf = (label: string, words: string) => {
+        const loose = (all: Reading): Reading[] => (r.allDestinations?.[label] != null ? [] : [ofWay(all).map(x => x.filter(t => stopMatchText(t.towards) === text || !signedElsewhere(t, label)))]);
+        const at = nights === 'unread' ? [] : around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => [...readingsOf(all, true), ...loose(all)]);
+        return wordsToOwnEnds([...readings, ...loose(sides)], { [label]: words }, at)[label];
+      };
+      return { ...row, ...(row.periods ? { periods: Object.fromEntries(Object.entries(row.periods).map(([label, words]) => [label, wordsOf(label, words)])) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
     });
     // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
     // every 60 together), and only where they all go one way.
