@@ -3,6 +3,7 @@ import { calendarNameOutlivesEnd, type EndedRoute } from './seasonalPause.js';
 import { TIER_RANK } from './headway-utils.js';
 import { weekEvidence, withOutLines } from './releaseDiffWeek.js';
 import { type GateFlag, halvesOrDoubles, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, publicTier, ROUTE_SHIFT_MAX_LISTED, routeIdOfSignature, RENAME_END_METERS, RENAME_GENERIC_WORDS, LIVE_END_GAP_DAYS, GATE_DAYS, DAY_SHRUNK_RATIO, DAY_SHRUNK_MIN_LIVE } from './releaseDiffRules.js';
+import { lineNumber } from './publishedRouteNumber.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
 import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
@@ -465,7 +466,7 @@ export function lostLines(liveOutput: ArtifactSummary, next: ArtifactSummary, se
     out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week or the ordinary weeks around it`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
   };
   for (const line of missing) {
-    const elsewhere = service?.shownElsewhere?.[line];
+    const elsewhere = service?.shownElsewhere?.[lineNumber(live, line)];
     if (elsewhere) { out.push({ line, text: `${line} left out here on purpose, shown under ${elsewhere}`, pass: 'shown-elsewhere' }); continue; }
     const ids = live.lineRouteIds?.[line] ?? [line];
     const sameId = ids.find(id => newLineByRouteId.has(id));

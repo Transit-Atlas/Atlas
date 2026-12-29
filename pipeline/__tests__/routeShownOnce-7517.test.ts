@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { readFeedTables } from '../feedDates';
-import { publishedRouteNumber } from '../publishedRouteNumber';
+import { lineNumber, publishedRouteNumber } from '../publishedRouteNumber';
 import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce } from '../refresh/settleShownOnce';
 import { evaluateAgency, lostLines, type ArtifactSummary } from '../releaseDiff';
 import { hidesRoute, readRouteCopy, shownElsewhere, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
@@ -207,6 +207,11 @@ describe('the release gate, for a route moved to the other agency (CIV-7883)', (
     const YES_NO = [true, false];
     const passing = YES_NO.flatMap(a => YES_NO.flatMap(b => YES_NO.map(c => [a, b, c]))).filter(([a, b, c]) => passes(a, b, c));
     expect(passing).toEqual([[true, true, true]]);
+  });
+  it("knows Citylink Edmond's routes, whose short names are blank, by the number in their long names", () => {
+    const edmond = { ...summary(['6049', '6053', '40']), lineRouteIds: { 6049: ['6049'], 6053: ['6053'], 40: ['r40'] }, lineLongNames: { 6049: 'Route 1', 6053: 'Route 100X Expresslink', 40: 'Route 9' } };
+    expect(['6049', '6053', '40'].map(line => lineNumber(edmond, line))).toEqual(['1', '100X', '40']);
+    expect(lostLines(edmond, summary(['40']), { shownElsewhere: { 1: 'embark' } }).map(l => [l.line, l.pass])).toEqual([['6049', 'shown-elsewhere'], ['6053', undefined]]);
   });
   it('is not looked for later as a line out for a holiday', () => {
     expect(lostLines(summary(lines), summary(without('138')), { shownElsewhere: { 138: 'sacrt' } })).toEqual([{ line: '138', text: expect.any(String), pass: 'shown-elsewhere' }]);
