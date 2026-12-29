@@ -91,6 +91,19 @@ describe('Near you and a route with a trip or two (CIV-7749)', () => {
     const layers = { t: { type: 'FeatureCollection' as const, features: [...near, row('1', oneTrip({ stopOrder: ['NEXT', 'END'], stopOwnDepartures: { NEXT: { midday: 1 } } }))] } };
     expect(renderHook(() => useNearbyRoutes(HERE, layers, 'Weekday', 'midday')).result.current.map(r => r.nearestStopName)).toEqual(['NEXT']);
   });
+  // Bee-Line 41 at stop 900: the route has a trip or two in the period, and the stop's own card says "every 15".
+  it('leaves it out where a stop card near the person gives it a wait', () => {
+    const wait = { stopHeadways: { HERE: 15 }, stopPeriodHeadways: { HERE: { midday: 15 } }, stopOwnPeriodHeadways: { HERE: { midday: 15 } }, stopOwnDepartures: { HERE: { midday: 4 } } };
+    expect(nearYou([point('HERE', ['1', '9']), row('1', oneTrip(wait)), row('9', everyTen)])).toEqual(['9']);
+    // At another stop within the distance; not at one past it.
+    const two = (lat: number) => [point('HERE', ['1']), point('NEXT', ['1'], lat), row('1', oneTrip()), row('1', oneTrip({ directionId: 1, headsign: 'Uptown', stopOrder: ['NEXT', 'END'], stopHeadways: { NEXT: 15 }, stopPeriodHeadways: { NEXT: { midday: 15 } }, stopOwnPeriodHeadways: { NEXT: { midday: 15 } }, stopOwnDepartures: { NEXT: { midday: 4 } } }))];
+    expect(nearYou(two(HERE.lat + 0.0003))).toEqual([]);
+    expect(nearYou(two(HERE.lat + 0.0027))).toEqual(['1']);
+  });
+  it('lists the next route in place of one left out', () => {
+    const entry = (routeShortName: string) => ({ routeShortName, routeLongName: '', headway: null, noRegular: true, tripsOnly: true as const, distanceMeters: 50 });
+    expect(applyNearbyRoutesRule(['1', '2', '3', '4', '5', '6'].map(entry), e => e.routeShortName === '2').map(r => r.routeShortName)).toEqual(['1', '3', '4', '5', '6']);
+  });
   it('changes no route that has a wait or was "Irregular" before', () => {
     const stops = [{ stopId: 'HERE', routeId: '1', distanceMeters: 10 }];
     for (const reading of [{ headway: 10 }, { headway: null, noRegular: true }]) expect(nearbyReading(reading, [], stops, 'Weekday', 'midday')).toBe(reading);

@@ -6,6 +6,7 @@ import { agencyNames } from '../../../../shared/agencyName';
 import { routeReading } from '../../../../shared/routeReading';
 import { collectStopHubSiblings, nearbyRouteClosestStops, stopHubCandidates } from '../../../utils/stopHub';
 import { applyNearbyRoutesRule, nearbyReading, type NearStop } from '../../../utils/nearbyRoutesRule';
+import { nearbyCardGivesWait } from '../../../utils/nearbyStopCardWait';
 import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
 import { FEATURES } from '../../../../shared/config';
 import { buildStopRoutes, stopCardAgencies, stopRoutePeriodBits } from '../../../../shared/stopRoutes';
@@ -251,7 +252,8 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
     }
 
     // CIV-3338 (Ryan's pick "1"): within the shared nearby distance, running in the picked period, most frequent first.
-    return applyNearbyRoutesRule(Array.from(seen.values()).filter(conn => !departingKeys.has(conn.rKey)));
+    return applyNearbyRoutesRule(Array.from(seen.values()).filter(conn => !departingKeys.has(conn.rKey)),
+      conn => nearbyCardGivesWait(conn.agencySlug, layers[conn.agencySlug]?.features ?? [], connectionStops.get(conn.rKey) ?? [], currentDay, period));
   }, [currentStop, layers, currentDay, period, stopRoutes]);
 
   return { currentStop, stopRoutes, stopAgencies, stopAgencyFilter: agencyInForce, filteredStopRoutes, nearbyConnections, estimatedAgencies };

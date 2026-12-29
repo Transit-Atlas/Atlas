@@ -8,6 +8,8 @@ import { NEARBY_SEARCH_METERS } from '../../shared/rules/limits';
 import { nearbyRouteGroupId } from '../utils/nearbyRouteGroups';
 import { mergeNearbyRouteReading, sortNearbyRoutes, type NearbyRouteReading } from '../utils/nearbyRouteMerge';
 import { applyNearbyRoutesRule, nearbyReading, periodBitsFor } from '../utils/nearbyRoutesRule';
+import type { NearStop } from '../utils/nearbyRoutesRule';
+import { nearbyCardGivesWait } from '../utils/nearbyStopCardWait';
 
 
 export interface NearbyRoute extends NearbyRouteReading {
@@ -71,6 +73,7 @@ export function useNearbyRoutes(
     // matches the route card's best display metric. Routes sharing a number stay apart (#2075); a route split into one
     // route_id per direction stays one row (nearbyRouteGroupId).
     const routeMap = new Map<string, NearbyRoute>();
+    const stopsByRoute = new Map<string, NearStop[]>();
     const idsByNumber = new Map<string, Map<string, Set<string>>>();
     const sameNumberIds = (slug: string, shortName: string): Set<string> => {
       let bySlug = idsByNumber.get(slug);
@@ -109,8 +112,9 @@ export function useNearbyRoutes(
               (candidateProps.day === undefined || candidateProps.day === currentDay);
           })
           .map(candidate => candidate.properties as unknown as ShapeProperties);
-        const reading = nearbyReading(routeReading(routeFeatures, period).list, routeFeatures,
-          [{ stopId: stop.stopId, routeId: p.routeId, distanceMeters: stop.distanceMeters, periodBits: periodBitsFor(stop, p.routeId) }], currentDay, period);
+        const near: NearStop = { stopId: stop.stopId, routeId: p.routeId, distanceMeters: stop.distanceMeters, periodBits: periodBitsFor(stop, p.routeId) };
+        (stopsByRoute.get(mapKey) ?? stopsByRoute.set(mapKey, []).get(mapKey)!).push(near);
+        const reading = nearbyReading(routeReading(routeFeatures, period).list, routeFeatures, [near], currentDay, period);
         const { headway, limited, sharedHeadway, wideRange, noRegular, edgeText, estimated, colorHeadway, tripsOnly } = reading;
 
         if (!routeMap.has(mapKey)) {
@@ -145,7 +149,8 @@ export function useNearbyRoutes(
     // CIV-3356 (Ryan picked 1, 2026-12-03): Near you follows the stop card's Nearby routes rule, from its one source
     // (applyNearbyRoutesRule: within NEARBY_ROUTES_METERS, running in the period picked, at most NEARBY_ROUTES_MAX).
     // Its order too (most frequent first), as the stop card lists them.
-    const sorted = sortNearbyRoutes(Array.from(routeMap.values()));
-    return applyNearbyRoutesRule(sorted.map(r => ({ ...r, routeLongName: r.routeLongName ?? '', ref: r }))).map(e => e.ref);
+    const sorted = sortNearbyRoutes(Array.from(routeMap.values())), keyOf = new Map(Array.from(routeMap, ([key, route]) => [route, key]));
+    return applyNearbyRoutesRule(sorted.map(r => ({ ...r, routeLongName: r.routeLongName ?? '', ref: r })),
+      ({ ref }) => nearbyCardGivesWait(ref.agencySlug, layers[ref.agencySlug]?.features ?? [], stopsByRoute.get(keyOf.get(ref)!) ?? [], currentDay, period)).map(e => e.ref);
   }, [userLocation, layers, currentDay, period]);
 }

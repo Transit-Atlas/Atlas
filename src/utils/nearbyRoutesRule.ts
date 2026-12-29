@@ -82,10 +82,11 @@ export function nearbyReading<T extends { noRegular?: boolean; tripsOnly?: true 
  * The rule: within NEARBY_ROUTES_METERS, running in the period, most frequent first. Rows rank by the map's grade (the row's
  * number, the filter's reading). Where two grades tie, a row showing a range ranks by its faster end, so "every 5–10 min"
  * sits above "every 10 min" (CIV-3338: TTC 504 below 114 read wrong); then route number, as every route list. A route with only
- * a trip or two comes after them all (CIV-7749). The first
+ * a trip or two comes after them all, and is left out where `cardGivesWait` says the stop card has a wait for it (CIV-7749). The first
  * NEARBY_ROUTES_MAX are kept.
  */
-export function applyNearbyRoutesRule<T extends NearbyRuleEntry>(entries: readonly T[]): T[] {
+export function applyNearbyRoutesRule<T extends NearbyRuleEntry>(entries: readonly T[], cardGivesWait: (entry: T) => boolean = () => false): T[] {
+  let kept = 0;
   return entries
     .filter(e => e.distanceMeters <= NEARBY_ROUTES_METERS && runsInPeriod(e))
     .sort((a, b) => Number(a.tripsOnly ?? false) - Number(b.tripsOnly ?? false)
@@ -95,5 +96,7 @@ export function applyNearbyRoutesRule<T extends NearbyRuleEntry>(entries: readon
         { headway: a.headway, shortName: a.routeShortName, longName: a.routeLongName },
         { headway: b.headway, shortName: b.routeShortName, longName: b.routeLongName },
       ))
+    // Asked only for a route about to be listed: it draws that stop's card.
+    .filter(e => kept < NEARBY_ROUTES_MAX && !(e.tripsOnly && cardGivesWait(e)) && ++kept)
     .slice(0, NEARBY_ROUTES_MAX);
 }
