@@ -365,6 +365,31 @@ describe('publish-data-release', () => {
     expect(putKeys()[0]).toBe('atlas/release.json');
   });
 
+  it('a route moved to the other agency (CIV-7883) passes only when that agency\'s files in this release have it', async () => {
+    const linesOf = (slug: string) => Array.from({ length: 12 }, (_, i) => `${slug}-${i + 1}`);
+    const [ALPHA, BETA] = [linesOf('alpha'), linesOf('beta')];
+    const file = (stamp: string, lines: string[]) => JSON.stringify({ atlasReleaseId: stamp, type: 'FeatureCollection', features: lines.flatMap(l => JSON.parse(routeFile(stamp, l)).features) });
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: [agency('alpha'), { ...agency('beta'), shownUnder: { 138: 'alpha' }, excludeRouteShortNames: ['138'] }] }));
+    const publish = async (alphaLive: string[], alphaNext: string[]) => {
+      stockBucket();
+      bucket.set('atlas/alpha.json', file('release-old0', alphaLive));
+      bucket.set('atlas/beta.json', file('release-old0', [...BETA, '138']));
+      bucket.set(`${manifest.agencyPrefix}/beta.json`, file(RELEASE, BETA));
+      bucket.set(`${manifest.agencyPrefix}/alpha.json`, file(RELEASE, alphaNext));
+      await runScript();
+    };
+    // Alpha was held, or its build failed, so this release has its older files, from before it was given the 138.
+    await expect(publish(ALPHA, ALPHA)).rejects.toThrow(/release diff gate blocked beta/);
+    const report = JSON.parse(fs.readFileSync(path.join(dir, 'tmp/release-diff', `${RELEASE}.json`), 'utf8'));
+    expect(report.flags.filter((f: any) => f.level === 'red').map((f: any) => [f.slug, f.flag])).toEqual([['beta', 'line-lost']]);
+    expect(r2Put).not.toHaveBeenCalled();
+    // Alpha's new file lost it as well: both are held.
+    await expect(publish([...ALPHA, '138'], ALPHA)).rejects.toThrow(/release diff gate blocked alpha, beta/);
+    expect(r2Put).not.toHaveBeenCalled();
+    await publish([...ALPHA, '138'], [...ALPHA, '138']);
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+
   it('rejects an --allow for an agency the registry does not know before reading R2', async () => {
     await expect(runScript(['--allow', 'nowhere:drop'])).rejects.toThrow(/nowhere:drop: unknown agency/);
     expect(fetch).not.toHaveBeenCalled();
