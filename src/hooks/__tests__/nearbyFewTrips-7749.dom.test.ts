@@ -100,6 +100,13 @@ describe('Near you and a route with a trip or two (CIV-7749)', () => {
     expect(nearYou(two(HERE.lat + 0.0003))).toEqual([]);
     expect(nearYou(two(HERE.lat + 0.0027))).toEqual(['1']);
   });
+  it('reads the whole station\'s card, as a click on the stop does', () => {
+    const uptown = row('1', oneTrip({ directionId: 1, headsign: 'Uptown', stopOrder: ['B', 'END'], stopHeadways: { B: 15 }, stopPeriodHeadways: { B: { midday: 15 } }, stopOwnPeriodHeadways: { B: { midday: 15 } }, stopOwnDepartures: { B: { midday: 4 } } }));
+    // Past the list's distance, so only the station joins it.
+    const bays = (a: string, b: string) => [point('HERE', ['1'], HERE.lat, { stopName: a }), point('B', ['1'], HERE.lat + 0.0021, { stopName: b }), row('1', oneTrip()), uptown];
+    expect(nearYou(bays('Kipling Terminal Platform 1', 'Kipling Terminal Platform 2'))).toEqual([]);
+    expect(nearYou(bays('Main St', 'Oak St'))).toEqual(['1']);
+  });
   it('lists the next route in place of one left out', () => {
     const entry = (routeShortName: string) => ({ routeShortName, routeLongName: '', headway: null, noRegular: true, tripsOnly: true as const, distanceMeters: 50 });
     expect(applyNearbyRoutesRule(['1', '2', '3', '4', '5', '6'].map(entry), e => e.routeShortName === '2').map(r => r.routeShortName)).toEqual(['1', '3', '4', '5', '6']);

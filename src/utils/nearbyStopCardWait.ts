@@ -8,15 +8,17 @@ import { buildStopRoutes, stopRoutePeriodBits } from '../../shared/stopRoutes';
 import { stopRowHeadway } from '../../shared/stopRowFigures';
 import { stopRowWords } from '../../shared/stopRowText';
 import type { NearStop } from './nearbyRoutesRule';
+import { collectStopHubSiblings, stopHubCandidates, type StopHubCandidate } from './stopHub';
+import { isKnownStation, lineLeavesFromTwoPlatforms, sameStationStopIds } from './stopStation';
 
-interface Index { rows: Map<string, GeoJSON.Feature[]>; points: Map<string, GeoJSON.Feature> }
+interface Index { rows: Map<string, GeoJSON.Feature[]>; points: Map<string, GeoJSON.Feature>; features: readonly GeoJSON.Feature[]; candidates?: StopHubCandidate[]; station: Map<string, readonly string[]> }
 const indexes = new WeakMap<readonly GeoJSON.Feature[], Index>();
 
-function indexOf(features: readonly GeoJSON.Feature[]): Index {
+function indexOf(slug: string, features: readonly GeoJSON.Feature[]): Index {
   const had = indexes.get(features);
   if (had) return had;
-  const index: Index = { rows: new Map(), points: new Map() };
-  for (const f of features) {
+  const index: Index = { rows: new Map(), points: new Map(), station: new Map(), features: features.map(f => (f.properties?.agencySlug === slug ? f : { ...f, properties: { ...f.properties, agencySlug: slug } })) };
+  for (const f of index.features) {
     const p = f.properties as { stopId?: string; routeId?: string } | null;
     if (p?.stopId != null) { if (f.geometry?.type === 'Point') index.points.set(p.stopId, f); } else if (p?.routeId) (index.rows.get(p.routeId) ?? index.rows.set(p.routeId, []).get(p.routeId)!).push(f);
   }
@@ -25,20 +27,39 @@ function indexOf(features: readonly GeoJSON.Feature[]): Index {
 }
 
 const props = (f: GeoJSON.Feature) => f.properties as unknown as ShapeProperties;
+interface PointProps { stopId: string; stopName?: string; parentStation?: string; parentStationName?: string; hubId?: string; routeIds?: string[]; routePeriodBits?: unknown }
+const pointProps = (f: GeoJSON.Feature) => f.properties as unknown as PointProps;
+
+/** The stops a click on this one reads: it and the rest of its station, as useStopCardData joins them. */
+function cardStops(slug: string, index: Index, stopId: string): readonly string[] {
+  const had = index.station.get(stopId);
+  if (had) return had;
+  const point = index.points.get(stopId)!, own = pointProps(point), [lon, lat] = (point.geometry as GeoJSON.Point).coordinates;
+  index.candidates ??= stopHubCandidates([...index.points.values()]);
+  const near = own.hubId ? [...index.points.keys()].filter(id => pointProps(index.points.get(id)!).hubId === own.hubId)
+    : [...collectStopHubSiblings(lat, lon, slug, own.stopName, index.candidates).siblingIdsByAgency[slug] ?? []];
+  const parent = own.parentStation, together = !!parent && isKnownStation(index.features, slug, parent) && !lineLeavesFromTwoPlatforms(index.features, slug, parent);
+  const stop = (id: string) => { const p = pointProps(index.points.get(id)!); return { stopId: id, stopName: p.stopName, parentStation: p.parentStation, parentStationName: p.parentStationName, knownStation: together && p.parentStation === parent }; };
+  const ids = [...sameStationStopIds(stop(stopId), near.map(stop))];
+  index.station.set(stopId, ids);
+  return ids;
+}
+
 /** A row that says its hours can still give a wait ("every 25 min until 8:04 AM"). */
 const namesAWait = (words: string | undefined) => /\bevery\s\d/i.test(words ?? '');
 
 function cardGivesWait(slug: string, features: readonly GeoJSON.Feature[], stopId: string, routeId: string, day: string, period: TimePeriod): boolean {
-  const { rows, points } = indexOf(features), point = points.get(stopId), own = rows.get(routeId)?.[0];
-  if (!point || !own) return false;
+  const index = indexOf(slug, features), { rows, points } = index, own = rows.get(routeId)?.[0];
+  if (!points.has(stopId) || !own) return false;
+  const stops = cardStops(slug, index, stopId), at = stops.map(id => pointProps(points.get(id)!));
   // The card joins the stop's routes that share a number.
   const number = props(own).routeShortName;
-  const ids = (point.properties as { routeIds?: string[] }).routeIds?.filter(id => id === routeId || (number && rows.get(id)?.some(f => props(f).routeShortName === number))) ?? [];
+  const ids = [...new Set(at.flatMap(p => p.routeIds ?? []))].filter(id => id === routeId || (number && rows.get(id)?.some(f => props(f).routeShortName === number)));
   const lines = ids.flatMap(id => rows.get(id) ?? []);
   // The end stops name a row whose sign names no place.
   const ends = [...new Set(lines.map(f => props(f).stopOrder?.at(-1)))].flatMap(id => (id != null && points.get(id)) || []);
   return buildStopRoutes({
-    siblingIdsByAgency: { [slug]: new Set([stopId]) }, routesByAgency: { [slug]: new Set(ids) }, routePeriodBitsByAgency: { [slug]: stopRoutePeriodBits([point.properties as never]) },
+    siblingIdsByAgency: { [slug]: new Set(stops) }, routesByAgency: { [slug]: new Set(ids) }, routePeriodBitsByAgency: { [slug]: stopRoutePeriodBits(at as never) },
     layers: { [slug]: { type: 'FeatureCollection', features: [...lines, ...ends] } }, day, period,
   }).some(route => route.branches.some(branch => {
     const hw = stopRowHeadway(branch, period) ?? null, words = stopRowWords({ hw, periodText: branch.periodText, tripsText: branch.tripsText, overnightCard: branch.overnightCard }, period);
