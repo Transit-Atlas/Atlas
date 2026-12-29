@@ -3,9 +3,12 @@
  * Node program (NODE_OPTIONS, set in noRealStorage.ts) and worker thread a test starts. Each refusal is written to ATLAS_TEST_REFUSED as
  * well as thrown, so the test fails even where the code swallows the error, or connects after the test has ended.
  */
-import { appendFileSync } from 'node:fs';
+import fs, { appendFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import net from 'node:net';
+import { homedir } from 'node:os';
+import { join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import threads from 'node:worker_threads';
 
 const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)\.?$/i;
@@ -20,6 +23,19 @@ export function noteRefused(what) {
   if (process.env.ATLAS_TEST_REFUSED) appendFileSync(process.env.ATLAS_TEST_REFUSED, `${what}\n`);
 }
 
+/** The home folder's keys and sign-ins. To a test they aren't there, as on GitHub, so a reader that turns to them where the keys are blank finds none. */
+const KEY_FOLDERS = ['Developer/Credentials', '.config/atlas', '.config/atlas-live-read', '.config/atlas-mdb', '.config/atlas-studio', '.config/.wrangler', '.wrangler', 'Library/Preferences/.wrangler'];
+const FOLDERS = KEY_FOLDERS.map(f => join(homedir(), f) + sep);
+
+/** @param {unknown} file */
+export function isHomeKeyFile(file) {
+  const path = file instanceof URL ? fileURLToPath(file) : typeof file === 'string' ? resolve(file) : null;
+  return path != null && FOLDERS.some(f => path.startsWith(f));
+}
+
+/** @param {unknown} file */
+const missing = file => Object.assign(new Error(`ENOENT: no such file or directory, open '${file}' (a key file: src/test/noRealStorage.ts)`), { code: 'ENOENT' });
+
 const real = net.Socket.prototype.connect;
 if (!('refusesOutside' in real)) {
   /** @this {net.Socket} @param {...any} args */
@@ -33,6 +49,18 @@ if (!('refusesOutside' in real)) {
     return this;
   };
   net.Socket.prototype.connect = Object.assign(connect, { refusesOutside: true });
+  const { existsSync } = fs;
+  fs.existsSync = file => !isHomeKeyFile(file) && existsSync(file);
+  /** @type {any} */
+  const files = fs, promises = fs.promises;
+  for (const [on, names] of [[files, ['readFileSync', 'openSync', 'readFile', 'open', 'createReadStream']], [promises, ['readFile', 'open']]]) {
+    for (const name of names) {
+      const read = on[name];
+      /** @param {...any} args */
+      on[name] = on === promises ? async (...args) => { if (isHomeKeyFile(args[0])) throw missing(args[0]); return read.apply(on, args); }
+        : (...args) => { if (isHomeKeyFile(args[0])) throw missing(args[0]); return read.apply(on, args); };
+    }
+  }
   // A worker thread doesn't read NODE_OPTIONS set after the process started, so it is told directly.
   const { Worker } = threads;
   threads.Worker = class extends Worker {

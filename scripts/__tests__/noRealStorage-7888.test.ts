@@ -1,6 +1,6 @@
 /** CIV-7888: the shared guard that keeps every test away from real storage. Nothing here leaves this machine: each connection is refused first. */
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import https from 'node:https';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
@@ -43,6 +43,29 @@ describe('no test reaches real storage (CIV-7888)', () => {
     const thread = new Worker(connect, { eval: true, stdout: true });
     await new Promise(done => thread.on('exit', done));
     expect(takeRefused()).toEqual([HOST]);
+  });
+
+  /** A made-up home folder with one key file in it. */
+  const homeWith = (folder: string, name: string, text: string) => { const home = mkdtempSync(join(tmpdir(), 'home-')); dirs.push(home); mkdirSync(join(home, folder), { recursive: true }); const file = join(home, folder, name); writeFileSync(file, text); return { home, file }; };
+
+  it.each(['Developer/Credentials', '.config/atlas', '.config/atlas-live-read', '.config/atlas-studio', '.config/.wrangler/config', '.wrangler/config', 'Library/Preferences/.wrangler/config'])('no reader finds a key file in the home folder\'s %s, however it looks', folder => {
+    const { home, file } = homeWith(folder, 'keys.env', 'SECRET=made-up');
+    writeFileSync(join(home, 'other.txt'), 'other');
+    const look = `import fs, { existsSync, readFileSync, openSync, createReadStream } from 'node:fs'; import { readFile } from 'node:fs/promises'; import { pathToFileURL } from 'node:url';
+      const f = ${JSON.stringify(file)}, found = [existsSync(f)];
+      for (const read of [() => readFileSync(f), () => readFileSync(pathToFileURL(f)), () => fs.readFileSync(f), () => openSync(f), () => createReadStream(f), () => readFile(f), () => fs.promises.readFile(f), () => fs.promises.open(f)]) { try { await read(); found.push(true); } catch (e) { found.push(e.code); } }
+      console.log(JSON.stringify([found, readFileSync(${JSON.stringify(join(home, 'other.txt'))}, 'utf8')]));`;
+    const seen = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', look], { encoding: 'utf8', env: { ...process.env, HOME: home } }));
+    expect(seen).toEqual([[false, ...Array.from({ length: 8 }, () => 'ENOENT')], 'other']);
+  });
+
+  it('the bucket inventory takes a key set to nothing as no key, and doesn\'t turn to the home folder', () => {
+    const { home } = homeWith('.config/atlas', 'cf-r2-read.env', 'CLOUDFLARE_ACCOUNT_ID=made-up\nR2_ADMIN_READ_ACCESS_KEY_ID=made-up\nR2_ADMIN_READ_SECRET_ACCESS_KEY=made-up\n');
+    // Without the guard above, which would hide the file; a connection ends the program instead.
+    const noNetwork = `data:text/javascript,${encodeURIComponent("import net from 'node:net'; const c = net.Socket.prototype.connect; net.Socket.prototype.connect = function (...a) { if ([a].flat(2)[0]?.host) process.exit(9); return c.apply(this, a); };")}`;
+    const run = (key: object) => spawnSync(process.execPath, ['--import', 'tsx', 'scripts/ops/r2-inventory.ts'], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: home, NODE_OPTIONS: `--import ${noNetwork}`, ...key } as never });
+    expect(run({ R2_INVENTORY_ACCESS_KEY_ID: '' })).toMatchObject({ status: 2, stderr: expect.stringContaining('No read-only R2 key') });
+    expect(run({}).status).toBe(9); // with no setting at all it still reads the Mac's file
   });
 
   it('fails the run for a connection made after its test file has ended', () => {
