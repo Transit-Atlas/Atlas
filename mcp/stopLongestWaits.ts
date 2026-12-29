@@ -76,8 +76,10 @@ function waitsOf(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>,
  * 4:35. CIV-7468's rule for a route's line, read at the stop. Words stay where the next bus still comes within the wait and the settled
  * allowance (a route that runs all night), and where the readings give different times.
  * `nights`: on a weekend, each reading's starts on that day's own night (nightsOf). From 2 to 6 AM both the figure and the end are the day's own file's.
+ * They stay too where the new times would run backwards past a change of wait (NJ Transit 166 at 671 on Saturday: "to 12:12 AM, then every 58 min to 12:10 AM"),
+ * or where the row's longest wait names a bus outside them (LIRR 6 at 119 on Sunday: "to 12:24 AM" beside a wait to 1:19 AM, the night before's).
  */
-function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, nights?: number[][] | null): Record<string, string> {
+function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, waits: Record<string, string>, nights?: number[][] | null): Record<string, string> {
   const known = (times: number[][]) => times.filter(at => new Set(at).size > 1), own = known(readings.map(r => startsOf(r).map(onPeriodClock)));
   const late = nights ? known(nights.map(at => at.map(onPeriodClock))) : own, out = { ...words };
   for (const key of PERIOD_KEYS) {
@@ -94,6 +96,11 @@ function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, nigh
     if (first != null && ends != null && first < ends) out[label] = said.replace(from, ` from ${clockTime(first)} `);
     const begins = clock(out[label], / from (\d{1,2}(?::\d{2})? [AP]M) to /);
     if (last != null && out[label].endsWith(to) && begins != null && last - begins >= every) out[label] = `${out[label].slice(0, -to.length)} to ${clockTime(last)}`;
+    if (out[label] === said) continue;
+    const clocks = (text = '') => [...text.matchAll(/\d{1,2}(?::\d{2})? [AP]M/g)].map(m => clock(m[0], /(.*)/)!), at = clocks(out[label]);
+    // Only past a time moved here: the words' own start can be another bus's.
+    const outside = (t: number) => (said.includes(from) && t > start && t < at[0]) || (said.endsWith(to) && t > at.at(-1)! && t < end);
+    if (at.some((t, i) => i > 0 && t <= at[i - 1]) || clocks(waits[label]).some(outside)) out[label] = said;
   }
   return out;
 }
@@ -160,8 +167,9 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
       const readings = readingsOf(sides);
       // CIV-7811: only where the route has one row that way, so its words are all that say when buses leave. With several, which row a bus is on can be unclear
       // (CityLink NAVY at 1973: "Turner Station" beside the row "Turners Station"), so they stay until CIV-7277's step 3.3.
-      const ownEnds = (words: Record<string, string>) => wordsToOwnEnds(readings, words, nights === 'unread' ? [] : around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => readingsOf(all, true)));
-      return { ...row, ...(row.periods && onlyRow ? { periods: ownEnds(row.periods) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
+      const waits = waitsOf(readings, Object.keys(row.periods ?? {}), row.periods);
+      const ownEnds = (words: Record<string, string>) => wordsToOwnEnds(readings, words, waits, nights === 'unread' ? [] : around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => readingsOf(all, true)));
+      return { ...row, ...(row.periods && onlyRow ? { periods: ownEnds(row.periods) } : {}), ...add(waits) };
     });
     // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
     // every 60 together), and only where they all go one way.

@@ -46,7 +46,7 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
   });
   it('ends a weekend night at that night\'s last bus, from the next day\'s file: CTA 47 at 4607 on Saturday, 1:22 AM and not Friday night\'s 1:20', () => {
     const words = { [LATE]: 'Every 22 min from 11 PM to 2 AM' }, evening = every(at(5, 40), at(23, 52), 22), file = (tail: number[]) => [{ trips: trips('Steeles', [...tail, ...evening]) }];
-    const saturday = file([at(0, 38), at(1, 0), at(1, 20)]), sunday = file([at(0, 14), at(0, 36), at(1, 22)]), weekday = file([at(0, 36), at(1, 18)]);
+    const saturday = file([at(0, 38), at(1, 0), at(1, 20)]), sunday = file([at(0, 14), at(0, 36), at(0, 58), at(1, 22)]), weekday = file([at(0, 36), at(1, 18)]);
     const late = (day: ReturnType<typeof file>, nights: { before: ReturnType<typeof file> | null; next: ReturnType<typeof file> | null } | null) =>
       (withStopLongestWaits({ routes: [{ route: '373', destinations: [{ towards: 'Steeles', direction: 1, periods: words }] }] }, day, new Map([['373', '373']]), nights).routes[0].destinations[0] as { periods: Record<string, string> }).periods[LATE];
     expect(late(saturday, { before: weekday, next: sunday })).toBe('Every 22 min from 11 PM to 1:22 AM');
@@ -57,7 +57,7 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     const friday = [{ trips: [...weekday[0].trips, ...trips('Lake Shore', [at(23, 40)])] }], tail = [{ trips: [...saturday[0].trips, ...trips('Lake Shore', [at(1, 30)])] }];
     expect(late(tail, { before: [{ trips: friday[0].trips.filter(t => t.towards !== 'Steeles' || t.start < at(12, 0)) }], next: sunday })).toBe('Every 22 min from 11 PM to 1:22 AM');
     // The next day has no bus here: the night's last is the day's own, before midnight.
-    expect(late(saturday, { before: weekday, next: null })).toBe('Every 22 min from 11 PM to 11:38 PM');
+    expect(late(file([at(0, 0), at(0, 22)]), { before: weekday, next: null })).toBe('Every 22 min from 11 PM to 11:38 PM');
   });
   it('leaves a route\'s words where it has two rows that way, and its line for every destination: GCRTA 26-26A at 02806, CityLink NAVY at 1973', () => {
     const EVENING = 'Evening (7–11 PM)', words = { [EVENING]: 'Every 29 min from 7 PM to 11 PM' }, together = { [EVENING]: 'Every 28 min from 7 PM to 11 PM' };
@@ -69,6 +69,19 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     // A row the other way doesn't count.
     const other = card([{ towards: 'Turners Station', direction: 1, periods: words }, { towards: 'Dundalk', direction: 0, periods: {} }]);
     expect(other.destinations[0].periods).toEqual({ [EVENING]: 'Every 29 min from 7 PM to 10:19 PM' });
+  });
+  it('keeps words with two waits where the new time would come before the change: NJ Transit 166 at 671 on Saturday, last at 12:10 AM, and 167 at 3173, first at 11:54 AM', () => {
+    const words = { [LATE]: 'Every 20 min from 11 PM to 12:12 AM, then every 58 min to 2 AM' }, noon = { [MIDDAY]: 'Every 30 min from 9 AM to 10:30 AM, then every 60 min to 3 PM' };
+    expect(read(words, trips('Steeles', every(at(5, 10), at(24, 10), 20))).periods).toEqual(words);
+    expect(read(noon, trips('Steeles', every(at(11, 54), at(22, 54), 60))).periods).toEqual(noon);
+    expect(read(words, trips('Steeles', [...every(at(5, 10), at(24, 10), 20), at(25, 8)])).periods).toEqual({ [LATE]: 'Every 20 min from 11 PM to 12:12 AM, then every 58 min to 1:08 AM' });
+  });
+  it('keeps a weekend night\'s words where the longest wait names a later bus, the night before\'s: LIRR 6 at 119 on Sunday', () => {
+    const words = { [LATE]: 'Every 53 min from 11 PM to 2 AM' }, evening = every(at(6, 47), at(23, 35), 56), file = (tail: number[]) => [{ trips: trips('Steeles', [...tail, ...evening]) }];
+    const late = (own: number[]) => withStopLongestWaits({ routes: [{ route: '373', destinations: [{ towards: 'Steeles', direction: 1, periods: words }] }] }, file(own), new Map([['373', '373']]), { before: file([at(0, 24)]), next: file([at(0, 24)]) }).routes[0].destinations[0] as { periods: Record<string, string>; longestWaits?: Record<string, string> };
+    expect(late([at(0, 24), at(1, 19)]).longestWaits?.[LATE]).toContain('1:19 AM');
+    expect(late([at(0, 24), at(1, 19)]).periods).toEqual(words);
+    expect(late([at(0, 22)]).periods).toEqual({ [LATE]: 'Every 53 min from 11 PM to 12:24 AM' });
   });
   it('keeps a lone row\'s end where a bus to another place leaves after it', () => {
     const EVENING = 'Evening (7–11 PM)', words = { [EVENING]: 'Every 29 min from 7 PM to 11 PM' };
