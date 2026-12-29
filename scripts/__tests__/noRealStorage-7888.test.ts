@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { config } from 'dotenv';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEYS, takeRefused } from '../../src/test/noRealStorage';
+import { BETA_SITE_URL, DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL, LIVE_READ_ORIGIN } from '../../shared/rules/paths';
+import { KEY_FILES, STORAGE_KEYS, takeRefused } from '../../src/test/noRealStorage';
 
 const HOST = 'made-up.r2.cloudflarestorage.com';
 const made = { R2_ACCOUNT_ID: 'made-up', R2_ACCESS_KEY_ID: 'made-up', R2_SECRET_ACCESS_KEY: 'made-up', R2_BUCKET_NAME: 'made-up' };
@@ -52,6 +53,33 @@ describe('no test reaches real storage (CIV-7888)', () => {
     const said = await new Promise<string>((yes, no) => net.connect((server.address() as net.AddressInfo).port, '127.0.0.1').on('data', d => yes(String(d))).on('error', no));
     server.close();
     expect(said).toBe('ok'); expect(takeRefused()).toEqual([]);
+  });
+
+  it('takes no keys from a file in the home folder where the blanks are read as missing', async () => {
+    const { nowSource, readTokenEnv } = await import('../../mcp/liveNowData');
+    const { mainCheckoutEnv } = await import('../../local-api/mcp-coverage'), { LIVE_READ_KEYS_FILE_ENV } = await import('../../local-api/liveReadKeysFile');
+    expect(KEY_FILES).toContain(LIVE_READ_KEYS_FILE_ENV);
+    expect(STORAGE_KEYS.filter(k => readTokenEnv(process.env)[k])).toEqual([]);
+    expect(nowSource()).toBeNull();
+    expect(mainCheckoutEnv()).toEqual({});
+  });
+
+  it('refuses our public files and the live reader too, and says what to import', async () => {
+    const ours = [DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL, LIVE_READ_ORIGIN];
+    for (const origin of ours) await expect(fetch(`${origin}/made-up`).catch(e => { throw e.cause ?? e; })).rejects.toThrow(/savedReads/);
+    expect(takeRefused()).toEqual(ours.map(o => new URL(o).host));
+  });
+
+  it('answers a saved read without connecting', async () => {
+    const real = globalThis.fetch;
+    try {
+      await import('../../src/test/savedReads');
+      expect((await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/live/made-up/manifest.json`)).status).toBe(404);
+      const { onDemandOnlyAgencies } = await import('../../mcp/onDemandTools');
+      expect(await onDemandOnlyAgencies('flex')).toEqual([]);
+      expect(takeRefused()).toEqual([]);
+      await expect(fetch(`https://${HOST}/x`)).rejects.toThrow(); expect(takeRefused()).toEqual([HOST]);
+    } finally { globalThis.fetch = real; }
   });
 
   it('blanks every storage key the code names', () => {
