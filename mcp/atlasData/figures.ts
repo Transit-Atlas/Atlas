@@ -423,7 +423,8 @@ export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, l
 /** Each way's first start and last end in a route's own schedule line, where every way has one wait from one time to another; null otherwise, or where they all fill the part of the day. */
 function hoursOfWays(line: string | null, period: PeriodKey): { start: [number, number]; end: [number, number] } | null {
   const { start, end } = PERIOD_MINUTES[period], ways = (line ?? '').split('; ').map(l => (/(?:^|: )Every [\d–]+ min from [^,]+ to [^,]+$/.test(l) ? timesIn(l, start) : []));
-  if (!ways.length || ways.some(w => w.length !== 2)) return null;
+  // A shared stretch's hours aren't a way's: other buses run past it (CTA Purple Line on Saturday: the stretch to 1:26 AM, trains until 1:58).
+  if (!ways.length || ways.some(w => w.length !== 2) || /Shared stretch/.test(line ?? '')) return null;
   const from = ways.map(w => w[0]), to = ways.map(w => w[1]);
   return from.every(t => t === start) && to.every(t => t === end) ? null : { start: [Math.min(...from), Math.max(...from)], end: [Math.min(...to), Math.max(...to)] };
 }
