@@ -58,19 +58,7 @@ describe('useRouteTileStatus (CIV-4091)', () => {
     expect(drawn('2')).toEqual(['6048']);
     expect(drawn('King')).toEqual(['504']);
     expect(drawn('TTC')).toEqual(['1', '504']);
-    // Nothing to narrow to: a stop's name, or an agency that isn't on the map.
-    expect(drawn('King St')).toEqual(['1', '504', '6048', '6053']);
-    expect(drawn('Kingston')).toEqual(['1', '504', '6048', '6053']);
-  });
-
-  it('stays empty where the route the text finds doesn\'t run in the part of the day', () => {
-    const agencies = [{ slug: 'citylink-edmond', name: 'Citylink Edmond' }] as Agency[];
-    const of = (...names: string[]) => ({ type: 'FeatureCollection' as const, features: names.map(n => line({ routeId: n, routeShortName: '', routeLongName: n })) });
-    const { result } = renderHook(() => useRouteTileStatus({ current: null }, false, {
-      agencies, layers: { 'citylink-edmond': of('Route 2', 'Route 100X Expresslink') }, mapFilteredLayers: { 'citylink-edmond': of('Route 2') },
-      period: 'midday', colorMode: 'default', q: '100X', onTileLoadingChangeRef: { current: undefined },
-    }));
-    expect(result.current.localRouteData.features).toEqual([]);
+    expect(drawn('no such route')).toEqual([]);
   });
 
   // CIV-4184 (#2188): each search keystroke restyles the map, and the 'idle' after it ran the tile check (tens of ms of tile

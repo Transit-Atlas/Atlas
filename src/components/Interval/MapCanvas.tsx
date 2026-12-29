@@ -37,6 +37,7 @@ import { useMapContext, useMapContextPanel } from './map/useMapContext';
 import { useBasemapLoading, useBasemapTheme, useRouteTileLoading } from './map/useMapLoadingEvents';
 import { useRouteTileStatus } from './map/useRouteTileStatus';
 import { useMapClickEvents, useMapClickHandler } from './map/useMapClick';
+import { mapSearchText } from './map/searchedLines';
 import { useRouteOverlays } from './map/useRouteOverlays';
 import { useMapInit } from './map/useMapInit';
 import { useMapContextMenu } from './map/useMapContextMenu';
@@ -167,7 +168,8 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     hintTimerRef.current = setTimeout(() => setMapHint(null), 2500);
   };
 
-  const { setBoundsAndZoom } = useViewport();
+  const { bounds: viewBounds, setBoundsAndZoom } = useViewport();
+  const lineText = useMemo(() => mapSearchText(q, agencies, layers, selectedAgencies, viewBounds), [q, agencies, layers, selectedAgencies, viewBounds]);
   const onDemandStatus = useOnDemandStatus();
   const historyOverlay = useSideHistoryOverlay(secondary);
   const { overlay: liveOverlay } = useLiveVehiclesMapOverlay();
@@ -225,7 +227,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
   useBasemapLoading(mapRef, mapLoaded, lightMode, onBasemapLoadingChangeRef);
   const { pmtilesRoutesAvailable, localRouteData } = useRouteTileStatus(mapRef, mapLoaded, {
-    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, q, onTileLoadingChangeRef,
+    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, q: lineText, onTileLoadingChangeRef,
   });
   const mapContextPanelRef = useMapContextPanel({
     mapContextAgencies, mapContextMeasured, onMapContextAgencyCountChange, onMapContextRouteCountChange,
@@ -276,7 +278,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const frequencySegmentOverlay = useRouteOverlays(mapRef, mapLoaded, {
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
-    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug, q, agencies,
+    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug, q: lineText, agencies,
   });
 
   useMapInit(mapRef, mapContainerRef, mapLoaded, {
@@ -329,7 +331,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   // CIV-4919: Studio's remembered agency dims the rest only while that agency is in view.
   const focusAgencySlugsInView = useFocusAgencyInView(mapRef, mapLoaded, focusAgencySlugs, agencies);
   useRouteStyling(mapRef, mapLoaded, {
-    agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
+    agencies, layers, q: lineText, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
     selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
     colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,

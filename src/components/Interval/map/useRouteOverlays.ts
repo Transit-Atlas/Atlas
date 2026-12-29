@@ -77,8 +77,8 @@ export function useRouteOverlays(
   );
 
   // Push the qualifying-segment overlay geometry to its GeoJSON source whenever it changes.
-  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'frequency-qualifying-segments', useSearchedPieces(frequencySegmentOverlay.segments, q, agencies, layers ?? filteredLayers, mapFilteredLayers ?? filteredLayers ?? layers));
-  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'route-segments', useSearchedPieces(routeSegmentFeatures, q, agencies, layers ?? filteredLayers, mapFilteredLayers ?? filteredLayers ?? layers));
+  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'frequency-qualifying-segments', useSearchedPieces(frequencySegmentOverlay.segments, q, agencies, layers ?? filteredLayers));
+  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'route-segments', useSearchedPieces(routeSegmentFeatures, q, agencies, layers ?? filteredLayers));
   useOnDemandSources(mapRef, mapLoaded, { onDemandServiceAreaData, onDemandStopData, selectedAgencySlug });
   // A combined-row hover is a clipped local overlay, not a full-route branch match.
   useGeoJsonFeaturesSource(mapRef, mapLoaded, 'shared-hover-segments', sharedHoverSegments);
