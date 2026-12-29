@@ -37,7 +37,7 @@ describe('each Worker counts its own storage reads (CIV-7876)', () => {
     expect(await withStorageCounts({ ATLAS_DATA, STORAGE_COUNTS: undefined }, 'made-up', async own => own.ATLAS_DATA)).toBe(ATLAS_DATA);
   });
 
-  it('is on in the test copy of the site alone until Cloudflare has taken it there, with each bucket and name as the settings give them', () => {
+  it('is on in every Worker we deploy that has a bucket, with each bucket and name as its settings give them', () => {
     const uncounted: string[] = [];
     const names = readdirSync('workers').flatMap(dir => existsSync(`workers/${dir}/src/index.ts`) ? readdirSync(`workers/${dir}`).filter(f => /^wrangler.*\.(jsonc|toml)$/.test(f)).map(f => ({ dir, f })) : []).flatMap(({ dir, f }) => {
       const text = readFileSync(`workers/${dir}/${f}`, 'utf8'), name = /^\s*"?name"?\s*[:=]\s*"([^"]+)"/m.exec(text)![1];
@@ -49,8 +49,8 @@ describe('each Worker counts its own storage reads (CIV-7876)', () => {
       expect(code.includes(`'${name}'`) || (code.includes('env.WORKER_NAME') && text.includes(`"WORKER_NAME": "${name}"`)), `${f}: ${name}`).toBe(true);
       return [name];
     });
-    expect(names.sort()).toEqual(['atlas-site-test']);
-    // Next: the five real Workers. For good: the first recorder Workers, whose timers are gone, and a hand-made test of the MCP.
-    expect(uncounted.sort()).toEqual(['wrangler.beta.jsonc', 'wrangler.burlington-halifax.toml', 'wrangler.hamilton.toml', 'wrangler.jsonc', 'wrangler.jsonc', 'wrangler.kingston.toml', 'wrangler.live.jsonc', 'wrangler.mbta.toml', 'wrangler.pilot-test.jsonc', 'wrangler.recorder.toml', 'wrangler.stm.toml', 'wrangler.toml', 'wrangler.ttc-trips.toml']);
+    expect(names.sort()).toEqual(['atlas-live-read', 'atlas-live-recorder', 'atlas-site-beta', 'atlas-site-live', 'atlas-site-test', 'atlas-studio-mcp']);
+    // The first recorder Workers, whose timers are gone (wrangler.recorder.toml), and a hand-made test of the MCP.
+    expect(uncounted.sort()).toEqual(['wrangler.burlington-halifax.toml', 'wrangler.hamilton.toml', 'wrangler.kingston.toml', 'wrangler.mbta.toml', 'wrangler.pilot-test.jsonc', 'wrangler.stm.toml', 'wrangler.toml', 'wrangler.ttc-trips.toml']);
   });
 });
