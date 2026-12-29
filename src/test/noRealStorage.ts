@@ -27,8 +27,8 @@ export const KEY_FILES = ['ATLAS_MCP_R2_READ_ENV', 'ATLAS_LIVE_READ_KEYS_FILE'] 
 for (const name of KEY_FILES) process.env[name] = '/dev/null';
 
 const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)$/i;
-/** Our own published files, sites and readers (noRealStorage-7888.test.ts checks each address the code reads is here). */
-const PUBLIC_HOST = /(^|\.)(r2\.dev|transitatlas\.fyi|workers\.dev)$/i;
+/** Our own published files, sites and readers (noRealStorage-7888.test.ts checks each address the code reads is here), and Google's figures, whose key is in the home folder (local-api/analytics.ts). */
+const PUBLIC_HOST = /(^|\.)(r2\.dev|transitatlas\.fyi|workers\.dev|googleapis\.com)$/i;
 const howToFix = (host: string) => PUBLIC_HOST.test(host) ? 'Import src/test/savedReads.ts, or answer the read in the test' : 'Mock what it reads and writes in pipeline/r2.ts';
 interface Guard { refused: string[] }
 type GuardedConnect = typeof net.Socket.prototype.connect & { guard?: Guard };

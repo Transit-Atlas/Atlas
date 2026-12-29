@@ -67,8 +67,8 @@ describe('no test reaches real storage (CIV-7888)', () => {
     expect(mainCheckoutEnv()).toEqual({});
   });
 
-  it('refuses our public files and the live reader too, and says what to import', async () => {
-    const ours = [DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL, LIVE_READ_ORIGIN];
+  it('refuses our public files, the live reader and Google\'s figures too, and says what to import', async () => {
+    const ours = [DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL, LIVE_READ_ORIGIN, 'https://analyticsdata.googleapis.com', 'https://oauth2.googleapis.com'];
     for (const origin of ours) await expect(fetch(`${origin}/made-up`).catch(e => { throw e.cause ?? e; })).rejects.toThrow(/savedReads/);
     expect(takeRefused()).toEqual(ours.map(o => new URL(o).host));
   });
