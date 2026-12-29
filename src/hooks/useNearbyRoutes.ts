@@ -5,6 +5,7 @@ import { routeReading } from '../../shared/routeReading';
 import { routeLabels } from '../../shared/format';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { NEARBY_SEARCH_METERS } from '../../shared/rules/limits';
+import { routeStopsHereThen } from '../../shared/stopRoutePeriods';
 import { nearbyRouteGroupId } from '../utils/nearbyRouteGroups';
 import { mergeNearbyRouteReading, sortNearbyRoutes, type NearbyRouteReading } from '../utils/nearbyRouteMerge';
 import { applyNearbyRoutesRule, nearbyReading, periodBitsFor } from '../utils/nearbyRoutesRule';
@@ -91,7 +92,8 @@ export function useNearbyRoutes(
     };
 
     for (const stop of nearbyStops) {
-      const routeIds = new Set(stop.routeIds);
+      // CIV-7880: only the routes that stop here in the part of the day picked, so each one names the nearest stop it uses then.
+      const routeIds = new Set(stop.routeIds.filter(id => routeStopsHereThen(periodBitsFor(stop, id), currentDay, period)));
       const { slug } = stop;
 
       for (const f of layers[slug]?.features ?? []) {
