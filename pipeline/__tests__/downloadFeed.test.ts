@@ -95,6 +95,12 @@ describe('an answer that is not a zip (CIV-7900)', () => {
     await expect(downloadFeedBuffer(url, { waitsMs })).rejects.toThrow('not a zip file (0 bytes)');
   });
 
+  it('is named as such for an address with no https:// that only curl opens', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to parse URL'); }));
+    vi.mocked(execFileSync).mockReturnValue(Buffer.from('<html>'));
+    await expect(downloadFeedBuffer('example.invalid/gtfs.zip', { waitsMs: [] })).rejects.toThrow('not a zip file (6 bytes, starting "<html>")');
+  });
+
   it("never prints the address's key when the page repeats it", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => page('No access for made-up-key today')));
     await expect(downloadFeedBuffer(`${url}?api_key=made-up-key`, { waitsMs })).rejects.toThrow('starting "No access for  today"'.replace('  ', ' … '));

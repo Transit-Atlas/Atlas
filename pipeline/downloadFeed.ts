@@ -59,7 +59,7 @@ export function isZipBuffer(buf: Buffer): boolean {
 /** The size and first few words of an answer that isn't a zip. The address's own query values (an API key) are left out: this is printed in public logs. */
 function notAZipMessage(buf: Buffer, url: string): string {
   let start = buf.subarray(0, 2_000).toString('utf8');
-  for (const value of new URL(url).searchParams.values()) if (value) start = start.replaceAll(value, '…');
+  for (const value of new URLSearchParams(url.split('?')[1] ?? '').values()) if (value) start = start.replaceAll(value, '…');
   const words = start.replace(/[^\x20-\x7e…]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   return `not a zip file (${buf.length} bytes${words ? `, starting "${words}"` : ''})`;
 }
