@@ -171,11 +171,7 @@ export function exceptionsOfAgency(config: Record<string, unknown>): ConfigExcep
   return out;
 }
 
-/** Every agency config under `dir` (order.json aside), by slug. */
-export function readAgencyConfigs(dir: string): Array<Record<string, unknown>> {
-  return readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'order.json').sort()
-    .map(f => JSON.parse(readFileSync(resolve(dir, f), 'utf8')) as Record<string, unknown>);
-}
+export { readAgencyConfigs } from '../../pipeline/agencyConfigFiles.js';
 
 /** Config keys that are neither an exception kind nor a known non-exception key, as "slug: key". */
 export function unclassifiedKeys(configs: ReadonlyArray<Record<string, unknown>>): string[] {
