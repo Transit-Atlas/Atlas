@@ -89,6 +89,9 @@ export function isExpiredFeedExpiry(expiry: string | null | undefined, today = t
   return isYmd(expiry) && expiry < today;
 }
 
+/** CIV-7694: the last day (YYYY-MM-DD) of an agency's temporary Saturday and Sunday schedules; a day that isn't on one is absent. */
+export type TemporaryWeekend = Partial<Record<'Saturday' | 'Sunday', string>>;
+
 /**
  * CIV-6069: the last day of the temporary schedule a route or agency is on today, or null when it isn't on one. Only a schedule
  * whose end the agency's own file shows counts (Ryan, 2026-12-16), so there is no note without a date. Its last day passing ends

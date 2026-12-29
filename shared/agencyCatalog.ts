@@ -2,7 +2,7 @@ import { isAgencyVisibleInBrowser, type BrowserAgencyVisibility } from './agency
 import { agencyShowsValueOf, type ShowsSetting } from './agencyShows.ts';
 import { feedCreditFor, type FeedCreditKey } from './feedCredits.ts';
 import type { AtlasMode } from './config';
-import type { SupplementalFeedMeta } from './feedAvailability';
+import type { SupplementalFeedMeta, TemporaryWeekend } from './feedAvailability';
 import type { HiddenAgencyReason } from './hiddenAgencyNote';
 import type { CorrectionNotice } from './correctionNotices';
 import type { OnDemandArea } from './onDemandAvailability';
@@ -54,6 +54,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   /** CIV-6069: most of its usual weekday routes are on a temporary schedule this week, until `temporaryUntil` (YYYY-MM-DD); both or neither. */
   temporaryService?: boolean;
   temporaryUntil?: string;
+  /** CIV-7694: the last day of a temporary Saturday or Sunday schedule, by the same rule; only Atlas Studio says it. */
+  temporaryWeekend?: TemporaryWeekend;
   lastSupplementalFeeds?: SupplementalFeedMeta[];
   lastRefreshedAt?: string | null;
   lastFeedCheckAt?: string | null;
@@ -105,7 +107,7 @@ const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCr
   slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true,
   region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, fullNames: true, websiteUrl: true,
   lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
-  temporaryService: true, temporaryUntil: true,
+  temporaryService: true, temporaryUntil: true, temporaryWeekend: true,
   lastSupplementalFeeds: true, lastRefreshedAt: true, lastFeedCheckAt: true, expiredFeedCheckCount: true, expiredFeedCheckSince: true,
   rolloutNotice: true, pmtilesPending: true, issueUrl: true, issueUrls: true, overrideNote: true, overrideNoteRoutes: true,
   correctionNotices: true, hiddenReason: true, staged: true, feedReviewStatus: true, feedQuality: true, dataLicense: true,
