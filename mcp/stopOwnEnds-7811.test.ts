@@ -53,6 +53,9 @@ describe('a stop\'s own first and last bus (CIV-7811)', () => {
     expect(late(sunday, { before: saturday, next: weekday })).toBe('Every 22 min from 11 PM to 1:18 AM');
     // Where the day before can't say which buses were its own, the words stay.
     expect(late(saturday, { before: [{ trips: trips('Steeles', [at(1, 0), at(4, 0)]) }], next: sunday })).toBe(words[LATE]);
+    // Friday's late buses are signed for another place: Friday night's 1:39 AM is still not Saturday's (CTA 79 at 2754).
+    const friday = [{ trips: [...weekday[0].trips, ...trips('Lake Shore', [at(23, 40)])] }], tail = [{ trips: [...saturday[0].trips, ...trips('Lake Shore', [at(1, 30)])] }];
+    expect(late(tail, { before: [{ trips: friday[0].trips.filter(t => t.towards !== 'Steeles' || t.start < at(12, 0)) }], next: sunday })).toBe('Every 22 min from 11 PM to 1:22 AM');
     // The next day has no bus here: the night's last is the day's own, before midnight.
     expect(late(saturday, { before: weekday, next: null })).toBe('Every 22 min from 11 PM to 11:38 PM');
   });

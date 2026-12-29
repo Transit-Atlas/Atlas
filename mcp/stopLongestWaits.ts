@@ -74,18 +74,11 @@ function waitsOf(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>,
  * and the words run to the part's own end: TTC 373 at 8693 on Saturday read "Every 30 min from 2 AM to 6 AM", and its last bus leaves at
  * 4:35. CIV-7468's rule for a route's line, read at the stop. Words stay where the next bus still comes within the wait and the settled
  * allowance (a route that runs all night), and where the readings give different times.
- * `nights`: on a weekend, the same readings of the days before and after. The buses from midnight to 2 AM are then this night's, from the next day's
- * file, by CIV-7752's one rule (CTA 47 at 4607 on Saturday: 1:22 AM, not Friday night's 1:20). From 2 to 6 AM both the figure and the end are the day's own file's.
+ * `nights`: on a weekend, each reading's starts on that day's own night (nightsOf). From 2 to 6 AM both the figure and the end are the day's own file's.
  */
-function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, nights?: { before: Reading[]; next: Reading[] } | null): Record<string, string> {
+function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, nights?: number[][] | null): Record<string, string> {
   const agreed = (days: ReadonlyArray<ReturnType<typeof nightOf>>) => { const known = days.filter(d => d != null); return known[0] && known.every(d => d!.first === known[0]!.first && d!.last === known[0]!.last) ? known[0] : null; };
-  // Where one reading can't tell which buses are this night's, the others don't speak for it (CTA 79 at 2754 on Saturday).
-  let unknown = false;
-  const own = agreed(readings.map(r => nightOf(startsOf(r).map(onPeriodClock)))), weekend = !nights ? own : agreed(readings.map((r, i) => {
-    const starts = startsOf(r), before = nightStartsAfter(startsOf(nights.before[i]), starts), mine = before && starts.filter(t => !before.includes(t + MINUTES_PER_DAY)), night = mine && nightStartsAfter(mine, startsOf(nights.next[i]));
-    if (!night) unknown = true;
-    return night && nightOf([...mine!.map(onPeriodClock), ...night]);
-  })), late = unknown ? null : weekend;
+  const own = agreed(readings.map(r => nightOf(startsOf(r).map(onPeriodClock)))), late = nights ? agreed(nights.map(at => nightOf(at.map(onPeriodClock)))) : own;
   const out = { ...words };
   for (const key of PERIOD_KEYS) {
     const day = key === 'late' ? late : own;
@@ -110,6 +103,17 @@ function wordsToOwnEnds(readings: Reading[], words: Record<string, string>, nigh
 /** The trips that could be a row's, each side of the stop apart. */
 type Reading = readonly (readonly DirectionTrip[])[];
 const startsOf = (r: Reading): number[] => r.flat().map(t => t.start);
+
+/**
+ * A weekend day's starts at the stop for each reading of a row: the buses from midnight to 2 AM are this night's, from the next day's file, and never the night
+ * before's (CTA 47 at 4607 on Saturday: 1:22 AM, not Friday night's 1:20). CIV-7752's one rule says which those are, from every bus that way, since one sign's
+ * alone can miss a night (CTA 79 at 2754: no "Wentworth" bus runs late on Friday). Empty lists where it can't tell, so the words stay.
+ */
+function nightsOf(way: { own: Reading; before: Reading; next: Reading }, readingsOf: (all: Reading) => Reading[]): number[][] {
+  const starts = startsOf(way.own), before = nightStartsAfter(startsOf(way.before), starts), night = before && nightStartsAfter(starts.filter(t => !before.includes(t + MINUTES_PER_DAY)), startsOf(way.next));
+  const next = readingsOf(way.next);
+  return readingsOf(way.own).map((r, i) => (night ? [...startsOf(r).filter(t => !before!.includes(t + MINUTES_PER_DAY)), ...startsOf(next[i]).map(t => t + MINUTES_PER_DAY).filter(t => night.includes(t))] : []));
+}
 
 /** The longest gap round the clock in these times: the bus before it is the day's last and the one after it the first (TTC 506's first is at 5:29 AM, before the 6 AM the parts of the day start at). */
 function nightOf(at: readonly number[]): { first: number; last: number; gap: number } | null {
@@ -149,15 +153,17 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
     const destinations = rows.map(row => {
       const mine = sides.map(s => s.filter(t => t.direction === row.direction)), text = stopMatchText(row.towards ?? '');
       const onlyRow = rows.filter(x => x.direction === row.direction).length === 1, alone = onlyRow && new Set(mine.flat().map(t => stopMatchText(t.towards)).filter(Boolean)).size <= 1;
-      const readingsOf = (all: Reading): Reading[] => {
-        const way = all.map(x => x.filter(t => t.direction === row.direction)), signed = way.map(x => x.filter(t => text && stopMatchText(t.towards) === text));
+      // The next day can have buses that way to another place, which don't end this row's night (CTA 82 at 11179 on Sunday), so a night is always read by sign too.
+      const ofWay = (all: Reading): Reading => all.map(x => x.filter(t => t.direction === row.direction));
+      const readingsOf = (all: Reading, bySign = !alone): Reading[] => {
+        const way = ofWay(all), signed = way.map(x => x.filter(t => text && stopMatchText(t.towards) === text));
         // Buses to the same place by another path can be the row's or not (TTC 334 to Kennedy, Sunday 6-9 AM: 73 min, with three signed "Kennedy via Mount Dennis" in it).
-        return alone ? [way] : onlyRow ? [signed, way] : [signed, way.map(x => x.filter(t => text && placeOf(stopMatchText(t.towards)) === placeOf(text)))];
+        return !bySign ? [way] : onlyRow ? [signed, way] : [signed, way.map(x => x.filter(t => text && placeOf(stopMatchText(t.towards)) === placeOf(text)))];
       };
       // A trip whose sign names no place could be any row's: where there are several, none gets a wait that may have skipped it (PVPTA's Silver, 4:52 PM).
       if (!alone && mine.flat().some(t => !stopMatchText(t.towards))) return row;
       const readings = readingsOf(sides);
-      return { ...row, ...(row.periods ? { periods: wordsToOwnEnds(readings, row.periods, around && { before: readingsOf(around.before), next: readingsOf(around.next) }) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
+      return { ...row, ...(row.periods ? { periods: wordsToOwnEnds(readings, row.periods, around && nightsOf({ own: ofWay(sides), before: ofWay(around.before), next: ofWay(around.next) }, all => readingsOf(all, true))) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
     });
     // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
     // every 60 together), and only where they all go one way.
@@ -171,7 +177,7 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
     const ways = [...new Set(sides.flat().map(t => t.direction))], oneWay = ways.length === 1 && ways[0] != null;
     const together = oneWay ? waitsOf([sides], shared, r.allDestinations) : {};
     if (Object.keys(together).length) any = true;
-    const all = r.allDestinations, cut = all && oneWay ? wordsToOwnEnds([sides], all, around && { before: [around.before], next: [around.next] }) : all;
+    const all = r.allDestinations, cut = all && oneWay ? wordsToOwnEnds([sides], all, around && nightsOf({ own: sides, ...around }, all => [all])) : all;
     // A row that keeps the part's own start or end, since its buses can't be told apart, is never outside the line for them all (Hamilton 35 at 356261, "via Garth").
     const allDestinations = cut && Object.fromEntries(Object.entries(cut).map(([label, words]) => [label, words !== all![label] && destinations.some((row, i) => rows[i].periods?.[label] && row.periods?.[label] === rows[i].periods![label] && figureIn(row.periods![label]) != null && runsWhole(row.periods![label], label)) ? all![label] : words]));
     return { ...r, destinations, ...(allDestinations ? { allDestinations } : {}), ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
