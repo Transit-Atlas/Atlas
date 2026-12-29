@@ -95,7 +95,7 @@ describe('Nearby routes rule (CIV-3338)', () => {
 describe('Near you reads the stop card rule (CIV-3356)', () => {
   const src = readFileSync(resolve(__dirname, '../../hooks/useNearbyRoutes.ts'), 'utf8');
   it('useNearbyRoutes returns applyNearbyRoutesRule\'s list', () => {
-    expect(src).toMatch(/import \{ applyNearbyRoutesRule \} from '\.\.\/utils\/nearbyRoutesRule'/);
+    expect(src).toMatch(/import \{ applyNearbyRoutesRule(?:, \w+)* \} from '\.\.\/utils\/nearbyRoutesRule'/);
     expect(src).toMatch(/return applyNearbyRoutesRule\(/);
   });
   it('and types no distance or count of its own', () => {
