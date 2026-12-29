@@ -86,6 +86,8 @@ describe('no test reaches real storage (CIV-7888)', () => {
     expect(STORAGE_KEYS.filter(k => readTokenEnv(process.env)[k])).toEqual([]);
     expect(nowSource()).toBeNull();
     expect(mainCheckoutEnv()).toEqual({});
+    // Google's key and property number: each has a file in the home folder too (local-api/analytics.ts).
+    expect([process.env.GA4_KEY_FILE, process.env.GA4_PROPERTY_ID]).toEqual(['/dev/null', '']);
   });
 
   it('refuses our public files, the live reader and Google\'s figures too, and says what to import', async () => {
