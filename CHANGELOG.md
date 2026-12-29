@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The Map does less work as it opens**: to check that its routes were drawing, it unpacked every route in every map tile it had, several times over.
+- **Agency pages and route lists say “Irregular” where a route has only a few trips**: they showed a dash or a blank, as if nothing ran, for a part of the day with a trip or two (Burlington 48 at rush hour).
 - **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
 - **Big agencies' routes are ready sooner**: Atlas counted the same buses again for every question a card asked, which slowed large agencies such as the TTC.
 - **Atlas Studio says when an agency's Saturday or Sunday timetable is temporary**: it said so only for weekdays, so London's 24 Boxing Day routes read as its usual Saturday, which has 29.
