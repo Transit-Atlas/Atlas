@@ -106,6 +106,12 @@ describe('an answer that is not a zip (CIV-7900)', () => {
     await expect(downloadFeedBuffer(`${url}?api_key=made-up-key`, { waitsMs })).rejects.toThrow('starting "No access for  today"'.replace('  ', ' … '));
   });
 
+  it.each([['before a #', 'key=made-up#x', 'made-up'], ['with a second ?', 'key=made?up&token=other', 'made?up and other'], ['written with % codes', 'key=made%2Fup', 'made%2Fup and made/up']])('hides a key %s', async (_, query, repeated) => {
+    vi.stubGlobal('fetch', vi.fn(async () => page(`No access for ${repeated}`)));
+    const said = await downloadFeedBuffer(`${url}?${query}`, { waitsMs: [] }).catch((error: Error) => error.message);
+    expect(said).toMatch(/starting "No access for …( and …)?"/);
+  });
+
   it('that never turns into a timetable leaves refresh with no source and the reason, not a crash', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => page()));
     const picked = await pickFeedSource([{ kind: 'configured', url }], { download: u => downloadFeedBuffer(u, { waitsMs }), expiryToday: '20270104', log: () => {} });
