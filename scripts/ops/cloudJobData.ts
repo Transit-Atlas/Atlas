@@ -23,12 +23,15 @@ export function publicDataAnswer(object: StoredObject): { status: number; header
 }
 
 /** The start of that line, for the daily check to add up (namedReaders.ts, CIV-7818): the reads, and the listings where it says them. */
-export const CHAT_JOB_READS = /^R2 reads by this job: (\d+)(?:, and (\d+) listings)?\./;
-/** CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. */
+export const CHAT_JOB_READS = /^(?:Storage reads for the files served to this job|R2 reads by this job): (\d+)(?:, and (\d+) listings)?\./;
+/**
+ * CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. CIV-7901: it said "R2 reads by
+ * this job", which read as the job's total; branches from before December 29 still say that, so CHAT_JOB_READS takes both.
+ */
 export function jobReadsText(reads: number, lists = 0, copy: { answered: number; stopped: string | null; problems: readonly string[]; retried?: ReadonlyArray<readonly [why: string, times: number]> } = { answered: 0, stopped: null, problems: [] },
   failed: ReadonlyArray<readonly [key: string, why: string]> = [], tiles: { answered: number; problems: readonly string[] } = { answered: 0, problems: [] }): string {
   const problems = [...copy.problems, ...tiles.problems];
-  return `R2 reads by this job: ${reads}, and ${lists} listings. From earlier jobs' copy instead: ${copy.answered} files.${
+  return `Storage reads for the files served to this job: ${reads}, and ${lists} listings. What its scripts read themselves is on their own lines. From earlier jobs' copy instead: ${copy.answered} files.${
     tiles.answered ? ` From its own map tile files: ${tiles.answered} parts.` : ''}${
     problems.length ? ` The copy was not used for everything: ${problems.join('; ')}.` : ''}${
     copy.retried?.length ? ` Reads tried again: ${copy.retried.map(([why, times]) => `${times} (${why})`).join(', ')}.` : ''}${
