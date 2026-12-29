@@ -7,7 +7,7 @@ import type { Agency } from '../../App';
 import { FEATURES } from '../../../shared/config';
 import { routeKeyForShortName, splitRouteKey } from '../../../shared/routeKey';
 import { localDateIn } from '../../../shared/onDemandAvailability';
-import { resolveRouteSelectionForDay, routeBackOn, routeOnAnyDay, type MissingRoute } from '../../utils/routeSelection';
+import { isMovedRoute, movedRouteKeys, resolveRouteSelectionForDay, routeBackOn, routeOnAnyDay, type MissingRoute } from '../../utils/routeSelection';
 import { parseStopBackTarget, resolveStopBack, STOP_BACK_PARAM, stopBackTarget, type StopBackRoute, type StopBackSnapshot, type StopBackTarget } from '../../utils/stopBack';
 import { linkValueUnknown } from '../../utils/linkSelection';
 import { useMissingLinkCard } from '../../hooks/useMissingLinkCard';
@@ -157,6 +157,8 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
   // A route the card can't show (no service on this day, or not in the agency's data) says why in the card's place
   // (N17, N18) instead of the card vanishing; picking that route's day again brings the card back.
   const [missingRoute, setMissingRoute] = useState<MissingRoute | null>(null);
+  // CIV-7897: a link's route that its agency no longer shows, being looked for under the agencies it shares routes with.
+  const moved = useRef<{ from: string; at: string; next: string[] } | null>(null);
   // Links whose route, stop or on-demand value names no agency Atlas has, or isn't in the agency::id form (#1191).
   const linkCatalog = allAgencies ?? agencies;
   const onDemandSlugs = useOnDemandServiceSlugs();
@@ -177,13 +179,21 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
       const byShortName = routeKeyForShortName(slug, fc.features, splitRouteKey(selectedRoute).routeId, day);
       if (byShortName && byShortName !== selectedRoute) { setSelectedRoute(byShortName); return; }
     }
-    const resolvedRoute = resolveRouteSelectionForDay(selectedRoute, slug, fc.features, day);
+    const looking = moved.current?.at === selectedRoute ? moved.current : null;
+    const wrongRoute = !!looking && !isMovedRoute(looking.from, selectedRoute, linkCatalog, fc.features);
+    const resolvedRoute = wrongRoute ? null : resolveRouteSelectionForDay(selectedRoute, slug, fc.features, day);
     if (resolvedRoute && resolvedRoute !== selectedRoute) {
       setSelectedRoute(resolvedRoute);
     } else if (!resolvedRoute) {
       const { stoppedRoutes } = fc as { stoppedRoutes?: Parameters<typeof routeBackOn>[1] };
       const today = localDateIn(linkCatalog.find(a => a.slug === slug)?.timezone);
-      const missing = { key: selectedRoute, found: routeOnAnyDay(selectedRoute, fc.features), backOn: routeBackOn(selectedRoute, stoppedRoutes, today) };
+      const missing = wrongRoute ? { key: looking.from, found: false }
+        : { key: selectedRoute, found: routeOnAnyDay(selectedRoute, fc.features), backOn: routeBackOn(selectedRoute, stoppedRoutes, today) };
+      if (!missing.found && !missing.backOn) {
+        const [at, ...next] = looking ? looking.next : movedRouteKeys(selectedRoute, linkCatalog);
+        if (at) { moved.current = { from: looking?.from ?? selectedRoute, at, next }; setSelectedRoute(at); return; }
+        if (looking) missing.key = looking.from;
+      }
       clearMapSelection();
       setMissingRoute(missing);
     }

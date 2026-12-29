@@ -42,6 +42,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   displayArea?: string;
   /** CIV-1277: its parent agency (config/parent-agencies.json), one row in the map's agency picker. */
   parentAgency?: string;
+  /** CIV-7517: routes its file shares with another agency (number -> the agency that usually shows it), so an old link opens there (CIV-7897). */
+  shownUnder?: Record<string, string>;
   lastFeedExpiry?: string | null;
   /** CIV-3115: the feed gives no real end date (lastFeedExpiry is then only the placeholder cap). */
   noFeedEnd?: boolean;
@@ -102,7 +104,7 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
  * AgencyCatalogEntry: a field added there must be listed here, or the build fails. `shows` is written below in its older words.
  */
 const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCredit'>, true> = {
-  slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true,
+  slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true, shownUnder: true,
   region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, fullNames: true, websiteUrl: true,
   lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
   temporaryService: true, temporaryUntil: true,

@@ -1,3 +1,4 @@
+import { publishedRouteNumber } from '../../shared/publishedRouteNumber';
 import { splitRouteKey } from '../../shared/routeKey';
 
 /** A link's route with no card to show: whether another day has it, and when it's back if it's out for a break. */
@@ -66,4 +67,23 @@ export function routeBackOn(selectedRoute: string, stoppedRoutes: ReadonlyArray<
   const { routeId } = splitRouteKey(selectedRoute);
   const backOn = stoppedRoutes?.find(r => r.routeId === routeId)?.backOn;
   return backOn && backOn > today ? backOn : null;
+}
+
+type SharingAgency = { slug: string; shownUnder?: Record<string, string> };
+
+/** Where a link's route may be now, once its agency no longer shows it: the same route ID under each agency it shares routes with (CIV-7897). */
+export function movedRouteKeys(selectedRoute: string, agencies: readonly SharingAgency[]): string[] {
+  const { agencySlug } = splitRouteKey(selectedRoute);
+  const partners = new Set(Object.values(agencies.find(a => a.slug === agencySlug)?.shownUnder ?? {}));
+  return agencies.filter(a => partners.has(a.slug)).map(a => a.slug + selectedRoute.slice(agencySlug.length));
+}
+
+/** Whether the route found under the other agency is the shared one: its number is listed as shown there, so another route with the same ID never opens. */
+export function isMovedRoute(from: string, to: string, agencies: readonly SharingAgency[], features: GeoJSON.Feature[]): boolean {
+  const target = splitRouteKey(to);
+  const shownUnder = agencies.find(a => a.slug === splitRouteKey(from).agencySlug)?.shownUnder ?? {};
+  return features.some(f => {
+    const p = f.properties as RouteSelectionProperties | null;
+    return p?.routeId === target.routeId && shownUnder[publishedRouteNumber({ route_short_name: p.routeShortName, route_long_name: p.routeLongName })] === target.agencySlug;
+  });
 }
