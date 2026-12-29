@@ -57,7 +57,10 @@ describe('no test reaches real storage (CIV-7888)', () => {
   it('refuses the connection where a test puts keys back, and remembers it so the test fails', async () => {
     const client = new S3Client({ region: 'auto', endpoint: `https://${HOST}`, credentials: { accessKeyId: 'made-up', secretAccessKey: 'made-up' }, maxAttempts: 1 });
     await expect(client.send(new PutObjectCommand({ Bucket: 'made-up', Key: 'atlas/example.json', Body: '{}' }))).rejects.toThrow(/tried to reach real storage/);
-    expect(takeRefused().every(h => h.endsWith(HOST))).toBe(true);
+    // The client puts the bucket's name in front of the host.
+    const refused = takeRefused();
+    expect(refused.length).toBeGreaterThan(0);
+    expect(refused.filter(h => h !== HOST && !h.endsWith(`.${HOST}`))).toEqual([]);
     for (const [k, v] of Object.entries(made)) vi.stubEnv(k, v);
     const { getR2Client } = await import('../../pipeline/r2');
     await expect(getR2Client().send(new PutObjectCommand({ Bucket: 'made-up', Key: 'atlas/example.json', Body: '{}' }), { abortSignal: AbortSignal.timeout(4_000) })).rejects.toThrow();
