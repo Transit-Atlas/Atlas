@@ -2,7 +2,6 @@
  * CIV-7307, THE SIDE BEING CHECKED: one checkout's card lines from one agency's files, as words, for --timetable. Route
  * cards as card-timetable/lines.ts reads them; stop cards as stopCardDiffs.ts builds their rows.
  */
-import { frequencyWithLowText } from '../../../shared/frequencyDisplay';
 import type { PeriodKey } from '../../../shared/rules/periods';
 import type { AgencyStopEdges } from '../../../shared/stopEdges';
 import { cardLines } from '../card-timetable/lines';
@@ -15,13 +14,10 @@ export function stopLine(key: string, stop: string, row: StopCardRow, routeIds: 
   const shared = head.startsWith(SHARED_STRETCH_ROW);
   const headsign = shared || head === ROUTE_LIST_ROW ? null : head.replace(/ \(\d+\)$/, '');
   const named = headsign === '(no destination)' ? null : headsign;
-  // A row with a number is read back in the card's words; its "from N" is the low end of a range.
-  const low = /^from (\d+(?:\.\d+)?)$/.exec(row.words)?.[1];
-  const words = shared || row.figure == null ? row.words : frequencyWithLowText(row.figure, low ? Number(low) : null);
   return {
     day, period: period as PeriodKey, route, routeId: routeIds[0] ?? route, sameNumber: routeIds.slice(1),
     directionId: shared ? Number(head.slice(SHARED_STRETCH_ROW.length).trim() || 0) : null,
-    line: shared ? 'shared' : 'row', label: head, headsign: named, words, stop, ownStop: true, alone: !named, stopCard: true,
+    line: shared ? 'shared' : 'row', label: head, headsign: named, words: row.words, stop, ...(row.stops ? { cardStops: row.stops } : {}), ownStop: true, alone: !named, stopCard: true,
   };
 }
 
@@ -43,16 +39,9 @@ export async function claimLines(slug: string, collection: GeoJSON.FeatureCollec
     (byNumber.get(number) ?? byNumber.set(number, new Set()).get(number)!).add(String(p.routeId));
   }
   const lines = cardLines(stamped());
-  // The stop rows are keyed by route number: two route ids under one number are built apart, or one's row hides the other's.
-  const apart: Set<string>[] = [];
-  for (const ids of byNumber.values()) [...ids].forEach((id, i) => (apart[i] ??= new Set()).add(id));
-  const stopCode = code ?? await loadStopCardCode();
-  for (const own of apart) {
-    const features = stamped().filter(f => { const id = (f.properties as { routeId?: string } | null)?.routeId; return id == null || own.has(String(id)); });
-    for (const [key, stops] of stopCardRows(stopCode, slug, features as never, edges)) {
-      const id = [...byNumber.get(key.split('|')[0]) ?? []].find(x => own.has(x));
-      for (const [stop, row] of stops) lines.push(stopLine(key, stop, row, id ? [id] : []));
-    }
+  // The card shows the route ids that share a number as one route (CIV-7683), so each of its lines is judged by all their buses.
+  for (const [key, stops] of stopCardRows(code ?? await loadStopCardCode(), slug, stamped(), edges)) {
+    for (const [stop, row] of stops) lines.push(stopLine(key, stop, row, [...byNumber.get(key.split('|')[0]) ?? []]));
   }
   return { lines, routeIds: [...new Set([...byNumber.values()].flatMap(ids => [...ids]))] };
 }

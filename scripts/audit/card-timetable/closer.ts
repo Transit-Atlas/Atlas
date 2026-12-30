@@ -188,8 +188,18 @@ function withSecondPasses(t: AgencyTimetable, lines: readonly CardLine[]): Agenc
   return departures.size ? { ...t, feed: { ...t.feed, departures: new Map([...t.feed.departures, ...departures]) } } : null;
 }
 
+/** A station's line at the stop its own buses board at: the opened one, or the first of the card's other platforms that has them (CIV-7684). */
+function whereItBoards(t: AgencyTimetable, line: CardLine | null): CardLine | null {
+  if (!line?.cardStops) return line;
+  const ids = feedRouteIds(t, line);
+  const boards = (stop: string) => (t.feed.departures.get(stop) ?? []).some(d => ids.has(d.routeId)
+    && (line.directionId == null || d.dir === String(line.directionId)) && (!line.headsign || goesTo(d, line.headsign)));
+  return { ...line, stop: line.cardStops.find(boards) ?? line.stop };
+}
+
 /** Old words against new ones; null for a build that doesn't show the line. */
-export function compareLines(t: AgencyTimetable, before: CardLine | null, after: CardLine | null): Outcome {
+export function compareLines(t: AgencyTimetable, openedBefore: CardLine | null, openedAfter: CardLine | null): Outcome {
+  const before = whereItBoards(t, openedBefore), after = whereItBoards(t, openedAfter);
   const stops = [...new Set([before?.stop, after && !saysNothing(after.words) ? after.stop : null].filter((s): s is string => !!s))];
   const at = (line: CardLine | null, stop: string | null) => line && (stop ? { ...line, stop } : line);
   const read = (tt: AgencyTimetable) => (stops.length > 1 ? stops : [null]).map(stop => compareOnce(tt, at(before, stop), at(after, stop)));

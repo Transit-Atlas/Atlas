@@ -61,21 +61,28 @@ describe('a right change', () => {
   });
 });
 
-describe('two route ids under one number', () => {
-  it("keeps each one's stop card row", async () => {
-    const feature = (routeId: string): GeoJSON.Feature => ({
-      type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
-      properties: { routeId, routeShortName: '7', directionId: 0, day: 'Weekday', routeType: 3, headwayByPeriod: {}, departuresByHour: {}, stopOrder: ['B'] },
-    });
-    // A stand-in for the stop card: each route id reads its own wait.
-    const code = {
-      normalize: () => undefined,
-      build: ({ routesByAgency }: { routesByAgency: Record<string, Set<string>> }) => [...routesByAgency.made].map(id => ({ shortName: '7', branches: [{ headsign: 'Harbour', wait: id === 'r7' ? 10 : 20 }] })),
-      rowHeadway: (b: { wait: number }) => b.wait,
-    } as unknown as StopCardCode;
-    const { lines } = await claimLines('made', { type: 'FeatureCollection', features: [feature('r7'), feature('r7b')] }, null, false, code);
-    const stopRows = lines.filter(l => l.stopCard && l.period === 'amPeak');
-    expect(stopRows.map(l => [l.routeId, l.words])).toEqual([['r7', 'every 10 min'], ['r7b', 'every 20 min']]);
+describe('a stop card line', () => {
+  const code = (stops: string[], words: string) => ({
+    normalize: () => undefined, text: () => words, reader: () => () => ({}),
+    open: () => ({ cardSiblingIdsByAgency: { made: new Set(stops) } }),
+    lines: () => [{ route: { shortName: '7' }, lines: [{ kind: 'destination', label: 'Harbour', headway: 10, limited: false, branch: { headsign: 'Harbour' } }] }],
+  }) as unknown as StopCardCode;
+  const feature = (routeId: string): GeoJSON.Feature => ({
+    type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
+    properties: { routeId, routeShortName: '7', directionId: 0, day: 'Weekday', routeType: 3, headwayByPeriod: {}, departuresByHour: {}, stopOrder: ['B'] },
+  });
+  const stop = (stopId: string): GeoJSON.Feature => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: { stopId } });
+  const at = async (stopId: string, stops: string[], words: string) => (await claimLines('made', { type: 'FeatureCollection', features: [feature('r7'), feature('r7b'), stop(stopId)] }, null, false, code(stops, words)))
+    .lines.find(l => l.stopCard && l.period === 'amPeak' && l.day === 'Weekday')!;
+
+  it('is one line for the route ids that share its number, judged by all of them (CIV-7683)', async () => {
+    expect(await at('B', ['B'], 'every 10 min')).toMatchObject({ routeId: 'r7', sameNumber: ['r7b'], words: 'every 10 min', stop: 'B' });
+  });
+  it("is judged at the platform its buses board at, where the opened one has none (CIV-7684)", async () => {
+    const [before, after] = [await at('C', ['C', 'B'], 'every 30 min'), await at('C', ['C', 'B'], 'every 10 min')];
+    expect(after.cardStops).toEqual(['C', 'B']);
+    expect(compareLines(timetable, before, after).change).toBe('closer');
+    expect(compareLines(timetable, { ...before, cardStops: undefined }, { ...after, cardStops: undefined }).change).not.toBe('closer');
   });
 });
 

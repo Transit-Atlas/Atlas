@@ -18,7 +18,7 @@ import {
 import CardDirectionRow from '../RouteDirectionRow';
 import { reportDetails } from '../../../utils/reportIssue';
 import StopRouteGroup from './StopRouteGroup';
-import { stopRouteListed } from './stopRouteListed';
+import { stopRouteListed } from '../../../../shared/stopCardLines';
 import RouteRowName from '../../RouteRowName';
 import { stopRouteBestHeadway, type StopRoute } from '../../../../shared/stopRoutes';
 import { compareHeadwayThenNumber } from '../../../utils/sortCompare';
