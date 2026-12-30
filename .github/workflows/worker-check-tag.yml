@@ -211,7 +211,7 @@ jobs:
       - name: Say how many R2 reads the job made
         if: always()
         run: |
-          line=$(curl -sf --max-time 10 http://127.0.0.1:47880/) || line="R2 reads by this job: unknown (the data server did not answer)"
+          line=$(curl -sf --max-time 10 http://127.0.0.1:47880/) || line="Storage reads for the files served to this job: unknown (the data server did not answer)"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
       # CIV-7613: the release files this job had to read from R2, for later jobs. A failure here never fails the job.
       - name: Keep the release files it read

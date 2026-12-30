@@ -95,7 +95,7 @@ export async function snapshotFor(feed: LiveRecorderFeed, env: V2Env, slotSec: n
     records,
     // CIV-2939: the whole feed's vehicles, before the route filter (Fleet's "In service now" and "Not on a trip"); no new write.
     // CIV-4421: split by mode where the agency's Studio file maps its routes.
-    network: networkVehicleCounts(positions, await routeModeOf(env.STUDIO_BUCKET, feed.slug)),
+    network: networkVehicleCounts(positions, await routeModeOf(env, feed.slug)),
   };
 }
 

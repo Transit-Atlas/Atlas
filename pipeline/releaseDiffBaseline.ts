@@ -1,9 +1,10 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
-import { keptOnDisk } from './releaseReadsOnDisk.js';
+import type { TimetablePointer } from '../shared/releaseTimetable.js';
+import { keptOnDisk, readsWhereHeld } from './releaseReadsOnDisk.js';
 import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../shared/rules/paths.js';
-import { agencyPrefixFor, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { agencyPrefixFor } from '../shared/agencyReuse.js';
 import { agencyReuseError } from './releaseGuard.js';
 
 /** Cache a summary reader so each live artifact is fetched and parsed once per run. */
@@ -32,21 +33,15 @@ export async function liveBaselinePrefixes(
 }
 
 /**
- * CIV-6370: liveBaselinePrefixes for each agency: the release folder that holds it (the pointer's agencyReuse, else its
- * own agencyPrefix), then `atlas`.
+ * CIV-6370: liveBaselinePrefixes for each agency, from liveBaselinePointer's answer: the release folder that holds its route
+ * file (the pointer's agencyReuse, else its own agencyPrefix), then `atlas`. Read its other files through readsWhereHeld (CIV-7950).
  */
-export async function liveBaselinePrefixesBySlug(
-  get: (key: string) => Promise<string | null>,
-  onNoRelease?: (reason: string) => void,
-): Promise<(slug: string) => string[]> {
-  const pointer = await liveBaselinePointer(get, onNoRelease);
-  return slug => (pointer ? [agencyPrefixFor(pointer, slug), 'atlas'] : ['atlas']);
-}
+export const livePrefixesOf = (pointer: TimetablePointer | null) => (slug: string): string[] => (pointer ? [agencyPrefixFor(pointer, slug), 'atlas'] : ['atlas']);
 
-async function liveBaselinePointer(
+export async function liveBaselinePointer(
   get: (key: string) => Promise<string | null>,
   onNoRelease: (reason: string) => void = reason => console.warn(`[release diff] ${reason}; comparing against atlas/<slug>.json.`),
-): Promise<AgencyFilePointer | null> {
+): Promise<TimetablePointer | null> {
   let raw: string | null;
   try {
     raw = await get(RELEASE_POINTER_KEY);
@@ -58,9 +53,9 @@ async function liveBaselinePointer(
     onNoRelease('no atlas/release.json');
     return null;
   }
-  let pointer: Partial<AgencyFilePointer> | null;
+  let pointer: Partial<TimetablePointer> | null;
   try {
-    pointer = JSON.parse(raw) as Partial<AgencyFilePointer> | null;
+    pointer = JSON.parse(raw) as Partial<TimetablePointer> | null;
   } catch {
     pointer = null;
   }
@@ -73,7 +68,7 @@ async function liveBaselinePointer(
     onNoRelease(`atlas/release.json: ${agencyReuseError(pointer)}`);
     return null;
   }
-  return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse };
+  return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse, agencyTimetables: pointer!.agencyTimetables, sourcePrefix: pointer!.sourcePrefix };
 }
 
 /**
@@ -93,17 +88,17 @@ export async function liveReleaseAgencies(get: (key: string) => Promise<string |
 }
 
 /**
- * A cached live-summary reader over the public release first (liveBaselinePrefixesBySlug), resolving the pointer once.
+ * A cached live-summary reader over the public release first (livePrefixesOf), resolving the pointer once.
  * CIV-7311: null for an agency the live release lists whose file there is missing, so the gate holds it (live-missing). The
  * top-level file it fell back to can be a failed run's unpublished output, which hid a big loss.
  */
 export function releaseBaselineReader(get: (key: string) => Promise<string | null>): (slug: string) => Promise<ArtifactSummary | null> {
-  let prefixes: Promise<(slug: string) => string[]> | null = null;
+  let pointer: ReturnType<typeof liveBaselinePointer> | null = null;
   let listed: Promise<ReadonlySet<string>> | null = null;
   return cachedSummaryReader(async slug => {
-    prefixes ??= liveBaselinePrefixesBySlug(get);
-    const [first, ...rest] = (await prefixes)(slug);
-    const live = await readLiveSummary(slug, get, [first]);
+    const release = await (pointer ??= liveBaselinePointer(get));
+    const [first, ...rest] = livePrefixesOf(release)(slug);
+    const live = await readLiveSummary(slug, readsWhereHeld(release, get), [first]);
     if (live || !rest.length) return live;
     listed ??= liveReleaseAgencies(get);
     return (await listed).has(slug) ? null : readLiveSummary(slug, get, rest);
@@ -126,6 +121,13 @@ export async function readLiveSummary(
   }
   return null;
 }
+
+/**
+ * CIV-7901: hidden and staged agencies, for the duplicate check. A release doesn't hold them, so only their working copies are asked
+ * for, as publishing does (releaseGateRun.ts, which says it itself: a publish can run it beside an older copy of this file).
+ */
+export const hiddenPeerReader = (get: (key: string) => Promise<string | null>): ((slug: string) => Promise<ArtifactSummary | null>) =>
+  cachedSummaryReader(slug => readLiveSummary(slug, get, ['atlas']));
 
 /** GET a key from the public bucket; null on 404. A map update keeps a release's agency files it has read (keptOnDisk, CIV-7818). */
 export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) => Promise<string | null> {

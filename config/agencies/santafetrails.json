@@ -6,7 +6,10 @@
     35.6532,
     -105.9769
   ],
-  "preprocess": "santafe-pickup-schedule",
+  "preprocess": [
+    "santafe-pickup-schedule",
+    "interpolate-untimed-stops"
+  ],
   "feedUrl": "https://passio3.com/santafenm/passioTransit/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
@@ -65,6 +68,11 @@
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "exceptionNotes": {
+    "preprocess": {
+      "reason": "Since December 27, 2026 the feed times only 99 of its 274 stops, so the other 175 would leave the map. Weekend Pick-Up trips: #1076",
+      "issue": "CIV-7636",
+      "date": "2026-12-30"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",

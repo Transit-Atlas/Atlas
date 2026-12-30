@@ -7,6 +7,7 @@ import type { HiddenAgencyReason } from './hiddenAgencyNote';
 import type { CorrectionNotice } from './correctionNotices';
 import type { OnDemandArea } from './onDemandAvailability';
 import { agencyCount } from './agencyGroups.js';
+import { newerFileSeen } from './newerFileSeen.ts';
 
 /**
  * CIV-461: the agency's own data licence page, as read on `checkedOn`. `credit` is the page's own wording, verbatim,
@@ -42,6 +43,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   displayArea?: string;
   /** CIV-1277: its parent agency (config/parent-agencies.json), one row in the map's agency picker. */
   parentAgency?: string;
+  /** CIV-7517: routes its file shares with another agency (number -> the agency that usually shows it), so an old link opens there (CIV-7897). */
+  shownUnder?: Record<string, string>;
   lastFeedExpiry?: string | null;
   /** CIV-3115: the feed gives no real end date (lastFeedExpiry is then only the placeholder cap). */
   noFeedEnd?: boolean;
@@ -56,6 +59,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   temporaryUntil?: string;
   /** CIV-7694: the last day of a temporary Saturday or Sunday schedule, by the same rule; only Atlas Studio says it. */
   temporaryWeekend?: TemporaryWeekend;
+  /** CIV-7943: our check has seen a newer schedule file than this one (shared/newerFileSeen.ts). Written only where it's true. */
+  newerFileSeen?: true;
   lastSupplementalFeeds?: SupplementalFeedMeta[];
   lastRefreshedAt?: string | null;
   lastFeedCheckAt?: string | null;
@@ -103,8 +108,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
  * map visit downloads this file, so the pipeline's own settings and refresh records stay in the registry. Tied to
  * AgencyCatalogEntry: a field added there must be listed here, or the build fails. `shows` is written below in its older words.
  */
-const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCredit'>, true> = {
-  slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true,
+const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCredit' | 'newerFileSeen'>, true> = {
+  slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true, shownUnder: true,
   region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, fullNames: true, websiteUrl: true,
   lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
   temporaryService: true, temporaryUntil: true, temporaryWeekend: true,
@@ -136,7 +141,7 @@ export function buildAgencyCatalog(
       // running an earlier build; this is the one place that writes them (CIV-4187).
       const word = agencyShowsValueOf({ slug: String(entry.slug), shows: shows as ShowsSetting | undefined }, 'map');
       const legacy = word === 'public' ? {} : { hiddenInProduction: true, ...(word === 'preview' ? { betaOnly: true } : {}) };
-      return { ...agency, ...legacy, ...(feedCredit ? { feedCredit } : {}) } as unknown as AgencyCatalogEntry;
+      return { ...agency, ...legacy, ...(feedCredit ? { feedCredit } : {}), ...(newerFileSeen(entry) ? { newerFileSeen: true } : {}) } as unknown as AgencyCatalogEntry;
     });
 
   // CIV-5843: a parent agency's feeds are one agency, counted with the shared agencyCount, never the feed count.

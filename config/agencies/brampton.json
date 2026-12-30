@@ -115,6 +115,41 @@
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270228-cd6277898aea44de",
   "lastFeedContentKey": "fc7a272f053978d1",
+  "bareEndTimes": [
+    {
+      "route": "511",
+      "day": "Weekday",
+      "period": "amPeak",
+      "stopIds": [
+        "place_SHER"
+      ],
+      "reason": "The time would be 7:13 AM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "511",
+      "day": "Saturday",
+      "period": "amPeak",
+      "stopIds": [
+        "place_SHER"
+      ],
+      "reason": "The time would be 7:02 AM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "511",
+      "day": "Saturday",
+      "period": "late",
+      "stopIds": [
+        "place_SHER"
+      ],
+      "reason": "The time would be 11:50 PM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "39ef3c29f1d73a1b",
   "directionLabels": {
     "2": {

@@ -127,6 +127,18 @@ export function sameStationStopIds(clicked: StationStop, siblings: readonly Stat
   return ids;
 }
 
+/**
+ * CIV-7449: whether an agency's file puts another stop in a station of one of these stops (`read`, those of a card), from its features on the map.
+ * A parent that is only a street corner is no station: the stop across the road is another stop.
+ */
+export function readsPartOfStation(features: readonly GeoJSON.Feature[], slug: string, read: readonly StationStop[]): boolean {
+  const ids = new Set(read.map(s => s.stopId));
+  return [...new Set(read.map(s => s.parentStation))].some(parent => {
+    if (!parent || stationFeatures(features, slug, parent).stops.every(s => ids.has(s.stopId))) return false;
+    return read.some(s => s.parentStation === parent && stationParent(s) !== null) || isKnownStation(features, slug, parent);
+  });
+}
+
 type StationStopWithRoutes = StationStop & { routeIds?: readonly string[] | null };
 
 /**

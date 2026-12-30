@@ -101,10 +101,10 @@ export const noExactRouteNameNote = <R extends Pick<data.RouteRows, 'shortName' 
 export const endedRecentlyIso = (end: unknown, today = todayIso()): end is string =>
   typeof end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(end) && end < today && !endedLongIso(end, today);
 export const scheduleEndedNote = (end: string): string =>
-  `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.`;
+  `This schedule ended on ${end}. Atlas has no current figures for this agency; say so first, and give these figures only as the ended schedule's.`;
 /** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
 export const figuresHiddenNote = (end: string): string =>
-  `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
+  `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures; say so, and give no frequency or headway for this agency.`;
 const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source'];
 /** An answer for an ended-long agency without its figures: only what it was asked about, the end date and the note. */
 function withoutFigures(answer: object, end: string, note = figuresHiddenNote(end)): object {

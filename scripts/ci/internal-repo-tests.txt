@@ -6,6 +6,7 @@ mcp/cursorTally-5679.test.ts
 mcp/questionBank.test.ts
 mcp/questionsLateLimit-4735.test.ts
 mcp/testTally.test.ts
+scripts/__tests__/decidedBy-7759.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/docsIndex.test.ts
 scripts/__tests__/mcpWeeklyBank.test.ts

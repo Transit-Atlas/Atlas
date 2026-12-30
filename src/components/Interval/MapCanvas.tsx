@@ -4,7 +4,7 @@ import { useMapHold } from '../ModeTransition';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useFocusAgencyInView } from './map/useFocusAgencyInView';
 import { cardFramePadding, cardInFramingPlace } from './map/routeFraming';
-import type { MapboxOverlay } from '@deck.gl/mapbox';
+import type { MapLibreOverlay } from '@deck.gl/maplibre';
 import { getRegionalView } from '../../utils/regionView';
 import { useViewport } from '../../context/ViewportContext';
 import { useSideHistoryOverlay } from '../../context/HistoryMapOverlay';
@@ -201,7 +201,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   });
 
   // Deck.gl overlay for GPU-rendered vehicle markers
-  const deckOverlayRef = useRef<MapboxOverlay | null>(null);
+  const deckOverlayRef = useRef<MapLibreOverlay | null>(null);
 
   // Refs keep event-handler closures (registered once on map load) from going stale.
   const setSelectedRouteRef = useRef(setSelectedRoute);

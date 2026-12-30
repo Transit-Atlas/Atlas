@@ -33,7 +33,8 @@ describe('the longest wait at a stop (CIV-7015)', () => {
   it('leaves it out where it is shorter than the row\'s own figure, and says so once: Centro Sy 40, 120 beside 80', () => {
     const card = { routes: [{ route: '41', destinations: [{ towards: 'Hub', direction: 0, periods: { [MIDDAY]: 'Every 120 min from 9 AM to 3 PM' } }] }] };
     const read = withStopLongestWaits(card, [{ trips: trips('41', 0, 'Hub', [at(9, 53), at(11, 13)]) }], names);
-    expect(read.routes).toEqual(card.routes);
+    // CIV-7811: from its own first bus, with no end that comes less than one wait after it.
+    expect(read.routes).toEqual([{ route: '41', destinations: [{ towards: 'Hub', direction: 0, periods: { [MIDDAY]: 'Every 120 min from 9:53 AM to 3 PM' } }] }]);
     expect(read).not.toHaveProperty('longestWaitsNote');
     expect(read.noLongestWaitNote).toBe(MCP_ANSWER_NOTES.stopNoLongestWait);
   });

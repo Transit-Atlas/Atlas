@@ -50,6 +50,16 @@ describe('first and last trip per direction (#1513)', () => {
     expect(late.lines.some(l => l.value.endsWith('until 12:23 AM'))).toBe(true);
   });
 
+  it('and is the last bus people can board there, not where the last trip gets in, while the line still runs past the direction\'s last (LIRR 1 on Sunday: 1:36, not 1:42; CIV-7530)', () => {
+    const at = (last: number, stop = 'CL') => directionSpansFor(route, labels, nameOf, null, null, null, null, { boarded: () => ({ last, stop }) } as never).find(s => s.direction === 'Westbound')!.lastAtLineStop;
+    expect(at(1440 + 15)).toEqual({ stop: 'Clarkson GO', time: '12:15 AM (after midnight)' });
+    expect(at(1440 + 23)).toEqual({ stop: 'Clarkson GO', time: '12:23 AM (after midnight)' });
+    // Before the direction's own last, or read at another stop, it explains nothing.
+    expect(at(1380)).toBeUndefined();
+    expect(at(1440 + 15, 'UN')).toBeUndefined();
+    expect(at(Infinity)).toBeUndefined();
+  });
+
   it('a one-direction route gets none', () => {
     expect(directionSpansFor({ ...route, rows: rows.filter(r => r.directionId === 0) }, labels, nameOf)).toEqual([]);
   });

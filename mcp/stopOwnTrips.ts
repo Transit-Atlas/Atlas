@@ -14,11 +14,11 @@ interface StopRoute { route: string; destinations: readonly unknown[]; allDestin
 interface StopCard { routes: StopRoute[]; servedWithoutDepartures?: string[]; servedWithoutDeparturesNote?: string }
 
 /**
- * `noNumber`: the route and part of the day of each such figure. `departures`: the stop's own, null when none could be read;
+ * `noNumber`: the route and part of the day of each such figure, `own` how many of this stop's buses its words count already. `departures`: the stop's own, null when none could be read;
  * `oneStop` says one stop was read, so null with a timetable means none leave. `timetableRoutes`: the timetable's name for each route (timetableRouteNames); a
  * route it doesn't name, or a stop it couldn't read, keeps the card's words.
  */
-export function stopOwnTrips<T extends StopCard>(card: T, noNumber: ReadonlyArray<{ route: string; period: PeriodKey }>, departures: ReadonlyArray<{ byRoute?: ReadonlyMap<string, readonly number[]>; trips?: readonly DirectionTrip[] }> | null, timetableRoutes: ReadonlyMap<string, string> | null, oneStop: boolean): T {
+export function stopOwnTrips<T extends StopCard>(card: T, noNumber: ReadonlyArray<{ route: string; period: PeriodKey; own?: number }>, departures: ReadonlyArray<{ byRoute?: ReadonlyMap<string, readonly number[]>; trips?: readonly DirectionTrip[] }> | null, timetableRoutes: ReadonlyMap<string, string> | null, oneStop: boolean): T {
   if (!noNumber.length || !timetableRoutes || (!departures && !oneStop)) return card;
   const word = noNumberRowLabel({ nightView: false });
   const noneLeave: string[] = [];
@@ -28,10 +28,15 @@ export function stopOwnTrips<T extends StopCard>(card: T, noNumber: ReadonlyArra
     const starts = (departures ?? []).flatMap(d => [...(d.byRoute?.get(timetableRoutes.get(r.route)!) ?? [])]).map(onPeriodClock);
     const trips = (departures ?? []).flatMap(d => (d.trips ?? []).filter(t => t.route === timetableRoutes.get(r.route)));
     const all = { ...r.allDestinations };
-    for (const { period } of mine) {
+    for (const { period, own } of mine) {
       const here = starts.filter(m => isHourInPeriod(Math.floor(m / 60), period));
       const label = periodWithHours(period);
-      if (!here.length) delete all[label];
+      if (own) {
+        // CIV-7449: the app's stop card words, which count this stop's buses already (buildStopRoutes); the directions are added to them.
+        // Never where the two counts differ: this one has each trip's first call only, the words a second on its way back (CIV-6721).
+        const here = trips.filter(t => isHourInPeriod(Math.floor(onPeriodClock(t.start) / 60), period)), split = here.length === own ? directionSplit(here) : null;
+        if (split) all[label] = `${all[label]}, ${split}`;
+      } else if (!here.length) delete all[label];
       // "Irregular" counts nothing, so it stays (CIV-3136).
       else if (all[label] !== word) {
         const split = directionSplit(trips.filter(t => isHourInPeriod(Math.floor(onPeriodClock(t.start) / 60), period)));

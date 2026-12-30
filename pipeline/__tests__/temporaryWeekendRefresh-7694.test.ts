@@ -16,7 +16,7 @@ vi.mock('../r2.js', async original => {
 vi.mock('../feedPeek.js', async original => ({ ...(await original<object>()), downloadFeed: async (url: string) => { const feed = h.feeds.get(url); if (!feed) throw new Error(`no feed for ${url}`); return feed; } }));
 vi.mock('../refresh/state.js', () => ({
   agencyIdNotes: [], forceRefresh: true, gateChecked: [], gateFlags: [], gateOverrides: { allow: [], allowDrop: false }, gateRegistry: [], gateRunPeers: [],
-  readRefreshLive: async () => null, refreshLiveListed: async () => new Set<string>(),
+  readHiddenPeer: async () => null, readRefreshLive: async () => null, refreshLiveListed: async () => new Set<string>(),
 }));
 const { refreshAgency } = await import('../refresh/refreshAgency.js');
 
