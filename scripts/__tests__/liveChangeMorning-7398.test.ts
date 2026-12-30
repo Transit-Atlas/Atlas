@@ -27,7 +27,8 @@ const UNTIMED: Use = { kind: 'A not in service, no times', start: 0, long: 0 };
 /** One number, by its start in each timetable, and when the bus is seen: cases answered by hand below. */
 const BY_HAND: [number | null, number | null, number][] = [[5 * 60 + 30, null, 5 * 60 + 30], [null, 22 * 60, 30], [4 * 60, 22 * 60, 5 * 60], [5 * 60 + 30, 5 * 60 + 45, 5 * 60 + 40], [29 * 60 + 56, 6 * 60 + 40, 6 * 60 + 22]];
 const cases = [...OLD.flatMap(old => NEW.flatMap(next => SEEN.flatMap(seen => GIVES.map(gives => ({ old, next, seen, gives }))))), ...BY_HAND.map(([old, next, seen]) => ({ old: one(old), next: one(next), seen, gives: ['A', 'A'] })),
-  ...[2 * 60, 2 * 60 + 45].flatMap(seen => [{ old: one(27 * 60 + 30), next: UNTIMED, seen, gives: ['A', 'A'] }, { old: UNTIMED, next: one(3 * 60 + 30), seen, gives: ['A', 'A'] }])];
+  ...[2 * 60, 2 * 60 + 29, 2 * 60 + 30, 2 * 60 + 45].flatMap(seen => [{ old: one(27 * 60 + 30), next: UNTIMED, seen, gives: ['A', 'A'] }, { old: UNTIMED, next: one(3 * 60 + 30), seen, gives: ['A', 'A'] }]),
+  ...[7 * 60, 9 * 60 - 1, 9 * 60, 11 * 60 + 8, 11 * 60 + 9].map(seen => ({ old: UNTIMED, next: one(10 * 60), seen, gives: ['A', 'A'] }))];
 
 /** A number's trip in one timetable, in minutes of Monday's clock. */
 function trip(u: Use, number: string, shift: number) {
@@ -38,7 +39,7 @@ const away = (t: number, x: { from: number; to: number }, days = 0) => Math.max(
 /** Strategy's rule for one report, as `<timetable>`, or `none`. */
 function right(c: { old: Use; next: Use }, number: string, t: number): string {
   let night = trip(c.old, number, DAY), today = trip(c.next, number, 0);
-  // Out of service with no times: the passenger trip of the other day only within an hour of its times. All such cases here are before 6 AM.
+  // Out of service with no times: the passenger trip of the other day only within an hour of its times, before 6 AM and after.
   if (c.old.kind === UNTIMED.kind) return today && away(t, today) <= LIMIT ? 'new' : 'old';
   if (c.next.kind === UNTIMED.kind) return night && away(t, night) <= LIMIT ? 'old' : 'new';
   if (night && t >= SIX && t > night.to + LIMIT) night = null; // timed to end over an hour ago
@@ -83,6 +84,8 @@ const argv = process.argv;
 const LOADS: Load[] = ['both', 'old', 'new'];
 /** With one timetable loaded, only the cases where the other has no such number: it isn't there to matter. */
 const inLoad = (c: Case, load: Load) => load === 'both' || (load === 'old' ? c.next : c.old).kind === 'none';
+/** Runs' trips worked out with both timetables loaded, and the analysis run with last night's trips put on the new day. */
+let runTrips: typeof import('../live/segment-delay/runTrips.js').tripsOfRuns, misdated: Promise<unknown>;
 const got = new Map<string, string[]>(), key = (load: Load, day: number, i: number) => `${load} b${i}.${day}`;
 beforeAll(async () => {
   const root = mkdtempSync(join(tmpdir(), 'live-7398g-'));
@@ -130,6 +133,7 @@ beforeAll(async () => {
     process.argv = [...argv.slice(0, 2), '--agency', 'halifax', '--gtfs', load === 'both' ? feeds.join(',') : feeds[load === 'old' ? 0 : 1], '--archive', archive, '--route', '7', '--out', join(root, 'x-segments.json'), '--days', '5'];
     const { vehicleRuns } = await import('../live/segment-delay/runs.js');
     const { tripsOfRuns } = await import('../live/segment-delay/runTrips.js');
+    if (load === 'both') runTrips = tripsOfRuns;
     const { tripById, excludedTripIds, rawTripId_ } = await import('../live/segment-delay/gtfs.js');
     const { FEEDS } = await import('../live/segment-delay/setup.js');
     const named = new Map(FEEDS.map((f, i) => [f.key, load !== 'both' ? load : i ? 'new' : 'old']));
@@ -140,6 +144,15 @@ beforeAll(async () => {
       return `${known ? `${cut < 0 ? load : named.get(r.tripId.slice(0, cut))} ${tripById.has(r.tripId) ? rawTripId_(r.tripId) : raw}` : `none ${raw}`} ${date}`;
     }));
   }
+  vi.resetModules();
+  vi.doMock('../live/segment-delay/runTrips.js', async original => {
+    const real = await original<typeof import('../live/segment-delay/runTrips.js')>();
+    return { ...real, tripsOfRuns: (r: Parameters<typeof real.tripsOfRuns>[0]) => { const x = real.tripsOfRuns(r); for (const t of x.trips) if (t.date === DAYS[SUNDAY]) t.date = DAYS[MONDAY]; return x; } };
+  });
+  process.argv = [...argv.slice(0, 2), '--agency', 'halifax', '--gtfs', feeds.join(','), '--archive', join(root, 'archive-both'), '--route', '7', '--out', join(root, 'x-segments.json'), '--days', '5'];
+  misdated = import('../live/segment-delay/runs.js').then(() => 'finished', e => String(e));
+  await misdated;
+  vi.doUnmock('../live/segment-delay/runTrips.js');
 }, 300_000);
 afterAll(() => { process.argv = argv; });
 
@@ -179,10 +192,24 @@ describe('the trip a bus is on, the morning the timetable changes', () => {
     ["is on last night's passenger trip at 2:45 AM where today's bus not in service has no times", 'A', 27 * 60 + 30, UNTIMED.kind, 0, 2 * 60 + 45, ['A', 'A'], ['old A 2026-11-29']],
     ["is left out at 2 AM where today's passenger trip is at 3:30 AM and last night's bus not in service has no times", UNTIMED.kind, 0, 'A', 3 * 60 + 30, 2 * 60, ['A', 'A'], ['old A 2026-11-29']],
     ["is on today's passenger trip at 2:45 AM where last night's bus not in service has no times", UNTIMED.kind, 0, 'A', 3 * 60 + 30, 2 * 60 + 45, ['A', 'A'], ['new A 2026-11-30']],
+    ["is left out at 7 AM where today's passenger trip is at 10 AM and last night's bus not in service has no times", UNTIMED.kind, 0, 'A', 10 * 60, 7 * 60, ['A', 'A'], ['old A 2026-11-29']],
+    ["is on that 10 AM trip from 9 AM, an hour before it", UNTIMED.kind, 0, 'A', 10 * 60, 9 * 60, ['A', 'A'], ['new A 2026-11-30']],
+    ["is left out a minute before 9 AM", UNTIMED.kind, 0, 'A', 10 * 60, 9 * 60 - 1, ['A', 'A'], ['old A 2026-11-29']],
+    ["is on last night's 3:30 AM trip from exactly an hour before it where today's bus not in service has no times", 'A', 27 * 60 + 30, UNTIMED.kind, 0, 2 * 60 + 30, ['A', 'A'], ['old A 2026-11-29']],
     ["is on no trip once last night's ended over an hour ago", 'A', 29 * 60 + 56, 'none', 0, 7 * 60 + 5, ['A', 'A'], ['none A 2026-11-30']],
   ])('%s', (_, oldKind, oldStart, newKind, newStart, seen, gives, want) => {
     const i = cases.findIndex(c => c.old.kind === oldKind && c.old.start === oldStart && c.next.kind === newKind && c.next.start === newStart && c.seen === seen && c.gives.join() === gives.join());
     expect(got.get(key('both', MONDAY, i))?.map(x => x.replace(`n${i}`, ''))).toEqual(want);
+  });
+  it('is one run through a silence of exactly 10 minutes, and a new one after a second more', () => {
+    // Last night's trip ends at 6:04 AM, so a run that starts by 7:04 is on it and one that starts later is on none.
+    const i = cases.findIndex(c => c.old.kind === 'A' && c.old.start === 29 * 60 + 56 && c.next.kind === 'none'), from = Date.parse(`${DAYS[MONDAY]}T11:00:00Z`) / 1000;
+    const run = (gap: number) => runTrips([0, gap].map(sec => ({ vehicle: 'x', raw: `n${i}A`, sample: { t: from + sec, lat: 44.65, lon: lon(0) } }))).trips.map(t => t.date);
+    expect(run(600)).toEqual([DAYS[SUNDAY], DAYS[SUNDAY]]);
+    expect(run(601)).toEqual([DAYS[SUNDAY], DAYS[MONDAY]]);
+  });
+  it('stops the analysis where a trip is measured on another day\'s timetable', async () => {
+    expect(await misdated).toContain("Measured on another day's timetable (CIV-7398): 2026-11-30");
   });
   it('covers buses on each timetable and on neither, whole and in pieces', () => {
     const kinds = new Set(cases.flatMap(c => expected(c, '').map((x, _i, l) => x.split(' ')[0] + (l.length > 1 ? ' two runs' : ''))));

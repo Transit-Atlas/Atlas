@@ -46,7 +46,8 @@ function onChangeMorning(t: number, raw: string, today: string): RunTrip | null 
   const off = (d: string, s: { from: number; to: number }) => Math.max(0, -since(d, s.from), since(d, s.to));
   const candidates = [tripOn(lastNight, raw), tripOn(today, raw)].filter((c): c is DayTrip => {
     if (!c) return false;
-    if (!c.span) return c.date === today || !begun;
+    // No times to weigh: it stays, whatever the hour, and gives way only below.
+    if (!c.span) return true;
     // A trip nearer the bus on the day its timetable doesn't cover (last night's 4 AM trip, for a bus out at 4 AM today) isn't this bus's.
     if (off(c.date === today ? lastNight : today, c.span) < off(c.date, c.span)) return false;
     return c.date === today || !begun || since(lastNight, c.span.to) <= MAX_DELAY_SEC;
