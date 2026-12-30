@@ -17,6 +17,7 @@ import { areaShareImageSeo } from '../shared/sharePreview';
 import { REGION_DATA_SCRIPT_ID, buildRegionPageData, regionPageJsonLd, regionPages, resolveRegionSeo } from '../shared/regionPages';
 import { regionPagePath, LIVE_PATH } from '../shared/pagePaths';
 import { AGENCY_PAGE_DATA, agencyPageSummaries } from '../shared/agencyPagesData';
+import { withNewerFileSeen } from './build/newerFileSeen';
 import { liveReportPaths } from '../shared/liveReportPaths';
 import { liveLinkPreview } from '../shared/liveLinkPreview';
 import { DEFAULT_R2_PUBLIC_URL } from '../shared/config';
@@ -63,7 +64,7 @@ for (const route of shellRoutes(mod.BUILD_FLAGS)) {
 
 // Agency pages, in every build. They read the committed summary file, never R2, so an
 // unreachable R2 cannot fail the build. An empty or missing summary skips them, loudly.
-const agencies = agencyPageSummaries();
+const agencies = withNewerFileSeen(agencyPageSummaries());
 if (agencies.length === 0) {
   console.warn('\n!!! AGENCY PAGES SKIPPED: shared/data/agency-pages.json has no agencies. Run scripts/build/build-agency-page-summaries.ts. !!!\n');
 } else {

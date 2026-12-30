@@ -57,7 +57,7 @@ describe('a route in no day of a holiday week', () => {
     expect((await find('MiWay', '126')).routesNote).not.toContain('public holiday');
   });
   it('an ended schedule and an ordinary week keep today\'s words', async () => {
-    expect(await say('Ended Transit', '42')).toContain('latest schedule, which ended on 2026-12-20, has no route matching "42" on any day.');
+    expect(await say('Ended Transit', '42')).toContain('Ended Transit\'s schedule, which ended on 2026-12-20, has no route matching "42" on any day.');
     expect((await find('Ended Transit', '42')).routesNote).toContain('None of Ended Transit\'s routes matches "42"');
     useWeek('20261209');
     expect(await say('Hamilton Street Railway', '42')).toContain('current schedule (valid through 2027-04-24) has no route matching "42" on any day.');

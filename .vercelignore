@@ -14,6 +14,8 @@ scripts/*
 !scripts/build/
 scripts/build/*
 !scripts/build/build-history-agency-list.ts
+# CIV-7925: the page build marks agencies whose newer schedule file we hold.
+!scripts/build/newerFileSeen.ts
 # prebuild generates public/data/index.json from config/agencies (CIV-2975).
 !scripts/build-agency-index.ts
 !scripts/agencyIndexGeneration.ts
