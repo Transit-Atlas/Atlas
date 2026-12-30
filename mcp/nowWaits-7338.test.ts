@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { busiestHeadsign, gapsNow, longerOfTwoGaps, rowsMissService, serviceEndsSoon } from '../shared/gapNow';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitTimetable, type Timetable } from '../shared/timetable';
+import { nowWaits, timesAround } from './nowWaits';
 import type { ServiceDateTable } from '../shared/serviceDates';
 
 const NOW = 22 * 60 + 25;
@@ -89,7 +90,7 @@ describe('routes_at_frequency asked about now', () => {
     expect(res.notThisOftenNow[0].rightNow).toMatch(/^last bus toward .+ left at 10:01 PM/);
   });
   /** One route at a small agency, asked at 10:25 PM: its rows' longest wait and last bus each way, and each trip's start and time at the direction's read stop (2083 south, 2048 north). */
-  const askedNow = async (longest: [number, number], lasts: [number, number], trips: Array<[dir: number, start: number, at: number]>, serviceDates?: ServiceDateTable) => {
+  const askedNow = async (longest: [number, number], lasts: [number, number], trips: Array<[dir: number, start: number, at: number]>, serviceDates?: ServiceDateTable, unreadable = false) => {
     const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ properties: { directionId: number } & Record<string, unknown> }> };
     const every = (min: number) => ({ 20: min, 21: min, 22: min });
     const features = [0, 1].map(dir => fixture.features.find(f => f.properties.directionId === dir)!)
@@ -102,7 +103,7 @@ describe('routes_at_frequency asked about now', () => {
     const { index, shards } = splitTimetable(timetable), data = await import('./atlasData');
     const agency = { slug: 'fixture2', name: 'Fixture Two', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.65, -79.43] as [number, number] };
     const base = memoryStore({ catalog: [agency], meta: { fixture2: { shortName: 'F2', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture2: JSON.parse(JSON.stringify(features)) }, ...(serviceDates ? { serviceDates } : {}) });
-    data.useStore({ ...base, stops: async () => places.map((id, i) => ({ id, name: `${id} St`, lat: 43.7 + i / 100, lon: -79.4, routeIds: ['A'] })), timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+    data.useStore({ ...base, stops: async () => places.map((id, i) => ({ id, name: `${id} St`, lat: 43.7 + i / 100, lon: -79.4, routeIds: ['A'] })), timetableIndex: async () => index, timetableShard: async (_slug, n) => (unreadable ? null : shards[n].places) });
     vi.stubEnv('ATLAS_MCP_NOW_AT', String(Date.parse('2026-12-23T03:25:00Z') / 1000));
     const { handlers } = await import('./tools');
     const res = await handlers.routes_at_frequency({ agency: 'F2', period: 'now', every: 30 }) as { meetingCount: number; meeting: Array<{ rightNow: string }>; notThisOftenNow?: Array<{ rightNow: string }>; nowReading?: string };
@@ -126,6 +127,39 @@ describe('routes_at_frequency asked about now', () => {
     expect(res.meetingCount).toBe(0);
     expect(res.notThisOftenNow![0].rightNow.match(/one more bus toward .+?, at 10:35 PM/g)).toHaveLength(2);
   });
+  it('reads night trips an agency writes as the next morning\'s (CTA Red Line, 3:30 AM), and 5 to 6 AM, which no row has a gap for', async () => {
+    // Written 0:00 to 5:45, every 15 min, then on through the day: at 3:30 AM the answer said "one more train, at 4:48 AM", and at 5:30 that the last had left.
+    const allDay = [0, 1].flatMap(dir => Array.from({ length: 94 }, (_, i): [number, number, number] => [dir, i * 15, i * 15 + 5]));
+    await askedNow([15, 15], [1728, 1728], allDay);
+    const data = await import('./atlasData'), agency = (await data.publicAgencies()).find(a => a.slug === 'fixture2')!, routes = await data.routeList(agency, 'Weekday');
+    for (const [minute, clock] of [[1650, '3:30'], [1770, '5:30']] as const) {
+      const [wait] = (await nowWaits(agency, 'Weekday', minute, 30, routes)).values();
+      expect(wait.meets, clock).toBe(true);
+      expect(wait.now).toMatch(new RegExp(`^buses 15 min apart at ${clock} AM toward .+; buses 15 min apart at ${clock} AM toward `));
+    }
+  });
+  it('reads the figure\'s own stop at night while the last buses may still be on the road (CTA Green Line, 1:20 AM)', async () => {
+    // The last start is at 1 AM; buses pass the stop every 12 min until 1:46.
+    const trips = [0, 1].flatMap(dir => Array.from({ length: 12 }, (_, i): [number, number, number] => [dir, 1368 + i * 12, 1414 + i * 12]));
+    await askedNow([12, 12], [1500, 1500], trips);
+    const data = await import('./atlasData'), agency = (await data.publicAgencies()).find(a => a.slug === 'fixture2')!, routes = await data.routeList(agency, 'Weekday');
+    const [wait] = (await nowWaits(agency, 'Weekday', 1520, 30, routes)).values();
+    expect(wait.meets).toBe(true);
+    expect(wait.now).toMatch(/^buses 12 min apart at 1:20 AM toward /);
+  });
+  it('keeps the morning\'s first bus apart from the evening\'s last (12:30 AM, last bus at 12:15)', () => {
+    const times = [360, 390, 1395, 1425, 1455];
+    expect(timesAround(times, 1470)).toEqual(times);
+    expect(timesAround(times, 1440).at(-1)).toBe(1455);
+    expect(timesAround([5, 360, 390, 1395, 1425], 1430)).toEqual([360, 390, 1395, 1425, 1445]);
+    expect(timesAround(times, 700)).toEqual(times);
+  });
+  it('says a wait read at the first stop is, where the figure\'s own stop can\'t be read', async () => {
+    const trips: Array<[number, number, number]> = [[0, 1300, 1305], [0, 1360, 1365], [0, 1420, 1425], [1, 1300, 1305], [1, 1360, 1365], [1, 1420, 1425]];
+    const res = await askedNow([12, 12], [1500, 1500], trips, undefined, true);
+    expect(res.meetingCount).toBe(0);
+    expect(res.notThisOftenNow![0].rightNow.match(/buses 60 min apart at 10:25 PM at the first stop toward /g)).toHaveLength(2);
+  });
   it('never counts a route with no trips today, and splits nothing on a date with no service at all (CIV-7507)', async () => {
     const often = [0, 1].flatMap(dir => Array.from({ length: 12 }, (_, i): [number, number, number] => [dir, 1300 + i * 12, 1305 + i * 12]));
     const table = (pattern: unknown): ServiceDateTable => ({ from: '20261222', days: 1, agencies: { fixture2: { routes: [['A', ['A']]], patterns: [pattern as never], dates: [0] } } });
@@ -136,5 +170,7 @@ describe('routes_at_frequency asked about now', () => {
     const none = await askedNow([12, 12], [1500, 1500], often, table(null));
     expect(none.nowReading).toBeUndefined();
     expect(none.notThisOftenNow).toBeUndefined();
+    expect(none.today).toMatch(/has no .* on /);
+    expect(none.answerMustCover).toMatch(/on an ordinary \w+, none of them now/);
   });
 });

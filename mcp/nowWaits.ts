@@ -15,10 +15,12 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cutList } from './listCut';
 import { outToday, type NowService } from './todayService';
 import { MAX_SHARD_READS } from './tripData';
+import { isNightBreak, onWindowClock } from './windowEdges';
+import { MINUTES_PER_DAY, PERIOD_MINUTES, periodKeyForHour } from '../shared/rules/periods';
 
 type Agency = Parameters<typeof data.routeWithRows>[0];
 type Route = Parameters<typeof data.routeWithRows>[2];
-interface Reading { directionId: string; toward: string | null; gap: number | null; from: number; to: number; exact: boolean; times: { next: number | null; last: number | null; first: number | null } }
+interface Reading { directionId: string; toward: string | null; gap: number | null; from: number; to: number; exact: boolean; /** The gap is the one at the direction's first stop, since the figure's own stop couldn't be read. */ atStart?: true; times: { next: number | null; last: number | null; first: number | null } }
 
 export interface NowWait { meets: boolean; now: string }
 
@@ -27,16 +29,33 @@ const one = (mode: string) => vehicles(mode).replace(/ies$/, 'y').replace(/(?<=b
 const toward = (r: Reading) => (r.toward ? ` toward ${r.toward}` : '');
 const around = (times: readonly number[], minute: number) => ({ next: times.find(x => x > minute) ?? null, last: times.at(-1) ?? null, first: times[0] ?? null });
 
+/**
+ * A direction's times on the clock of the part of the day now is in, as its figure is read: from 11 PM a trip an agency writes as 3:30 is tonight's 27:30 too (every one of
+ * the CTA's night trains). Only the run of service around this minute: the morning's first bus, past the night's break, is not the evening's next one.
+ */
+export function timesAround(times: readonly number[], minute: number): number[] {
+  const { start, end } = PERIOD_MINUTES[periodKeyForHour(Math.floor(minute / 60) % 24)!];
+  if (end <= MINUTES_PER_DAY) return [...new Set(times)].sort((a, b) => a - b);
+  const all = onWindowClock(times, start, end), breaks = all.flatMap((t, i) => (i && isNightBreak(all[i - 1], t) ? [i] : []));
+  return all.slice(breaks.filter(i => all[i] <= minute).at(-1) ?? 0, breaks.find(i => all[i] > minute) ?? all.length);
+}
+
+/** How long after its last start a direction may still have a bus on the road. */
+const LONGEST_RUN_MIN = 120;
+
 /** One bus still to come is no "every 30 min", however close the last two were (CTA 112, Sunday 10:25 PM; Strategy, 2026-12-25). */
 const onlyOneLeft = (times: readonly number[], minute: number) => times.filter(x => x > minute).length === 1;
 
 /** One direction in words: its wait now, or when its service starts or ended. */
 function words(r: Reading, mode: string, minute: number): string {
+  if (r.gap != null && r.atStart) return `${vehicles(mode)} ${Math.round(r.gap)} min apart at ${clockTime(minute)} at the first stop${toward(r)}`;
   if (r.gap != null) return r.exact ? `${vehicles(mode)} ${Math.round(r.gap)} min apart at ${clockTime(minute)}${toward(r)}` : `longest wait ${Math.round(r.gap)} min${toward(r)}, from ${timeRange(r.from, r.to).replace('–', ' to ')}`;
   const { first, next, last } = r.times;
   if (last != null && last <= minute) return `last ${one(mode)}${toward(r)} left at ${clockTime(last)}`;
   if (first != null && first > minute) return `first ${one(mode)}${toward(r)} at ${clockTime(first)}`;
-  if (last != null && (next == null || next === last)) return `one more ${one(mode)}${toward(r)}, at ${clockTime(last)}`;
+  if (last != null && next === last) return `one more ${one(mode)}${toward(r)}, at ${clockTime(last)}`;
+  // Nothing says how many come before it.
+  if (last != null && next == null) return `last ${one(mode)}${toward(r)} at ${clockTime(last)}`;
   return next != null ? `next ${one(mode)}${toward(r)} at ${clockTime(next)}` : `no wait to give${toward(r)} at ${clockTime(minute)}`;
 }
 
@@ -46,6 +65,9 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   const store = data.currentStore();
   const index: TimetableIndex | null = (await store.timetableIndex?.(a.slug)) ?? null;
   const out = new Map<Route, NowWait>();
+  // From 11 PM a row's own first and last can be the coming morning's (TTC 320's 5:41 to 6:18 AM row), so the trips' starts say when service ends.
+  const night = PERIOD_MINUTES[periodKeyForHour(Math.floor(minute / 60) % 24)!].end > MINUTES_PER_DAY;
+  const timesOf = (starts: readonly number[], g: { first: number | null; last: number | null }) => (night && starts.length ? around(starts, minute) : { next: around(starts, minute).next, last: g.last, first: g.first });
   const doubtful: Array<{ route: Route; rows: ReadonlyArray<Parameters<typeof directionReadStop>[0] & { directionId?: unknown }>; quick: Reading[]; starts: Reading[] }> = [];
   const say = (route: Route, readings: Reading[]) => {
     const met = readings.filter(passes);
@@ -56,15 +78,17 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   for (const { route, rows } of read) {
     if (!rows.some(r => (r as { maxGapByHour?: unknown }).maxGapByHour)) continue;
     const byStart = index ? dayStartsByDirectionOf(index, route.routeIds, day) : null;
-    const startsOf = (dir: string) => [...new Set(byStart?.get(Number(dir)) ?? [])].sort((x, y) => x - y);
-    const quick = gapsNow(rows as Parameters<typeof gapsNow>[0], minute).map((g): Reading => ({ directionId: String(g.directionId), toward: g.headsign, gap: g.gap, from: g.from, to: g.to, exact: false, times: { next: around(startsOf(String(g.directionId)), minute).next, last: g.last, first: g.first } }));
+    const startsOf = (dir: string) => timesAround(byStart?.get(Number(dir)) ?? [], minute);
+    const quick = gapsNow(rows as Parameters<typeof gapsNow>[0], minute).map((g): Reading => ({ directionId: String(g.directionId), toward: g.headsign, gap: g.gap, from: g.from, to: g.to, exact: false, times: timesOf(startsOf(String(g.directionId)), g) }));
     // One trip left to start is one bus still to come, though the row's own stop, further along, has a second one yet (Medicine Hat 10, Sunday 6:30 PM).
     const starts = quick.map((r): Reading => { const times = startsOf(r.directionId); return { ...r, gap: onlyOneLeft(times, minute) ? null : longerOfTwoGaps(times, minute) }; });
     const missed = quick.some((r, i) => rowsMissService(r.gap, starts[i].gap));
     // Service that ends around this hour is read from its times too, where that direction would keep the route in the list.
     const ending = quick.some(q => passes(q) && serviceEndsSoon(rows as never, q.directionId, minute));
+    // At night the rows often have no gap to give, and the first stop goes quiet while the last trains still pass the others (CTA Green Line, 1:20 AM), so its times decide only once they're well past.
+    const maybeOut = night && quick.some((r, i) => r.gap == null && starts[i].gap == null && r.times.last != null && r.times.last > minute - LONGEST_RUN_MIN);
     // Direction by direction: one way passing only on the rows' gaps and the other only at its first stop is no agreement.
-    if (!byStart || (!missed && !ending && quick.every((r, i) => passes(r) === passes(starts[i])))) say(route, quick);
+    if (!byStart || (!missed && !ending && !maybeOut && quick.every((r, i) => passes(r) === passes(starts[i])))) say(route, quick);
     else doubtful.push({ route, rows: rows as never, quick, starts });
   }
   if (!doubtful.length) return out;
@@ -90,9 +114,10 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
       const place = stop == null ? null : placeAt(stop);
       const leaving = place == null || !visitsAt(place) ? [] : departuresFrom(index!, visitsAt, [place], day, ids).filter(d => String(d.direction ?? q.directionId) === q.directionId).map(d => d.start);
       // A row read where its trips end (NJ Transit 137 at the Port Authority) has only arrivals there.
-      const times = [...new Set(leaving.length || place == null || !visitsAt(place) ? leaving : arrivalsAt(index!, visitsAt, [place], day, ids).filter(d => d.direction == null || String(d.direction) === q.directionId).map(d => d.arrive))].sort((x, y) => x - y);
+      const times = timesAround(leaving.length || place == null || !visitsAt(place) ? leaving : arrivalsAt(index!, visitsAt, [place], day, ids).filter(d => d.direction == null || String(d.direction) === q.directionId).map(d => d.arrive), minute);
       if (times.length) return { ...q, gap: onlyOneLeft(times, minute) ? null : longerOfTwoGaps(times, minute), exact: true, times: around(times, minute) };
-      return { ...q, gap: unread(q, starts[i]) };
+      const gap = unread(q, starts[i]);
+      return { ...q, gap, ...(gap != null && gap !== q.gap ? { atStart: true as const } : {}) };
     });
     say(route, readings);
   }
@@ -105,14 +130,14 @@ type Listed = { route: string; longName: string | null; mode: string };
  * The routes meeting the wait in the part of the day, split by whether they meet it at this minute. A route with no reading now keeps its place, its schedule being all there is.
  * A route with no trips today, though the day its figures are read from has them (CIV-7507), meets no wait now.
  */
-export async function splitByNow<T extends Listed>(a: Agency, day: DayType, { minutes: minute, service }: Pick<NowService, 'minutes' | 'service'>, every: number, meeting: readonly T[]): Promise<{ now: Array<T & { rightNow?: string }>; notNow: Array<T & { rightNow: string }>; unread: string[] }> {
+export async function splitByNow<T extends Listed>(a: Agency, day: DayType, { minutes: minute, service, day: today }: Pick<NowService, 'minutes' | 'service' | 'day'>, every: number, meeting: readonly T[]): Promise<{ now: Array<T & { rightNow?: string }>; notNow: Array<T & { rightNow: string }>; unread: string[] }> {
   const list = await data.routeList(a, day);
   const routeOf = new Map(meeting.map(m => [m, list.find(r => r.name === m.route && r.longName === m.longName)]));
   const waits = await nowWaits(a, day, minute, every, [...routeOf.values()].filter((r): r is Route => r != null));
   const now: Array<T & { rightNow?: string }> = [], notNow: Array<T & { rightNow: string }> = [];
   for (const m of meeting) {
     const route = routeOf.get(m), wait = route ? waits.get(route) : undefined;
-    if (route && outToday(service, route.routeIds)) { notNow.push({ ...m, rightNow: MCP_ANSWER_NOTES.dateNoService('This route', 'trips', service.date) }); continue; }
+    if (route && day === today && outToday(service, route.routeIds)) { notNow.push({ ...m, rightNow: MCP_ANSWER_NOTES.dateNoService('This route', 'trips', service.date) }); continue; }
     if (!wait) now.push(m);
     else (wait.meets ? now : notNow).push({ ...m, rightNow: wait.now });
   }
