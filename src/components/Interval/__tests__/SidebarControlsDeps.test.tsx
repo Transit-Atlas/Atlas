@@ -66,12 +66,13 @@ const layers: Record<string, GeoJSON.FeatureCollection> = {
   },
 };
 
-function renderSidebar(overrides: { period?: TimePeriod; selectedStop?: string | null; disambiguationRoutes?: string[] | null } = {}) {
+function renderSidebar(overrides: { period?: TimePeriod; selectedStop?: string | null; disambiguationRoutes?: string[] | null; inViewListOpen?: boolean } = {}) {
   return (
     <SidebarControls
       query=""
       setQuery={noop}
       searchFocused={false}
+      inViewListOpen={overrides.inViewListOpen}
       searchMatches={null}
       searchMatchResults={null}
       searchStopMatchResults={null}
@@ -101,6 +102,17 @@ describe('SidebarControls memo dependencies', () => {
 
     rerender(renderSidebar({ selectedStop: 'ttc::S1', period: 'overnight' }));
     expect(screen.queryAllByText(/42/)).toHaveLength(0);
+  });
+
+  // CIV-8040: the list opened behind the card, so pressing "2 agencies" seemed to do nothing.
+  it.each([['stop card', { selectedStop: 'ttc::S1' }, /42/], ['"which route?" list', { disambiguationRoutes: ['ttc::R1', 'ttc::R2'] }, /Arrow Rd/]])('the %s steps aside while the "In view" list is open, and is back after', (_, card, text) => {
+    const { container, rerender } = render(renderSidebar(card));
+    const shown = () => [screen.queryAllByText(text).length > 0, container.querySelector('[data-route-card-frame]')?.hasAttribute('inert') ?? true];
+    expect(shown()).toEqual([true, false]);
+    rerender(renderSidebar({ ...card, inViewListOpen: true }));
+    expect(shown()).toEqual([false, true]);
+    rerender(renderSidebar(card));
+    expect(shown()).toEqual([true, false]);
   });
 
   it('recolours the "which route?" list when colour-vision mode changes', () => {
