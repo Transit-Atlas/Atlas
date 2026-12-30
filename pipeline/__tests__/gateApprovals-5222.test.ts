@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { GATE_FLAGS } from '../releaseDiffRules';
-import { activeGateApprovals, applyOverrides, parseGateOverrides, readGateApprovals, withGateApprovals, type GateApproval } from '../releaseDiffOverrides';
+import { activeGateApprovals, applyOverrides, expiredGateApprovalLines, gateOverridesForRun, parseGateOverrides, readGateApprovals, withGateApprovals, type GateApproval } from '../releaseDiffOverrides';
 import { pipelineRunDateYmd } from '../pipelineTimeZone';
 import type { GateFlag } from '../releaseDiffRules';
 
@@ -22,12 +22,6 @@ describe('config/gate-approvals.json (CIV-5222)', () => {
       expect(a.expires, where).toMatch(DATE);
       expect(a.expires >= a.approved, where).toBe(true);
     }
-  });
-
-  it('no entry has expired: remove it once its data is live, or get Ryan to renew it', () => {
-    const today = pipelineRunDateYmd();
-    const expired = approvals.filter(a => !activeGateApprovals([a], today).length).map(a => `${a.slug}:${a.flag} (expired ${a.expires})`);
-    expect(expired).toEqual([]);
   });
 
   // CIV-5457: an approval given ahead of a change was deleted a month early, when an earlier change of the same agency went live. Each one
@@ -51,6 +45,20 @@ describe('the gate takes active approvals (CIV-5222)', () => {
   it('skips an entry past its expiry, and keeps one expiring today', () => {
     const list = [approval('a', 'headway-shift', '2026-12-11'), approval('b', 'headway-shift', '2026-12-12')];
     expect(activeGateApprovals(list, '20261212').map(a => a.slug)).toEqual(['b']);
+  });
+
+  // CIV-7937: an expired line used to fail this file, which stopped every merge check the day after. It lets nothing through, so it is said instead.
+  it('names each expired entry, and none on its last day', () => {
+    const list = [approval('a', 'headway-shift', '2026-12-11'), approval('b', 'line-lost', '2026-12-12')];
+    expect(expiredGateApprovalLines(list, '20261212')).toEqual([expect.stringContaining('ignored: a:headway-shift (CIV-1, expired 2026-12-11)')]);
+    expect(expiredGateApprovalLines(list, '20261211')).toEqual([]);
+  });
+
+  it('a run after every approval in the file has expired lets none through, and says so for each', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(gateOverridesForRun([], '20990101').allow).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(approvals.length);
+    warn.mockRestore();
   });
 
   it('allows the approved flag only, and logs the approval it used', () => {
