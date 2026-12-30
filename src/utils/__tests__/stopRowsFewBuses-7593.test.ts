@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
-import { mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, untimedBusesHere, withoutWait } from '../../../shared/stopFewBuses';
+import { dropWaitsOfFewBuses, mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, untimedBusesHere, withoutWait } from '../../../shared/stopFewBuses';
 import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../../../shared/stopRoutes';
 import { stopRowWords } from '../../../shared/stopRowText';
 
@@ -75,6 +75,23 @@ describe('a row that keeps its wait (CIV-7593)', () => {
   });
   it('two buses keep a number with its "from" time where it is their own wait (CIV-4873): Pace 552, 8:04 and 8:34 AM', () => {
     expect(row('pace-bus 552', ['552s0025'], 'Saturday', 'amPeak', 'Elgin Transportation Center - Bus Stop A')).toBe('every 30 min from 8:04 AM');
+  });
+});
+
+describe('the overnight row (CIV-1764)', () => {
+  /** A row that says "every 30", at a stop where two of its buses are saved in the part of the day. */
+  const words = (period: 'late' | 'overnight') => {
+    const buses = [1590, 1650].map(minute => ({ trip: `t${minute}`, minute, destination: 'X' }));
+    const p = { headsign: 'X', stopFewBuses: { a: { [period]: buses } }, stopOwnDepartures: { a: { [period]: 2 } } } as unknown as ShapeProperties;
+    const branches = new Map([['X', { dirKey: 'r|0', headsign: 'X', rowHeadway: 30, periodText: 'every 30 min' } as unknown as StopBranch & { dirKey: string; headsign: string | null }]]);
+    dropWaitsOfFewBuses(new Map([['r', { agencySlug: 's', branches }]]), {
+      layers: { s: { type: 'FeatureCollection', features: [] } }, siblingIdsByAgency: { s: new Set(['a']) }, directionFeaturesByKey: new Map([['r|0', [p]]]), lone: new Map(), period,
+    });
+    return branches.get('X')!.periodText;
+  };
+  it('keeps its number whatever its buses, as it is the route\'s Night Service one; a late row with the same two buses loses it', () => {
+    expect(words('overnight')).toBe('every 30 min');
+    expect(words('late')).toBeUndefined();
   });
 });
 
