@@ -19,7 +19,7 @@ export const partWeekListIrregular = (rows: readonly Pick<ShapeProperties, 'part
 
 /**
  * The rows that run in the period or, by the data, have a trip still leaving stops then (CIV-6822): what the route card shows as
- * "Irregular". The map and the lists read the flag alone.
+ * "Irregular", and so do the lists (RouteListDisplay.tripsOnly). The map reads the flag alone.
  */
 export const partWeekRowsLeavingIn = <T extends Pick<ShapeProperties, 'partialWeekdayServiceByPeriod' | 'partialWeekdayLeavesInPeriods'>>(rows: readonly T[], period: PeriodKey): T[] =>
   rows.filter(d => d.partialWeekdayServiceByPeriod?.[period] === true || d.partialWeekdayLeavesInPeriods?.includes(period));

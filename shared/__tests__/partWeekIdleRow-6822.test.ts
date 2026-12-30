@@ -6,6 +6,7 @@ import { buildDirectionGroups, spanRowIdle } from '../routeCardDirectionGroups';
 import { routeCardNotices } from '../routeCardNotices';
 import { cardGroupLines } from '../routeCardRowHelpers';
 import { buildRouteCardModel } from '../routeCardRows';
+import { routeListDisplay } from '../routeListDisplay';
 import avta94 from './fixtures/avta-94-weekday-6822.json';
 import vernon41 from './fixtures/vernon-41-weekday-6822.json';
 
@@ -66,6 +67,14 @@ describe('a part-week row with no trips in the period', () => {
     const lines = (period: PeriodKey) => buildRouteCardModel({ directions: own, routeShortName: '94', routeLongName: null, directionGroups: buildDirectionGroups({ directions: own }, period), period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false })
       .groups.flatMap(g => g.rows.map(r => `${r.feature.headsign}: ${plain(r.display(null).limitedLabel ?? '')}`)).sort();
     expect(lines('midday')).toEqual(['Eastside HS: No trips from 9 AM–3 PM', 'Owen Mem Park: Irregular']);
+  });
+  // Terrace 163, week of December 28, weekday 7-11 PM: an 8:37 PM trip on a path no row shows. The list was blank under a card saying "Irregular".
+  it('is blank in a list only where the card says there are no trips', () => {
+    const list = (period: PeriodKey) => routeListDisplay(rows, period);
+    expect(notice('pmPeak')).not.toContain('no trips');
+    expect(list('pmPeak')).toMatchObject({ headway: null, noRegular: true, tripsOnly: true });
+    expect(notice('evening')).toContain('no trips');
+    expect(list('evening')).toEqual({ headway: null, limited: false });
   });
   it('stays without the flag, or where a stop counts a trip', () => {
     const row = rows[0];
