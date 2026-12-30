@@ -15,6 +15,7 @@ import type { StopLeavingValues } from './stopLeavingValues';
 import type { StopEdgesByPeriod } from './stopEdges.js';
 import type { CardRowDisplay, CardSharedRow } from './routeCardRowTypes.js';
 import type { DayName } from './rules/days.js';
+import type { NightServiceFrequency } from './nightService.js';
 
 export type HeadwayByHour = Partial<Record<number, number | null>>;
 
@@ -339,9 +340,12 @@ export interface RouteProperties {
   nightService60?: boolean;
   nightService90?: boolean;
   nightService?: boolean;
-  /** Night service runs on only part of the route: draw and name only these stops' segments ("part of the route"). */
+  /** Two or more stops in a row have no night service at any grade: the card says "part of the route". */
   nightServicePartOfRoute?: boolean;
-  nightServiceStops?: string[];
+  /** CIV-7356: the row's stops the night buses serve, by grade (30, 60, 90). A plain list in releases built before it: one for every grade. */
+  nightServiceStops?: string[] | Partial<Record<NightServiceFrequency, string[]>>;
+  /** CIV-7356: only on a row with no stopOrder: its stops and how far along its line each is, for cutting the line to nightServiceStops. */
+  nightServiceLine?: { stops: string[]; positions: number[] };
   researchFrequentService?: { daytime15: boolean; daytime30: boolean; extended15: boolean; extended30: boolean };
 }
 

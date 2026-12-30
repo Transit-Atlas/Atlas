@@ -26,6 +26,7 @@ import { type NightHandover, type NextMorning, type DirectionStretches, type Tri
 import { rollupDirection } from './tripSetRollups.js';
 import { clearRouteStretchFigures, stampStretchShadow } from './tripSetShadow.js';
 import { nightOnlyTrips } from './stretchNight.js';
+import { stampNightPart } from './nightPartStops.js';
 import { rowOwnStop } from '../shared/measuringStop.js';
 import { branchReadingsFromEnv, headlineFromTrunkFromEnv, pieceSpacingTreatment } from './pieces.js';
 import { noOwnServicePeriods } from './noOwnService.js';
@@ -72,6 +73,10 @@ export interface StretchShadowContext {
   partialWeekdayFeatures: Set<GeoJsonFeature>;
   rowNightStops: Map<GeoJsonFeature, string[]>;
   rowRunsAtNight: Map<GeoJsonFeature, boolean>;
+  rowShapeStops: Map<GeoJsonFeature, ReadonlyArray<{ stopId: string; t: number }>>;
+  /** CIV-7356: the mornings nextDaysAt reads, as group keys, and Monday's own night trips. */
+  nextDayGroups: (route: string, dirId: string | number, day: string) => Array<{ key: string; monday: boolean } | null>;
+  mondayNightVisitsByGroup: ReadonlyMap<string, Map<string, Array<{ stopId: string; minutes: number }>>>;
   headlineBeforeRiderWait: Map<GeoJsonFeature, number>;
   sharedPatternKey: (routeId: string, headsign: string | null, shapeId: string | null | undefined) => string | null;
   featureShapeId: Map<GeoJsonFeature, string>;
@@ -96,7 +101,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
     gtfs, options, features, featureStopHeadwaySlots, stretchVisitsByGroup, stretchTripHeadsign, stopsById, stopDepsByGroup, stopDepsByHeadsignGroup,
     stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign, branchIndex,
     firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
-    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
+    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, rowShapeStops, nextDayGroups, mondayNightVisitsByGroup, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
     sharedPatternsOf, childToParent, stopTimesByTripId, ownCoverageStopsOf, estimatedDeps,
   } = ctx;
   // Frequency focus step 3, shadow only: the stretch selector's values beside today's, for the
@@ -382,8 +387,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       if (!featureStopHeadwaySlots.has(feature)) continue;
       const p = feature.properties;
       // A route that qualifies only on its night version (part of the route, or a night path)
-      // lights every row its night service runs on, and lists the stops it runs at, so the map
-      // draws and the card names only that part.
+      // lights every row its night service runs on.
       const nightStops = rowNightStops.get(feature) ?? [];
       // CIV-1329: the loosest grade the route passes decides whether it runs on part of the route.
       const partial = p.stretchNight60 === true ? p.stretchNightPartial60 === true : p.stretchNightPartial90 === true;
@@ -393,14 +397,14 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       p.nightService60 = p.stretchNight60 === true && runs;
       p.nightService90 = p.stretchNight90 === true && runs;
       p.nightService = p.nightService60;
-      if (p.nightService90 && partial) {
-        p.nightServicePartOfRoute = true;
-        p.nightServiceStops = nightStops;
-      } else {
-        delete p.nightServicePartOfRoute;
-        delete p.nightServiceStops;
-      }
     }
+    // CIV-7356: the part of the route the night buses run on, for the card's words and the lines the map draws.
+    stampNightPart(features, {
+      slotOf: feature => featureStopHeadwaySlots.get(feature) ?? null,
+      shapeStopsOf: feature => rowShapeStops.get(feature) ?? [],
+      stretchesOf: key => stretchesByKey.get(key),
+      morningsOf: ({ shortName, dirId, day }) => nextDayGroups(shortName, dirId, day).map(next => (next == null ? undefined : (next.monday ? mondayNightVisitsByGroup : stretchVisitsByGroup).get(next.key))),
+    });
   }
 
   annotateSharedStretches(features, {
