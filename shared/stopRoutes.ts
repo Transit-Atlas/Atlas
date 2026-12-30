@@ -565,7 +565,10 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
       const noBus = !served && existing?.noBus !== false && noOwnTripsHere(p, period, siblingIds);
-      if (existing) { existing.patterns = patterns; existing.served = servedPatterns; existing.listed += listed; existing.noBus = noBus; }
+      const elsewhere = period === 'overnight' ? [...siblingIds].flatMap(id => p.stopNightsElsewhere?.[id] ?? []) : [];
+      // One of its patterns going there is enough to name it.
+      const nightsElsewhere = !(period === 'overnight' && [...siblingIds].some(id => p.stopNightsElsewhere?.[id])) ? existing?.nightsElsewhere : existing?.nightsElsewhere ? elsewhere.filter(end => existing.nightsElsewhere!.includes(end)) : elsewhere;
+      if (existing) { existing.patterns = patterns; existing.served = servedPatterns; existing.listed += listed; existing.noBus = noBus; existing.nightsElsewhere = nightsElsewhere; }
       // CIV-4223: two patterns to one destination with the same value: the row reads the one with more trips in the period, so its
       // words count them (rtcsnv 110 Saturday PM read "2 trips from 6-7 PM" from its short pattern, for a destination of 9).
       const moreTrips = existing != null && newHeadway != null && newHeadway === existing.service.value && period !== 'all'
@@ -615,6 +618,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           served: servedPatterns,
           listed: (existing?.listed ?? 0) + (existing ? 0 : listed),
           noBus,
+          ...(nightsElsewhere ? { nightsElsewhere } : {}),
           ...(inPlace ? { inPlace: true as const } : {}),
           ...(rangeLow != null ? { rangeLow } : {}),
           ...(period !== 'all' ? { trips: ownDeparturesInPeriod(p.departuresByHour ?? {}, period as PeriodKey) } : {}),
@@ -646,6 +650,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       directionId: dirId,
       stopId,
       tripsText: words,
+      ...(period === 'overnight' && p.stopNightsElsewhere?.[stopId] ? { nightsElsewhere: p.stopNightsElsewhere[stopId] } : {}),
       dirKey: `${slug}::${p.routeId}::${dirId}`,
       patterns: 1,
       served: 1,

@@ -118,4 +118,23 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
     expect(card(before)).toEqual([]);
     expect(card(blank)).toEqual([]);
   });
+  // CTA 4 at 18241 with a night bus of no row's: the idle line stays only while no line left names where that bus goes (Strategy, 2026-12-30).
+  describe('a night bus under a sign with no row', () => {
+    const rows = (left: string[] | undefined, idle: string[] | undefined) => build('cta-4-18241-weekday-7567.json', 'cta', '4', ['18241'], 'overnight', 'Weekday', undefined, p => {
+      const to = p.headsign === 'Columbus & Randolph' ? left : idle;
+      if (p.stopId == null && to) p.stopNightsElsewhere = { 18241: to };
+    }).map(([sign]) => sign);
+    it('keeps the idle line where no line left goes to its last stop, as on main', () => {
+      expect(rows(['x'], ['x'])).toHaveLength(2);
+      expect(rows(['x', 'y'], ['x'])).toHaveLength(2);
+    });
+    it('leaves it off where a line left goes there, or nothing is marked', () => {
+      expect(rows([], ['x'])).toEqual(['Columbus & Randolph']);
+      expect(rows(['y'], ['x'])).toEqual(['Columbus & Randolph']);
+      expect(rows(undefined, undefined)).toEqual(['Columbus & Randolph']);
+    });
+    it('leaves it off where the route\'s own line takes its place', () => {
+      expect(build('cta-62-17592-sunday-7567.json', 'cta', '62', ['17592'], 'overnight', 'Sunday', undefined, p => { if (p.stopId == null) p.stopNightsElsewhere = { 17592: ['x'] }; })).toEqual([['the route', 'Irregular']]);
+    });
+  });
 });

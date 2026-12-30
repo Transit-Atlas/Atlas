@@ -199,6 +199,12 @@ export interface RouteProperties {
    * (a file built before, or one put back) the stop card reads the night as it did before: SEPTA 63 lost lines at stops where buses leave.
    */
   nightsCounted?: true;
+  /**
+   * CIV-7567 (Strategy, 2026-12-30): at a stop with a 2 to 6 AM bus of the route the row's way, the last stops (stations where they have one) of those
+   * buses that the row's own trips don't go to; [] where they go to all of them. Only where a row that way has no
+   * such bus of its own. Read only by dropUnservedRows.
+   */
+  stopNightsElsewhere?: Record<string, string[]>;
   /** #2121: the row's own period values at each stop, from the same trips; read only where stopOwnDepartures kept a row. */
   stopOwnPeriodHeadways?: Record<string, Partial<Record<PeriodKey, number>>>;
   stopPositions?: number[];

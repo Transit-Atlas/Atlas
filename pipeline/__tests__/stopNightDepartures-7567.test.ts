@@ -12,7 +12,7 @@ import { signNightsOf, stampStopNightDepartures } from '../stopNightDepartures';
 const SUNDAY = 4, WEEKDAY = 1, MONDAY = 8;
 /** Trips from stop a to the end stop: [sign, minute it leaves a, its lists]. */
 type Trip = [string, number, number, elsewhere?: boolean];
-const stamp = (trips: Trip[], rows: Array<[string, string, object]>, { incomplete = [] as TripList[], branch = false, bay = false, ride = 0 } = {}) => {
+const stamp = (trips: Trip[], rows: Array<[string, string, object]>, { incomplete = [] as TripList[], branch = false, bay = false, ride = 0, elsewhere = false } = {}) => {
   const timetable: Timetable = {
     v: 1, referenceDate: '2027-01-04', days: { Weekday: 'Tuesday', Saturday: 'Saturday', Sunday: 'Sunday' }, places: ['a', 'end', 'first', 'other'], routes: [['r', 'R']], headsigns: [],
     trips: trips.map(([, at, lists, elsewhere]) => [0, -1, lists & 7, [...(ride ? [2, at - ride, at - ride] : []), 0, at, at, elsewhere ? 3 : 1, at + 20, at + 20]]),
@@ -28,11 +28,11 @@ const stamp = (trips: Trip[], rows: Array<[string, string, object]>, { incomplet
     },
     new Map([['a', new Map([['r', night]])], ['end', new Map([['r', 0]])]]), parents, new Map(), new Map(), nights,
   );
-  const features = rows.map(([, , own]) => ({ properties: { [branch ? 'stopBranchDepartures' : 'stopOwnDepartures']: { [bay ? 'a1' : 'a']: own } } }) as unknown as GeoJsonFeature);
+  const features = rows.map(([, , own]) => ({ properties: { [Array.isArray(own) ? 'stopLoneDepartures' : branch ? 'stopBranchDepartures' : 'stopOwnDepartures']: { [bay ? 'a1' : 'a']: own } } }) as unknown as GeoJsonFeature);
   stampStopNightDepartures(nights, {
     slots: new Map(features.map((f, i) => [f, { shortName: 'R', dirId: '0', day: rows[i][1] }])), headsignOf: f => rows[features.indexOf(f)][0], absorbedShapesOf: new Map(), childToParent: parents,
   });
-  return features.map(f => f.properties.stopNightDepartures);
+  return features.map(f => (elsewhere ? f.properties.stopNightsElsewhere : f.properties.stopNightDepartures));
 };
 // Sunday evening, then after midnight every half hour until 5:34 on Monday's list.
 const sunday: Trip[] = [['Rail', 1380, SUNDAY], ['Rail', 1410, SUNDAY]];
@@ -88,6 +88,19 @@ describe('stopNightDepartures (CIV-7567)', () => {
     });
     it('is none for a row whose buses go somewhere else', () => {
       expect(stamp([...day, ...night(true)], rows)).toEqual([undefined]);
+    });
+    // LA Metro 51 at 5506, Saturday: the line to Avalon Station is all that shows the 2:22 and 3:22 AM buses to Avalon / Florence.
+    it('says where they go for a row that goes somewhere else, and that a row going there covers them', () => {
+      expect(stamp([...day, ...night(true)], rows, { elsewhere: true })).toEqual([{ a: ['other'] }]);
+      expect(stamp([...day, ...night(false)], rows, { elsewhere: true })).toEqual([undefined]);
+      expect(stamp([...day, ['Mall', 660, WEEKDAY, true], ...night(true)], [...rows, ['Mall', 'Weekday', { midday: 1 }]], { elsewhere: true })).toEqual([{ a: ['other'] }, { a: [] }]);
+    });
+    it('says nothing of a sign\'s day buses, and that a row which counts the night ones covers them', () => {
+      expect(stamp([...day, ['Lib.', 700, WEEKDAY, true], ...night(false)], rows, { elsewhere: true })).toEqual([undefined]);
+      expect(stamp([...day, ...night(true)], [...rows, ['Lib.', 'Weekday', { overnight: 6 }]], { elsewhere: true })).toEqual([{ a: ['other'] }, { a: [] }]);
+    });
+    it('reads a row listed only for its lone trips as going there too (LA Metro 111 to Pacific / Florence at 1433)', () => {
+      expect(stamp([...day, ...night(true)], [...rows, ['Lib.', 'Weekday', [1535]]], { elsewhere: true })).toEqual([{ a: ['other'] }, { a: [] }]);
     });
     it('is none where the other sign has its own row, which counts them', () => {
       expect(stamp([...day, ...night(false)], [...rows, ['Lib.', 'Weekday', { overnight: 6 }]])[0]).toBeUndefined();
