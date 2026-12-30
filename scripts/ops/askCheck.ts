@@ -289,7 +289,7 @@ Open every hover or hint box too, and check it can be read in full inside its ca
 
 ## Fill in ${file}
 
-- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked). If the sentence it was read in names another item and his words ask nothing of this one, put that item in "about" and say why in "saw", with no result. If you can't tell, judge it.
+- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked). If the sentence it was read in names another item and his words ask nothing of this one, put that item in "about" and say why in "saw", with no result. Do that only if his words ask nothing of this item, even when the sentence names the other one: "As on CIV-1, his bar for this card is ..." is about this item too. If you can't tell, judge it.
 - Each step: "saw" is what you did and saw.
 ${record.notTaken?.length ? '- "notTaken": where "his" is null, read its sentence and the item. If the words are Ryan\'s, set "his" to true and add them to "quotes" as well. If not, set it to false and say whose they are in "because". If you can\'t tell, treat them as his. If one marked false is his after all, set it to true and add it to "quotes".\n' : ''}- "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
 ${outcomeBrief()}
