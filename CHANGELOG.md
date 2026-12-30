@@ -17,6 +17,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A stop card no longer lists a route when none of its buses leave that stop, or names an hour when none do**: it gave the whole route's trips, so the Bainbridge Island ferry read “1 trip from 2–3 AM” for a boat that only arrives.
 - **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.
 - **An agency page's tables scroll sideways together, and the Route column stays in place**: on a phone, swiping to the later hours hid which route each time belonged to.
+- **A route that runs some weekdays says it has no trips at times it never runs, instead of "Irregular"**: "Irregular" claimed service that wasn't there (Vernon 41 at night; its last trip leaves before 3 PM).
+- **The route card lists each direction that runs at that time of day, and only those**: where neither direction had a regular frequency it showed one of them, sometimes the one with no trips then (AC Transit 22 left out Downtown Berkeley at midday).
+- **Routes that run one or two weekdays name the hours of their trips**: the card said only "Irregular", because the data left those trips out (Comox Valley 14), once the data is rebuilt.
 - **The home page’s title says what the map shows, “Atlas: Transit Frequency Map”**: the old one never said transit. The About page’s title no longer says “Atlas” twice.
 - **An agency’s page no longer says there’s no newer schedule when Atlas has seen one**: once Kansas City’s schedule ended on January 2, its page would have said so while the next one was waiting to start.
 - **Near you lists only the routes that stop near you in the part of the day picked**: at Bleecker St on weekday mornings it put New York's 4 train first, though the 4 stops there only late at night.
