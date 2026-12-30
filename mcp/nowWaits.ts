@@ -6,7 +6,7 @@
  */
 import { clockTime, timeRange } from '../shared/timeText';
 import { busiestHeadsign, gapsNow, longerOfTwoGaps, rowsMissService, serviceEndsSoon } from '../shared/gapNow';
-import { rowReadStop } from '../shared/measuringStop';
+import { directionReadStop } from '../shared/measuringStop';
 import { readingPassesHeadwayFilter } from '../shared/routeHeadwayFilter';
 import { arrivalsAt, dayStartsByDirectionOf, departuresFrom, shardFor, type TimetableIndex } from '../shared/timetable';
 import type { DayType } from '../shared/dayTypes';
@@ -46,7 +46,7 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   const store = data.currentStore();
   const index: TimetableIndex | null = (await store.timetableIndex?.(a.slug)) ?? null;
   const out = new Map<Route, NowWait>();
-  const doubtful: Array<{ route: Route; rows: ReadonlyArray<Parameters<typeof rowReadStop>[0] & { directionId?: unknown }>; quick: Reading[]; starts: Reading[] }> = [];
+  const doubtful: Array<{ route: Route; rows: ReadonlyArray<Parameters<typeof directionReadStop>[0] & { directionId?: unknown }>; quick: Reading[]; starts: Reading[] }> = [];
   const say = (route: Route, readings: Reading[]) => {
     const met = readings.filter(passes);
     const rest = readings.filter(r => !met.includes(r));
@@ -71,7 +71,7 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   const parents = new Map((await data.stopsOf(a)).map(s => [s.id, s.parent ?? s.id]));
   const placeAt = (stop: string) => parents.get(stop) ?? stop;
   // One stop each way: its first row that names one.
-  const stopOf = (rows: (typeof doubtful)[number]['rows'], directionId: string) => rowReadStop(rows.find(r => String(r.directionId) === directionId && rowReadStop(r) != null));
+  const stopOf = (rows: (typeof doubtful)[number]['rows'], directionId: string) => directionReadStop(rows.find(r => String(r.directionId) === directionId && directionReadStop(r) != null));
   // What stands where a stop's times can't be read: the longer of the two quick readings, never the shorter.
   const unread = (q: Reading, start: Reading): number | null => (rowsMissService(q.gap, start.gap) ? start.gap : q.gap == null || start.gap == null ? null : Math.max(q.gap, start.gap));
   // One answer can't read every stop file (the CTA's routes need 53), so the directions most likely to be kept wrongly are read first: those that pass on
