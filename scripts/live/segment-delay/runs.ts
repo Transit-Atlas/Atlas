@@ -21,16 +21,20 @@ export const snapshotTimes: number[] = [];
 export const snapshotQuality: { ts: number; vehicles: number; newest: number }[] = [];
 /**
  * CIV-7398: the number a report's run goes by. A later piece of a split run goes by its first piece's number, in the timetable the report belongs
- * to: the service day's, or before that day ends the next morning's. With the number in both, the one timed nearest the report wins, as in tripOfRun.
+ * to: its date's, or the day before's (a run can cross midnight, or 6 AM). With the number in both, the one timed nearest the report wins. As in
+ * tripOfRun, a timetable's number counts only where the day it covers is the nearest one to the trip's times.
  */
 function runTripNumber(raw: string, t: number): string {
   if (!pieceNumbers.has(raw)) return raw;
+  const today = local(t).date, days = [prevDate(today), today];
   let best: { number: string; off: number } | null = null;
-  for (const date of new Set([serviceDateOf(t), local(t).date])) {
+  for (const date of days) {
     const id = prefixedId(FEEDS, feedForDate(FEEDS, date), raw), piece = pieceHeads.get(id), rows = timesByTrip.get(id);
     if (!piece && !rows) continue;
-    const start = serviceDayStart(date) + (piece ? piece.from : rows![0].dep), end = serviceDayStart(date) + (piece ? piece.to : rows![rows!.length - 1].arr);
-    const off = Math.max(0, start - t, t - end);
+    const from = piece ? piece.from : rows![0].dep, to = piece ? piece.to : rows![rows!.length - 1].arr;
+    const offOn = (d: string) => Math.max(0, serviceDayStart(d) + from - t, t - serviceDayStart(d) - to);
+    const off = offOn(date);
+    if (FEEDS.length > 1 && days.some(d => offOn(d) < off)) continue;
     if (!best || off < best.off) best = { number: piece ? piece.head : raw, off };
   }
   return best?.number ?? raw;
@@ -106,7 +110,8 @@ function runServiceDate(t: number, tripId: string): string {
 function tripOfRun(t: number, raw: string): { tripId: string; date: string } {
   const clock = serviceDateOf(t), today = local(t).date;
   const idOn = (date: string) => prefixedId(FEEDS, feedForDate(FEEDS, date), raw);
-  const own = idOn(clock), next = idOn(today);
+  // The day before's, even after 6 AM: a run timed 29:56 on the old timetable's last night can be first seen then.
+  const own = idOn(prevDate(today)), next = idOn(today);
   const known = (id: string) => tripById.has(id) || excludedTripIds.has(id);
   const startOf = (id: string) => timesByTrip.get(id)?.[0]?.dep;
   const dateOf = (id: string, day: string) => (startOf(id) == null ? day : runServiceDate(t, id));
@@ -115,14 +120,14 @@ function tripOfRun(t: number, raw: string): { tripId: string; date: string } {
   const ownFits = known(own) && idOn(ownDate) === own, nextFits = known(next) && idOn(nextDate) === next;
   if (ownFits && nextFits) {
     const off = (id: string, d: string) => { const start = startOf(id); return start == null ? Infinity : Math.abs(serviceDayStart(d) + start - t); };
-    return off(next, today) < off(own, clock) ? { tripId: next, date: nextDate } : { tripId: own, date: ownDate };
+    return off(next, nextDate) < off(own, ownDate) ? { tripId: next, date: nextDate } : { tripId: own, date: ownDate };
   }
   if (ownFits) return { tripId: own, date: ownDate };
   if (nextFits) return { tripId: next, date: nextDate };
   // Neither day has this trip. The number is given as the timetable without it knows it, so the run is on no timetable trip.
   if (known(own) && !known(next)) return { tripId: next, date: ownDate };
   if (known(next) && !known(own)) return { tripId: own, date: nextDate };
-  return known(next) ? { tripId: next, date: today } : { tripId: own, date: clock };
+  return known(next) || clock === today ? { tripId: next, date: today } : { tripId: own, date: clock };
 }
 
 export let runsTotal = 0, runsMatched = 0, runsUnmatched = 0, runsExcluded = 0;

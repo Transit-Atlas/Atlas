@@ -70,3 +70,40 @@ describe("a split run before 6 AM on a new timetable's first morning", () => {
     expect(analyse(root, 'both', [old, next], archive)).toEqual({ runs: [`2026-11-29 b0 ${oldTrips[0].id} 5 stops`, '2026-11-30 b1 1 5 stops', '2026-11-30 b2 day 5 stops'], unmatched: [] });
   }, 60_000);
 });
+
+describe("the old timetable's last night run, still out after 6 AM on the new one's first morning", () => {
+  const PIECES: Record<string, [number, number]> = { a: [0, 2000], b: [2000, 4040], sh: [0, 4040] };
+  const owl = (start: number): Trip[] => [{ id: '1', start, stops: [0, 1, 2], shape: 'a', block: 'k' }, { id: '2', start: start + 4, stops: [2, 3, 4], shape: 'b', block: 'k' }];
+  const day: Trip = { id: 'day', start: 9 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' };
+  const other = (id: string): Trip => ({ id, start: 14 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' });
+  it.each([
+    ['crosses 6 AM and the new timetable has no such number', 29 * 60 + 56, []],
+    ['crosses 6 AM and the new timetable uses its second number for a 2 PM trip', 29 * 60 + 56, [other('2')]],
+    ['is first seen after 6 AM and the new timetable has no such number', 30 * 60 + 1, []],
+    ['is first seen after 6 AM and the new timetable uses its number for a 2 PM trip', 30 * 60 + 1, [other('1')]],
+  ])('stays one run of the night before where it %s', (_, start, reused) => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398o-'));
+    const old = feed(root, 'old', OLD, PIECES, [...owl(start), day]), next = feed(root, 'new', NEW, PIECES, [day, ...reused]);
+    const archive = new Map<string, { ts: number; v: unknown[] }[]>();
+    drive(archive, 'b0', '2026-11-29', 9 * 60, () => 'day');
+    drive(archive, 'b1', '2026-11-30', start - 24 * 60, i => (i < 8 ? '1' : '2'));
+    drive(archive, 'b2', '2026-11-30', 9 * 60, () => 'day');
+    for (const t of reused) drive(archive, 'b3', '2026-11-30', 14 * 60, () => t.id);
+    const rest = ['2026-11-30 b2 day 5 stops', ...reused.map(t => `2026-11-30 b3 ${t.id} 5 stops`)];
+    expect(analyse(root, 'both', [old, next], archive)).toEqual({ runs: ['2026-11-29 b0 day 5 stops', '2026-11-29 b1 1 5 stops', ...rest], unmatched: [] });
+  }, 60_000);
+});
+
+describe("a number the day's timetable doesn't have, which the other one gives a split run's second piece", () => {
+  it("isn't taken for that run's first piece, whose number the day's timetable gives another trip", () => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398u-'));
+    const shapes: Record<string, [number, number]> = { a: [0, 2000], b: [2000, 4040], sh: [0, 4040] };
+    const old = feed(root, 'old', OLD, shapes, [{ id: '1', start: 15 * 60, stops: [0, 1, 2], shape: 'a', block: 'k' }, { id: '2', start: 15 * 60 + 4, stops: [2, 3, 4], shape: 'b', block: 'k' }]);
+    const next = feed(root, 'new', NEW, shapes, [{ id: '1', start: 14 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' }, { id: 'day', start: 9 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' }]);
+    const archive = new Map<string, { ts: number; v: unknown[] }[]>();
+    drive(archive, 'b0', '2026-11-29', 15 * 60, i => (i < 8 ? '1' : '2'));
+    drive(archive, 'b1', '2026-11-30', 14 * 60, () => '2');
+    drive(archive, 'b2', '2026-11-30', 9 * 60, () => 'day');
+    expect(analyse(root, 'both', [old, next], archive)).toEqual({ runs: ['2026-11-29 b0 1 5 stops', '2026-11-30 b2 day 5 stops'], unmatched: ['b1 2'] });
+  }, 60_000);
+});
