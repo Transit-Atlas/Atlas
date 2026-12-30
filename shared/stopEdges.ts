@@ -4,11 +4,12 @@
  * download by 8-31% gzip on big agencies): a per-agency file, `atlas/{slug}-stop-edges.json`, fetched when a stop card opens.
  * Keyed by stop, then by the row's key (sectionKeys: route, direction, day, headsign, branch, variant, numbered where those
  * repeat, so a route's rows read alone get the same keys as the whole file). Sparse: only the stops and periods where the
- * stop's own words differ from the row's measuring stop's (pipeline/stopDeparturesToward.ts); readers fall back to the row's
- * own figures wherever there is no entry, or no file.
+ * stop's own words differ from the row's measuring stop's (pipeline/stopDeparturesToward.ts), and a mark (`same`) where from /
+ * until words are the same; readers fall back to the row's own figures wherever there is no entry, or no file.
  */
 import type { PeriodKey } from './config.js';
 import { sectionKeys } from './agencySections.js';
+import type { LeavingHoursByStop } from './leavingHours.js';
 import type { PeriodEdge } from './periodEdge.js';
 import type { PieceTreatment } from './pieceReadings.js';
 import { GRACE_MINUTES, GRACE_PERCENT } from './rules/frequency.js';
@@ -42,6 +43,12 @@ export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & {
    * written only where one is. Files built before it, and entries with none, read as none estimated. An ownEdge carries its own (PeriodEdge.est).
    */
   est?: Partial<Record<PeriodKey, number[]>>;
+  /**
+   * CIV-7590: the periods whose from / until words at this stop are exactly the measuring stop's (same wait, same times), so the
+   * card may use them here. Without it an absent period can't be told from one nobody read, and the card shows a bare wait
+   * (Oakville 11 at stop 342, weekday Evening: "every 60" where the last bus is 9:23 PM).
+   */
+  same?: PeriodKey[];
   /** CIV-7588: per period, the slowdowns this destination's own buses don't run here. */
   offPace?: Partial<Record<PeriodKey, StopOffPace[]>>;
   /**
@@ -64,6 +71,8 @@ export interface AgencyStopEdges {
    * [estimated stop times, all its stop times] in the schedule (stopTimesEstimated). Missing where no time was worked out, and on files built before it.
    */
   estimated?: Record<string, [estimated: number, all: number]>;
+  /** CIV-7449: how many buses leave each stop in each hour, by route, for a line with no figure (leavingHours.ts). Missing on files built before it. */
+  leaving?: LeavingHoursByStop;
 }
 
 type Props = Record<string, unknown>;

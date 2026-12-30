@@ -66,10 +66,10 @@ describe('meetingFromRoutes', () => {
       }
     };
     for (const d of ['mcp', 'scripts', 'workers', 'shared']) walk(join(root, d));
-    const copy = /\.filter\(\s*f\s*=>\s*figurePasses\(f,\s*every\)\)\.sort\(|leftOut:\s*figures\.filter\(\s*f\s*=>\s*leftOutByRule\(/;
+    const copy = /\.filter\(\s*f\s*=>\s*figurePasses\(f,\s*every\)(?:\s*&&\s*!partly\.includes\(f\))?\)\.sort\(|leftOut:\s*figures\.filter\(\s*f\s*=>\s*leftOutByRule\(/;
     const hits = files.filter(f => copy.test(readFileSync(f, 'utf8'))).map(f => relative(root, f));
     expect(hits).toEqual(['mcp/atlasData/routes.ts']);
     const text = readFileSync(join(root, 'mcp/atlasData/routes.ts'), 'utf8');
-    expect(text.match(/figurePasses\(f, every\)\)\.sort\(/g)?.length).toBe(1);
+    expect(text.match(/figurePasses\(f, every\) && !partly\.includes\(f\)\)\.sort\(/g)?.length).toBe(1);
   });
 });

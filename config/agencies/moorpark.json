@@ -18,12 +18,12 @@
   "feedUrl": "https://data.trilliumtransit.com/gtfs/moorparkcitytransit-ca-us/moorparkcitytransit-ca-us.zip",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "UTC: 12-Nov-2026 18:25",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Moorpark, California",
     "Simi Valley, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -46,8 +46,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -57,12 +56,14 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "89c8a477825120ca",
+  "lastServiceWeek": "9c2b21889b3f7ec5",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261112",
   "lastTimetableKey": "cdad6c7951e91c50",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270301-34cf43ae1181f452",
   "lastFeedContentKey": "bd89c91bf6fe1af0",
-  "lastProcessConfigKey": "64592d66ede76f24"
+  "lastProcessConfigKey": "64592d66ede76f24",
+  "lastServiceStart": "20261112",
+  "historyWaiting": "holiday"
 }

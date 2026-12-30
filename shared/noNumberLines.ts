@@ -1,0 +1,73 @@
+/**
+ * CIV-7449 (Strategy, 2026-12-27): a stop card's line with no figure has the route card's words, which are the whole route's. From the buses that leave
+ * the stop (leavingHours.ts), two kinds of line change, and every other keeps those words exactly:
+ * 1. None of its buses leaves the stop in the part of the day: the line goes.
+ * 2. Its words name an hour when no bus leaves: it gives the stop's own trips and hours (the Bainbridge Island ferry said "1 trip from 2–3 AM", when
+ *    a boat only arrives). Never where that count isn't known, or leaves out a departure the timetable has.
+ */
+import type { TimePeriod } from './cardTypes';
+import { totalDepartures } from './combinedService';
+import type { PeriodKey } from './config';
+import { keepsWordsByName } from './cutTripStops';
+import type { DayType } from './dayTypes';
+import { hoursNamedIn, tripsByHourWords } from './keptRowWords';
+import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, stopsCountTwoMornings, type LeavingByAgency } from './leavingHours';
+import { noNumberRowLabel } from './noticeCopy';
+import { buildRouteFacts } from './routeFacts';
+import type { ShapeProperties } from './cardTypes';
+import { noTripsInPeriod } from './stopRoutePeriods';
+import type { StopRoute } from './stopRoutes';
+
+export interface NoNumberCard {
+  siblingIdsByAgency: Record<string, Set<string>>;
+  routesByAgency: Record<string, Set<string>>;
+  routePeriodBitsByAgency?: Record<string, Map<string, Array<number | undefined>>>;
+  leavingByAgency: LeavingByAgency;
+  layers: Record<string, GeoJSON.FeatureCollection>;
+  day: DayType;
+  period: Exclude<TimePeriod, 'all'>;
+  /** The card has lines with a figure too. */
+  cardHasRows: boolean;
+}
+
+/** `lines`: the card's lines with no figure, by number, changed in place. `idsOf`: each one's agency, and its route ids with buses here. */
+export function correctNoNumberLines(lines: Map<string, StopRoute>, idsOf: ReadonlyMap<string, { slug: string; routeIds: readonly string[] }>, card: NoNumberCard): void {
+  const { siblingIdsByAgency, routesByAgency, routePeriodBitsByAgency, leavingByAgency, layers, day, period, cardHasRows } = card;
+  const word = noNumberRowLabel({ nightView: false }), before = new Map(lines);
+  const stopsOf = (slug: string) => [...siblingIdsByAgency[slug] ?? []];
+  const neitherMorning = (slug: string, routeId: string) => bothMorningsEmpty({ [slug]: [routeId] }, routePeriodBitsByAgency, leavingByAgency, siblingIdsByAgency, day, period);
+  const leavesNow = (slug: string, routeId: string) => {
+    const saved = leavingByAgency[slug], leaving = saved && routeLeavesIn(saved.hours, [routeId], stopsOf(slug), saved.stationOf, day, period);
+    return leaving ? Object.keys(leaving).length > 0 : noTripsInPeriod(routePeriodBitsByAgency?.[slug]?.get(routeId) ?? [], day, period as PeriodKey) === false;
+  };
+  const numbers = new Map(Object.entries(layers).map(([slug, fc]) => [slug, new Map(fc.features.map(f => f.properties as unknown as ShapeProperties & { stopId?: string }).filter(p => p.stopId == null).map(p => [p.routeId, p] as const))] as const));
+  /**
+   * Whether another route on the card has this number and a bus leaving, on either morning after midnight, or where that isn't known. An id of the line's own agency that no line
+   * names counts as one: Champaign's SILVER EVENING SUNDAY is the 130, with 12 buses from Lincoln Square on Sunday evening (Strategy, 2026-12-26 and 27).
+   */
+  const anotherLeaves = (slug: string, shortName: string, routeIds: readonly string[]) => Object.keys(routesByAgency).some(agency => [...routesByAgency[agency]].some(routeId => {
+    if (agency === slug && routeIds.includes(routeId)) return false;
+    const line = numbers.get(agency)?.get(routeId);
+    if (line ? buildRouteFacts(line, agency).shortName !== shortName : agency !== slug) return false;
+    return leavesNow(agency, routeId) || !neitherMorning(agency, routeId);
+  }));
+
+  for (const [shortName, { slug, routeIds }] of idsOf) {
+    const line = lines.get(shortName), saved = leavingByAgency[slug], stops = stopsOf(slug);
+    const leaving = saved?.hours && routeLeavesIn(saved.hours, routeIds, stops, saved.stationOf, day, period);
+    if (!line?.noNumber || !leaving || !saved.hours || keepsWordsByName(slug, routeIds, stops, day, period)) continue;
+    if (Object.keys(leaving).length === 0) {
+      if (routeIds.every(id => neitherMorning(slug, id)) && !anotherLeaves(slug, shortName, routeIds)) lines.delete(shortName);
+      continue;
+    }
+    if (!namesAnEmptyHour(hoursNamedIn(line.noNumber.text, period), saved.hours, routeIds, stops, saved.stationOf, day, period)
+      || !oneCountHoldsAll(saved.hours, routeIds, stops, saved.stationOf, day, period) || countLeavesOneOut(saved.hours, routeIds, stops, day, period)
+      || stopsCountTwoMornings(saved.hours, routeIds, stops, day, period) || anotherLeaves(slug, shortName, routeIds)) continue;
+    const text = tripsByHourWords(leaving, period, word);
+    if (text !== word) lines.set(shortName, { ...line, noNumber: { ...line.noNumber, text, own: totalDepartures(Object.values(leaving)) } });
+  }
+  // A card is left with no lines only where no bus of any route leaves on either morning (Strategy, 2026-12-27).
+  if (lines.size === 0 && before.size > 0 && !cardHasRows && !bothMorningsEmpty(routesByAgency, routePeriodBitsByAgency, leavingByAgency, siblingIdsByAgency, day, period)) {
+    for (const [shortName, line] of before) lines.set(shortName, line);
+  }
+}

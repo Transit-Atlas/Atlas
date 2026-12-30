@@ -1,0 +1,11 @@
+service_id,date,exception_type
+5-normal,20150101,2
+5-ext,20150101,2
+5-normal,20141225,2
+5-ext,20141225,2
+5-normal,20141128,2
+5-ext,20141128,2
+5-normal,20141127,2
+5-ext,20141127,2
+5-normal,20141111,2
+5-ext,20141111,2

@@ -34,7 +34,7 @@ if git merge-base --is-ancestor "$tip" "$before"; then echo "$branch is already 
 out="$(git merge-tree --write-tree --name-only --no-messages "$before" "$tip")"; rc=$?
 if [ "$rc" != 0 ]; then
   [ "$rc" = 1 ] || { echo "git merge-tree failed (exit $rc)." >&2; exit 2; }
-  settled="$( { generated_files; baseline_files; } 2>/dev/null | sort -u)"
+  settled="$(settled_files 2>/dev/null)"
   real="$(printf '%s\n' "$out" | tail -n +2 | sed '/^$/d' | sort -u | comm -23 - <(printf '%s\n' "$settled"))"
   if [ -n "$real" ]; then
     echo "CONFLICT with main ($(git rev-parse --short "$before")) in:"; printf '  %s\n' $real

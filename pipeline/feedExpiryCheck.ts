@@ -7,10 +7,11 @@
 import { agencyTodayYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
 import { addDaysYmd } from '../shared/ymdDates.js';
 import { createHash } from 'node:crypto';
-import { isZipBuffer, processConfigKey, type AgencyFeedConfig } from './agencyFeeds.js';
+import { processConfigKey, type AgencyFeedConfig } from './agencyFeeds.js';
 import { readGateApprovals, type GateApproval } from './releaseDiffOverrides.js';
 import { isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
 import { feedSetSha256, peekFeedInfo, pickFeedSource } from './feedPeek.js';
+import { isZipBuffer } from './downloadFeed.js';
 import { buildFeedCandidates, type FeedCandidate } from './feedSourceCandidates.js';
 import { heldFeedsDue } from './futureFeedHold.js';
 import { resolveFeedUrl } from './feedUrl.js';

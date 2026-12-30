@@ -311,18 +311,18 @@ ensure_installed || { echo "FAILED: node_modules doesn't match package-lock.json
 # trial_merges (CIV-5842): the whole batch tried with git merge-tree before anything else: nothing checked out, no
 # hook and no rebuild run. Every branch that clashes (with main or with a branch before it in the batch) is found in
 # this one pass and left out (CLASH[i] names the files and the other side); the rest are tried on together. Clashes
-# only in generated files or shrink-only baselines don't count (the merge rebuilds those). Returns 0, or 2 when
+# only in the files the merge settles by itself (settled_files) don't count. Returns 0, or 2 when
 # merge-tree itself fails.
 CLASH=()
 trial_merges() {
-  local cur="$before" i j f out rc tree files real other gen base done_=()
-  gen="$(generated_files)"; base="$(baseline_files)"
+  local cur="$before" i j f out rc tree files real other settled done_=()
+  settled="$(settled_files)"
   for i in "${!B[@]}"; do
     [ -z "${REFUSED[$i]:-}" ] || continue
     out="$(git merge-tree --write-tree --name-only --no-messages "$cur" "${REF[$i]}")"; rc=$?
     [ "$rc" -le 1 ] || { echo "git merge-tree failed on ${B[$i]} (exit $rc). main is unchanged." >&2; return 2; }
     tree="$(head -1 <<<"$out")"; files="$(sed '1d' <<<"$out")"; real=""
-    for f in $files; do printf '%s\n%s\n' "$gen" "$base" | grep -qxF "$f" || real+="$f "; done
+    for f in $files; do grep -qxF "$f" <<<"$settled" || real+="$f "; done
     real="${real% }"
     if [ -n "$real" ]; then
       other="main"

@@ -14,7 +14,7 @@ ok: true
    ],
    "day": "Weekday",
    "service": {
-    "first": "during the 5 AM hour",
+    "first": "5:24 AM",
     "last": "2:30 AM (after midnight)",
     "breaks": [
      "5:24 AM–7:06 AM",

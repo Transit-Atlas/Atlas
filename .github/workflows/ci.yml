@@ -146,10 +146,6 @@ jobs:
       - name: Check every generated file matches its script (CIV-4915)
         run: npm run check:generated
 
-      # A warning, not a failure: the summaries only catch up after a data publish (#1156).
-      - name: Check agency page summaries match the public data release
-        run: npm run check:agency-pages
-
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10

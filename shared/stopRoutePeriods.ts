@@ -35,6 +35,15 @@ export function noTripsInPeriod(values: ReadonlyArray<number | null | undefined>
 }
 
 /**
+ * CIV-7880 (Strategy, December 28, 2026): "Near you lists a route only where at least one of its trips stops within 200 m in that part of the
+ * day." Whether a route stops at a stop then, by the stop point's mark for it; over the whole day, in any part of it. With no mark it isn't
+ * known, so it counts as stopping. NYC Subway 4 at Bleecker St: late at night only. For any list of routes near a place (the app, Atlas Studio).
+ */
+export function routeStopsHereThen(mark: number | null | undefined, day: DayType, period: PeriodKey | 'all'): boolean {
+  return (period === 'all' ? PERIOD_KEYS : [period]).some(part => noTripsInPeriod([mark], day, part) !== true);
+}
+
+/**
  * CIV-1052, CIV-5730: each route's routePeriodBits across a stop and its siblings (undefined where a point has none), the
  * buildStopRoutes input that lists a route with trips here but no number. The app's stop card and the MCP both read it here.
  */

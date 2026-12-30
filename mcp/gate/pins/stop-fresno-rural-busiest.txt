@@ -2,6 +2,7 @@ ok: true
 {
  "agency": "Fresno County Rural Transit Agency (FCRTA)",
  "day": "Weekday",
+ "today": "Atlas has not read which service Fresno County Rural Transit Agency (FCRTA) runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "matched": "Fresno Downtown (Amtrak/Greyhound Station Bus Shelter)",
  "stopsRead": 1,
  "reads": "Departures at Fresno Downtown (Amtrak/Greyhound Station Bus Shelter), toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",

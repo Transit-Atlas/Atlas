@@ -7,6 +7,7 @@ import { MINUTES_PER_DAY, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, asNextNight } from '.
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
 import { clockTime } from '../shared/timeText';
 import { periodEdge } from '../pipeline/periodEdges';
+import { breakAfter } from './atlasData/serviceBreaks';
 
 /** Just past a trip, so a window that ends there still holds it. */
 const JUST_AFTER = 0.001;
@@ -66,4 +67,41 @@ export function withRunHours<R extends { every: string }>(reading: R, hours: Run
   // "10 trips until 8:14 PM, with waits from 1 to 56 min": after the waits, "until" would read as part of them.
   const every = !edge ? reading.every : /^\d+ (trips|departures), with/.test(reading.every) ? reading.every.replace(',', ` ${edge},`) : `${reading.every}${reading.every.startsWith('every') ? ' ' : ', '}${edge}`;
   return { ...reading, every, first, last, ...(before ? { tripBefore: before } : {}), ...(next ? { nextTrip: next } : {}) };
+}
+
+/** A route whose first or last trip of the day is inside the hours read, while others there run without it. `departures` and `longest` are the hours it's missing from; no `longest` where that wait may be the night break (CIV-7296). `until` is when a route that stops for a break past those hours runs again. */
+export interface RouteEdge { route: string; edge: 'first' | 'last'; at: number; until?: number; others: string[]; departures: number; longest: number | null }
+
+/**
+ * CIV-7404: each route that stops or starts partway through the hours read while others run, in time order, with the departures left without it and the
+ * longest wait among them, its own trip included (Calgary 8 and 105, Sunday 6 to 10 PM: the 105's last is at 8:53 PM, and the 8 alone leaves waits up to 35 min).
+ */
+export function routesPartway(routes: ReadonlyMap<string, { shown: readonly number[]; all: readonly number[] }>, { start, end }: { start: number; end: number }): RouteEdge[] {
+  const out: RouteEdge[] = [];
+  const atNight = start < PERIOD_MINUTES[PERIOD_KEYS[0]].start || end > MINUTES_PER_DAY;
+  /**
+   * Whether a route has another trip past this one, on the clock of these hours. In hours that take in the night, one after the night break is the next service, not the same.
+   * After the last one of an evening, a bus written 0:30 is that night's too, while the next morning's first is past the break.
+   */
+  const runsOn = (all: readonly number[], at: number, edge: 'first' | 'last') => {
+    const day = onWindowClock(all, start, end), next = edge === 'first' ? day.filter(t => t < at).at(-1) : day.find(t => t > at);
+    if (next == null) return edge === 'last' && !atNight && asNextNight(all).some(to => to > at && !isNightBreak(at, to));
+    const [from, to] = next < at ? [next, at] : [at, next];
+    return !(atNight && isNightBreak(from, to));
+  };
+  for (const [route, { shown, all }] of routes) {
+    if (!shown.length) continue;
+    for (const edge of ['first', 'last'] as const) {
+      const at = edge === 'first' ? Math.min(...shown) : Math.max(...shown), beyond = (t: number) => (edge === 'first' ? t < at : t > at);
+      // One that runs again only after a break past these hours has stopped in them too (Strategy, 2026-12-25): 7 to 9 AM and 3 to 6 PM, asked 8 AM to 2 PM.
+      const until = edge === 'last' && runsOn(all, at, edge) ? breakAfter(all, at) : null;
+      if (until != null ? until < end : runsOn(all, at, edge)) continue;
+      const without = [...routes].map(([name, r]) => ({ name, times: r.shown.filter(beyond) })).filter(r => r.times.length);
+      const times = [...new Set([at, ...without.flatMap(r => r.times)])].sort((a, b) => a - b);
+      if (times.length < 2) continue;
+      const waits = times.slice(1).map((to, i) => ({ minutes: Math.round(to - times[i]), from: times[i], to })), [longest] = waits.sort((a, b) => b.minutes - a.minutes);
+      out.push({ route, edge, at, ...(until != null ? { until } : {}), others: without.map(r => r.name), departures: times.length - 1, longest: isNightBreak(longest.from, longest.to) ? null : longest.minutes });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
 }

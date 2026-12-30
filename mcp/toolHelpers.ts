@@ -5,7 +5,8 @@
 import { hasEstimatedClockTime, timeRange } from '../shared/timeText';
 import type { RouteEstimates } from '../shared/routeEstimatedMinutes';
 import * as data from './atlasData';
-import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
+import { agencyTodayIso, isNow, todayIso } from './nowClock';
+import { figuresAreTodays, morningSay, nowOf, outToday, todaySay, type About, type NowService } from './todayService';
 import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';
@@ -13,7 +14,8 @@ import { SITE_URL } from '../shared/rules/paths';
 import { MAP_URL } from '../shared/urlSchema';
 import { AGENCIES_PARAM } from '../shared/shareUrlState';
 import { buildRouteKey } from '../shared/routeKey';
-import { isoDate } from '../shared/dateText';
+import { isoDate, longDate } from '../shared/dateText';
+import { endDateWithListingEnd, listingEndOf, listingEndsNamed, routeEndedWords } from './listingEnd';
 import { noEndDateValidThrough } from '../shared/agencyPages';
 import { NO_END_DATE_SHORT, ROLLING_END_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
@@ -99,15 +101,15 @@ export const noExactRouteNameNote = <R extends Pick<data.RouteRows, 'shortName' 
 export const endedRecentlyIso = (end: unknown, today = todayIso()): end is string =>
   typeof end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(end) && end < today && !endedLongIso(end, today);
 export const scheduleEndedNote = (end: string): string =>
-  `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.`;
+  `This schedule ended on ${end}. Atlas has no current figures for this agency; say so first, and give these figures only as the ended schedule's.`;
 /** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
 export const figuresHiddenNote = (end: string): string =>
-  `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
+  `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures; say so, and give no frequency or headway for this agency.`;
 const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source'];
 /** An answer for an ended-long agency without its figures: only what it was asked about, the end date and the note. */
-function withoutFigures(answer: object, end: string): object {
+function withoutFigures(answer: object, end: string, note = figuresHiddenNote(end)): object {
   const kept = Object.fromEntries(Object.entries(answer).filter(([k]) => KEPT_WHEN_HIDDEN.includes(k)));
-  return { ...kept, scheduleEnded: figuresHiddenNote(end), figuresHidden: true };
+  return { ...kept, scheduleEnded: note, figuresHidden: true };
 }
 
 /** CIV-5153 (#1584): the answer's end date with the note to give it, placed right after scheduleValidThrough. */
@@ -232,7 +234,7 @@ const READS_MAP_WEEK = new Set(['route_frequency', 'stop_frequency', 'combined_f
 /**
  * CIV-6870 (#2101): the route card's and agency card's own sentence (N148) where the week read is a holiday or break week, beside the
  * schedule's end date: Kingston 12's answer gave May 2, 2027 and never said its trips were the Christmas break's. A route named in
- * the question reads its own rows for the day answered; with no route named, the agency's own note, which is about weekdays.
+ * the question reads its own rows for the day answered; with no route named, the agency's own note for that day (CIV-7694: Saturday and Sunday have their own).
  */
 export async function withTemporarySchedule(result: unknown, args: Args, tool: string, a: Awaited<ReturnType<typeof namedAgency>>): Promise<unknown> {
   if (!a || !READS_MAP_WEEK.has(tool) || !result || typeof result !== 'object' || Array.isArray(result) || 'scheduleEnded' in result || 'figuresHidden' in result) return result;
@@ -240,8 +242,31 @@ export async function withTemporarySchedule(result: unknown, args: Args, tool: s
   const route = typeof args.route === 'string' && args.route.trim() ? args.route : null;
   const found = route && await data.findRouteOn(a, route, day);
   const until = found ? (await data.routeWithRows(a, day, found)).rows.map(row => temporaryScheduleUntil(row, a)).find(d => d != null)
-    : !route && day === 'Weekday' ? temporaryScheduleUntil(a, a) : null;
+    : route ? null : temporaryScheduleUntil(day === 'Weekday' ? a : { temporaryService: true, temporaryUntil: a.temporaryWeekend?.[day] }, a);
   return until ? { ...result, temporarySchedule: temporaryScheduleNotice(found ? 'route' : 'agency', until), temporaryScheduleNote: MCP_ANSWER_NOTES.temporarySchedule } : result;
+}
+
+/** CIV-7090: one agency's answer with its listing end said, and the route's own last day where the file's comes later. A route past its last day says so, and shows no figures over ENDED_SCHEDULE_HIDE_DAYS days after it; a tool that reads other dates (READS_MAP_WEEK) only says it, since its figures are not that week's. */
+async function withListingEnd(result: unknown, args: Args, tool: string, named: Awaited<ReturnType<typeof namedAgency>>, today: string, used: readonly string[] = []): Promise<unknown> {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return scheduleEndsSoon(result, today);
+  const answered = (result as { agency?: unknown }).agency;
+  const a = named ?? (typeof answered === 'string' ? (await data.publicAgencies()).find(x => x.name === answered) : null);
+  const ownFigures = READS_MAP_WEEK.has(tool) || tool === 'routes_near', listing = await listingEndOf(a, args, result, ownFigures);
+  if (!listing || endedLongIso((result as { scheduleValidThrough?: unknown }).scheduleValidThrough, today)) {
+    const out = scheduleEndsSoon(result, today);
+    return { ...(out as object), ...(listing ? {} : await listingEndsNamed(out as object, [...agencyNamesIn(out), ...used])) };
+  }
+  const { own, lastDay, fields } = listing, dated = lastDay ? { ...result, scheduleValidThrough: lastDay } : result;
+  if (own && own.lastDay < today) {
+    if (!ownFigures) return { ...dated, routeEnded: MCP_ANSWER_NOTES.routeLastDay(own.route, longDate(own.lastDay)!), ...fields };
+    const { words, hidden } = routeEndedWords(own, today);
+    return { ...(hidden ? withoutFigures(dated, own.lastDay, words) : { ...dated, routeEnded: words }), ...fields };
+  }
+  // Every route compared has ended: each row says so, and the date is the last of theirs, already past.
+  if (lastDay && lastDay < today) return { ...dated, ...fields };
+  const out = scheduleEndsSoon(dated, today) as Record<string, unknown>, end = out.scheduleValidThrough;
+  const whole = !lastDay && 'scheduleValidThroughNote' in out && typeof end === 'string' ? endDateWithListingEnd(a, end) : null;
+  return { ...out, ...(whole ? { scheduleValidThroughNote: MCP_ANSWER_NOTES.giveEndDateLine(whole) } : {}), ...fields };
 }
 
 /** #1591: answers that use no agency's data (find_route's closest guesses), so they carry no feed credit. */
@@ -261,12 +286,12 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     const raw = await h(args);
     // A one-agency answer's end-date wording reads that agency's own today, as the site does; multi-agency
     // answers keep the UTC default until each row can carry its zone.
-    const named = await namedAgency(args);
-    const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
+    const named = await namedAgency(args), used = raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined;
+    const out = await withTemporarySchedule(await withListingEnd(await withAgencyScheduleEnd(raw, args, named), args, name, named, agencyTodayIso(named?.slug, named?.timezone), used), args, name, named);
     // CIV-5279: an agency found by a place it serves is named as such, so its answer never reads as another agency's.
     const place = named && out && typeof out === 'object' && !Array.isArray(out) ? await data.foundByPlace(named, String(args.agency)) : null;
     const byPlace = named && place ? { ...(out as object), agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace(String(args.agency), named.name, place) } : out;
-    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? byPlace : withFeedCredits(byPlace, raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined);
+    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? byPlace : withFeedCredits(byPlace, used);
   }])) as T;
 }
 export const SOURCE = "Atlas's published schedule data for this agency.";
@@ -342,13 +367,20 @@ export const windowNote = (w: { start: number; label: string; periods: string[] 
 const FIRST_PERIOD_START = PERIOD_MINUTES[PERIOD_KEYS[0]].start;
 const EARLY_WINDOW_NOTE = ' Before 6 AM a day type holds two mornings: an hour or time marked "(after midnight)" is the night after this day\'s evening, early the next calendar morning, as the service day runs, and the 5 AM hour is this day\'s own first hour. Say which morning each figure is.';
 
-/** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */
-export async function nowAt(a: { slug: string; name: string }): Promise<NowInfo> { return agencyNow(a, await data.timeZoneOf(a.slug)); }
-/** What "now" used, for the answer, plus a no-service note when nothing is scheduled in this period. */
-export const nowBlock = (n: NowInfo, noService = false) => ({
-  now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, holidays: n.holidays },
-  ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
-});
+/** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone, and what its date runs (CIV-7507). */
+export async function nowAt(a: { slug: string; name: string; region?: string | null }): Promise<NowService> { return nowOf(a); }
+/**
+ * What "now" used, for the answer: first what today's date runs where it isn't the ordinary day (CIV-7507), then the clock, plus a
+ * no-service note when nothing is scheduled in this period. `shown` is the day type the answer's figures are for.
+ */
+export const nowBlock = (n: NowService, shown: DayType, noService = false, about: About = {}) => {
+  const own = todaySay(n, shown, about), today = [own, morningSay(n, about)].filter(Boolean).join(' '), todays = figuresAreTodays(n.service) && !(about.routeIds && outToday(n.service, about.routeIds));
+  return {
+    ...(today ? { today } : {}),
+    now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, ...(own ? {} : { date: MCP_ANSWER_NOTES.dateOrdinary(n.service.date, n.service.own) }) },
+    ...(noService && todays ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
+  };
+};
 /**
  * CIV-7155: what a route near a place has in a part of the day. "no service" only where Atlas has its hours that day, or the route never runs then;
  * else its hours and its schedule would disagree. CIV-7293: a route not in the day's list with none on the date read repeats its hours' words.
@@ -361,13 +393,13 @@ export const nearSchedule = (r: { service?: unknown; weekdayService?: unknown },
   return !shown && typeof hours === 'string' && hours !== MCP_ANSWER_NOTES.nearNoServiceThatDay(day, null) ? hours : 'no service';
 };
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
-export async function periodOrNow(a: { slug: string; name: string }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowInfo | null }> {
+export async function periodOrNow(a: { slug: string; name: string; region?: string | null }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowService | null }> {
   if (!isNow(p)) return { key: needPeriod(p, true), dayType: data.parseDay(d), now: null };
   const now = await nowAt(a);
   return { key: now.period, dayType: d != null ? data.parseDay(d) : now.day, now };
 }
 /** A time window that may start "now": the hour from the agency's current time, on the service day's clock (1:30 AM after a weekday is 25:30). */
-export async function windowOrNow(a: { slug: string; name: string }, args: Args): Promise<{ w: ReturnType<typeof window>; now: NowInfo | null }> {
+export async function windowOrNow(a: { slug: string; name: string; region?: string | null }, args: Args): Promise<{ w: ReturnType<typeof window>; now: NowService | null }> {
   if (!isNow(args.from_time) && !isNow(args.to_time)) return { w: window(args), now: null };
   const now = await nowAt(a);
   const start = now.minutes, end = now.minutes + 60;

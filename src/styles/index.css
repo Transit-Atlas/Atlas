@@ -117,6 +117,8 @@ html.map-page .overflow-y-scroll {
   --bg-app: #f0f0f0;
   --bg-header: #ffffff;
   --bg-panel: rgba(255, 255, 255, 0.9);
+  /* A page's cards and chart panels, softer than the white panels over the map (CIV-7725). */
+  --bg-card: #f5f5f5;
   --border-primary: rgba(0, 0, 0, 0.1);
   --text-primary: #111827;
   --text-muted: #5b6270;
@@ -194,6 +196,7 @@ html.map-page .overflow-y-scroll {
   --bg-app: #0a0a0a;
   --bg-header: #0f0f0f;
   --bg-panel: rgba(15, 15, 15, 0.8);
+  --bg-card: var(--bg-panel);
   --border-primary: rgba(255, 255, 255, 0.1);
   --text-primary: #ffffff;
   --text-muted: rgba(255, 255, 255, 0.6);

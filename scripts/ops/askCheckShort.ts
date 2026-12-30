@@ -5,12 +5,13 @@
  *
  * The script reads the code itself and refuses whatever it can't show is one of those: a full review is always the way out.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, normalize } from 'node:path';
 import ts from 'typescript';
-import { canMoveFigures, canShow, MERGED, recordProblems, type AskRecord, type Difference } from './askCheck';
+import { canMoveFigures, canShow, MERGED, outcomeBrief, outcomeText, recordProblems, type AskRecord, type Difference } from './askCheck';
 import { builtOnChecked, patchThatCounts, recordsDir } from './askCheckGit';
 
 type Shape = 'wording' | 'named list' | 'fix';
@@ -54,10 +55,25 @@ const NOT_WORDS = /colou?r|fill|stroke|filter|class|style|key|slug|value|query|e
 const PLAIN_TAGS = new Set(['a', 'b', 'br', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'i', 'li', 'ol', 'p', 'section', 'small', 'span', 'strong', 'ul']);
 /** The only classes text put in may carry: a little room around it, or its size. Anything more could cover or push out what is there. */
 const SPACING = /^(?:[mp][trblxy]?-[1-6]|text-(?:xs|sm|base))$/;
-const NUMBER = /\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|dozen|half|quarter|double|twice)\b/i;
-/** The amounts a text gives: its numbers, written either way, and their units ("min" and "minutes" are one unit). */
-const digits = (s: string) => (s.match(/\d+|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|dozen|half|quarter|double|once|twice|sec|min|minute|hr|hour|hourly|day|daily|week|weekly|month|monthly|year|yearly|km|mi|mile|kilomet(?:er|re)|metre|meter)s?\b|%/gi) ?? [])
-  .map(w => w.toLowerCase().replace(/s$/, '').replace(/^minute$/, 'min').replace(/^hour$/, 'hr')).join();
+/** Words that give an amount or a time of day. Matched beside a digit too ("10min", "10PM"), never inside a longer word. */
+const AMOUNTS = 'zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen|half|halves|quarter|third|double|triple|twice|noon|midnight|[ap]\\.?m';
+/**
+ * CIV-7801: words that change what a text says is true, though it holds the same numbers: a unit, a day, a month, a direction, a limit
+ * ("under", "until") or a "no". "10 PM" for "10 AM" passed as wording. A word missing here still passes, so add one when it turns up.
+ */
+const FACTS = [
+  'sec|second|min|minute|hr|hour|hourly|day|daily|night|nightly|week|weekly|month|monthly|year|yearly|annual|km|kph|mph|mi|mile|kilomet(?:er|re)|met(?:er|re)|f(?:ee|oo)?t',
+  'weekday|weekend|holiday|today|tonight|tomorrow|yesterday|(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun|early|late|morning|midday|afternoon|evening|overnight|peak|spring|summer|fall|autumn|winter',
+  'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?',
+  'north|south|east|west|(?:north|south|east|west|in|out)bound|left|right',
+  'once|under|over|above|below|less|fewer|more|least|most|fewest|lower|higher|lowest|highest|shorter|longer|shortest|longest|faster|slower|better|worse|best|worst|minimum|maximum|min|max|up|down|before|after|until|till|since|from|to|between|within|outside|except|first|last|next|previous|earlier|later|earliest|latest|always|never|sometimes|usually|often|rarely|all|both|some|many|several|few|any|none|no|not|cannot|nor|without|n[\'’]t|average|median|mean|typical|total|about|exact|exactly|estimated|scheduled|actual',
+].join('|');
+const beside = (words: string) => `(?<![a-z])(?:${words})s?(?![a-z])`;
+const NUMBER = new RegExp(`\\d|${beside(AMOUNTS)}`, 'i');
+const FACT = new RegExp(`\\d+(?:[.,:]\\d+)*|%|[$€£<>≤≥]|n['’]t(?![a-z])|(?<=\\d ?)[smhk](?![a-z])|${beside(`${AMOUNTS}|${FACTS}`)}`, 'gi');
+/** The facts a text gives, in order: its numbers, written either way, their units ("min" and "minutes" are one unit), and the words above. */
+const facts = (s: string) => (s.match(FACT) ?? [])
+  .map(w => w.toLowerCase().replace(/[.’'](?=[a-z])/g, '').replace(/s$/, '').replace(/^minute$/, 'min').replace(/^hour$/, 'hr')).join();
 const isText = (n: ts.Node): n is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral | ts.TemplateHead | ts.TemplateMiddle | ts.TemplateTail | ts.JsxText =>
   ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n) || ts.isJsxText(n);
 const partsOf = (n: ts.Node, sf: ts.SourceFile) => n.getChildren(sf).filter(c => !ts.isJSDoc(c) && !(ts.isJsxText(c) && !c.text.trim()));
@@ -212,7 +228,7 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
     else if (x.text.trim() && !y.text.trim()) refuse(y, 'takes words off the screen');
     else if (!place || COLOUR.test(x.text + y.text) || (place === 'phrase' && ![sentence(x), sentence(y)].every(isSentence))) refuse(y, 'is text that code may read');
     else if (place === 'phrase' && ts.isStringLiteralLike(y) && elsewhere.textUsed(x.getText(a).slice(1, -1), y.getText(b).slice(1, -1))) refuse(y, 'is text that is also written elsewhere, so code may match it');
-    else if (digits(x.text) !== digits(y.text)) refuse(y, 'changes a number');
+    else if (facts(x.text) !== facts(y.text)) refuse(y, 'changes a number, a time or another fact');
     // Two answers swapped on a condition are both only words, but each then says the other's.
     else if (letters(x.text) !== letters(y.text) && said.has(letters(y.text))) refuse(y, 'is text that stood elsewhere in this file, so two may have been swapped');
     else shapes.add('wording');
@@ -226,7 +242,7 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
       const [had, has] = [x, y].map(n => (n as ts.ArrayLiteralExpression).elements.map(e => (e as ts.StringLiteralLike).text)), old = had.join('\n'), now = has.join('\n');
       if (NOT_WORDS.test(name) || COLOUR.test(old + now) || !elsewhere.listShown(name)) refuse(y, 'is a list that code may read, not only show');
       else if (had.some(n => !has.includes(n))) refuse(y, 'takes a name off the list');
-      else if (digits(old) !== digits(now)) refuse(y, 'changes a number');
+      else if (facts(old) !== facts(now)) refuse(y, 'changes a number, a time or another fact');
       else shapes.add('named list');
       return;
     }
@@ -258,9 +274,67 @@ interface Since { lines: string[]; patch: string; shapes: Set<Shape>; refused: s
 function treeBefore(checked: string, tip: string): string {
   const main = git('merge-base', 'main', tip).trim();
   try { git('merge-base', '--is-ancestor', main, checked); return checked; } catch { /* main was merged in since */ }
-  try { return git('merge-tree', '--write-tree', checked, main).split('\n')[0]; } catch {
-    throw new Error('the branch settled a clash with main since the first review, so its own lines can\'t be told apart: a full review is needed');
+  // --name-only without messages: the merged tree, then each file that clashes.
+  const r = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', checked, main], { encoding: 'utf8', maxBuffer: 256 << 20 });
+  const [tree, ...clashed] = (r.stdout ?? '').split('\n').filter(Boolean);
+  if (r.status === 0) return tree;
+  const why = r.status === 1 && clashed.length ? clashNotRebuilt(tree, clashed, main, tip) : 'git couldn\'t merge them';
+  if (why) throw new Error(`the branch settled a clash with main since the first review, so its own lines can't be told apart (${why}): a full review is needed`);
+  return withFilesOf(tree, tip, clashed);
+}
+
+/**
+ * CIV-7734: why settling these clashes counts as a change of the branch's own, or null. It doesn't when every one is a file a script
+ * builds (scripts/ops/regenerate-generated.sh) and the branch holds what that script gives for the reviewed commit with main in it.
+ * It is built from there, never from the branch's tip: a script changed since the review could put anything in the file unseen.
+ */
+function clashNotRebuilt(tree: string, clashed: readonly string[], main: string, tip: string): string | null {
+  const top = git('rev-parse', '--show-toplevel').trim(), script = 'scripts/ops/regenerate-generated.sh';
+  // The list is main's, so a branch can't call its own file generated.
+  const listed = spawnSync('git', ['show', `main:${script}`], { encoding: 'utf8' });
+  const built = listed.status === 0 ? execFileSync('bash', ['-s', '--', '--list'], { cwd: top, encoding: 'utf8', input: listed.stdout }).split('\n') : [];
+  const byHand = clashed.filter(f => !built.includes(f));
+  if (byHand.length) return `in ${byHand.join(', ')}`;
+  dropOldCopies();
+  const dir = mkdtempSync(join(tmpdir(), COPY)), at = join(dir, 'tree');
+  try {
+    // main's version stands in for each clash, so a file the script doesn't write is main's here, and the branch's own shows as different.
+    const start = git('-c', 'user.name=ask-check', '-c', 'user.email=ask-check@localhost', 'commit-tree', withFilesOf(tree, main, clashed), '-p', main, '-m', 'ask-check: to build from').trim();
+    git('-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--quiet', '--detach', at, start);
+    if (existsSync(join(top, 'node_modules'))) symlinkSync(join(top, 'node_modules'), join(at, 'node_modules'));
+    if (spawnSync('bash', [script], { cwd: at, encoding: 'utf8' }).status !== 0) return `${clashed.join(', ')} couldn't be built again to compare`;
+    const differs = git('-C', at, 'diff', '--name-only', '--no-renames', tip, '--', ...clashed).split('\n').filter(Boolean);
+    return differs.length ? `${differs.join(', ')} isn't what its script builds from the reviewed commit and main` : null;
+  } finally {
+    spawnSync('git', ['worktree', 'remove', '--force', at]);
+    rmSync(dir, { recursive: true, force: true });
   }
+}
+
+const COPY = 'ask-rebuild-';
+/** A run that was stopped part-way leaves its copy behind. One in the temp folder over an hour old is no one's any more, unless it is locked. */
+function dropOldCopies(): void {
+  const temp = realpathSync(tmpdir());
+  for (const l of git('worktree', 'list', '--porcelain').split('\n')) {
+    const at = l.startsWith('worktree ') ? l.slice(9) : '';
+    if (dirname(dirname(at)) !== temp || !basename(dirname(at)).startsWith(COPY) || !existsSync(at) || Date.now() - statSync(at).mtimeMs < 3_600_000) continue;
+    // Git refuses a locked one: then nothing is deleted.
+    if (spawnSync('git', ['worktree', 'remove', '--force', at]).status === 0) rmSync(dirname(at), { recursive: true, force: true });
+  }
+}
+
+/** The tree with these files as they are at another commit. */
+function withFilesOf(tree: string, from: string, files: readonly string[]): string {
+  const dir = mkdtempSync(join(tmpdir(), 'ask-index-'));
+  const at = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: join(dir, 'index') } });
+  try {
+    at('read-tree', tree);
+    for (const f of files) {
+      const [mode, , blob] = git('ls-tree', '--full-tree', from, '--', f).split(/\s/);
+      if (blob) at('update-index', '--add', '--cacheinfo', `${mode},${blob},${f}`); else at('update-index', '--force-remove', f);
+    }
+    return at('write-tree').trim();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 /** What git grep finds, or nothing. A pattern git can't read is an error, never "nothing". */
@@ -351,7 +425,7 @@ export function pairProblems(first: AskRecord, short: ShortRecord, since: Since,
   if (short.result === 'FAIL') out.push(`the second review failed${short.saw ? `: ${short.saw}` : ''}`);
   else if (short.result !== 'PASS' || !short.saw.trim()) out.push('the second review isn\'t finished: it needs a result and what was seen');
   // The second review's differences need outcomes just as the first's do.
-  if (short.differences.length || !short.noDifferences) out.push(...recordProblems({ ...first, differences: short.differences, noDifferences: short.noDifferences }, first.patch, isOpen).filter(p => !out.includes(`the first review didn't pass: ${p}`)));
+  if (short.differences.length || !short.noDifferences) out.push(...recordProblems({ ...first, commit: short.commit, at: short.at, carried: undefined, differences: short.differences, noDifferences: short.noDifferences }, first.patch, isOpen).filter(p => !out.includes(`the first review didn't pass: ${p}`)));
   return out;
 }
 
@@ -381,7 +455,7 @@ export function checkProblems(branch: string, item: string, given: string | null
 
 export const shortComment = (s: ShortRecord): string => [
   `Second review, of only what changed from ${s.first.commit.slice(0, 7)} to ${s.commit.slice(0, 7)} (${s.lines.length} line${s.lines.length === 1 ? '' : 's'}, ${s.kind}${s.kind === 'fix' ? ` for "${s.fixes}"` : ''}): ${s.result}. ${s.saw}`.trim(),
-  ...s.differences.map(d => `- Difference: ${d.what}. ${d.outcome && 'open' in d.outcome ? `still open, ${d.outcome.open}` : d.outcome ? `Ryan: "${d.outcome.ryan}"` : 'no outcome'}.`),
+  ...s.differences.map(d => `- Difference: ${d.what}. ${outcomeText(d.outcome)}.`),
 ].join('\n');
 
 /** The second reviewer's brief. Written by the script, never by the builder. */
@@ -411,6 +485,7 @@ ${first.quotes.map((q, i) => `${i + 1}. "${q.words}" (${q.from})`).join('\n')}
 - "reaches": every file those lines can reach, listed for you. Look on screen at what each one shows and put what you saw in "saw". If the lines reach something not listed, ask for a full review.
 - "result": "PASS" or "FAIL" against his words, and "saw": what you saw.
 - "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
+${outcomeBrief()}
 
 Change nothing else in the file. Then reply once, in 10 lines or fewer, in plain words.
 `;

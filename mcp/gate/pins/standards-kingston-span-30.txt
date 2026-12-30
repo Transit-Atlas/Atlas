@@ -222,7 +222,7 @@ ok: true
     "PM peak: every 60 min (every 60 min), not every 30 min or better",
     "Evening: every 110 min (every 60 min until 9:21 PM), not every 30 min or better"
    ],
-   "first": "6:45 AM",
+   "first": "6:15 AM",
    "last": "9:40 PM",
    "startsAfterSpanOpens": true,
    "endsBeforeSpanCloses": true
@@ -421,7 +421,7 @@ ok: true
    "why": [
     "AM peak: every 24 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: Westbound: Every 11 min from 6:43 AM to 9 AM; Eastbound: Every 24 min from 6 AM to 9 AM. The filter counts the waits in every direction, with the one before the first trip and after the last, and keeps the route only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
    ],
-   "first": "5:30 AM",
+   "first": "5:20 AM",
    "last": "11:22 PM",
    "endsBeforeSpanCloses": true
   },

@@ -6,6 +6,7 @@
  * else, on the Mac, ~/.config/atlas/cf-r2-read.env (CLOUDFLARE_ACCOUNT_ID, R2_ADMIN_READ_*). The buckets are R2's own
  * list when the key may list buckets, else R2_INVENTORY_BUCKETS (space-separated).
  */
+import '../../shared/count-reads.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -20,7 +21,8 @@ const out = opt('--out');
 
 const env: Record<string, string | undefined> = { ...process.env };
 const local = join(homedir(), '.config', 'atlas', 'cf-r2-read.env');
-if (!env.R2_INVENTORY_ACCESS_KEY_ID && existsSync(local)) {
+// Only where the key isn't set at all: one set to nothing means no key (CIV-7888).
+if (env.R2_INVENTORY_ACCESS_KEY_ID === undefined && existsSync(local)) {
   for (const l of readFileSync(local, 'utf8').split('\n')) {
     const m = l.match(/^([A-Z0-9_]+)=(.*)$/); if (m) env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
   }

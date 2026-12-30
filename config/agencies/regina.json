@@ -66,6 +66,19 @@
   },
   "lastTimetableKey": "fe65e3d39df4a310",
   "timetableChangedAt": "20260831",
+  "bareEndTimes": [
+    {
+      "route": "60",
+      "day": "Weekday",
+      "period": "late",
+      "stopIds": [
+        "0830"
+      ],
+      "reason": "The time would be 12:51 AM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "222e597120104a77",
   "lastRawArchiveKey": "20270109-fa551045f7eccd55",
   "lastFeedContentKey": "1b03bb78e72426ef",

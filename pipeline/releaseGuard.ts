@@ -10,6 +10,7 @@ import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION, type AcceptedRelease
 import { buildAgencyCatalog } from '../shared/agencyCatalog.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { releasePrefixOf } from '../shared/rules/paths.js';
+import { agencySlugOfFile } from '../shared/agencyReuse.js';
 
 const RELEASE_ID = /^release-[a-z0-9]+$/;
 
@@ -19,7 +20,20 @@ export function agencyReuseError(value: { agencyReuse?: unknown } | null | undef
   if (map === undefined) return null;
   if (!map || typeof map !== 'object' || Array.isArray(map)) return 'agencyReuse is not a slug -> release id map.';
   const bad = Object.entries(map as Record<string, unknown>).filter(([slug, id]) => !slug || typeof id !== 'string' || !RELEASE_ID.test(id));
-  return bad.length ? `agencyReuse names no valid release for ${bad.map(([slug]) => slug || '(empty slug)').join(', ')}.` : null;
+  if (bad.length) return `agencyReuse names no valid release for ${bad.map(([slug]) => slug || '(empty slug)').join(', ')}.`;
+  // CIV-7950: a file may be named on its own, but a route file is always where its agency's entry says.
+  const files = Object.keys(map).filter(name => name.endsWith('.json') && (agencySlugOfFile(name) ?? name.slice(0, -5)) === name.slice(0, -5));
+  return files.length ? `agencyReuse names files that can't be named on their own: ${files.join(', ')}.` : null;
+}
+
+/** CIV-6671: `reuse` with each of these agencies' files taken from where the release `from` has them, whatever it said before. */
+export function reuseTakingFrom(reuse: Readonly<Record<string, string>> | undefined, slugs: readonly string[], from: Pick<ReleaseManifest, 'releaseId' | 'agencyReuse'>): Record<string, string> {
+  const taken = new Set(slugs), about = (name: string) => taken.has(agencySlugOfFile(name) ?? name);
+  return {
+    ...Object.fromEntries(Object.entries(reuse ?? {}).filter(([name]) => !about(name))),
+    ...Object.fromEntries(slugs.map(slug => [slug, from.releaseId])),
+    ...Object.fromEntries(Object.entries(from.agencyReuse ?? {}).filter(([name]) => about(name))),
+  };
 }
 
 export interface ReleaseManifest {
@@ -36,8 +50,10 @@ export interface ReleaseManifest {
   agencyPrefix: string;
   /** The staged run the release was built from (`atlas/runs/<run id>`), when it had one (CIV-2995: prune-runs keeps it). */
   sourcePrefix?: string;
-  /** CIV-6370: slug -> the earlier release holding that agency's files (shared/agencyReuse.ts); absent: all in this one. */
+  /** CIV-6370: slug, or one file's name, -> the release holding that agency's files, or that file (shared/agencyReuse.ts); absent: all in this one. */
   agencyReuse?: Record<string, string>;
+  /** CIV-7775: set when the release holds its agencies' timetables (shared/releaseTimetable.ts). */
+  agencyTimetables?: number;
 }
 
 // CIV-5078: the tile rules fingerprint (what tells a change to bump TILE_RULES_VERSION) hashes what the rules do, not
@@ -235,31 +251,36 @@ export interface ReleaseFileCheckOptions {
 }
 
 /**
- * Whether `url` exists in the public bucket: false on 404, true on 2xx. A 429,
- * 5xx or network error is retried with backoff (honouring Retry-After) before
- * it throws, so one throttled request out of hundreds can't abort a publish
- * after the release has already uploaded.
+ * Asks the public bucket for `url`: the answer on 2xx, null on 404. A 429, 5xx or network error is retried with backoff
+ * (honouring Retry-After) before it throws, so one throttled request out of hundreds can't abort a publish after the
+ * release has already uploaded.
  */
-export async function releaseFileExists(url: string, options: ReleaseFileCheckOptions = {}): Promise<boolean> {
+export async function askReleaseFile(url: string, method: 'GET' | 'HEAD', options: ReleaseFileCheckOptions = {}): Promise<Response | null> {
   const { retries = 4, fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = options;
+  const couldNot = `Could not ${method === 'HEAD' ? 'check' : 'read'} ${url}`;
   for (let attempt = 0; ; attempt++) {
     let failure: string;
     let retryAfterMs: number | null = null;
     try {
-      const response = await fetchImpl(url, { method: 'HEAD', cache: 'no-store' });
-      if (response.status === 404) return false;
-      if (response.ok) return true;
-      if (response.status !== 429 && response.status < 500) throw new Error(`Could not check ${url}: HTTP ${response.status}`);
+      const response = await fetchImpl(url, { method, cache: 'no-store' });
+      if (response.status === 404) return null;
+      if (response.ok) return response;
+      if (response.status !== 429 && response.status < 500) throw new Error(`${couldNot}: HTTP ${response.status}`);
       failure = `HTTP ${response.status}`;
       const retryAfter = Number(response.headers.get('retry-after'));
       if (Number.isFinite(retryAfter) && retryAfter > 0) retryAfterMs = retryAfter * 1000;
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith('Could not check')) throw error;
+      if (error instanceof Error && error.message.startsWith(couldNot)) throw error;
       failure = error instanceof Error ? error.message : String(error);
     }
-    if (attempt >= retries) throw new Error(`Could not check ${url} after ${retries + 1} attempts: ${failure}`);
+    if (attempt >= retries) throw new Error(`${couldNot} after ${retries + 1} attempts: ${failure}`);
     await sleep(retryAfterMs ?? 1000 * 2 ** attempt);
   }
+}
+
+/** Whether `url` exists in the public bucket. */
+export async function releaseFileExists(url: string, options: ReleaseFileCheckOptions = {}): Promise<boolean> {
+  return await askReleaseFile(url, 'HEAD', options) !== null;
 }
 
 function sortKeys(value: object): Record<string, unknown> {

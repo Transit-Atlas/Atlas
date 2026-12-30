@@ -42,7 +42,7 @@
     "Lucas Valley-Marinwood, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -66,7 +66,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -82,6 +83,30 @@
   "timetableChangedAt": "20261214",
   "lastRawArchiveKey": "20270109-de38e3acb8fd5d76",
   "lastFeedContentKey": "e15eae69e18dccc7",
+  "bareEndTimes": [
+    {
+      "route": "101",
+      "day": "Weekday",
+      "period": "midday",
+      "stopIds": [
+        "srtc"
+      ],
+      "reason": "The time would be 1:50 PM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "101",
+      "day": "Weekday",
+      "period": "pmPeak",
+      "stopIds": [
+        "srtc"
+      ],
+      "reason": "The time would be 4:40 PM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "8bd7e0c2f71427f2",
   "historyWaiting": "holiday"
 }
