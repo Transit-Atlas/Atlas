@@ -11,6 +11,7 @@
  *
  *   --json   print the raw results instead of the table and the bugs
  */
+import '../../shared/count-reads.mjs';
 import { devScriptEnv, featuresForEnv, type FlagsFile } from '../featureFlags.js';
 import { causeFlagLines } from './bugCause';
 import { fetchCauseBugs } from './bugCauseFetch';
