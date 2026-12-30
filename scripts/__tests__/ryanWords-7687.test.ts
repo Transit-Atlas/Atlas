@@ -101,6 +101,27 @@ describe('a phrase that isn\'t taken leaves a trace, and a real quote can\'t lea
     expect(aside(PICKED, 'Ryan: "2 And Next"')[0]).toContain('doesn\'t name that item');
     expect(aside('Ryan, on CIV-5966 and CIV-1: "name both"')[0]).toContain('names this item too');
   });
+  it('words the reviewer found to be his can be set aside too, where every sentence with them names that item (CIV-7858)', () => {
+    const BAR = '* **It counts against** `stop_frequency` **going public.** Ryan\'s bar on [CIV-7364](https://linear.app/x/issue/CIV-7364/y) is "no unfixed fault that overstates service", and the MCP gives the same wrong line.';
+    const MEANT = 'On December 15 Ryan took it off Studio\'s Live card ("i meant 2", one table only, [CIV-5473](https://linear.app/x/issue/CIV-5473/y)), but not out of the MCP.';
+    const aside = (words: string, about: string, lines: string[], { his = true, saw = 'It asks nothing of this card.' }: { his?: boolean | null; saw?: string } = {}) => {
+      const r = answered(record(REAL, ...lines));
+      expect(r.notTaken!.map(n => n.words)).toContain(words);
+      return problems({ ...r, notTaken: r.notTaken!.map(n => n.words === words ? { ...n, his, because: 'Strategy says so' } : { ...n, his: false, because: 'a label' }),
+        quotes: [...r.quotes, { words, from: 'a comment', result: null, about, saw }] });
+    };
+    const bar = (more: string[] = [], options = {}) => aside('no unfixed fault that overstates service', 'CIV-7364', [BAR, ...more], options);
+    expect(bar()).toEqual([]);
+    expect(aside('i meant 2', 'CIV-5473', [MEANT])).toEqual([]);
+    expect(bar(['On CIV-7364, "no unfixed fault that overstates service" is the bar.'])).toEqual([]);
+    // A second sentence that names this item, one that names none (with and without quotation marks), and one that runs over two lines.
+    expect(bar(['On CIV-7364 and CIV-1, "no unfixed fault that overstates service" is the bar.'])[0]).toContain('names this item too');
+    for (const more of ['The bar here is "no unfixed fault that overstates service".', 'We need no unfixed fault that **overstates** service here. CIV-7364 has more.', 'On CIV-7364 we need no unfixed fault\nthat overstates service here.'])
+      expect(bar([more])[0]).toContain('doesn\'t name that item');
+    expect(aside('no unfixed fault that overstates service', 'CIV-7', [BAR])[0]).toContain('doesn\'t name that item');
+    expect(bar([], { saw: ' ' })[0]).toContain('doesn\'t say why');
+    for (const his of [null, false]) expect(bar([], { his }).join()).toContain('is marked as about CIV-7364, but a sentence');
+  });
   it('a phrase on both lists is refused, so its FAIL can\'t be passed over (Strategy2\'s read)', () => {
     for (const line of [SAYS, 'A chat claimed Ryan said "drop it".']) {
       const r = answered(record(REAL, line)), { words, from } = r.notTaken![0];

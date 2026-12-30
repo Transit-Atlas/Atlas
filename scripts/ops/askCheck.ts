@@ -9,7 +9,7 @@
  */
 
 import { decidedProblem, liveProblem, picturesDir, type DecidedOutcome, type LiveOutcome } from './askCheckProof';
-import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
+import { readHisWords, ryanQuotes, SENTENCE_END, unquoted, WHY_OURS, type OtherQuote } from './ryanWords';
 import { flat, readMissedWords } from './ryanWordsMissed';
 
 export { ryanQuotes };
@@ -69,12 +69,27 @@ function notHisWords(words: string, option: string | undefined, record: AskRecor
   return null;
 }
 
+/**
+ * CIV-7858: every sentence of the item with these words, in quotation marks or not, for a quote the reviewer found to be his. None where
+ * the words also run over two sentences or lines, since that place belongs to no one sentence.
+ */
+function sentencesWith(words: string, source: string): string[] {
+  const w = flat(words), times = (text: string) => w ? [...flat(text).matchAll(new RegExp(`(?<!\\S)${w}(?!\\S)`, 'g'))].length : 0;
+  const all = source.split('\n').flatMap(line => {
+    const cuts = [...unquoted(line).matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + m[0].length);
+    return [0, ...cuts].map((from, i) => line.slice(from, cuts[i]));
+  });
+  const found = all.filter(s => times(s) > 0);
+  return found.reduce((n, s) => n + times(s), 0) === times(source) ? found : [];
+}
+
 /** CIV-7687: why his words can't be set aside as being about another item, or null. Only the item's own text can point there. */
 function notAbout(q: Judged, record: AskRecord): string | null {
   if (q.result === 'FAIL') return 'it was judged as not met here';
   if (q.about === record.item) return 'that is this item';
   // The same words can be given twice, once about that item and once about this one: every sentence has to point there, and only there.
-  const sentences = readHisWords(record.source).his.filter(h => plain(h.words) === plain(q.words)).flatMap(h => h.sentences);
+  const given = readHisWords(record.source).his.filter(h => plain(h.words) === plain(q.words)).flatMap(h => h.sentences);
+  const sentences = given.length || !record.notTaken?.some(n => n.his === true && n.words === q.words) ? given : sentencesWith(q.words, record.source);
   const named = sentences.map(s => s.match(/\b(?:CIV|RYN)-\d+\b/g) ?? []);
   if (!named.length || named.some(n => !n.includes(q.about!))) return 'a sentence that gives it as his doesn\'t name that item';
   if (named.some(n => n.includes(record.item))) return 'a sentence that gives it as his names this item too';
