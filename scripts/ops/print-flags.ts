@@ -7,13 +7,15 @@
  *
  * Run it before stating what is on anywhere. A site whose deploy predates /flags.json shows "no flags.json".
  *
- * Under the table (CIV-7185): the bugs closed as fixed with no traced Cause: line.
+ * Under the table: the bugs closed as fixed with no traced Cause: line (CIV-7185), and release-gate approvals past their expiry (CIV-7937).
  *
  *   --json   print the raw results instead of the table and the bugs
  */
 import { devScriptEnv, featuresForEnv, type FlagsFile } from '../featureFlags.js';
 import { causeFlagLines } from './bugCause';
 import { fetchCauseBugs } from './bugCauseFetch';
+import { expiredGateApprovalLines, readGateApprovals } from '../../pipeline/releaseDiffOverrides';
+import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone';
 import { BETA_SITE_URL, SITE_URL } from '../../shared/rules/paths';
 
 const SITES = [
@@ -87,6 +89,7 @@ async function main() {
   if (!causes) { console.log(JSON.stringify(columns, null, 2)); return; }
   console.log(renderTable(columns));
   console.log(`\n${causeFlagLines(causes.bugs, causes.failures).join('\n')}`);
+  for (const line of expiredGateApprovalLines(readGateApprovals(), pipelineRunDateYmd())) console.log(`\n${line}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
