@@ -310,8 +310,8 @@ describe("a list of a release's agency files that lost some (CIV-7771)", () => {
 
   it("names no agency in the public log that isn't on the public list", () => {
     const known = new Set(['ttc']);
-    for (const k of [`${AGENCIES}/ttc-stops.json`, 'atlas/ttc-timetable.json', 'atlas/release.json', `${AGENCIES.replace('agencies', 'mcp')}/manifest.json`]) expect(publicName(k, known)).toBe(k);
-    for (const k of [`${AGENCIES}/hidden-one-stops.json`, 'atlas/hidden-one-timetable.json', `${AGENCIES.replace('agencies', 'mcp')}/agencies/hidden-one/rows/1.json`, 'gtfs/archive/hidden-one/2026.zip']) expect(publicName(k, known)).not.toContain('hidden');
+    for (const k of [`${AGENCIES}/ttc-stops.json`, 'atlas/ttc-timetable.json', 'atlas/release.json', 'atlas/releases/release-a1/mcp/manifest.json', 'atlas/releases/release-a1/atlas-overview.pmtiles']) expect(publicName(k, known)).toBe(k);
+    for (const k of [`${AGENCIES}/hidden-one-stops.json`, 'atlas/hidden-one-timetable.json', `${AGENCIES.replace('agencies', 'mcp')}/agencies/hidden-one/rows/1.json`, 'gtfs/archive/hidden-one/2026.zip', 'atlas/releases/release-a1/mcp/history/hidden-one/index.json', 'atlas/live/hidden-one/manifest.json', 'atlas/hidden-one.pmtiles']) expect(publicName(k, known)).not.toContain('hidden');
   });
 });
 

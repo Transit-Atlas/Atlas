@@ -25,11 +25,11 @@ export function publicDataAnswer(object: StoredObject): { status: number; header
 }
 
 /** Files whose names hold no agency's. */
-const NO_AGENCY = /(?:^|\/)(?:release|manifest|index)\.json$|\.pmtiles$/;
+const NO_AGENCY = /^atlas\/(?:release\.json|releases\/release-[a-z0-9]+\/(?:(?:mcp\/)?manifest\.json|atlas(?:-overview)?\.pmtiles))$/;
 /** CIV-7771: a file's name as a public log may give it: whole when it names a public agency or none, else only its kind. */
 export function publicName(key: string, publicSlugs: ReadonlySet<string>): string {
   const names = key.split('/').flatMap(part => [part, agencySlugOfFile(part) ?? '']);
-  return names.some(name => publicSlugs.has(name)) || (NO_AGENCY.test(key) && !key.includes('/agencies/')) ? key.replace(/[^\w./%-]/g, '').slice(0, 150) : `a file of kind '${kindOf(key)}'`;
+  return names.some(name => publicSlugs.has(name)) || NO_AGENCY.test(key) ? key.replace(/[^\w./%-]/g, '').slice(0, 150) : `a file of kind '${kindOf(key)}'`;
 }
 
 /** The start of that line, for the daily check to add up (namedReaders.ts, CIV-7818): the reads, and their kinds and the listings where it says them. */
