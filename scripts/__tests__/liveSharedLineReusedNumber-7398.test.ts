@@ -1,0 +1,72 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// CIV-7398, around a timetable change (Sunday, November 29 to Monday, November 30, 2026): a day reads the same with both timetables loaded as with
+// its own alone, where two trips on one line stop at different places, and where a split run's number means something else in the other timetable.
+const ROOT = join(import.meta.dirname, '..', '..');
+const lon = (m: number) => -63.6 + m / 79_300;
+const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
+
+/** Stop `s<n>` is n km along the line; each trip passes a stop every 2 minutes. */
+interface Trip { id: string; start: number; stops: number[]; shape: string; block?: string }
+function feed(root: string, name: string, dates: string[], shapes: Record<string, [number, number]>, trips: Trip[]): string {
+  const dir = join(root, name); mkdirSync(dir);
+  const put = (file: string, rows: string[]) => writeFileSync(join(dir, `${file}.txt`), rows.join('\n') + '\n');
+  put('routes', ['route_id,route_short_name,route_long_name,route_type', '7,7,Seven,3']);
+  put('stops', ['stop_id,stop_name,stop_lat,stop_lon', ...[0, 1, 2, 3, 4].map(i => `s${i},Stop ${i},44.65,${lon(i * 1000)}`)]);
+  put('shapes', ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', ...Object.entries(shapes).flatMap(([id, ends]) => ends.map((m, i) => `${id},44.65,${lon(m)},${i}`))]);
+  put('calendar_dates', ['service_id,date,exception_type', ...dates.map(d => `all,${d},1`)]);
+  put('feed_info', ['feed_publisher_name,feed_version', `X,${name}`]);
+  put('trips', ['route_id,service_id,trip_id,trip_headsign,direction_id,shape_id,block_id', ...trips.map(t => `7,all,${t.id},Downtown,0,${t.shape},${t.block ?? ''}`)]);
+  put('stop_times', ['trip_id,arrival_time,departure_time,stop_id,stop_sequence', ...trips.flatMap(t => t.stops.map((s, i) => `${t.id},${clock(t.start + 2 * i)},${clock(t.start + 2 * i)},s${s},${i}`))]);
+  return dir;
+}
+
+/** A bus drives the whole line from `startMin` on `day`, on the number `trip` gives for each of its 17 reports. */
+function drive(archive: Map<string, { ts: number; v: unknown[] }[]>, bus: string, day: string, startMin: number, trip: (i: number) => string) {
+  const base = Date.parse(`${day}T04:00:00Z`) / 1000 + startMin * 60;
+  for (let i = 0; i < 17; i++) (archive.get(day) ?? archive.set(day, []).get(day)!).push({ ts: base + i * 30, v: [[bus, trip(i), 44.65, lon(Math.min(i * 252, 4030)), base + i * 30]] });
+}
+
+function analyse(root: string, name: string, feeds: string[], archive: Map<string, { ts: number; v: unknown[] }[]>) {
+  const dir = join(root, `${name}-archive`), obs = join(root, `${name}.json`); mkdirSync(dir);
+  for (const [day, l] of archive) writeFileSync(join(dir, `7-${day}.jsonl`), l.sort((a, b) => a.ts - b.ts).map(x => JSON.stringify(x)).join('\n'));
+  execFileSync('npx', ['tsx', 'scripts/live/live-segment-delay.ts', '--agency', 'halifax', '--gtfs', feeds.join(','), '--archive', dir, '--route', '7', '--out', join(root, `${name}-out.json`), '--days', '3', '--obs-out', obs], { cwd: ROOT, stdio: 'pipe' });
+  const got = JSON.parse(readFileSync(obs, 'utf8')) as { runs: { date: string; tripId: string; vehicleId: string; stops: unknown[] }[]; unmatched: { tripId: string; vehicleId: string }[] };
+  return { runs: got.runs.map(r => `${r.date} ${r.vehicleId} ${r.tripId.replace(/^.*:/, '')} ${r.stops.length} stops`).sort(), unmatched: got.unmatched.map(r => `${r.vehicleId} ${r.tripId}`) };
+}
+const OLD = ['20261128', '20261129'], NEW = ['20261130', '20261201'];
+
+describe('two trips on one line that stop at different places', () => {
+  it('measures the day the same with both timetables, whichever bus reports first', () => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398s-'));
+    const trips: Trip[] = [{ id: 'full', start: 11 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' }, { id: 'short', start: 10 * 60, stops: [0, 1, 2], shape: 'sh' }];
+    const old = feed(root, 'old', OLD, { sh: [0, 4040] }, trips), next = feed(root, 'new', NEW, { sh: [0, 4040] }, trips);
+    const archive = new Map<string, { ts: number; v: unknown[] }[]>();
+    for (const day of ['2026-11-29', '2026-11-30']) { drive(archive, 'b1', day, 10 * 60, () => 'short'); drive(archive, 'b2', day, 11 * 60, () => 'full'); }
+    const sunday = (r: { runs: string[] }) => r.runs.filter(x => x.startsWith('2026-11-29'));
+    const alone = sunday(analyse(root, 'alone', [old], archive)), both = sunday(analyse(root, 'both', [old, next], archive));
+    expect(alone).toContain('2026-11-29 b2 full 5 stops');
+    expect(both).toEqual(alone);
+  }, 60_000);
+});
+
+describe("a split run before 6 AM on a new timetable's first morning", () => {
+  const PIECES: Record<string, [number, number]> = { a: [0, 2000], b: [2000, 4040], sh: [0, 4040] };
+  const split = (first: string, start: number): Trip[] => [{ id: first, start, stops: [0, 1, 2], shape: 'a', block: 'k' }, { id: '2', start: start + 4, stops: [2, 3, 4], shape: 'b', block: 'k' }];
+  it.each([
+    ['another trip', [{ id: '2', start: 14 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' }] as Trip[]],
+    ["another run's second piece", split('9', 14 * 60)],
+  ])('stays one run where the old timetable uses its second number for %s', (_, oldTrips) => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398m-'));
+    const old = feed(root, 'old', OLD, PIECES, oldTrips), next = feed(root, 'new', NEW, PIECES, [...split('1', 5 * 60 + 20), { id: 'day', start: 9 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' }]);
+    const archive = new Map<string, { ts: number; v: unknown[] }[]>();
+    drive(archive, 'b0', '2026-11-29', 14 * 60, i => (oldTrips.length > 1 && i < 8 ? '9' : '2'));
+    drive(archive, 'b1', '2026-11-30', 5 * 60 + 20, i => (i < 8 ? '1' : '2'));
+    drive(archive, 'b2', '2026-11-30', 9 * 60, () => 'day'); // a day whose recordings stop before 6 AM isn't written out
+    expect(analyse(root, 'both', [old, next], archive)).toEqual({ runs: [`2026-11-29 b0 ${oldTrips[0].id} 5 stops`, '2026-11-30 b1 1 5 stops', '2026-11-30 b2 day 5 stops'], unmatched: [] });
+  }, 60_000);
+});

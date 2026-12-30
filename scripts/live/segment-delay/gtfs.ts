@@ -92,7 +92,7 @@ for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 // times end to end under the first piece's id, the shared stop one stop time (the first piece's arrival, the next one's
 // departure), and its line the pieces' lines end to end. A vehicle's reports on any piece are one run on that trip.
 /** A later piece's trip id -> its run's first piece's id as the live feed knows it. By timetable: the next one can use the same number for another run's piece. */
-export const pieceHeads = new Map<string, string>();
+export const pieceHeads = new Map<string, { head: string; from: number; to: number }>();
 /** The later pieces' numbers as the live feed knows them, from every timetable. */
 export const pieceNumbers = new Set<string>();
 const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pieces' shapes, in order
@@ -106,7 +106,7 @@ const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pi
       const end = rows[rows.length - 1], start = own[0];
       rows = [...rows.slice(0, -1), { ...end, dep: start.dep, tp: end.tp || start.tp }, ...own.slice(1).map((x, i) => ({ ...x, seq: end.seq + i + 1 }))];
       absorbed.add(id);
-      pieceHeads.set(id, rawTripIdOf(tripById.get(head)!));
+      pieceHeads.set(id, { head: rawTripIdOf(tripById.get(head)!), from: own[0].dep, to: own[own.length - 1].arr });
       pieceNumbers.add(rawTripIdOf(tripById.get(id)!));
     }
     timesByTrip.set(head, rows);
@@ -193,6 +193,8 @@ export const ownStopsOf = (trip: Record<string, string>): ReadonlyMap<string, Re
 const ownPatterns = new Map<string, Pattern | null>();
 /** CIV-7398: which timetable drew a pattern's line, for the check that a day is measured on its own (runs.ts). */
 export const drawnBy = new WeakMap<Pattern, string>();
+/** The first trip each line has in its timetable: its stops are the line's, as when that timetable is loaded alone. Two trips on one line can stop at different places. */
+const firstTripOfLine = new Map([...trips].reverse().map(t => [t._ownShape ?? t.shape_id, t]));
 const timetableOfLine = new Map(trips.map(t => [t._ownShape ?? t.shape_id, t._feed ?? '']));
 /**
  * CIV-7398: the pattern a trip's vehicle is measured on, drawn by the trip's own timetable. A new timetable redraws lines and moves stops, and
@@ -204,7 +206,7 @@ export function ownPatternOf(trip: Record<string, string>): Pattern | null {
   if (!MULTI) return shared;
   const line = trip._ownShape;
   let own = ownPatterns.get(line);
-  if (own === undefined) { own = buildPattern(trip.shape_id, line, trip, ownStopsOf(trip)); ownPatterns.set(line, own); }
+  if (own === undefined) { own = buildPattern(trip.shape_id, line, firstTripOfLine.get(line), ownStopsOf(trip)); ownPatterns.set(line, own); }
   return own;
 }
 
