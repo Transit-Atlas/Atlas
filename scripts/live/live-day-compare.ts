@@ -19,12 +19,14 @@ import { DAY_RECORD_PREFIX, dayRecordKey, type DayRecord } from '../../shared/li
 import { recordedSlots } from '../../shared/liveSlotFiles';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
 import { daysAfter } from '../../shared/routeMetrics';
+import { s3Text } from '../../shared/storedText';
+import '../../shared/count-reads.mjs';
 import { liveDayKey } from './liveDayFile';
 
 export type Records = ReadonlyMap<string, DayRecord>;
 
 /** Each agency's oldest day with a checked file, a whole one where it has one: a day the recorder joined part way is mostly the old recorder's files, which no day file holds. */
-export function oldDays(records: Records): Map<string, string> {
+export function oldDayFileDays(records: Records): Map<string, string> {
   const out = new Map<string, { day: string; whole: boolean }>();
   for (const day of [...records.keys()].sort()) for (const [slug, { first }] of Object.entries(records.get(day)!.files)) {
     const whole = first !== undefined && first < dayHours(day)[0] + HOUR_SEC, had = out.get(slug);
@@ -34,9 +36,9 @@ export function oldDays(records: Records): Map<string, string> {
 }
 
 /** The days each agency is read on: its old one, and the newest with a file, which is kept the newer way (liveSlotFiles.ts). */
-export function daysToRead(records: Records): Array<[slug: string, day: string]> {
+export function dayFilesToRead(records: Records): Array<[slug: string, day: string]> {
   const newest = new Map([...records.keys()].sort().flatMap(day => Object.keys(records.get(day)!.files).map(slug => [slug, day] as const)));
-  return [...oldDays(records)].flatMap(([slug, day]): Array<[string, string]> => (newest.get(slug) === day ? [[slug, day]] : [[slug, day], [slug, newest.get(slug)!]]));
+  return [...oldDayFileDays(records)].flatMap(([slug, day]): Array<[string, string]> => (newest.get(slug) === day ? [[slug, day]] : [[slug, day], [slug, newest.get(slug)!]]));
 }
 
 /** The day files that are not there, or are not the bytes their record checked. `md5s` is each stored file's, by key, from a listing. */
@@ -48,7 +50,7 @@ export interface DayCompared { /** Snapshots read both ways. */ same: number; /*
 export const dayIsWhole = (c: DayCompared): boolean => c.same > 0 && !c.lost && !c.reordered && !c.notFromFile && !c.unread;
 
 /** One agency's day, read from its file and read without it. */
-export async function compareDay(slug: string, day: string, v1Prefix: string, store: ArchiveDayStore): Promise<DayCompared> {
+export async function compareDayFile(slug: string, day: string, v1Prefix: string, store: ArchiveDayStore): Promise<DayCompared> {
   const read = (from: ArchiveDayStore) => mapArchiveDay(slug, day, v1Prefix, from, snap => createHash('md5').update(JSON.stringify(snap)).digest('hex'));
   const file = await read(store), packs = await read({ ...store, getDay: undefined });
   const left = new Map<string, number>();
@@ -68,7 +70,7 @@ export async function compareDay(slug: string, day: string, v1Prefix: string, st
 export interface CountsCompared { same: number; more: number; fewer: number; /** Agency days whose file holds fewer recordings than are stored. */ short: number; /** Agency days with recordings and no file: their recordings are the only copy. */ noFile: number }
 
 /** Each agency's recordings and minutes on the checked days, from the records alone and from what is stored now. */
-export async function compareCounts(slugs: readonly string[], records: Records, today: string, storeOf: (slug: string) => DayCountStore): Promise<CountsCompared> {
+export async function compareDayCounts(slugs: readonly string[], records: Records, today: string, storeOf: (slug: string) => DayCountStore): Promise<CountsCompared> {
   const out: CountsCompared = { same: 0, more: 0, fewer: 0, short: 0, noFile: 0 }, days = [...records.keys()].sort();
   if (!days.length) return out;
   // Counted from the first checked day on: the day before it stands in for a count already kept.
@@ -118,7 +120,7 @@ async function main(): Promise<void> {
   };
   const list = async (bucket: string, prefix: string, startAfter?: string) => (await listed(bucket, prefix, startAfter)).map(o => o.key);
   const text = async (Key: string): Promise<string | null> => {
-    try { return await (await client.send(new GetObjectCommand({ Bucket: LIVE_V2_BUCKET, Key }))).Body!.transformToString(); }
+    try { return await s3Text(await client.send(new GetObjectCommand({ Bucket: LIVE_V2_BUCKET, Key }))); }
     catch (e) { if ((e as { name?: string }).name === 'NoSuchKey') return null; throw e; }
   };
 
@@ -126,7 +128,7 @@ async function main(): Promise<void> {
   // A day not finished yet is gone through again by the next run, so it says nothing here.
   for (const [day, key] of all) if (key === dayRecordKey(day, true)) records.set(day, JSON.parse((await text(key))!) as DayRecord);
   // Those recorded now too, so one with recordings and no file is counted.
-  const toRead = daysToRead(records), slugs = [...new Set([...RECORDER_SLUGS, ...toRead.map(([slug]) => slug), ...[...records.values()].flatMap(r => r.noFile)])];
+  const toRead = dayFilesToRead(records), slugs = [...new Set([...RECORDER_SLUGS, ...toRead.map(([slug]) => slug), ...[...records.values()].flatMap(r => r.noFile)])];
   console.log(`${records.size} days whose files are all checked, ${all.size - records.size} not finished and not looked at; ${slugs.length} agencies.`);
   if (!toRead.length) { console.error('Nothing to compare.'); process.exitCode = 1; return; }
 
@@ -134,12 +136,12 @@ async function main(): Promise<void> {
   console.log(`${[...records.values()].reduce((n, r) => n + Object.keys(r.files).length, 0)} day files, ${changed} missing or not as they were checked.`);
   let bad = 0;
   for (const [slug, day] of toRead) {
-    const c = await compareDay(slug, day, `positions/${slug}/${day}/`, s3ArchiveDayStore(client, v1Bucket(slug)));
+    const c = await compareDayFile(slug, day, `positions/${slug}/${day}/`, s3ArchiveDayStore(client, v1Bucket(slug)));
     const wrong = !dayIsWhole(c);
     if (wrong) bad++;
     console.log(`${day}: ${wrong ? 'NOT THE SAME' : 'ok'}: ${c.same.toLocaleString('en-US')} snapshots the same, ${c.more} only in the file, ${c.lost} missing from it${c.reordered ? ', in another order' : ''}${c.notFromFile ? ', not all read from the file' : ''}${c.unread ? ', a pack or recording could not be read' : ''}`);
   }
-  const n = await compareCounts(slugs, records, new Date().toISOString().slice(0, 10), slug => ({
+  const n = await compareDayCounts(slugs, records, new Date().toISOString().slice(0, 10), slug => ({
     listV1: (prefix, after) => list(v1Bucket(slug), prefix, after), listV2: (prefix, after) => list(LIVE_V2_BUCKET, prefix, after), getV2: text,
   }));
   console.log(`Minutes recorded, by agency and day: ${n.same} the same from the record alone, ${n.more} more, ${n.fewer} fewer. ${n.short} files hold fewer recordings than are stored. ${n.noFile} agency days have recordings and no file.`);
