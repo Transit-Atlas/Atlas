@@ -37,7 +37,9 @@ export function timesAround(times: readonly number[], minute: number): number[] 
   const { start, end } = PERIOD_MINUTES[periodKeyForHour(Math.floor(minute / 60) % 24)!];
   if (end <= MINUTES_PER_DAY) return [...new Set(times)].sort((a, b) => a - b);
   const all = onWindowClock(times, start, end), breaks = all.flatMap((t, i) => (i && isNightBreak(all[i - 1], t) ? [i] : []));
-  return all.slice(breaks.filter(i => all[i] <= minute).at(-1) ?? 0, breaks.find(i => all[i] > minute) ?? all.length);
+  const next = breaks.find(i => all[i] > minute) ?? all.length, begins = breaks.filter(i => all[i] <= minute).at(-1) ?? 0;
+  // In the break itself, the nearer run: at 12:30 AM a night bus written 1:00 to 5:00 starts next, and didn't leave last at 5:00.
+  return next < all.length && all[next - 1] <= minute && all[next] - minute < minute - all[next - 1] ? all.slice(next, breaks.find(i => i > next) ?? all.length) : all.slice(begins, next);
 }
 
 /** How long after its last start a direction may still have a bus on the road. */
