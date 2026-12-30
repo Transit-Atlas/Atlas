@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { compareSides, readSide, renderSummary } from '../audit/compare-dry-runs.js';
 import { stopCardLineText } from '../../shared/stopCardLines.js';
 import { DAY_TYPES } from '../../shared/rules/days.js';
-import { diffStopCards, loadStopCardCode, STOP_CARD_PERIODS, stopCardRows, type StopCardCode } from '../audit/stopCardDiffs.js';
+import { diffStopCards, loadStopCardCode, STOP_CARD_PERIODS, stopCardRows, stopRowKeyParts, type StopCardCode } from '../audit/stopCardDiffs.js';
 
 // One route on a Weekday with two stops, and a stand-in card that gives each stop one row to Downtown.
 const ROW = { routeId: '110', routeShortName: '110', day: 'Weekday', directionId: 0, headsign: 'Downtown', stopOrder: ['s1', 's2'] };
@@ -42,6 +42,11 @@ describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
 
   it('CIV-7684: refuses a checkout without the shared card code, and says what to do', async () => {
     await expect(loadStopCardCode(mkdtempSync(join(tmpdir(), 'old-side-')))).rejects.toThrow(/merge main into it first/);
+  });
+
+  it('CIV-7684: reads a key whose route number holds a "|" (YRT 098|099)', () => {
+    expect(stopRowKeyParts('098|099|Sunday|late|Finch GO Bus Terminal')).toEqual(['098|099', 'Sunday', 'late', 'Finch GO Bus Terminal']);
+    expect(stopRowKeyParts('10|Weekday|midday|A|B')).toEqual(['10', 'Weekday', 'midday', 'A|B']);
   });
 
   it('reports nothing when the rows are the same', () => {

@@ -6,11 +6,11 @@ import type { PeriodKey } from '../../../shared/rules/periods';
 import type { AgencyStopEdges } from '../../../shared/stopEdges';
 import { cardLines } from '../card-timetable/lines';
 import type { CardLine } from '../card-timetable/judge';
-import { loadStopCardCode, ROUTE_LIST_ROW, SHARED_STRETCH_ROW, stopCardRows, type StopCardCode, type StopCardRow } from '../stopCardDiffs';
+import { loadStopCardCode, ROUTE_LIST_ROW, SHARED_STRETCH_ROW, stopCardRows, stopRowKeyParts, type StopCardCode, type StopCardRow } from '../stopCardDiffs';
 
 /** One stop card row (stopCardRows' "<route>|<day>|<period>|<destination>" key, at one stop) as a line to judge. */
 export function stopLine(key: string, stop: string, row: StopCardRow, routeIds: readonly string[]): CardLine {
-  const [route, day, period, head] = key.split('|');
+  const [route, day, period, head] = stopRowKeyParts(key);
   const shared = head.startsWith(SHARED_STRETCH_ROW);
   const headsign = shared || head === ROUTE_LIST_ROW ? null : head.replace(/ \(\d+\)$/, '');
   const named = headsign === '(no destination)' ? null : headsign;
@@ -41,7 +41,7 @@ export async function claimLines(slug: string, collection: GeoJSON.FeatureCollec
   const lines = cardLines(stamped());
   // The card shows the route ids that share a number as one route (CIV-7683), so each of its lines is judged by all their buses.
   for (const [key, stops] of stopCardRows(code ?? await loadStopCardCode(), slug, stamped(), edges)) {
-    for (const [stop, row] of stops) lines.push(stopLine(key, stop, row, [...byNumber.get(key.split('|')[0]) ?? []]));
+    for (const [stop, row] of stops) lines.push(stopLine(key, stop, row, [...byNumber.get(stopRowKeyParts(key)[0]) ?? []]));
   }
   return { lines, routeIds: [...new Set([...byNumber.values()].flatMap(ids => [...ids]))] };
 }

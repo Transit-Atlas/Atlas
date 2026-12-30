@@ -18,7 +18,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { TimePeriod } from '../../shared/cardTypes.js';
-import { DAY_TYPES } from '../../shared/rules/days.js';
+import { DAY_TYPES, type DayType } from '../../shared/rules/days.js';
 import { PERIOD_KEYS } from '../../shared/rules/periods.js';
 import type { AgencyStopEdges } from '../../shared/stopEdges.js';
 import type { openStop, stopCardLines, stopCardReader } from '../../shared/stopCard.js';
@@ -98,6 +98,14 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
   return out;
 }
 
+/** A row key's route, day, part of the day and destination. A route's number can hold a "|" of its own (YRT 098|099). */
+export function stopRowKeyParts(key: string): [route: string, day: DayType, period: string, head: string] {
+  const at = DAY_TYPES.map(day => ({ day, i: key.indexOf(`|${day}|`) })).filter(x => x.i >= 0).sort((a, b) => a.i - b.i)[0];
+  if (!at) throw new Error(`not a stop card row: ${key}`);
+  const [period, ...head] = key.slice(at.i + at.day.length + 2).split('|');
+  return [key.slice(0, at.i), at.day, period, head.join('|')];
+}
+
 /** A row as the card prints it, with its label where that is what changed. "blank" is a row with no words. */
 const showRow = (r: StopCardRow | undefined, other: StopCardRow | undefined) => (!r ? 'no row' : `${other && other.label !== r.label ? `${r.label}: ` : ''}${r.words || 'blank'}`);
 
@@ -121,7 +129,7 @@ export function diffStopCards(slug: string, base: ReadonlyMap<string, ReadonlyMa
     }
     if (!figureExample && !wordsExample) continue;
     rows += figure + words;
-    const [route, day, period, head] = key.split('|');
+    const [route, day, period, head] = stopRowKeyParts(key);
     const where = `${route} ${day} to ${head}, ${period}`;
     // CIV-5703: a figure change counts under stop figures, as its rows read; a words-only change stays stop cards.
     if (figureExample) diffs.push({ kind: 'stop figures', slug, where, what: `${figure} stop${figure === 1 ? '' : 's'} figure (e.g. stop ${figureExample})`, base: showRow(b.get(figureExample), c.get(figureExample)), change: showRow(c.get(figureExample), b.get(figureExample)) });
