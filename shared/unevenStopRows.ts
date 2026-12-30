@@ -47,9 +47,9 @@ export function testStopRows(rows: Iterable<StopBranch & UnevenMarks>, period: P
     // longest wait is a long one beside it (Strategy, 2026-12-30: NJ Transit 128 at 3108, weekday 6–9 AM, "every 2" with waits up to 7, never "90 trips").
     if (mark.low > 0 && !isLongWait(longest, Math.round(shown))) continue;
     row.uneven = 'no number';
-    // Its trips keep their count and take the hours its own buses leave this stop: the row's are read at another one. Not where the mark holds under half of them:
-    // NJ Transit's 167 to New York is two routes in the timetable, and at 1401, weekday midday, one's 3 buses don't speak for all 9.
-    const trips = Number(row.tripsText?.match(/^(\d+) trips? from /)?.[1] ?? 0), words = trips && mark.hours && (mark.buses ?? 0) * 2 >= trips ? tripsInHourRuns(mark.hours, period, trips) : null;
+    // Its trips keep their count and take the hours its own buses leave this stop: the row's are read at another one. Only where the mark holds as many
+    // buses as the line has trips (Strategy, 2026-12-30): NJ Transit's 167 to New York is two routes in the timetable, and one has 3 of the 9 buses at 1401, weekday midday.
+    const trips = Number(row.tripsText?.match(/^(\d+) trips? from /)?.[1] ?? 0), words = trips && mark.hours && (mark.buses ?? 0) >= trips ? tripsInHourRuns(mark.hours, period, trips) : null;
     if (words) row.tripsText = words;
   }
 }

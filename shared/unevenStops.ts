@@ -11,7 +11,7 @@ import { isAtPlaces, stopPlaces } from './stopPlaces.js';
  * fails the test, worked out in the build on the unrounded waits: a line showing more than it passes. Missing where the longest wait is too long against
  * the average one, since every number fails then.
  */
-export interface UnevenStop { low: number; longest: number; upTo?: number; fill?: UnevenFill; /** Where the line can give its trips: the hours (24 and 25 after midnight) its own buses leave this stop in that part of the day. The row's other hours are read at another stop. */ hours?: number[]; /** How many buses `hours` stands for. */ buses?: number }
+export interface UnevenStop { low: number; longest: number; upTo?: number; fill?: UnevenFill; /** Where the line can give its trips: the hours (24 and 25 after midnight) its own buses leave this stop in that part of the day. The row's other hours are read at another stop. */ hours?: number[]; /** How many buses `hours` stands for, each one counted where two leave in the same minute. */ buses?: number }
 /**
  * Buses of the route that leave this stop for the same last stop under other signs, where they would make the line come evenly (Strategy, 2026-12-26). The card
  * counts them only for a sign with no line of its own in that part of the day, which only the card knows, so the build tests each choice of `signs`: `passes` holds

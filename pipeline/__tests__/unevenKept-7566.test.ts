@@ -57,8 +57,8 @@ describe('a stop card line that comes unevenly with no range to show (CIV-7566)'
 // The row's hours are read at its measuring stop, where the same buses can come in another hour.
 describe('the hours of a line that gives its trips are its own buses\u2019 at this stop (CIV-7566)', () => {
   /** The line's words, from the marks as the stop-times file holds them. */
-  const words = (times: string, today: number, period: PeriodKey, said: string) => {
-    const own = at(times), marks = withLeavingHours(unevenPeriods(own, [{ [period]: today }]), own);
+  const words = (times: string, today: number, period: PeriodKey, said: string, every?: string) => {
+    const own = at(times), all = every ? at(every) : [], marks = withLeavingHours(unevenPeriods(own, [{ [period]: today }], all), own, all);
     const saved = unevenAt(packUneven({ s: { own: marks } }, ['r', 's']), ['r', 's'], ['s'])!.s;
     const row = { rKey: '1', headsign: 'A', directionId: 0, service: { value: today, byPeriod: { [period]: today } }, rowHeadway: today, tripsText: said, marks: saved } as unknown as StopBranch & UnevenMarks;
     testStopRows([row], period);
@@ -80,13 +80,16 @@ describe('the hours of a line that gives its trips are its own buses\u2019 at th
   });
 
   it('keeps the count, and words with no count', () => {
-    expect(words('9:00 9:15 9:20 14:59', 15, 'midday', '5 trips from 9 – 10 AM')).toBe('5 trips from 9 – 10 AM and 2 – 3 PM');
+    expect(words('9:00 9:15 9:20 14:59', 15, 'midday', '3 trips from 9 – 10 AM')).toBe('3 trips from 9 – 10 AM and 2 – 3 PM');
     expect(words('9:00 9:15 9:20 14:59', 15, 'midday', 'Irregular')).toBe('Irregular');
   });
 
-  it('not from under half of its trips: NJ Transit 167 to New York is two routes in the timetable, and one has 3 of the 9 buses at 1401, weekday midday', () => {
+  it('only from as many buses as its trips: NJ Transit 167 to New York is two routes in the timetable, and one has 3 of the 9 buses at 1401, weekday midday', () => {
     expect(words('10:40 11:20 14:40', 120, 'midday', '9 trips from 10 AM – 3 PM')).toBe('9 trips from 10 AM – 3 PM');
-    expect(words('10:40 11:20 14:40', 120, 'midday', '6 trips from 10 AM – 3 PM')).toBe('6 trips from 10 AM – 12 PM and 2 – 3 PM');
+    expect(words('10:40 11:20 14:40', 120, 'midday', '4 trips from 10 AM – 3 PM')).toBe('4 trips from 10 AM – 3 PM');
+    expect(words('10:40 11:20 14:40', 120, 'midday', '3 trips from 10 AM – 3 PM')).toBe('3 trips from 10 AM – 12 PM and 2 – 3 PM');
+    // Two buses in one minute are two of the trips.
+    expect(words('10:40 11:20 14:40', 120, 'midday', '4 trips from 10 AM – 3 PM', '10:40 11:20 11:20 14:40')).toBe('4 trips from 10 AM – 12 PM and 2 – 3 PM');
   });
 
   it('a mark that gives a range holds no hours', () => {
