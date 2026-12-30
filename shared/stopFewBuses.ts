@@ -3,6 +3,7 @@ import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
 import { keptRowWords } from './keptRowWords';
 import { noNumberRowLabel } from './noticeCopy';
+import { rowBoardsAt } from './ownDepartures';
 import { edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { MIN_SCHEDULE_DEPARTURES, TWO_BUS_WAIT_TOLERANCE_MIN } from './rules/frequency';
 import { loneEdgeRange } from './stopEdgeWords';
@@ -47,6 +48,8 @@ export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly
   const seen = new Set<string>();
   for (const p of rows) {
     for (const id of stopIds) {
+      // Its buses only end or let people off here: none leave (Muni PH at 16924, weekday late: 1 car leaves and 2 to Washington & Mason end there).
+      if (!rowBoardsAt(p, id)) { known = true; continue; }
       const edge = p.stopPeriodEdges?.[id]?.[period], counted = p.stopOwnDepartures?.[id];
       if (edge == null && counted == null) {
         // Counted at every stop of its path, so none leave here; off it, only its lone trips do, unless the stop publishes a wait of its own.
@@ -96,8 +99,8 @@ export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly 
 }
 
 /**
- * The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's. The published counts don't say whether a rider
- * can board, so a few lines keep their number for buses that only let people off (Pace 411 to its garage at 411v0005, weekday PM peak).
+ * The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's. Where the
+ * file doesn't mark a stop as one its buses only end at, a few lines keep their number for buses nobody can board (Pace 411 to its garage at 411v0005, weekday PM peak).
  */
 export function unshownBusesHere(rows: readonly ShapeProperties[], stops: readonly (readonly string[])[], period: PeriodKey): number {
   const bySign = new Map<string, ShapeProperties[]>();

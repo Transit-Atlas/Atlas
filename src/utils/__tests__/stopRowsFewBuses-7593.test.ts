@@ -181,6 +181,12 @@ describe('buses under a sign with no line on the card (unshownBusesHere)', () =>
     expect(unshownBusesHere([p('A', [1425], edge), p('A', [1425], edge)], [['a']], 'late')).toBe(1);
   });
   it('none leave in another part of the day', () => expect(unshownBusesHere([p('A', [1425])], [['a']], 'evening')).toBe(0));
+  it('buses that end at the stop, or only let people off there, never leave it (Muni PH to Washington & Mason at 16924, weekday late: 2 cars)', () => {
+    const ends = (more: object) => ({ headsign: 'Washington & Mason', stopOwnDepartures: { 16924: { late: 2 } }, stopOrder: ['x', '16924'], ...more }) as unknown as ShapeProperties;
+    expect(unshownBusesHere([ends({})], [['16924']], 'late')).toBe(2);
+    expect(unshownBusesHere([ends({ arriveOnlyStops: ['16924'] })], [['16924']], 'late')).toBe(0);
+    expect(unshownBusesHere([ends({ dropOffOnlyStops: ['16924'] })], [['16924']], 'late')).toBe(0);
+  });
 });
 
 describe('the buses the build saved (savedBusesHere)', () => {
