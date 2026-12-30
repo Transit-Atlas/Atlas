@@ -75,10 +75,11 @@ describe('the section fields move to the agency sections file', () => {
     const file = JSON.parse(result.sectionsJson) as AgencySections;
     const mainOnly = JSON.parse((await processAgencyFeeds(buf, [], { slug: 'go' } as any)).sectionsJson) as AgencySections;
     expect(Object.keys(file.sections)).toHaveLength(Object.keys(mainOnly.sections).length * 2);
-    // Without the card headline stamp (CIV-3885), which processAgencyFeeds adds last over the merged rows.
-    const applied = applyAgencySections(JSON.parse(result.geojson).features, file)
-      .map((f: any) => { const { directionReading: _stamp, ...properties } = f.properties; return { ...f, properties }; });
-    expect(applied.slice(0, full.length)).toEqual(full);
+    // Without the card headline stamp (CIV-3885), which processAgencyFeeds adds last over the merged rows, and the marks for uneven stops, which it
+    // trims to the ones a stop card uses (keepUsedUneven, CIV-7566).
+    const bare = (f: any) => { const { directionReading: _stamp, stopUneven: _marks, ...properties } = f.properties; return { ...f, properties }; };
+    const applied = applyAgencySections(JSON.parse(result.geojson).features, file).map(bare);
+    expect(applied.slice(0, full.length)).toEqual(full.map(bare));
     expect(applied).toHaveLength(full.length * 2);
     expect(applied.slice(full.length).map((f: any) => f.properties.sectionKey ?? null)).toEqual(full.map((f: any) => f.properties.sectionKey ?? null));
   });

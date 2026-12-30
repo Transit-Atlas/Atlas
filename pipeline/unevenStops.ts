@@ -1,0 +1,146 @@
+/**
+ * CIV-7566 (Strategy, 2026-12-25, under Ryan's December 11 pick on CIV-4883: one evenness test everywhere): at each stop, whether the buses behind a
+ * stop card line come evenly. A line's number is a middle wait, which says nothing about the others (Hamilton 41 at 3252, weekday 6–9 AM: "every 13"
+ * with waits up to 23). Kept only where the shared test (pooledListIsEven) fails for the fastest number the line could show. It goes in the stop-times
+ * file (shared/unevenStops.ts), so no map value, filter, route card or list can read it.
+ */
+import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../shared/config.js';
+import { averageGap, collapseBunched, gapFitsMean, gapFitsValue, rangeLowEnd } from '../shared/combinedService.js';
+import { LONE_PAIR_MAX_MINUTES, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
+import { MINUTES_PER_DAY } from '../shared/rules/periods.js';
+import type { UnevenFill, UnevenStop } from '../shared/unevenStops.js';
+import { departuresInWindow, exactMedianHeadwayInWindow, forCrossMidnightWindow } from './headway/windows.js';
+import { pooledReadingInWindow } from './stopPools.js';
+import type { TripVisit } from './tripSets.js';
+
+type PeriodNumbers = Partial<Record<PeriodKey, number | null>> | undefined;
+
+/**
+ * The slowest number still too fast for buses that come in pairs: from there up, a line keeps its number, since that is the wait a person sees (Brampton
+ * 31 and 31A leave a minute apart, then nothing for an hour: "every 64 min", not "11 trips"). Strategy, 2026-12-25; for this check only, as two buses in
+ * different minutes stay two trips everywhere else (CIV-5146). Undefined where the pairs taken as one don't come evenly either.
+ */
+function upToWithPairs(departures: readonly number[]): number | undefined {
+  const pairs: number[] = [];
+  for (const minute of departures) if (pairs.length === 0 || minute - pairs[pairs.length - 1] > LONE_PAIR_MAX_MINUTES) pairs.push(minute);
+  if (pairs.length === departures.length || pairs.length < MIN_SCHEDULE_DEPARTURES) return undefined;
+  const longest = Math.max(...pairs.slice(1).map((minute, i) => minute - pairs[i]));
+  // A number no more than a minute under the longest wait: it can't promise more than comes.
+  return gapFitsMean(longest, averageGap(pairs)) ? Math.ceil(longest) - 2 : undefined;
+}
+
+/** The longest wait between these departures, in order; 0 with fewer than two. */
+const longestWait = (t: readonly number[]) => Math.max(0, ...t.slice(1).map((minute, i) => minute - t[i]));
+
+/** The slowest number these departures fail the test for, 0 where they pass for every number; undefined where their waits are uneven whatever the number. */
+function slowestFailing(t: readonly number[], exact: number | null | undefined): number | undefined {
+  const longest = longestWait(t);
+  if (!gapFitsMean(longest, averageGap(t))) return undefined;
+  let upTo = 0;
+  // A line's own number is tested unrounded, as the pooled reading's is (CIV-3057): 12.5 shows as 13, and a 20.5-minute wait is too long for 12.5 only.
+  for (let n = 1; n <= longest; n++) if (!gapFitsValue(longest, n, exact != null && Math.round(exact) === n ? exact : n)) upTo = n;
+  return upTo;
+}
+
+/** With more signs than this going to one last stop, only all of them together are tested: each choice doubles the work, and the line's range stays where the card finds another. */
+const MAX_SIGNS_TESTED_APART = 4;
+
+/** Which choices of the other signs' buses, added to the line's own, pass the test (UnevenFill); undefined where none does. */
+function filledBy(every: readonly number[], otherSigns: ReadonlyMap<string, readonly number[]>, start: number, end: number, exact: number | null | undefined, longest: number): UnevenFill | undefined {
+  const signs = [...otherSigns].filter(([, minutes]) => departuresInWindow([...minutes].sort((a, b) => a - b), start, end, false).length > 0), everySign = 2 ** signs.length - 1;
+  const passes: UnevenFill['passes'] = [];
+  for (let choice = signs.length > MAX_SIGNS_TESTED_APART ? everySign : 1; choice <= everySign; choice++) {
+    const buses = [...every, ...signs.flatMap(([, minutes], i) => (Math.floor(choice / 2 ** i) % 2 === 1 ? minutes : []))].sort((a, b) => a - b);
+    const all = collapseBunched(departuresInWindow(buses, start, end, false)), upTo = all.length < MIN_SCHEDULE_DEPARTURES ? undefined : slowestFailing(all, exact);
+    // A number at or past the line's own longest wait needs no help.
+    if (upTo != null && upTo < longest) passes.push([choice, upTo]);
+  }
+  return passes.length > 0 ? { signs: signs.map(([sign]) => sign), passes } : undefined;
+}
+
+/**
+ * The parts of the day (6 AM to 2 AM) where these departures fail the test, for the fastest of `numbers`. `everyBus`: all the buses the line stands for,
+ * where its own list can miss some (createSameSignDepartures). Where those pass for a number, the line keeps it (Strategy, 2026-12-26). They count only
+ * where they hold each of its own buses: without one, they are another weekday's timetable (CTA 60 at 18123, after midnight: 12:42 on one, 12:43 on the other).
+ * A range's top is never under the longest wait among those and `everyBus`, nor late under that of the evening's own buses and `afterMidnight`, those that follow it
+ * (nextMorningVisits). Only the top reads those: which lines get a range doesn't change (NJ Transit 139 at 27427, CTA 49 at 8226; Strategy, 2026-12-26).
+ */
+export function unevenPeriods(departures: readonly number[], numbers: readonly PeriodNumbers[], everyBus: readonly number[] = [], endingHere: readonly number[] = [], otherSigns: ReadonlyMap<string, readonly number[]> = new Map(), afterMidnight: readonly number[] = []): Partial<Record<PeriodKey, UnevenStop>> {
+  const out: Partial<Record<PeriodKey, UnevenStop>> = {};
+  const sorted = [...departures].sort((a, b) => a - b), every = [...everyBus].sort((a, b) => a - b), onDay = new Set([...every, ...endingHere]);
+  for (const pk of Object.keys(PERIODS) as PeriodKey[]) {
+    if (pk === 'overnight') continue;
+    const { start, end } = PERIODS[pk];
+    const t = collapseBunched(departuresInWindow(sorted, start, end, false));
+    if (t.length < MIN_SCHEDULE_DEPARTURES) continue;
+    const waits = t.slice(1).map((minute, i) => minute - t[i]), longest = Math.max(...waits);
+    const read = pooledReadingInWindow(t, start, end), typical = read.typical ?? read.value;
+    const shown = numbers.map(n => n?.[pk]).filter((n): n is number => typeof n === 'number');
+    if (typical == null) continue;
+    const fastest = Math.min(typical, ...shown), exact = exactMedianHeadwayInWindow(forCrossMidnightWindow([...departures], end), start, end, MIN_SCHEDULE_DEPARTURES, true);
+    const sameDay = t.every(m => onDay.has(m) || onDay.has(m - MINUTES_PER_DAY) || onDay.has(m + MINUTES_PER_DAY)), all = sameDay ? collapseBunched(departuresInWindow(every, start, end, false)) : [];
+    // A line keeps its number where any of these lets it: its own buses, those a minute apart taken as one, or every bus it stands for.
+    const limits = [slowestFailing(t, exact), upToWithPairs(t), all.length < MIN_SCHEDULE_DEPARTURES ? undefined : slowestFailing(all, exact)].filter(n => n != null);
+    const upTo = limits.length > 0 ? Math.min(...limits) : undefined;
+    if (upTo != null && upTo < fastest) continue;
+    const fill = sameDay ? filledBy(every, otherSigns, start, end, exact, longest) : undefined;
+    // With the row's own buses kept in: at a station the line's list can hold fewer (CTA 85 at 41280). Late, the evening's buses, then those that follow it.
+    const longestWith = (more: readonly number[]) => longestWait(collapseBunched(departuresInWindow([...sorted, ...more].sort((a, b) => a - b), start, end, false)));
+    const evening = [...sorted, ...every].filter(m => m >= start), itsNight = end > MINUTES_PER_DAY && afterMidnight.length > 0 && evening.every(m => onDay.has(m)) ? [...evening, ...afterMidnight].sort((a, b) => a - b) : [];
+    const top = Math.max(longest, sameDay ? longestWith(every) : 0, longestWait(collapseBunched(departuresInWindow(itsNight, start, end, false))));
+    out[pk] = { low: t.length < MIN_CARD_ROW_DEPARTURES ? 0 : Math.round(rangeLowEnd(typical, waits)), longest: Math.round(top), ...(upTo != null ? { upTo } : {}), ...(fill ? { fill } : {}) };
+  }
+  return out;
+}
+
+/** What createSameSignDepartures gives for a line at a stop. */
+export type SameSignBuses = [every: number[], endingHere: number[], otherSigns: Map<string, number[]>, afterMidnight: number[], anySignAfterMidnight: number[]];
+export type Visits = ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<TripVisit & { seq: number }>>>;
+
+/**
+ * Every bus a stop card line stands for: those with its sign that go where its own go and leave from the stop. A row's own list can miss some: a train line's
+ * reads one starting point (CTA Brown Line to Kimball at 41440), a weekday one the sign's own day (MBTA 33), an absorbed stop's its patterns. Two rows with
+ * one sign are one line, so none of these is counted in another. From the visits the day's departures are read from; a trip counts once per station,
+ * by the call the row counts (a Brown Line train calls at 41440 both ways). The second list is the sign's buses that only arrive: they are the same day's, not waits.
+ * The third is the buses under other signs that leave this stop for the same last stop, by sign (UnevenFill). The fourth is the line's buses after midnight
+ * that follow the day's evening, from `nextMorning` (nextMorningVisits); the fifth is those under any sign to the same last stop, for a line that shows its
+ * destination's number.
+ */
+export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey: string) => string | null | undefined, stations: () => ReadonlyMap<string, string>, nextMorning: () => Visits = () => new Map()) {
+  type Leaving = { minutes: number; end: string; leaves: boolean; again: boolean };
+  type ByStop = Map<string, Map<string, Leaving[]>>;
+  const indexOf = (groups: Map<string, ByStop>, visitsOf: () => Visits) => (group: string): ByStop => {
+    const made = groups.get(group);
+    if (made) return made;
+    const at = new Map<string, Map<string, Leaving[]>>(), stationOf = stations();
+    for (const [tripKey, visits] of visitsOf().get(group) ?? []) {
+      const sign = signOf(tripKey), ordered = [...visits].sort((a, b) => a.seq - b.seq), last = ordered.at(-1), seen = new Set<string>();
+      if (!sign || !last) continue;
+      const end = stationOf.get(last.stopId) ?? last.stopId;
+      for (const visit of ordered) {
+        for (const stop of new Set([visit.stopId, stationOf.get(visit.stopId) ?? visit.stopId])) {
+          if (visit.counted === false) continue;
+          const bus = { minutes: visit.minutes, end, leaves: visit.final !== true && !visit.noPickup, again: seen.has(stop) };
+          seen.add(stop);
+          const signsHere = at.get(stop) ?? at.set(stop, new Map()).get(stop)!, list = signsHere.get(sign);
+          if (list) list.push(bus); else signsHere.set(sign, [bus]);
+        }
+      }
+    }
+    groups.set(group, at);
+    return at;
+  };
+  const index = indexOf(new Map(), () => visitsByGroup), morning = indexOf(new Map(), nextMorning);
+  return (group: string, sign: string | null | undefined, stopId: string, own: readonly number[]): SameSignBuses => {
+    const mine = new Set(own), here = index(group).get(stopId), calls = ((sign && here?.get(sign)) || []).filter(bus => !bus.again || mine.has(bus.minutes));
+    const leaving = calls.filter(bus => bus.leaves), ends = new Set(leaving.filter(bus => mine.has(bus.minutes)).map(bus => bus.end));
+    const otherSigns = new Map<string, number[]>();
+    for (const [other, buses] of here ?? []) {
+      const going = other === sign ? [] : buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes);
+      if (going.length > 0) otherSigns.set(other, going);
+    }
+    const afterMidnight = new Map([...(morning(group).get(stopId) ?? [])].map(([other, buses]) => [other, buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes)]));
+    return [leaving.filter(bus => ends.has(bus.end)).map(bus => bus.minutes), calls.filter(bus => !bus.leaves).map(bus => bus.minutes), otherSigns,
+      afterMidnight.get(sign ?? '') ?? [], [...afterMidnight.values()].flat()];
+  };
+}

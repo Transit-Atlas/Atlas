@@ -23,4 +23,8 @@ describe('a compare row reads as the card shows it', () => {
     const card = readFileSync(resolve(__dirname, '../../../src/components/Interval/panels/StopRouteGroup.tsx'), 'utf8');
     expect(card).toMatch(/limitedLabel=\{stopRowWords\(item, period\)\.label\}/);
   });
+  it('prints a range whose buses come unevenly with its low end, not its longest wait alone (CIV-7566, Brampton 1)', () => {
+    expect(cardRow({ uneven: { low: 26 } }, 44, 'amPeak')).toEqual({ figure: 44, words: 'from 26' });
+    expect(cardRow({ uneven: 'no number', tripsText: '3 trips from 6–9 AM' }, null, 'amPeak').words).toBe('3 trips from 6–9 AM');
+  });
 });

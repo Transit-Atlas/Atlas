@@ -59,7 +59,7 @@ export const ROUTE_LIST_ROW = '(route list)';
 /** A row as the card shows it: its figure and its words. */
 export interface StopCardRow { figure: number | null; words: string }
 
-type CompareBranch = { tripsText?: string; periodText?: string; rangeLow?: number; overnightCard?: true; directionId?: number; sharedEdge?: { text: string; every?: number | null } };
+type CompareBranch = { tripsText?: string; periodText?: string; rangeLow?: number; uneven?: { low: number } | 'no number'; overnightCard?: true; directionId?: number; sharedEdge?: { text: string; every?: number | null } };
 
 /**
  * CIV-6452: a row as the card shows it (stopRowWords, shared with StopRouteGroup): the period reading, the trips or
@@ -70,7 +70,9 @@ type CompareBranch = { tripsText?: string; periodText?: string; rangeLow?: numbe
 export function cardRow(b: CompareBranch, figure: number | null, period: TimePeriod): StopCardRow {
   const shown = stopRowWords({ hw: figure, periodText: b.periodText, tripsText: b.tripsText, overnightCard: b.overnightCard }, period);
   if (shown.limited) return { figure: null, words: shown.label ?? '' };
-  return { figure, words: b.rangeLow != null ? `from ${b.rangeLow}` : '' };
+  // CIV-7566: buses that don't come evenly keep their range's low end beside the number; read as one number, "every 26–44" looked like "every 44".
+  const low = b.uneven && b.uneven !== 'no number' ? b.uneven.low : b.rangeLow;
+  return { figure, words: low != null ? `from ${low}` : '' };
 }
 
 /** The card's "Shared stretch" line for one direction, where its destinations share the stop and an edge gives words. */

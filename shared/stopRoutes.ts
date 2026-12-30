@@ -34,6 +34,7 @@ import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeav
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
 import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropUnservedRows, guardBroughtRows, outlastsNumber, poolOneDestinationRows, type Branch, type RouteMap } from './stopRowStages';
+import { testRoutes } from './unevenStopRows';
 
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
 
@@ -256,10 +257,10 @@ export interface StopRoutesArgs {
 export function buildStopRoutes(args: StopRoutesArgs): StopRoute[] {
   const routes = routesAtStop(args), { layers, siblingIdsByAgency, routesByAgency, day, period } = args;
   const everyBus = layersWithEveryBus(layers, routesByAgency, siblingIdsByAgency, day);
-  if (!everyBus) return routes;
+  if (!everyBus) return testRoutes(routes, period);
   const featuresOf = (slug: string, routeKey: string) => (layers[slug]?.features ?? []).map(f => f.properties as unknown as ShapeProperties)
     .filter(p => p.day === day && (p as { stopId?: unknown }).stopId == null && `${slug}::${p.routeId}` === routeKey);
-  return keepTodaysNumbers(routes, routesAtStop({ ...args, layers: everyBus }), period, featuresOf, slug => siblingIdsByAgency[slug] ?? new Set());
+  return testRoutes(keepTodaysNumbers(routes, routesAtStop({ ...args, layers: everyBus }), period, featuresOf, slug => siblingIdsByAgency[slug] ?? new Set()), period);
 }
 
 /** The stop's routes and rows on the figures it is given. */
@@ -583,6 +584,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
           dirKey,
           patterns,
           served: servedPatterns,
+          marks: p.stopUneven?.[matchingStopId],
           ...(rangeLow != null ? { rangeLow } : {}),
           ...(period !== 'all' ? { trips: ownDeparturesInPeriod(p.departuresByHour ?? {}, period as PeriodKey) } : {}),
         });
@@ -678,7 +680,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       routeType: v.routeType,
       branches: Array.from(v.branches.values())
         .sort((a, b) => a.directionId - b.directionId || (a.service.value ?? Infinity) - (b.service.value ?? Infinity))
-        .map(b => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}), ...(b.loopsHere ? { loopsHere: b.loopsHere } : {}) })),
+        .map((b, _i, all) => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(all.some(o => o.marks) ? { unevenTest: { marks: b.marks, readsToward: b.readsToward, served: b.served, dirKey: b.dirKey } } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}), ...(b.loopsHere ? { loopsHere: b.loopsHere } : {}) })),
     })), ...[...noNumber.values()].sort((a, b) => compareRouteNumber(a.shortName, b.shortName))];
 }
 

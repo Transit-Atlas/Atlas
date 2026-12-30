@@ -2,6 +2,8 @@
  * Publishing a drawn line's stop data (CIV-4116, split out of process-core.ts): the stop list, stop order, stop period values,
  * piece readings and per-stop grades a feature carries. Moved verbatim; the context holds what the code read as closure values.
  */
+import type { UnevenStops } from '../shared/unevenStops.js';
+import { unevenPeriods, type SameSignBuses } from './unevenStops.js';
 import { branchEndOverride, type BranchEndOverride } from './branchEnds.js';
 import { projectStopsOntoShape } from './geometry.js';
 import { stopReading } from './drawnStops.js';
@@ -72,8 +74,10 @@ export interface StopDataPublishContext {
   drawnPatternStops: () => Array<{ stopId: string; t: number }>;
   stopGrade: (stopId: string) => string | null;
   /** #2109 (CIV-3852): the departures that go to this row's destination, per stop and period (stopDeparturesToward.ts). */
-  stopDeparturesToward: (stopIds: readonly string[], published: PeriodHw) => PeriodHw | null;
+  stopDeparturesToward: (stopIds: readonly string[], published: PeriodHw, onToward?: (stopId: string, departures: readonly number[]) => void) => PeriodHw | null;
   readStop: (stopId: string) => ReturnType<typeof stopReading>;
+  /** CIV-7566: every bus the row's line stands for at a stop, given its own there (createSameSignDepartures). */
+  sameSignAt?: (stopId: string, own: readonly number[]) => SameSignBuses;
   /** CIV-3943: adds stop values at the stops only the row's absorbed patterns serve; takes the drawn stations. */
   absorbedStopValues: (drawnStations: ReadonlySet<string>) => Record<string, StopLeavingValues> | null | undefined;
   /** Receives the drawn stops' every-gap grades (CIV-152) once built. */
@@ -234,7 +238,8 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
   if (Object.keys(lonePublished.rangeLows).length > 0) feature.properties.stopPeriodRangeLows = lonePublished.rangeLows;
   const absorbedLeaving = absorbedStopValues(new Set(onShape.map(p => childToParent.get(p.stopId) ?? p.stopId)));
   // #2109 (CIV-3852): the stop card's sole destination row reads the departures that go to its destination.
-  const towardStops = ctx.stopDeparturesToward(onShape.map(p => p.stopId), stopPeriodHeadways);
+  const towardAt = new Map<string, readonly number[]>();
+  const towardStops = ctx.stopDeparturesToward(onShape.map(p => p.stopId), stopPeriodHeadways, (stopId, departures) => towardAt.set(stopId, departures));
   if (towardStops) feature.properties.stopPeriodDeparturesToward = towardStops;
   // #2121: the row's own trips (its headsign's) at each of its stops, counted and
   // read per period there, so a stop card's own-departures floor and row number count where the rider boards.
@@ -257,6 +262,18 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     if (inOwn) feature.properties.stopLoneInOwn = inOwn;
     if (Object.keys(ownHw).length > 0) feature.properties.stopOwnPeriodHeadways = ownHw;
   }
+  // CIV-7566: where the buses behind a line's number don't come evenly. Every number the line can take is weighed (its own, else the stop's and the row's;
+  // its destination's); extractStopEdges takes this off the row before it is published.
+  const uneven: UnevenStops = { ...(feature.properties.stopUneven as UnevenStops | undefined) }, rowNumbers = feature.properties.headwayByPeriod as Partial<Record<PeriodKey, number | null>> | undefined;
+  for (const { stopId } of onShape) {
+    const own = [...new Set(ctx.ownLeavingAt?.(stopId) ?? headsignMap?.get(stopId) ?? [])].sort((a, b) => a - b), leavingHere = (feature.properties.stopLeavingValues as Record<string, StopLeavingValues> | undefined)?.[stopId], towardNumbers = towardStops?.[stopId], toward = towardAt.get(stopId) ?? [];
+    const [every, endingHere, otherSigns, afterMidnight, anySignAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
+    const ownMarks = unevenPeriods(own, [computePeriodHeadways(own), lonePublished.periodHw[stopId], leavingHere?.periods, leavingHere?.own, rowNumbers], every, endingHere, otherSigns, afterMidnight);
+    const towardMarks = Object.fromEntries(Object.entries(towardNumbers ? unevenPeriods(toward, [towardNumbers], toward, [], undefined, anySignAfterMidnight) : {}).filter(([pk]) => towardNumbers![pk as PeriodKey] != null));
+    if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = ownMarks;
+    if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = towardMarks;
+  }
+  if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;
   // CIV-1959 B2 (ATLAS_PIECE_READING=1, off by default): each piece's one reading, for the map's stretch colour. A parallel
   // field: no stop's own published value above changes. Stops that break off, or already read the piece value, have no entry.
   if (pieceReading && departurePooled && ownMember) {

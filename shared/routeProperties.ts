@@ -1,4 +1,5 @@
 import type { TripStarts } from './routeCardSetOffRows';
+import type { UnevenStops } from './unevenStops';
 import type {
   PeriodKey,
   HeadwayByHourMaxGap,
@@ -258,6 +259,8 @@ export interface RouteProperties {
   stopPeriodEdges?: Record<string, StopEdgesByPeriod>;
   /** CIV-7591: the stop card's figures at stops where some buses end and others leave, without the ones that end. Sparse; only the stop card reads it (rowLeavingFrom). */
   stopLeavingValues?: Record<string, StopLeavingValues>;
+  /** CIV-7566: where this row's buses don't come evenly at a stop, put back from the stop-times file for the stop card (shared/unevenStops.ts). */
+  stopUneven?: UnevenStops;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own steady service with one gap in it (D6, like stretchPeriodGap), read from its own departures. Card wording only, behind the branch-readings switch. */
   rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[] }>>;
   /** CIV-4731: the row's own gap spread per period, on the list its coverage wait and edges read (PeriodGapSpread). */

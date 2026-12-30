@@ -13,6 +13,7 @@ import type { LeavingHoursByStop } from './leavingHours.js';
 import type { PeriodEdge } from './periodEdge.js';
 import type { PieceTreatment } from './pieceReadings.js';
 import { GRACE_MINUTES, GRACE_PERCENT } from './rules/frequency.js';
+import { packUneven, unevenAt, type PackedUneven, type UnevenStops } from './unevenStops.js';
 
 /** [first, last, count]: first and last departure in minutes since midnight (GTFS, past 1440 after midnight), and the trips. */
 export type StopPeriodEdge = [number, number, number];
@@ -75,6 +76,8 @@ export interface AgencyStopEdges {
   leaving?: LeavingHoursByStop;
   /** CIV-7591: this build left the buses that end at a stop out of its card's counts (stopLeavingValues). Always written; missing only on files built before it, whose counts still hold them. */
   ownLeaving?: true;
+  /** CIV-7566: where a row's buses don't come evenly at a stop, by row key (shared/unevenStopRows.ts). Missing on files built before it. */
+  uneven?: Record<string, PackedUneven>;
 }
 
 type Props = Record<string, unknown>;
@@ -99,10 +102,16 @@ export function emptyAgencyStopEdges(): AgencyStopEdges {
 export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEdges {
   const keys = sectionKeys(features);
   const edges: AgencyStopEdges['edges'] = {};
+  const uneven: NonNullable<AgencyStopEdges['uneven']> = {};
   features.forEach((f, i) => {
     const p = f.properties;
-    if (!p || p.stopPeriodEdges === undefined) return;
+    if (!p) return;
     const key = keys[i];
+    if (p.stopUneven !== undefined) {
+      if (key) uneven[key] = packUneven(p.stopUneven as UnevenStops, (p.stopOrder as string[] | undefined) ?? []);
+      delete p.stopUneven;
+    }
+    if (p.stopPeriodEdges === undefined) return;
     if (key) {
       for (const [stopId, byPeriod] of Object.entries(p.stopPeriodEdges as Record<string, StopEdgesByPeriod>)) {
         (edges[stopId] ??= {})[key] = byPeriod;
@@ -110,7 +119,7 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
     }
     delete p.stopPeriodEdges;
   });
-  return { version: 1, edges };
+  return { version: 1, edges, ...(Object.keys(uneven).length > 0 ? { uneven } : {}) };
 }
 
 /**
@@ -120,8 +129,8 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
  */
 export function attachStopEdges<F extends Feature>(features: readonly F[], file: AgencyStopEdges | null | undefined, stopIds: Iterable<string>): F[] {
   if (!file || file.version !== 1) return [...features];
-  const ids = [...stopIds].filter(id => file.edges[id]);
-  if (ids.length === 0) return [...features];
+  const ids = [...stopIds];
+  if (!file.uneven && !ids.some(id => file.edges[id])) return [...features];
   const keys = sectionKeys(features);
   return features.map((f, i) => {
     const key = keys[i];
@@ -131,6 +140,7 @@ export function attachStopEdges<F extends Feature>(features: readonly F[], file:
       const entry = file.edges[id]?.[key];
       if (entry) (own ??= {})[id] = entry;
     }
-    return own ? { ...f, properties: { ...f.properties, stopPeriodEdges: own } } : f;
+    const uneven = file.uneven?.[key] ? unevenAt(file.uneven[key], (f.properties.stopOrder as string[] | undefined) ?? [], ids) : undefined;
+    return own || uneven ? { ...f, properties: { ...f.properties, ...(own ? { stopPeriodEdges: own } : {}), ...(uneven ? { stopUneven: uneven } : {}) } } : f;
   });
 }

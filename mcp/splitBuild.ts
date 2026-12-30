@@ -81,7 +81,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   // CIV-6370: only the fields readers use, so the file is byte for byte the same while the agency's stops don't change. The
   // agency file it comes from also carries the release's stamp, which made every agency's folder differ in every release.
   // CIV-7449: a file whose hours are empty is still written, so it never reads as one built before them.
-  if (edges && (Object.keys(edges.edges).length > 0 || edges.leaving)) files.push([splitPaths.stopEdges(a.slug), { version: edges.version, edges: edges.edges, ...(edges.estimated ? { estimated: edges.estimated } : {}), ...(edges.leaving ? { leaving: edges.leaving } : {}), ...(edges.ownLeaving ? { ownLeaving: edges.ownLeaving } : {}) }]);
+  if (edges && (Object.keys(edges.edges).length > 0 || edges.leaving)) files.push([splitPaths.stopEdges(a.slug), { version: edges.version, edges: edges.edges, ...(edges.estimated ? { estimated: edges.estimated } : {}), ...(edges.leaving ? { leaving: edges.leaving } : {}), ...(edges.ownLeaving ? { ownLeaving: edges.ownLeaving } : {}), ...(edges.uneven ? { uneven: edges.uneven } : {}) }]);
   // CIV-3205: the timetable's index and its shards by place, for trip_time and combined_frequency.
   if (tt) {
     files.push([splitPaths.timetableIndex(a.slug), tt]);

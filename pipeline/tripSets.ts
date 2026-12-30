@@ -41,6 +41,8 @@ export interface TripVisit {
    * stretch nowhere else and other trips leave from that stop. Default false.
    */
   final?: boolean;
+  /** true: no one can board here (pickup_type 1). Only a stop card line's evenness test reads it (createSameSignDepartures, CIV-7566). */
+  noPickup?: boolean;
 }
 
 /** One trip of a route direction day: its first visit of each stop, in stop_sequence order. */
