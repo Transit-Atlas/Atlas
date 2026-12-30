@@ -73,5 +73,17 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "a6043a8a5df070ae",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Sainte-Julie, Quebec",
+    "Saint-Hyacinthe, Quebec",
+    "Saint-Mathieu-de-Beloeil, Quebec",
+    "Longueuil, Quebec",
+    "Beloeil, Quebec",
+    "Saint-Bruno-de-Montarville, Quebec",
+    "Brossard, Quebec",
+    "Saint-Hubert, Quebec",
+    "Le Vieux-Longueuil, Quebec",
+    "Repentigny, Quebec"
+  ]
 }

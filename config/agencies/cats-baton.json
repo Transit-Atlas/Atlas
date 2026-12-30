@@ -22,10 +22,10 @@
     "Baker, Louisiana",
     "Merrydale, Louisiana"
   ],
-  "lastFeedCheckAt": "20261228",
+  "lastFeedCheckAt": "20261230",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20270328",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cats.rideralerts.com/InfoPoint/gtfs-zip.ashx",
@@ -50,7 +50,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-28"
+    "scoredAt": "2026-12-30"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,5 +61,6 @@
   "lastFeedStart": "20260620",
   "lastTimetableKey": "d277dd592c9490eb",
   "timetableChangedAt": "20260619",
-  "lastProcessConfigKey": "f571b972a57958c4"
+  "lastProcessConfigKey": "f571b972a57958c4",
+  "heldFeedStart": "20270110"
 }
