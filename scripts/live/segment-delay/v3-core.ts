@@ -7,9 +7,9 @@ import { dayHealth, goodDates, keepGoodDays, limitCounts, serviceDatesReached, s
 import { stopsOffMainStretch, regularPatterns, RELIABLE_STOP_MIN_SHARE } from '../../../shared/mainStretch.js';
 import { LIVE_BANDS } from '../../../shared/rules/periods.js';
 import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS, SAME_STOP_M } from '../../../shared/rules/live.js';
-import { DAYS, MAX_DELAY_SEC, WINDOW, hourOf, partwayByDate } from './setup.js';
+import { DAYS, MAX_DELAY_SEC, WINDOW, hourOf, partwayByDate, serviceDateOf } from './setup.js';
 import { patterns, scheduled, stopsById, timesByTrip, tripsPerShape } from './gtfs.js';
-import { holds, keptRuns, leftOutRuns, observations, runDelays, scheduleKeyForDate, serviceDateOf, shortTurnEvents, snapshotQuality, snapshotTimes, swapLog, partwayDuplicates } from './runs.js';
+import { holds, keptRuns, leftOutRuns, observations, runDelays, scheduleKeyForDate, shortTurnEvents, snapshotQuality, snapshotTimes, swapLog, partwayDuplicates } from './runs.js';
 import { busiest, headwayByStop, terminalStops } from './headways.js';
 import { feedDown } from './v2.js';
 

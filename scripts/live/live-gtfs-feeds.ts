@@ -50,6 +50,12 @@ export function feedForDate(feeds: readonly FeedCoverage[], date: string): FeedC
   return best;
 }
 
+/** Each feed's share of the given dates, by the feed each date uses; equal shares when no date is covered. */
+export function daysShareByFeed(feeds: readonly FeedCoverage[], dates: readonly string[]): Map<string, number> {
+  const own = dates.map(d => feedForDate(feeds, d)?.key).filter(k => k != null);
+  return new Map(feeds.map(f => [f.key, own.length ? own.filter(k => k === f.key).length / own.length : 1 / feeds.length]));
+}
+
 /** The services that run on a date (YYYY-MM-DD or YYYYMMDD): calendar.txt's rows, then calendar_dates.txt's exceptions. */
 export function servicesOn(calendar: readonly Record<string, string>[], calendarDates: readonly Record<string, string>[], date: string): Set<string> {
   const d = ymd(date);

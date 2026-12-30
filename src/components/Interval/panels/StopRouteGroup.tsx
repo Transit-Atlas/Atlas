@@ -1,5 +1,4 @@
 import { isLivePollingRoute } from '../../../utils/livePolling';
-import { stopBranchLabel } from './stopRouteListed';
 import RouteRowName from '../../RouteRowName';
 import type { HoveredBranch, TimePeriod } from '../../../hooks/useIntervalStats';
 import CardFigureRow from '../CardFigureRow';
@@ -7,11 +6,9 @@ import {
   CardSummaryRow,
   SidebarCardListRows,
 } from '../cardUi';
-import { stopRouteLineHeadway, stopRowRangeLow, type StopBranch } from '../../../../shared/stopRoutes';
-import { stopRowNumber } from '../../../../shared/stopRowFigures';
+import { stopRouteLines } from '../../../../shared/stopCardLines';
+import type { StopBranch } from '../../../../shared/stopRoutes';
 import type { RouteLabel } from '../../../../shared/routeFacts';
-import { SHARED_STRETCH_LABEL } from '../../../../shared/noticeCopy';
-import { stopRowWords } from '../../../../shared/stopRowText';
 
 interface Props {
   shortName: string;
@@ -46,41 +43,11 @@ export default function StopRouteGroup({
   const routeParts = label;
   // The list rule (CIV-928): "**504** King", not "504 — King".
   const routeLabel = <RouteRowName shortName={routeParts.primary} name={routeParts.secondary} />;
-  const hasMultipleDirections = new Set(branches.map(b => b.directionId)).size > 1;
+  // Destinations ordered by direction, with no line between directions and no direction headings (CIV-918). The lines and their
+  // words are decided once, for the card and for the dry-run compare (shared/stopCardLines.ts, CIV-7684).
+  const lines = stopRouteLines({ shortName, longName, branches, stopName, period, estimatedTimes });
 
-  // Destinations ordered by direction, with no line between directions and no direction headings (CIV-918).
-  const mapped = branches
-    .map(branch => ({
-      ...branch,
-      // CIV-5426: a row whose headsign names no place goes toward its end stop (shared/stopRoutes.ts endStopName), never dropped.
-      label: stopBranchLabel(branch, { shortName, longName, stopName }, hasMultipleDirections),
-      // #934: part-period wording replaces the number. The row value never overstates (stopRowHeadway).
-      // CIV-6931: a row whose words only add a time to its number keeps that number's colour and place (stopRowNumber).
-      hw: stopRowNumber(branch, period),
-      // #1667: the low end of a range where patterns share the stop unevenly (every 11–21).
-      shownLow: stopRowRangeLow(branch, period),
-    }))
-    .filter(item => item.label);
-  // CIV-5720: a card never leads with a row that has no figure ("no figure, 1 trip") while another direction has one: a
-  // direction with a figure in the period comes first, then by direction id. Within a direction, rows with a figure
-  // already come first (shared/stopRoutes.ts sorts by value, no figure last).
-  const hasFigure = (item: (typeof mapped)[number]) => item.hw != null || !!item.overnightCard || period === 'all';
-  const figuredDirections = new Set(mapped.filter(hasFigure).map(item => item.directionId));
-  const items = mapped.sort((a, b) =>
-    Number(figuredDirections.has(b.directionId)) - Number(figuredDirections.has(a.directionId)) || a.directionId - b.directionId);
-  // CIV-1078: where a direction's destinations share the stop, the route card's "Shared stretch" row carries their
-  // combined value above that direction's rows (stopRouteLineHeadway: only where it is better than every destination).
-  // A row with no number for the period (CIV-3966) reads its trips or "Irregular": stopRowWords, shared with the dry-run compare (CIV-6452).
-  const directionIds = [...new Set(items.map(item => item.directionId))];
-  // A direction with one destination has no branches to combine: no shared row there, as on the route card.
-  const sharedByDirection = new Map(directionIds.map(dirId => {
-    const rows = items.filter(item => item.directionId === dirId);
-    return [dirId, rows.length > 1 ? stopRouteLineHeadway(rows, period) : null];
-  }));
-  // CIV-1251 row 8: a shared stretch that starts late or ends early gives its own words ("every 15 min from 8:07 AM").
-  const sharedEdgeByDirection = new Map(directionIds.map(dirId => [dirId, items.find(item => item.directionId === dirId)?.sharedEdge]));
-
-  if (items.length === 0) return null;
+  if (lines.length === 0) return null;
 
   const rKey = branches[0]?.rKey ?? '';
   const slug = rKey.split('::')[0] ?? '';
@@ -103,54 +70,32 @@ export default function StopRouteGroup({
         } : {})}
       />
       <SidebarCardListRows className="space-y-1 mt-0.5">
-        {items.flatMap((item, i) => {
-          const sharedEdge = sharedEdgeByDirection.get(item.directionId);
-          const sharedHeadway = sharedEdge?.every ?? sharedByDirection.get(item.directionId);
-          const sharedHovered = !!hoveredBranch && hoveredBranch.routeKey === rKey
-            && hoveredBranch.directionId === item.directionId && hoveredBranch.headsign == null;
-          // The direction's first row: the shared row goes above it, as on the route card (CIV-937).
-          const sharedRow = sharedHeadway != null && items[i - 1]?.directionId !== item.directionId ? [
+        {lines.map(line => {
+          const { branch, directionId } = line;
+          const headsign = branch?.headsign ?? undefined;
+          const hovered = !!hoveredBranch && hoveredBranch.routeKey === (branch?.rKey ?? rKey) && hoveredBranch.directionId === directionId
+            && (branch ? hoveredBranch.headsign === headsign : hoveredBranch.headsign == null);
+          return (
             <CardFigureRow
-              key={`${rKey}::${item.directionId}::shared`}
-              label={SHARED_STRETCH_LABEL}
-              headway={sharedHeadway}
-              headwayLabel={sharedEdge?.text}
-              estimatedTimes={sharedEdge?.estimated ?? estimatedTimes}
-              onClick={() => onOpenRoute(rKey)}
-              {...(setHoveredBranch ? {
-                onHoverStart: () => setHoveredBranch({ routeKey: rKey, directionId: item.directionId }),
-                onHoverEnd: () => setHoveredBranch(null),
-                branchHovered: sharedHovered,
-                branchDimmed: !!hoveredBranch && !sharedHovered && !routeHovered,
-              } : {})}
-            />,
-          ] : [];
-          const hovered = !!hoveredBranch && hoveredBranch.routeKey === item.rKey
-            && hoveredBranch.directionId === item.directionId && hoveredBranch.headsign === (item.headsign ?? undefined);
-          return [...sharedRow, (
-            <CardFigureRow
-              key={`${item.rKey}::${item.directionId}::${item.headsign ?? ''}`}
-              label={item.label}
-              labelWeight="regular"
-              headway={item.hw ?? undefined}
-              trunkHeadway={item.shownLow}
-              // CIV-3966: a row with no number for the period (the stop has no figure of its own then) reads its trips and their
-              // hours ("2 trips from 9–11 AM"; Ryan 2026-12-04 picked 1), or the card's "Irregular" (CIV-3136) where it has no trips
-              // by hour; never a blank. Overnight rows keep the route card's Overnight reading.
-              headwayLabel={item.wordsAddTime ? item.periodText ?? undefined : undefined}
-              limited={!item.wordsAddTime && stopRowWords(item, period).limited}
-              limitedLabel={stopRowWords(item, period).label}
-              live={live}
-              estimatedTimes={item.estimatedMinutes ?? estimatedTimes}
-              onClick={() => onOpenRoute(item.rKey)}
-              {...(setHoveredBranch && item.headsign ? {
-                onHoverStart: () => setHoveredBranch({ routeKey: item.rKey, directionId: item.directionId, headsign: item.headsign ?? undefined }),
+              key={branch ? `${branch.rKey}::${directionId}::${branch.headsign ?? ''}` : `${rKey}::${directionId}::shared`}
+              label={line.label}
+              labelWeight={branch ? 'regular' : 'bold'}
+              headway={line.headway ?? undefined}
+              trunkHeadway={line.low}
+              headwayLabel={line.headwayLabel}
+              limited={line.limited}
+              limitedLabel={line.limitedLabel}
+              live={!!branch && live}
+              estimatedTimes={line.estimated}
+              onClick={() => onOpenRoute(branch?.rKey ?? rKey)}
+              {...(setHoveredBranch && (!branch || branch.headsign) ? {
+                onHoverStart: () => setHoveredBranch({ routeKey: branch?.rKey ?? rKey, directionId, ...(branch ? { headsign } : {}) }),
                 onHoverEnd: () => setHoveredBranch(null),
                 branchHovered: hovered,
                 branchDimmed: !!hoveredBranch && !hovered && !routeHovered,
               } : {})}
             />
-          )];
+          );
         })}
       </SidebarCardListRows>
     </div>

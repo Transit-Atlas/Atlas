@@ -2,7 +2,7 @@ import type { ShapeProperties } from './cardTypes';
 import { metresBetween, type LatLon } from './geoDistance';
 
 /** A stop this close to the end of the row's line is the stop the line ends at. */
-const AT_LINE_END_M = 100;
+export const AT_LINE_END_M = 100;
 /** The row's last listed stop is its end unless the line runs on this far past it (Metro-North's New Haven line is drawn to State St, 1 km past New Haven, where 44 of its trains end). */
 const RUNS_ON_M = 1500;
 

@@ -81,5 +81,8 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "53f53239dfec323c",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Harrisonburg, Virginia"
+  ]
 }
