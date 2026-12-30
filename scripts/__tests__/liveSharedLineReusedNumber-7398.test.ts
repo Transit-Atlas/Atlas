@@ -129,3 +129,18 @@ describe("a morning bus on the new timetable's first day, on a number the old on
     expect(matched).toBe('2/3');
   }, 60_000);
 });
+
+describe('a split overnight run more than an hour late, on a day the timetable does not change', () => {
+  it('stays one run with both timetables loaded', () => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398l-'));
+    const shapes: Record<string, [number, number]> = { a: [0, 2000], b: [2000, 4040], sh: [0, 4040] };
+    const day: Trip = { id: 'day', start: 11 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' };
+    const owl: Trip[] = [{ id: '1', start: 29 * 60, stops: [0, 1, 2], shape: 'a', block: 'k' }, { id: '2', start: 29 * 60 + 4, stops: [2, 3, 4], shape: 'b', block: 'k' }];
+    const old = feed(root, 'old', OLD, shapes, [day]), next = feed(root, 'new', [...NEW, '20261202'], shapes, [day, ...owl]);
+    const archive = new Map<string, { ts: number; v: unknown[] }[]>();
+    for (const d of ['2026-11-29', '2026-11-30', '2026-12-01']) drive(archive, 'b0', d, 11 * 60, () => 'day');
+    drive(archive, 'b1', '2026-12-01', 6 * 60 + 20, i => (i < 8 ? '1' : '2')); // Monday's 5 AM run, on Tuesday at 6:20
+    expect(analyse(root, 'both', [old, next], archive).unmatched).toEqual([]);
+    expect(matched).toBe('4/4');
+  }, 60_000);
+});

@@ -21,7 +21,7 @@ export const snapshotTimes: number[] = [];
 export const snapshotQuality: { ts: number; vehicles: number; newest: number }[] = [];
 /** CIV-7398: how far a time is from a trip or piece timed `from` to `to` on a service date; 0 while it runs. */
 const offTrip = (t: number, date: string, from: number, to: number) => Math.max(0, serviceDayStart(date) + from - t, t - serviceDayStart(date) - to);
-/** After the service day's end, last night's trips are looked for only while one could still be out: no later than the longest delay Live counts. */
+/** After the service day's end, another timetable's last night is looked in only while its trip could still be out: no later than the longest delay Live counts. */
 const lastNightOver = (t: number, off: number) => serviceDateOf(t) === local(t).date && off > MAX_DELAY_SEC;
 /**
  * CIV-7398: the number a report's run goes by. A later piece of a split run goes by its first piece's number, in the timetable the report belongs
@@ -31,13 +31,14 @@ const lastNightOver = (t: number, off: number) => serviceDateOf(t) === local(t).
 function runTripNumber(raw: string, t: number): string {
   if (!pieceNumbers.has(raw)) return raw;
   const today = local(t).date, days = [prevDate(today), today];
+  const changes = feedForDate(FEEDS, days[0]) !== feedForDate(FEEDS, today);
   let best: { number: string; off: number } | null = null;
   for (const date of days) {
     const id = prefixedId(FEEDS, feedForDate(FEEDS, date), raw), piece = pieceHeads.get(id), rows = timesByTrip.get(id);
     if (!piece && !rows) continue;
     const from = piece ? piece.from : rows![0].dep, to = piece ? piece.to : rows![rows!.length - 1].arr;
     const off = offTrip(t, date, from, to);
-    if (FEEDS.length > 1 && (days.some(d => offTrip(t, d, from, to) < off) || (date !== today && lastNightOver(t, off)))) continue;
+    if (FEEDS.length > 1 && (days.some(d => offTrip(t, d, from, to) < off) || (changes && date !== today && lastNightOver(t, off)))) continue;
     if (!best || off < best.off) best = { number: piece ? piece.head : raw, off };
   }
   return best?.number ?? raw;
