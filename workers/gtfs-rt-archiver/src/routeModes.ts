@@ -37,15 +37,16 @@ async function ownModes(bucket: R2Bucket, slug: string): Promise<Modes | null> {
   return modes && typeof modes === 'object' ? modes : null;
 }
 
-async function readJoinedModes(bucket: R2Bucket, now: number): Promise<JoinedModes | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const tooSlow = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), JOINED_WAIT_MS); });
+function readJoinedModes(bucket: R2Bucket, now: number): Promise<JoinedModes | null> {
   const read = (async () => {
     const obj = await bucket.get(ROUTE_MODES_KEY);
     const joined = obj ? JSON.parse(await boundText(obj)) as Partial<JoinedModes> : null;
     return joined?.agencies && typeof joined.at === 'number' && now - joined.at < JOINED_KEPT_MS ? joined as JoinedModes : null;
   })().catch(() => null);
-  try { return await Promise.race([read, tooSlow]); } finally { clearTimeout(timer); }
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), JOINED_WAIT_MS);
+    void read.then(joined => { clearTimeout(timer); resolve(joined); });
+  });
 }
 
 export async function routeModeOf(env: ModesEnv, slug: string, now = Date.now()): Promise<((routeId: string) => number | undefined) | undefined> {
