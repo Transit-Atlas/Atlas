@@ -1,19 +1,21 @@
 /**
  * CIV-6029: the check record behind "Ready to Ship". CIV-5297 and CIV-5554 were passed although the reviewer had written
  * down what was missing from Ryan's ask. Now each difference needs an outcome before merge-ready.sh merges the branch:
- * Ryan's own words accepting it, or an open Linear item. "It differs by context" is not one.
+ * Ryan's own words accepting it, an open Linear item, or proof that main already does it or that it was decided before
+ * (CIV-7759, askCheckProof.ts). "It differs by context" is not one.
  *
  * ask-check.ts writes the record and the reviewer's brief from Linear; ask-check-gate.ts (run by merge-ready.sh) reads it.
  * Records live in the git folder every worktree shares (<git common dir>/ask-checks), never in a commit.
  */
 
+import { decidedProblem, liveProblem, picturesDir, type DecidedOutcome, type LiveOutcome } from './askCheckProof';
 import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
 import { flat, readMissedWords } from './ryanWordsMissed';
 
 export { ryanQuotes };
 
 /** A difference is settled only by one of these. `option` goes with a bare pick ("1"): the words of what he picked. */
-export type Outcome = { ryan: string; option?: string } | { open: string };
+export type Outcome = { ryan: string; option?: string } | { open: string } | LiveOutcome | DecidedOutcome;
 export interface Judged { words: string; from: string; /** The sentence that gives them as his (CIV-7687). */ sentence?: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string; /** With a bare pick as those words: the words of what he picked (CIV-6907). */ replacedByOption?: string; /** Another item his words are about, when the sentence they're in names it (CIV-7687). */ about?: string }
 /** CIV-7687: a quote near Ryan's name that the script didn't take as his. `his` is the reviewer's answer where the text doesn't settle it. */
 export interface NotTaken { words: string; from: string; sentence: string; why: string; his: boolean | null; because: string }
@@ -32,7 +34,7 @@ export interface AskRecord {
   carried?: Array<{ from: string; to: string; at: string }>;
 }
 
-export interface AskItem { id: string; title: string; description: string; comments: Array<{ body: string; createdAt: string }> }
+export interface AskItem { id: string; title: string; description: string; comments: Array<{ id?: string; body: string; createdAt: string; editedAt?: string | null }> }
 
 /** What every check does, whatever the item (CIV-6027's causes: nobody clicked, one city, half the pages). */
 export const STEPS = [
@@ -78,6 +80,34 @@ function notAbout(q: Judged, record: AskRecord): string | null {
   if (named.some(n => n.includes(record.item))) return 'a sentence that gives it as his names this item too';
   return q.saw.trim() ? null : '"saw" doesn\'t say why it asks nothing here';
 }
+
+/**
+ * CIV-7759: why this difference can't be settled by main or an earlier decision, or null: it touches Ryan's own words, puts words on
+ * screen, or changes a colour, a filter or a number in a rule. The reviewer answers all three; his words are also looked for here.
+ */
+function touchesHis({ what, outcome }: Difference, record: AskRecord): string | null {
+  const t = (outcome as LiveOutcome | DecidedOutcome).touches;
+  const asked = [['hisWords', 'Ryan\'s own words'], ['newWords', 'words added on screen'], ['colourFilterOrNumber', 'a map colour, a filter or a number in a rule']] as const;
+  for (const [key, said] of asked) if (t?.[key] !== false) return t?.[key] === true ? `touches ${said}` : `doesn't say whether it touches ${said} ("touches": { "${key}": false })`;
+  const his = hisWords(record).map(plain), said = plain(what);
+  const quoted = [...said.matchAll(/"([^"]+)"/g)].map(m => m[1].trim()).filter(w => /[a-z].*[a-z]/.test(w));
+  const hit = quoted.find(w => his.some(h => h.includes(w))) ?? his.find(h => h.split(' ').length > 1 && said.includes(h));
+  return hit ? `touches Ryan's own words: "${hit}"` : null;
+}
+
+/** An outcome in words, for the comment on Linear. */
+export const outcomeText = (o: Outcome | null): string => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}`
+  : 'live' in o ? `the live version already does this (main ${o.live.main.slice(0, 7)}, this branch ${o.live.branch.slice(0, 7)}, a picture of each saved)`
+    : 'decided' in o ? `already decided by ${o.decided.by} on ${o.decided.date}: ${o.decided.link}`
+      : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
+
+/** What both briefs say about outcomes. "A later commit explains it" and "not checked" are still not outcomes. */
+export const outcomeBrief = (): string => `- Leave an outcome null unless one of these holds. You set it yourself, never the chat that built the change:
+   - He has already accepted that difference in his own words on the item: { "ryan": "his words" } (for a bare pick like "1", add "option": the words of what he picked).
+   - The live version already does this: { "live": { "main": "<main's commit>", "branch": "<the commit you looked at>", "pictures": ["<main's>", "<the branch's>"] }, "touches": { "hisWords": false, "newWords": false, "colourFilterOrNumber": false } }. Run both, take a picture of each, and save them in ${picturesDir()}.
+   - It was already decided before this review: { "decided": { "link": "...", "by": "Ryan" or "Strategy", "date": "2026-12-28" }, "touches": the same three }. The link is the decision log's entry (decisions/2026-12.md#CIV-123) or the Linear comment with Strategy's ruling.
+   - "touches" is true where the difference touches Ryan's own words, adds words on screen, or changes a map colour, a filter or a number in a rule. Then leave the outcome null.
+  "It differs by context", "a later commit explains it" and "not checked" are not outcomes. The manager settles the rest: { "open": "CIV-123" } for an item that is still open.`;
 
 // ---------- The record ----------
 
@@ -199,7 +229,10 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
       const open = isOpen(o.open);
       if (open === false) out.push(`"${d.what}" points to ${o.open}, which is closed`);
       if (open === null) out.push(`"${d.what}" points to ${o.open}, which couldn't be read from Linear`);
-    } else out.push(`no outcome for: ${d.what} (needs his own words accepting it, or an open Linear item)`);
+    } else if (o && ('live' in o || 'decided' in o) && Object.keys(o).filter(k => k !== 'touches').length === 1) {
+      const why = touchesHis(d, record) ?? ('live' in o ? liveProblem(o as LiveOutcome, record) : decidedProblem(o as DecidedOutcome, record));
+      if (why) out.push(`"${d.what}" ${why}`);
+    } else out.push(`no outcome for: ${d.what} (needs his own words accepting it, an open Linear item, or proof that main already does it or that it was decided before)`);
   }
   return out;
 }
@@ -210,13 +243,12 @@ export const stillOpen = (record: Pick<AskRecord, 'differences'>): string[] =>
 
 /** The check as a comment for the Linear item, so a difference never disappears with the chat that found it. */
 export function recordComment(record: AskRecord): string {
-  const outcome = (o: Outcome | null) => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}` : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
   return [
     `Check of ${record.branch} at ${(record.carried?.[0]?.from ?? record.commit).slice(0, 7)}.${record.carried?.length ? ` Carried to ${record.commit.slice(0, 7)}, not re-checked: the branch's own lines are the same.` : ''}`,
     ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"${q.replacedByOption ? ` (${q.replacedByOption})` : ''}` : q.about ? `Ryan's words about ${q.about}, not this item` : q.result}. ${q.saw}`.trim()),
     ...(record.notTaken ?? []).filter(q => !q.his).map(q => `- Not taken as Ryan's words: "${q.words}" (${q.from}). ${q.because || q.why}.`.replace(/\.\.$/, '.')),
     ...record.steps.map(s => `- ${s.step.split('. ')[0].replace(/\.$/, '')}: ${s.saw}`),
-    ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcome(d.outcome)}.`) : ['- No differences found.']),
+    ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcomeText(d.outcome)}.`) : ['- No differences found.']),
   ].join('\n');
 }
 
@@ -253,7 +285,7 @@ Open every hover or hint box too, and check it can be read in full inside its ca
 - Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked). If the sentence it was read in names another item and his words ask nothing of this one, put that item in "about" and say why in "saw", with no result. If you can't tell, judge it.
 - Each step: "saw" is what you did and saw.
 ${record.notTaken?.length ? '- "notTaken": where "his" is null, read its sentence and the item. If the words are Ryan\'s, set "his" to true and add them to "quotes" as well. If not, set it to false and say whose they are in "because". If you can\'t tell, treat them as his. If one marked false is his after all, set it to true and add it to "quotes".\n' : ''}- "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
-- Leave an outcome null unless he has already accepted that difference in his own words on the item: { "ryan": "his words" } (for a bare pick like "1", add "option": the words of what he picked). "It differs by context" is not an outcome. The manager settles the rest: { "open": "CIV-123" } for an item that is still open.
+${outcomeBrief()}
 
 Change nothing else in the file. Then reply once, in 10 lines or fewer: each FAIL and each difference, in plain words.
 
