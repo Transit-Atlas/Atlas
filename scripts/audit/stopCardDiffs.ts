@@ -122,7 +122,8 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
     for (const day of DAY_TYPES) {
       if (!rows.some(f => f.properties.day === day)) continue;
       for (const period of STOP_CARD_PERIODS) {
-        const routes = code.build({ siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: ids }, ...bits, layers: { [slug]: layer }, day, period });
+        const leaving = edges?.leaving ? { leavingByAgency: { [slug]: { hours: edges.leaving, stationOf: () => null } } } : {};
+        const routes = code.build({ siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: ids }, ...bits, ...leaving, layers: { [slug]: layer }, day, period });
         for (const r of routes) {
           const put = (row: string, value: StopCardRow) => {
             const key = `${r.shortName}|${day}|${period}|${row}${label}`;

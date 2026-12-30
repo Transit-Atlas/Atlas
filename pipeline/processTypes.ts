@@ -2,6 +2,7 @@
  * The options and result of processGtfsBuffer (process-core.ts), split out so process-core stays under the line cap.
  * Types only; process-core re-exports both.
  */
+import type { LeavingHoursByStop } from '../shared/leavingHours.js';
 import type { AgencyFeedConfig } from './agencyFeeds.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { NoTripPeriodsByRoute } from './noTripPeriods.js';
@@ -132,6 +133,8 @@ export interface ProcessResult {
   timetableJson: string;
   /** CIV-6221: stops where Atlas worked out some of the times the feed left blank: stop id -> [estimated stop times, all its stop times]. */
   estimatedStops?: Record<string, [estimated: number, all: number]>;
+  /** CIV-7449: the buses leaving each stop by hour, for the stop card's lines with no figure (leavingHoursByStop.ts); stored in the stop-edges file. */
+  leaving?: LeavingHoursByStop;
   featureCount: number;
   center: [number, number] | null;
   timezone: string | null;     // agency_timezone from agency.txt (IANA name, e.g. "America/Toronto"), or null if absent

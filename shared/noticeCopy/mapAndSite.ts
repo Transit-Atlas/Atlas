@@ -135,6 +135,9 @@ export const stopNoRoutesNotice = (periodRange: string) => `No routes stop here 
 // The same on a day none of the stop's routes run at all, named as N17 names it (CIV-6120: the card was blank). Not asked for: these words.
 export const stopNoRoutesOnDayNotice = (day: string) => `No routes stop here on ${isDayType(day) ? dayPlural(day) : day}.`;
 
+// N150 stop-no-pickups (CIV-6785; Editorial, 2026-12-22): routes come to the stop in the period, but none of them pick anyone up.
+export const stopNoPickupsNotice = (periodRange: string) => `No routes pick up riders here from ${keepRangeTogether(periodRange)}.`;
+
 // N36 stop-not-found (Ryan)
 export const STOP_NOT_FOUND = "This stop couldn’t be found. It may have been moved or removed.";
 
