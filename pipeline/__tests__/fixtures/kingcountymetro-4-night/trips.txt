@@ -1,0 +1,210 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,shape_id
+100219,WK,675344721,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344731,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344741,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344751,Downtown Seattle,1,10004004
+100219,WK,675344761,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344771,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344781,Downtown Seattle,1,10004004
+100219,WK,675344791,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344801,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344811,Downtown Seattle,1,10004004
+100219,WK,675344821,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344831,Downtown Seattle,1,10004004
+100219,WK,675344841,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344851,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344861,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344871,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344881,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344891,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344901,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344911,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344921,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344931,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344941,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344951,Seattle Pacific University Downtown Seattle,1,10004012
+100219,WK,675344961,Downtown Seattle,1,10004004
+100219,WK,675344971,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344981,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675344991,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345001,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345011,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345021,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345031,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345041,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345051,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345061,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345071,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345081,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345091,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345101,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345111,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345121,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345131,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345141,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345151,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345161,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345171,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345181,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345191,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345201,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345211,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345221,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345231,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345241,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345251,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345261,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345271,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345281,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345291,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345301,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345311,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345321,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345331,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345341,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345351,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345361,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345371,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345381,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345391,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345401,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345411,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345421,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345431,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345441,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345451,Seattle Pacific University Downtown Seattle,1,10004017
+100219,WK,675345461,Downtown Seattle,1,10004004
+100219,WK,675345471,Downtown Seattle,1,10004004
+100219,WK,675345481,Downtown Seattle,1,10004004
+100219,WK,675345491,Downtown Seattle,1,10004004
+100219,WK,675345501,Downtown Seattle,1,10004004
+100219,WK,675345511,Downtown Seattle,1,10004004
+100219,WK,675345521,Downtown Seattle,1,10004004
+100219,WK,675345531,Downtown Seattle,1,10004004
+100219,WK,675345541,Downtown Seattle,1,10004004
+100219,WK,675345551,Downtown Seattle,1,10004004
+100219,WK,675345561,Downtown Seattle,1,10004004
+100219,WK,675345571,Downtown Seattle,1,10004004
+100219,WK,675345581,Downtown Seattle,1,10004004
+100219,WK,675345591,Downtown Seattle,1,10004004
+100219,WK,675345611,Downtown Seattle,1,10004004
+100219,WK,675345621,Downtown Seattle,1,10004004
+100219,WK,675345631,Downtown Seattle,1,10004004
+100219,WK,675345641,Downtown Seattle,1,10004004
+100219,WK,675345651,Downtown Seattle,1,10004004
+100219,WK,675345661,Downtown Seattle,1,10004004
+100219,WK,675345671,Downtown Seattle,1,10004004
+100219,WK,675345681,Downtown Seattle,1,10004004
+100219,WK,675346261,Central District Downtown Seattle,0,21004016
+100219,WK,675346271,Central District Downtown Seattle,0,21004016
+100219,WK,675346281,Central District Downtown Seattle,0,21004016
+100219,WK,675346291,Central District Downtown Seattle,0,21004016
+100219,WK,675346301,Central District Downtown Seattle,0,21004016
+100219,WK,675346311,Central District Downtown Seattle,0,21004016
+100219,WK,675346321,Central District Downtown Seattle,0,21004016
+100219,WK,675346331,Central District Downtown Seattle,0,21004016
+100219,WK,675346341,Central District Downtown Seattle,0,21004016
+100219,WK,675346361,Central District Downtown Seattle,0,21004016
+100219,WK,675346371,Central District Downtown Seattle,0,21004016
+100219,WK,675346381,Central District Downtown Seattle,0,21004016
+100219,WK,675346391,Central District Downtown Seattle,0,21004016
+100219,WK,675346401,Central District Downtown Seattle,0,21004016
+100219,WK,675346411,Central District Downtown Seattle,0,21004016
+100219,WK,675346421,Central District Downtown Seattle,0,21004016
+100219,WK,675346431,Central District Downtown Seattle,0,21004016
+100219,WK,675346441,Central District Downtown Seattle,0,21004016
+100219,WK,675346451,Central District Downtown Seattle,0,21004016
+100219,WK,675346461,Central District Downtown Seattle,0,21004016
+100219,WK,675346471,Central District Downtown Seattle,0,21004016
+100219,WK,675346481,Central District Downtown Seattle,0,21004016
+100219,WK,675346491,Central District Downtown Seattle,0,21004016
+100219,WK,675346501,Central District Downtown Seattle,0,21004016
+100219,WK,675346511,Central District Downtown Seattle,0,21004016
+100219,WK,675346521,Central District Downtown Seattle,0,21004016
+100219,WK,675346531,Central District Downtown Seattle,0,21004016
+100219,WK,675346541,Central District Downtown Seattle,0,21004016
+100219,WK,675346551,Central District Downtown Seattle,0,21004016
+100219,WK,675346561,Central District Downtown Seattle,0,21004016
+100219,WK,675346571,Central District Downtown Seattle,0,21004016
+100219,WK,675346581,Central District Downtown Seattle,0,21004016
+100219,WK,675346591,Central District Downtown Seattle,0,21004016
+100219,WK,675346601,Central District Downtown Seattle,0,21004016
+100219,WK,675346611,Central District Downtown Seattle,0,21004016
+100219,WK,675346621,Central District Downtown Seattle,0,21004016
+100219,WK,675346631,Central District Downtown Seattle,0,21004016
+100219,WK,675346641,Central District Downtown Seattle,0,21004016
+100219,WK,675346651,Central District Downtown Seattle,0,21004016
+100219,WK,675346661,Central District Downtown Seattle,0,21004016
+100219,WK,675346671,Central District Downtown Seattle,0,21004016
+100219,WK,675346681,Central District Downtown Seattle,0,21004016
+100219,WK,675346691,Central District Downtown Seattle,0,21004016
+100219,WK,675346701,Central District Downtown Seattle,0,21004016
+100219,WK,675346711,Central District Downtown Seattle,0,21004016
+100219,WK,675346721,Central District Downtown Seattle,0,21004016
+100219,WK,675346731,Central District Downtown Seattle,0,21004016
+100219,WK,675346741,Central District Downtown Seattle,0,21004016
+100219,WK,675346751,Central District Downtown Seattle,0,21004016
+100219,WK,675346761,Central District Downtown Seattle,0,21004016
+100219,WK,675346771,Central District Downtown Seattle,0,21004016
+100219,WK,675346781,Central District Downtown Seattle,0,21004016
+100219,WK,675346791,Central District Downtown Seattle,0,21004016
+100219,WK,675346801,Central District Downtown Seattle,0,21004016
+100219,WK,675347041,Downtown Seattle,1,10004014
+100219,WK,675347161,Downtown Seattle,1,10004014
+100219,WK,675347191,Central District,0,21004013
+100219,WK,675347221,Downtown Seattle,1,10004014
+100219,WK,675347241,Downtown Seattle,1,10004014
+100219,WK,675347251,Central District,0,21004013
+100219,WK,675347441,Central District,0,21004013
+100219,WK,689911011,Seattle Pacific University Downtown Seattle,1,10004015
+100219,WK,689911021,Seattle Pacific University Downtown Seattle,1,10004015
+100219,WK,689911031,Seattle Pacific University Downtown Seattle,1,10004015
+100219,WK,689957521,Downtown Seattle,0,21004009
+100219,WK,689957531,Downtown Seattle,0,21004009
+100219,WK,689957541,Downtown Seattle,0,21004009
+100219,WK,689957551,Downtown Seattle,0,21004009
+100219,WK,689957561,Downtown Seattle,0,21004009
+100219,WK,689957571,Central District Downtown Seattle,0,21004016
+100219,WK,689957581,Downtown Seattle,0,21004009
+100219,WK,800592401,Downtown Seattle,1,10004004
+100219,WK,852230341,Seattle Pacific University Downtown Seattle,1,10004015
+100219,WK,854566011,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566021,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566041,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566061,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566111,Judkins Park,0,21004019
+100219,WK,854566141,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566161,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566171,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566191,Judkins Park,0,21004019
+100219,WK,854566231,Judkins Park,0,21004019
+100219,WK,854566291,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566301,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854566331,Judkins Park,0,21004019
+100219,WK,854566431,Judkins Park,0,21004019
+100219,WK,854566491,Judkins Park,0,21004019
+100219,WK,854566501,Judkins Park,0,21004019
+100219,WK,854566571,Judkins Park,0,21004019
+100219,WK,854566621,Judkins Park,0,21004019
+100219,WK,854566631,Judkins Park,0,21004019
+100219,WK,854566661,Judkins Park,0,21004019
+100219,WK,854566671,Judkins Park,0,21004019
+100219,WK,854566871,Judkins Park,0,21004019
+100219,WK,854566961,Judkins Park,0,21004019
+100219,WK,854566991,Judkins Park,0,21004019
+100219,WK,854567001,Judkins Park,0,21004019
+100219,WK,854567021,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854567051,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854567371,Judkins Park Downtown Seattle,0,21004020
+100219,WK,854567421,Judkins Park,0,21004019
+100219,WK,854567761,Judkins Park,0,21004019
+100219,WK,854567931,Judkins Park,0,21004019
+100219,WK,854567991,Judkins Park,0,21004019
+100219,WK,854568061,Judkins Park,0,21004019
+100219,WK,854568291,Judkins Park,0,21004019
+100219,WK,854568351,Judkins Park,0,21004019
+100219,WK,854568441,Judkins Park,0,21004019
+100219,WK,854568571,Judkins Park,0,21004019
+100219,WK,854568591,Judkins Park,0,21004019
+100219,WK,854568631,Judkins Park,0,21004019
+100219,WK,854568761,Judkins Park,0,21004019

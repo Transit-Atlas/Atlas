@@ -10,6 +10,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A stop card counts only the buses people can board there**: buses that end at the stop were counted too, so VTA's 70 at Milpitas BART read “every 40” towards a stop where nobody can board.
 - **The Pittsburgh area page counts the city’s two inclines**: each is so short that its two stations read as one place, so the page left both out.
 - **Asked which routes are frequent right now, Atlas Studio counts only those running that often around that time**: it used the whole evening's figure, so at 10:25 PM it named routes whose last bus had left.
+- **The Night Service page draws a route only where its night buses run**: some routes were drawn at full length when part of the line has none for hours (CTA 79 past Lawndale). Their card says “Overnight service on part of the route”.
 - **Stop cards say when a route's last bus leaves, or its first one does, at stops that left it out**: Oakville 11 at Devon and Adair read every 60 minutes until 11 PM, though its last bus is at 9:23 PM.
 - **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.
 - **An agency page's tables scroll sideways together, and the Route column stays in place**: on a phone, swiping to the later hours hid which route each time belonged to.
