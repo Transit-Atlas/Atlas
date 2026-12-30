@@ -41,7 +41,7 @@ describe('the longest wait around one minute', () => {
     expect(gapsNow(rows, NOW)[0]).toMatchObject({ gap: 12, last: null });
     expect(serviceEndsSoon(rows, '0', NOW)).toBe(false);
   });
-  it('gives no gap in a row\'s break, so its next trains don\'t speak for now (CTA Purple Line toward Howard, 6:30 PM)', () => {
+  it('gives no gap in a row\'s break, so its next trains don\'t speak for now', () => {
     const howard = { ...row, departureSpan: { last: 1555, gaps: [[859, 1132]] as Array<[number, number]> }, maxGapByHour: { 14: 273, 18: 10 } };
     expect(gapsNow([howard], 18 * 60 + 30)[0].gap).toBeNull();
     expect(gapsNow([howard], 18 * 60 + 55)[0].gap).not.toBeNull();

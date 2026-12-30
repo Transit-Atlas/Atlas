@@ -121,7 +121,7 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   // What stands where a stop's times can't be read: the longer of the two quick readings, never the shorter.
   const unread = (q: Reading, start: Reading): number | null => (rowsMissService(q.gap, start.gap) ? start.gap : q.gap == null || start.gap == null ? null : Math.max(q.gap, start.gap));
   // One answer can't read every stop file (the CTA's routes need 53), so the directions most likely to be kept wrongly are read first: those that pass on
-  // one quick reading alone (the CTA's Purple Line at 6:30 PM, 74 min, was kept unread) or whose service is ending, then the others that pass, then the rest.
+  // one quick reading alone or whose service is ending, then the others that pass, then the rest.
   const doubt = (rows: (typeof doubtful)[number]['rows'], q: Reading, start: Reading) => (!passes({ ...q, gap: unread(q, start) }) ? 0 : rowsMissService(q.gap, start.gap) || serviceEndsSoon(rows as never, q.directionId, minute) ? 2 : 1);
   const wanted = doubtful.flatMap(d => d.quick.map((q, i) => ({ stop: stopOf(d.rows, q.directionId), doubt: doubt(d.rows, q, d.starts[i]) }))).sort((x, y) => y.doubt - x.doubt);
   const shards = cutList([...new Set(wanted.flatMap(w => (w.stop == null ? [] : [shardFor(index!, placeAt(w.stop))])))], MAX_SHARD_READS).rows;

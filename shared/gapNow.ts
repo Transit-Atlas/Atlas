@@ -37,7 +37,7 @@ export function gapsNow(rows: readonly GapRow[], minute: number): GapNow[] {
     let h = hour - 1;
     while (h > 0 && at(h) == null && row.departureSpan != null && startOf(row.departureSpan) < h * 60) h--;
     const before = at(h);
-    // A gap saved under this hour is no wait once the last bus has left, before the first, or in a break (the CTA Purple Line's Howard trains, none from 2:19 to 6:52 PM).
+    // A gap saved under this hour is no wait once the last bus has left, before the first, or in a break in the row's service.
     const running = row.departureSpan == null || (startOf(row.departureSpan) <= minute && endOf(row.departureSpan) > minute && !row.departureSpan.gaps?.some(([from, to]) => from < minute && minute < to));
     const gap = thisHour == null || !running ? null : Math.max(thisHour, before ?? 0);
     const read: GapNow = { directionId: row.directionId, headsign: row.headsign ?? null, gap, from: (before == null ? hour : h) * 60, to: (hour + 1) * 60, thisHour, before, first: row.departureSpan?.first ?? null, last: row.departureSpan?.last ?? null };
