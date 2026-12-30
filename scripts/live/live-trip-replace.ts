@@ -131,14 +131,15 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
   const seen = (runs: TripRecordDay['unmatched']) => { const m = new Map<string, number>(); for (const r of runs) m.set(id(r), (m.get(id(r)) ?? 0) + r.lastT - r.firstT); return m; };
   const span = seen(now.unmatched);
   for (const [k, secs] of seen(was.unmatched)) if (span.has(k) && span.get(k)! < secs) runsShorter++;
-  const unmatched = new Set(now.unmatched.map(id)), elsewhere = new Set([...others].filter(([d]) => d !== was.date).flatMap(([, d]) => d.trips.map(id)));
+  const unmatched = new Set(now.unmatched.map(id)), elsewhere = tripsBy([...others].filter(([d]) => d !== was.date).flatMap(([, d]) => d.trips), id);
   const buses = tripsBy(now.trips, t => t.vehicleId ?? '');
   const why = { otherDay: 0, noTimetableTrip: 0, secondCopy: 0, busOnOtherTrip: 0, notFound: 0, shortNotFound: 0 };
   for (const t of gone) {
     const [from, to] = reached(t);
     if (b.has(id(t))) why.secondCopy++;
     else if (unmatched.has(id(t))) why.noTimetableTrip++;
-    else if (elsewhere.has(id(t))) why.otherDay++;
+    // The same bus at the same time: nearly every trip's number runs again on other days.
+    else if ((elsewhere.get(id(t)) ?? []).some(o => o.vehicleId === t.vehicleId && reached(o)[0] <= to && reached(o)[1] >= from)) why.otherDay++;
     else if (t.vehicleId && (buses.get(t.vehicleId) ?? []).some(o => reached(o)[0] < to && reached(o)[1] > from)) why.busOnOtherTrip++;
     else { why.notFound++; if (t.stops.length < 3) why.shortNotFound++; }
   }
@@ -157,7 +158,7 @@ export function compareDay(was: TripRecordDay, now: TripRecordDay, others: Reado
 
 const line = (c: ReturnType<typeof compareDay>) => {
   const w = c.why;
-  return `trips ${c.trips.join(' -> ')} (${c.added} added, ${c.gone} gone${c.gone ? `: ${w.secondCopy} were a second run of a trip kept, ${w.noTimetableTrip} now without a timetable trip, ${w.otherDay} on another day, ${w.busOnOtherTrip} whose bus is on another trip, ${w.notFound} not found, ${w.shortNotFound} of those with under 3 stops` : ''}); `
+  return `trips ${c.trips.join(' -> ')} (${c.added} added, ${c.gone} gone${c.gone ? `: ${w.secondCopy} were a second run of a trip kept, ${w.noTimetableTrip} now without a timetable trip, ${w.otherDay} now on another day (same bus and time), ${w.busOnOtherTrip} whose bus is on another trip, ${w.notFound} not found, ${w.shortNotFound} of those with under 3 stops` : ''}); `
     + `stop times ${c.stopTimes.join(' -> ')}; ${c.shorter} trips kept lost ${c.stopTimesLost} of them, ${c.busGone} lost their bus number; without a timetable trip ${c.unmatched.join(' -> ')}, ${c.runsGone} gone, ${c.runsShorter} shorter; routes ${c.routes.join(' -> ')} (${c.routesAdded} added, ${c.routesGone} gone, ${c.routesChanged} changed); `
     + `starts moved ${c.startsMoved}, ${c.startsLater} later, middle ${c.middleMove} s${c.aside ? `; ${c.aside} routes set aside` : ''}${c.smaller ? `; SMALLER${c.fewer.length ? `: ${c.fewer.map(r => `#${r.place} -${r.by}`).join(', ')}` : ''}` : ''}`;
 };

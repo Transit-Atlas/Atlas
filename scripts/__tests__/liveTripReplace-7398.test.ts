@@ -80,6 +80,12 @@ describe('comparing a saved day with the new one', () => {
     const now = day(D1, [trip('1', 'a'), trip('1', 'x', 100, 'bus')], [{ route: '1', tripId: 'b', vehicleId: 'vb', firstT: 1, lastT: 2 }]);
     expect(compareDay(was, now, new Map([[D2, day(D2, [trip('1', 'c')])]])).why).toEqual({ secondCopy: 1, noTimetableTrip: 1, otherDay: 1, busOnOtherTrip: 1, notFound: 1, shortNotFound: 0 });
   });
+  it('calls a trip moved to another day only where the same bus is on it at the same time', () => {
+    const was = day(D1, [trip('1', 'a'), trip('1', 'b'), trip('1', 'c', 1000)]), now = day(D1, []);
+    // a: another bus runs that number the next day. b: the same bus does, but later. c: the same run, now saved a day on.
+    const next = day(D2, [trip('1', 'a', 100, 'another bus'), trip('1', 'b', 86_500), trip('1', 'c', 1010)]);
+    expect(compareDay(was, now, new Map([[D2, next]])).why).toMatchObject({ otherDay: 1, notFound: 2 });
+  });
   it('names no agency, route or trip in what it prints', async () => {
     saved(day(D1, [trip('route-made', 'trip-made')])); fresh(day(D1, []), now2);
     await compare(store, 'made-up', dir, say);
