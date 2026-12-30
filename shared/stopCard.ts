@@ -121,7 +121,7 @@ export interface OpenedStop extends PointProps {
   lon: number;
 }
 
-/** Opens a stop by its map id ("ttc::1234"); null where no loaded agency has it as a point. */
+/** Opens a stop by its map id (agency::stop); null where no loaded agency has it as a point. */
 export function openStop(layers: Layers, selectedStop: string): OpenedStop | null {
   const split = selectedStop.indexOf('::');
   const slug = selectedStop.slice(0, Math.max(split, 0));
