@@ -13,7 +13,7 @@ import { LIVE_RAW_PREFIXES, livePaceSec } from '../../shared/rules/live';
 import { daysToMake, makeDay, packGaps, type DayFileStore } from '../live/live-day-files';
 import { DAY_RECORD_PREFIX, dayRecordKey, type DayRecord } from '../../shared/liveDayRecord';
 import { LIVE_DAY_PREFIX, liveDayKey, makeDayFile, openDayFile } from '../live/liveDayFile';
-import { compareCounts, compareDay, oldDays } from '../live/live-day-compare';
+import { compareCounts, compareDay, dayIsWhole, daysToRead, filesNotAsChecked, oldDays } from '../live/live-day-compare';
 import type { DayCountStore } from '../../mcp/liveDayCounts';
 
 const DAY = '2026-11-20', SLUG = 'ttc', PACE = livePaceSec(SLUG), START = dayHours(DAY)[0];
@@ -250,8 +250,8 @@ describe('old days compared with their packs and recordings (CIV-7845)', () => {
   it('a whole file gives every snapshot and every minute', async () => {
     const b = await bucket();
     await makeDay(DAY, [SLUG], b.store, WRITE);
-    expect(await compareDay(SLUG, DAY, '', b.day)).toMatchObject({ more: 0, lost: 0, reordered: false, notFromFile: false });
-    expect(await minutesCompared(b.files, recordOf(b.files, DAY))).toEqual({ same: 1, more: 0, fewer: 0, noFile: 0 });
+    expect(await compareDay(SLUG, DAY, '', b.day)).toEqual({ same: recordOf(b.files, DAY).files[SLUG].snapshots, more: 0, lost: 0, reordered: false, notFromFile: false, unread: false });
+    expect(await minutesCompared(b.files, recordOf(b.files, DAY))).toEqual({ same: 1, more: 0, fewer: 0, short: 0, noFile: 0 });
   });
 
   it('counts what a file lacks, and what only it has', async () => {
@@ -274,6 +274,32 @@ describe('old days compared with their packs and recordings (CIV-7845)', () => {
     expect(await compareDay(SLUG, DAY, '', b.day)).toMatchObject({ lost: 0, notFromFile: true });
   });
 
+  it("proves nothing when a pack can't be read, or nothing was there to compare with", async () => {
+    const b = await bucket();
+    await makeDay(DAY, [SLUG], b.store, WRITE);
+    const refused = { ...b.day, getPack: async (key: string) => { if (key === livePackKey(SLUG, START)) throw new Error('refused'); return b.store.get(key); } };
+    expect(await compareDay(SLUG, DAY, '', refused)).toMatchObject({ lost: 0, unread: true });
+    const gone = await compareDay(SLUG, DAY, '', { ...b.day, getPack: async () => null, listV2: async () => [] });
+    expect(gone).toMatchObject({ same: 0, lost: 0 });
+    const whole = { same: 5, more: 1, lost: 0, reordered: false, notFromFile: false, unread: false };
+    expect([whole, { ...whole, same: 0 }, { ...whole, lost: 1 }, { ...whole, reordered: true }, { ...whole, notFromFile: true }, { ...whole, unread: true }].map(dayIsWhole)).toEqual([true, false, false, false, false, false]);
+  });
+
+  it('finds a day file that is gone or changed since it was checked, and one short of a recording in a minute that has another', async () => {
+    const b = await bucket();
+    await makeDay(DAY, [SLUG], b.store, WRITE);
+    const record = recordOf(b.files, DAY), records = new Map([[DAY, record]]), md5s = async () => new Map((await b.store.list(LIVE_DAY_PREFIX)).map(o => [o.key, o.md5]));
+    expect(filesNotAsChecked(records, await md5s())).toBe(0);
+    const key = liveDayKey(SLUG, DAY), bytes = Uint8Array.from(b.files.get(key)!);
+    bytes[bytes.length - 9] ^= 1;
+    b.files.set(key, bytes);
+    expect(filesNotAsChecked(records, await md5s())).toBe(1);
+    b.files.delete(key);
+    expect(filesNotAsChecked(records, await md5s())).toBe(1);
+    const entry = record.files[SLUG];
+    expect(await minutesCompared(b.files, { ...record, files: { [SLUG]: { ...entry, snapshots: entry.snapshots - 1 } } })).toMatchObject({ same: 1, short: 1 });
+  });
+
   it("counts a day whose record has fewer minutes, and one with recordings and no file", async () => {
     const b = await bucket();
     await makeDay(DAY, [SLUG], b.store, WRITE);
@@ -287,5 +313,6 @@ describe('old days compared with their packs and recordings (CIV-7845)', () => {
     const record = (files: DayRecord['files']): DayRecord => ({ files, failed: 0, noFile: [] });
     const days = new Map([['2026-11-19', record({ a: entry('2026-11-19', 14) })], ['2026-11-20', record({ a: entry('2026-11-20', 0), b: entry('2026-11-20', 9) })], ['2026-11-21', record({ a: entry('2026-11-21', 0) })]]);
     expect(oldDays(days)).toEqual(new Map([['a', '2026-11-20'], ['b', '2026-11-20']]));
+    expect(daysToRead(days)).toEqual([['a', '2026-11-20'], ['a', '2026-11-21'], ['b', '2026-11-20']]);
   });
 });
