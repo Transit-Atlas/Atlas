@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import type { PeriodKey } from '../../shared/config';
-import { attachStopEdges, extractStopEdges } from '../../shared/stopEdges';
+import { attachStopEdges, extractStopEdges, type AgencyStopEdges } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRowHeadway } from '../../shared/stopRoutes';
 import { packThreeBusHours, threeBusHoursAt } from '../../shared/stopThreeHours';
 import { processGtfsBuffer } from '../process-core';
@@ -54,4 +56,16 @@ describe('the hours a row\u2019s 3 buses leave a stop (CIV-6924)', () => {
     // Without the saved hours the stop kept its number: what the card did before.
     expect(line('b', 'midday', { ...file, edges: {}, threeBuses: undefined })).toBe(120);
   }, 60_000);
+
+  // Built December 30, 2026 from TARTA's timetable: the item's own example, a stop with no times of its own in the stop-times file.
+  it('TARTA 10 at Superior & Elm (3665), Saturday 3\u20137 PM', () => {
+    const built = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/tarta-10-saturday-6924.json'), 'utf8')) as { features: Array<{ properties: Record<string, any> }>; edges: AgencyStopEdges };
+    const line = (saved: AgencyStopEdges) => {
+      const rows = attachStopEdges(built.features, saved, ['3665']);
+      const [row] = buildStopRoutes({ siblingIdsByAgency: { tarta: new Set(['3665']) }, routesByAgency: { tarta: new Set(['1000']) }, layers: { tarta: { type: 'FeatureCollection', features: rows } } as never, day: 'Saturday', period: 'pmPeak', branchReadings: true })[0].branches;
+      return stopRowHeadway(row, 'pmPeak') ?? plain(row.tripsText);
+    };
+    expect(line(built.edges)).toBe('3 trips from 3\u20137 PM');
+    expect(line({ ...built.edges, threeBuses: undefined })).toBe(90);
+  });
 });
