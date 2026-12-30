@@ -29,7 +29,7 @@ import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/freque
 import { dropMarkedTimes } from './stopMarkedTimes';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
-import { estimatedMinutesOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
+import { estimatedMinutesOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
@@ -682,35 +682,6 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
     })), ...[...noNumber.values()].sort((a, b) => compareRouteNumber(a.shortName, b.shortName))];
 }
 
-/**
- * The agencies a stop card names: those of its listed routes, in order; where no route runs in the period (N35,
- * CIV-1310), the clicked stop's own agency, so the card still says whose stop it is.
- */
-export function stopCardAgencies(
-  routes: ReadonlyArray<Pick<StopRoute, 'agencyName'>>,
-  selectedStop: string | null,
-  agencies: ReadonlyArray<Parameters<typeof agencyNames>[0] & { slug: string }>,
-): string[] {
-  const names = [...new Set(routes.map(r => r.agencyName))];
-  if (names.length > 0 || !selectedStop) return names;
-  const own = agencies.find(a => a.slug === selectedStop.split('::')[0]);
-  return own ? [agencyNames(own).name] : [];
-}
-
 // CIV-5414: the edge words moved to stopEdgeWords.ts; these stay importable from here.
 export { rowOwnEdgeText, stopOwnEdgeText } from './stopEdgeWords';
 export { stopRoutePeriodBits } from './stopRoutePeriods';
-
-/**
- * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
- * trip count. The row's raw headway is no guide: AVTA 785 weekday evening and CATA 08 Sunday AM peak carry one but read "Irregular"
- * and "2 trips from 8–9 AM" (dry run 49164540608). Read only where a stand-in exists, so other rows pay nothing.
- * Nor at a stop that counts the row's own buses (ownTrips a number, or null for 1 or 2: stopOwnTripsFigure). The pipeline read a
- * late start or early end from those buses (stopOwnEdgeText); where it found none, another stop's clock time is wrong here. GO 41 at
- * stop 00312, weekday late, said "until 12:59 AM" where its last bus is at 1:00 AM (CIV-6061); at stop 00144 it says "2 trips".
- */
-export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod, ownTrips: number | null | undefined): boolean {
-  if (period === 'all' || p.rowSubstituteEdge?.[period as PeriodKey] == null) return false;
-  if (ownTrips !== undefined) return false;
-  return rowTrips(p, period).value != null;
-}
