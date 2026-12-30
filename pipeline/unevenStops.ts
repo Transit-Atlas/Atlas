@@ -102,8 +102,8 @@ export function withLeavingHours(marks: Partial<Record<PeriodKey, UnevenStop>>, 
   const sorted = [...own].sort((a, b) => a - b);
   return Object.fromEntries((Object.entries(marks) as [PeriodKey, UnevenStop][]).map(([pk, mark]) => {
     if (mark.low > 0 && frequencyShown(mark.low, mark.longest)?.top != null) return [pk, mark];
-    const hours = [...new Set(departuresInWindow(sorted, PERIODS[pk].start, PERIODS[pk].end, false).map(minute => Math.floor((minute < PERIODS[pk].start ? minute + MINUTES_PER_DAY : minute) / 60)))];
-    return [pk, hours.length > 0 ? { ...mark, hours } : mark];
+    const leaving = departuresInWindow(sorted, PERIODS[pk].start, PERIODS[pk].end, false), hours = [...new Set(leaving.map(minute => Math.floor((minute < PERIODS[pk].start ? minute + MINUTES_PER_DAY : minute) / 60)))];
+    return [pk, hours.length > 0 ? { ...mark, hours, buses: leaving.length } : mark];
   }));
 }
 

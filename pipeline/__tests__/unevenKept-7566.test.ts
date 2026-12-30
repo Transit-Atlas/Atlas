@@ -84,6 +84,11 @@ describe('the hours of a line that gives its trips are its own buses\u2019 at th
     expect(words('9:00 9:15 9:20 14:59', 15, 'midday', 'Irregular')).toBe('Irregular');
   });
 
+  it('not from under half of its trips: NJ Transit 167 to New York is two routes in the timetable, and one has 3 of the 9 buses at 1401, weekday midday', () => {
+    expect(words('10:40 11:20 14:40', 120, 'midday', '9 trips from 10 AM – 3 PM')).toBe('9 trips from 10 AM – 3 PM');
+    expect(words('10:40 11:20 14:40', 120, 'midday', '6 trips from 10 AM – 3 PM')).toBe('6 trips from 10 AM – 12 PM and 2 – 3 PM');
+  });
+
   it('a mark that gives a range holds no hours', () => {
     const own = at('6:09 6:32 6:52 7:12 7:32 7:38 7:48 7:52 8:07 8:22 8:24 8:31 8:35 8:37 8:52');
     expect(withLeavingHours(unevenPeriods(own, [{ amPeak: 13 }]), own).amPeak).toEqual({ low: 13, longest: 23 });
