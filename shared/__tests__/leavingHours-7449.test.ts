@@ -96,8 +96,8 @@ describe('a stop card line with no figure (CIV-7449)', () => {
   it('keeps the route card\'s words, whole route\'s count and all, where a bus leaves in every hour they name', () => {
     const before = words(BAINBRIDGE, 'Weekday', null);
     expect(words(BAINBRIDGE, 'Weekday', { 37: { [BAINBRIDGE]: [leavingHoursText(at('2:10', '4:45', '5:20')), '', ''] } })).toEqual(before);
-    // 3-4 AM too, which they don't name: still theirs.
-    expect(words(BAINBRIDGE, 'Weekday', { 37: { [BAINBRIDGE]: [leavingHoursText(at('2:10', '3:10', '4:45', '5:20')), '', ''] } })).toEqual(before);
+    // 3-4 AM too, which they don't name: the stop's own trips and hours (CIV-7802).
+    expect(words(BAINBRIDGE, 'Weekday', { 37: { [BAINBRIDGE]: [leavingHoursText(at('2:10', '3:10', '4:45', '5:20')), '', ''] } })).toEqual(['4 trips from 2–6 AM']);
   });
   it('keeps them where the count leaves out a departure the timetable has', () => {
     const before = words(BAINBRIDGE, 'Weekday', null), hours = saved[37][BAINBRIDGE];
@@ -105,11 +105,11 @@ describe('a stop card line with no figure (CIV-7449)', () => {
     expect(words(BAINBRIDGE, 'Weekday', { 37: { [BAINBRIDGE]: [...hours, night] } })).toEqual(before);
     expect(words(BAINBRIDGE, 'Weekday', { 37: { [BAINBRIDGE]: [...hours, midday] } })).toEqual(['2 trips from 4–6 AM']);
   });
-  it('after midnight, an hour is empty only where neither morning has a bus in it', () => {
+  it('after midnight, only the buses that belong to the day picked decide whether an hour is empty (CIV-7827)', () => {
     const night = (sunday: string) => words(BAINBRIDGE, 'Saturday', { 37: { [BAINBRIDGE]: ['', leavingHoursText(at('4:45', '5:20')), sunday] } });
     expect(night('')).toEqual(['2 trips from 4–6 AM']);
-    expect(night(leavingHoursText(at('2:10')))).toEqual(words(BAINBRIDGE, 'Saturday', null));
-    expect(night(leavingHoursText([], [26]))).toEqual(words(BAINBRIDGE, 'Saturday', null));
+    expect(night(leavingHoursText(at('2:10')))).toEqual(['2 trips from 4–6 AM']);
+    expect(night(leavingHoursText([], [26]))).toEqual(['2 trips from 4–6 AM']);
   });
 });
 
