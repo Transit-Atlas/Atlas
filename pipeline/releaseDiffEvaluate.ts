@@ -203,16 +203,19 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   for (const peer of peers) {
     if (peer.slug === slug || next.counts.routes === 0) continue;
     const level: GateLevel = peer.hidden ? 'yellow' : 'red';
-    const note = peer.hidden ? ` (${peer.slug} is hidden, so this does not block)` : '';
+    // CIV-7860: the message is printed in public logs, so a hidden agency isn't named there; `hiddenPeer` has it.
+    const who = peer.hidden ? "a hidden agency's" : peer.slug;
+    const note = peer.hidden ? ' (it is hidden, so this does not block)' : '';
+    const named = (f: GateFlag): GateFlag => (peer.hidden ? { ...f, hiddenPeer: peer.slug } : f);
     if (peer.summary.contentHash === next.contentHash) {
-      flags.push(flag(slug, 'duplicate', level, `route output is identical to ${peer.slug}${note}`));
+      flags.push(named(flag(slug, 'duplicate', level, `route output is identical to ${who}${note}`)));
       continue;
     }
     const [small, large] = [next.routeSignatures.length, peer.summary.routeSignatures.length].sort((a, b) => a - b);
     if (small < DUPLICATE_MIN_ROUTES || small / large < DUPLICATE_SIMILARITY) continue;
     const similarity = routeSimilarity(next, peer.summary);
     if (similarity >= DUPLICATE_SIMILARITY) {
-      flags.push(flag(slug, 'duplicate', level, `route output is ${Math.round(similarity * 100)}% the same as ${peer.slug} (lines and shape endpoints)${note}`));
+      flags.push(named(flag(slug, 'duplicate', level, `route output is ${Math.round(similarity * 100)}% the same as ${who} (lines and shape endpoints)${note}`)));
     }
   }
 
@@ -241,7 +244,7 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
       : pinned
         ? flag(slug, 'expired', 'yellow', `service ended ${end}; this exact feed is pinned (expiredFeedPin)`)
         : usual
-          ? flag(slug, 'expired', 'yellow', `service ended ${end}; its usual week replaces the holiday or break week on show (CIV-6242)`)
+          ? flag(slug, 'expired', 'yellow', `service ended ${end}; its last ordinary week is shown (CIV-6242)`)
           : flag(slug, 'expired', 'red', `service ended ${end}, before today (${todayYmd})`));
   }
   const start = input.service?.start ?? null;
@@ -376,7 +379,11 @@ export async function evaluateRun(options: {
   const hiddenPeers: GatePeer[] = [];
   for (const slug of notPeers) {
     if (inRun.has(slug)) continue;
-    const summary = await getHiddenLive(slug);
+    const summary = await getHiddenLive(slug).catch((error: unknown) => {
+      // CIV-7860: the reader's error names the file, and so the agency, in a public log.
+      const why = error instanceof Error ? error.message : String(error);
+      throw new Error(`Could not read a hidden agency's live file: ${why.replace(/^Could not read \S+: /, '').replaceAll(slug, '(hidden)')}`);
+    });
     if (summary) hiddenPeers.push({ slug, summary, hidden: true });
   }
   const worker = async () => {

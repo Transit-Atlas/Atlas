@@ -150,11 +150,11 @@ describe('the public data a cloud job reads', () => {
   });
 
   it('says how many reads a job made as a count only, printed even when the job fails (CIV-6370)', () => {
-expect(jobReadsText(1204, 15, { answered: 13000, stopped: null, problems: [] })).toBe("R2 reads by this job: 1204, and 15 listings. From earlier jobs' copy instead: 13000 files.\n");
+expect(jobReadsText(1204, 15, { answered: 13000, stopped: null, problems: [] })).toBe("Storage reads for the files served to this job: 1204, and 15 listings. What its scripts read themselves is on their own lines. From earlier jobs' copy instead: 13000 files.\n");
 expect(jobReadsText(1, 0, undefined, [['a/rows/8.json', 'ECONNRESET']])).toContain('Reads that failed: 1 (a/rows/8.json, ECONNRESET).');
     const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: { job: { steps: Array<{ name?: string; if?: string; run?: string }> } } };
     const names = wf.jobs.job.steps.map(s => s.name);
-    const say = wf.jobs.job.steps.find(s => s.run?.includes('R2 reads by this job'));
+    const say = wf.jobs.job.steps.find(s => s.run?.includes('Storage reads for the files served to this job'));
     expect(say?.if).toBe('always()');
     expect(names.indexOf(say?.name)).toBeGreaterThan(names.indexOf('Run the job'));
   });
@@ -270,10 +270,15 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => 
       // A download that stops short is asked for again, and never served.
       expect(await part('cut/rows-1.pack', 0, 9)).toEqual(right(0, 9));
       expect((await part('always-cut/rows-1.pack', 0, 9)).status).toBe(502);
+      // CIV-7913: a small file asked for again is read once, unless the newest is asked for; one that breaks off never looks whole.
+      const before = await reads();
+      for (const headers of [{}, {}, { 'cache-control': 'no-cache' }]) expect(Buffer.from(await (await fetch(`${at}a/plain.txt`, { headers })).arrayBuffer())).toEqual(bytes);
+      expect(await reads()).toBe(before + 2);
+      await expect(fetch(`${at}always-cut/plain.txt`).then(r => r.text())).rejects.toThrow();
       // CIV-7613: a release's files, past the first listing (R2's real list and head answers), then rewritten under the job.
       const file = async (n: number) => { const r = await fetch(`${at}atlas/releases/r1/mcp/agencies/a/rows/${n}.json`); return [r.status, await r.text()]; };
       for (let n = 0; n < 40; n++) expect(await file(n)).toEqual([200, `row ${n}`]);
-      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. From earlier jobs' copy instead: 0 files\. The copy was not used for everything: earlier jobs' files not found \(NoneKept\)\. Reads that failed: 1 \(always-cut\/rows-1\.pack, WrongBytes\)\.\n$/);
+      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. What its scripts read themselves is on their own lines\. From earlier jobs' copy instead: 0 files\. Asked for again and answered from memory: 1 files\. The copy was not used for everything: earlier jobs' files not found \(NoneKept\)\. Reads that failed: 1 \(always-cut\/rows-1\.pack, WrongBytes\)\.\n$/);
       await fetch(`${at}rewrite`);
       expect((await file(41))[0]).toBe(409);
       expect(await (await fetch(at)).text()).toContain('STOPPED: ');

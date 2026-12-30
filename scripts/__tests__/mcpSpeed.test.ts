@@ -1,3 +1,4 @@
+import '../../src/test/savedReads';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setLiveFilesSource } from '../../local-api/liveFiles';
 import { SPEED_FILE_SCHEMA, speedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile, type SpeedFileStretch } from '../../shared/liveSpeed';

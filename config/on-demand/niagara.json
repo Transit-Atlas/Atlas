@@ -8,8 +8,8 @@
     "zoneMetadata": {
       "Lincoln": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -31,14 +31,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Niagara-on-the-Lake": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -60,14 +60,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Pelham": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -89,14 +89,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "West Lincoln": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -118,15 +118,15 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         },
         "tripRules": "Trips must start or end at a stop outside West Lincoln."
       },
       "Wainfleet": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -148,15 +148,15 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         },
         "tripRules": "Trips must start or end at a stop outside Wainfleet."
       },
       "Port Colborne": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -178,14 +178,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Fort Erie": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -207,14 +207,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Welland": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (6 a.m. to 11 p.m.). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -236,14 +236,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Grimsby": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (regular hours). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -265,43 +265,43 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Niagara Falls": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 6 a.m. - midnight / Sunday 7 a.m. - 9 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run Sunday hours, except Easter Monday (6 a.m. to 11 p.m.). Christmas Eve ends at 9 p.m. and New Year's Eve at 2 a.m.",
         "availability": {
           "Weekday": [
             {
-              "startHour": 7,
-              "endHour": 23
+              "startHour": 6,
+              "endHour": 24
             }
           ],
           "Saturday": [
             {
-              "startHour": 7,
-              "endHour": 23
+              "startHour": 6,
+              "endHour": 24
             }
           ],
           "Sunday": [
             {
-              "startHour": 10,
-              "endHour": 18
+              "startHour": 7,
+              "endHour": 21
             }
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Riverview South": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run 10:45 a.m. to 6 p.m., except Easter Monday (6 a.m. to midnight). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -323,14 +323,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Riverview North": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run 10:45 a.m. to 6 p.m., except Easter Monday (6 a.m. to midnight). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -352,14 +352,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Port Weller": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run 10:45 a.m. to 6 p.m., except Easter Monday (6 a.m. to midnight). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -381,14 +381,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "Lakeshore": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run 10:45 a.m. to 6 p.m., except Easter Monday (6 a.m. to midnight). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -410,14 +410,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "STC North": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run 10:45 a.m. to 6 p.m., except Easter Monday (6 a.m. to midnight). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -439,14 +439,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "STC West 1": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run 10:45 a.m. to 6 p.m., except Easter Monday (6 a.m. to midnight). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -468,14 +468,14 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       },
       "STC West 2": {
         "serviceName": "Microtransit",
-        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday/Holidays 10 a.m. - 6 p.m.",
-        "hoursNote": "Holidays run the Sunday schedule.",
+        "serviceHours": "Monday-Saturday 7 a.m. - 11 p.m. / Sunday 10 a.m. - 6 p.m.",
+        "hoursNote": "No service on Christmas Day or New Year's Day. Other holidays run 10:45 a.m. to 6 p.m., except Easter Monday (6 a.m. to midnight). Christmas Eve runs 6 a.m. to 9 p.m. and New Year's Eve 6 a.m. to 2 a.m.",
         "availability": {
           "Weekday": [
             {
@@ -497,8 +497,8 @@
           ]
         },
         "hoursSource": {
-          "url": "https://niagaratransitca.tempurl.host/l/wp-content/uploads/umbraco-transit-schedules/microtransit-zones.html?v=2",
-          "retrievedAt": "2026-10-11"
+          "url": "https://nrtransit.ca/microtransit/",
+          "retrievedAt": "2026-12-27"
         }
       }
     }
@@ -24553,7 +24553,7 @@
       }
     }
   ],
-  "notes": "Converted from NRT's embedded zone map (simplified shapes); re-check after Niagara Region's new website launches. The map data stores coordinates as [lat, lng]; they were swapped to [lon, lat]. Fort Erie is three separate parts in the map and is kept as one MultiPolygon. Thorold is marked inactive in the map with no outline and is left out. The map data also lists one-way travel pairs between some zones (not written as rules): Riverview South to Riverview North; Port Weller and Lakeshore to STC North; STC West 1 to STC West 2. The 12 transit hub access points come from the same map data; each stop's areaName lists every zone the map says it serves.",
+  "notes": "Converted from NRT's embedded zone map (simplified shapes); re-check after Niagara Region's new website launches. The map data stores coordinates as [lat, lng]; they were swapped to [lon, lat]. Fort Erie is three separate parts in the map and is kept as one MultiPolygon. Thorold is marked inactive in the map with no outline and is left out. The map data also lists one-way travel pairs between some zones (not written as rules): Riverview South to Riverview North; Port Weller and Lakeshore to STC North; STC West 1 to STC West 2. The 12 transit hub access points come from the same map data; each stop's areaName lists every zone the map says it serves. Hours are from the microtransit page, which gives Niagara Falls its own (CIV-7693); holiday hours are from https://niagaratransit.ca/holiday-service-hours/, read December 27, 2026, where the St. Catharines and Thorold hours stand for the Riverview, Port Weller, Lakeshore and STC zones.",
   "stopFeatures": [
     {
       "type": "Feature",

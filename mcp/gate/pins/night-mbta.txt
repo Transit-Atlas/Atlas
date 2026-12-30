@@ -527,7 +527,7 @@ ok: true
    "route": "441/442",
    "name": "441/442 — Marblehead - Wonderland Station",
    "overnight": "some trips (2), but no regular frequency",
-   "meaning": "None run through the night: the last trip leaves at 5:45 AM, and this 1 is a morning trip, in the 5 AM hour"
+   "meaning": "None run through the night: the last trip leaves at 5:45 AM, and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "442",

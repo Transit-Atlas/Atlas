@@ -163,6 +163,7 @@ scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/askCheck-6029.test.ts
 scripts/__tests__/askCheckShort-7314.test.ts
+scripts/__tests__/askedAgain-7913.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/blindChecks-7839.test.ts
@@ -226,6 +227,7 @@ scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/liveTripRecordWholeDays-7398.test.ts
 scripts/__tests__/liveTripRecordWorkflow-5823.test.ts
+scripts/__tests__/liveTripReplace-7398.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mapVisible-7197.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
@@ -250,6 +252,7 @@ scripts/__tests__/mergeTimeoutRerun-7390.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/mondayRefreshStart-6237.test.ts
 scripts/__tests__/moveTeamIssue-5399.test.ts
+scripts/__tests__/noRealStorage-7888.test.ts
 scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
@@ -287,6 +290,7 @@ scripts/__tests__/shrinkBaselines-6660.test.ts
 scripts/__tests__/siteCompare-6008.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
+scripts/__tests__/storageCounts-7876.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
@@ -296,6 +300,7 @@ scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
+scripts/__tests__/testsOwnSettings-7887.test.ts
 scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
@@ -306,6 +311,8 @@ scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/__tests__/agencyPlace-7838.test.ts
+scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
+scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
@@ -633,3 +640,4 @@ pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
 mcp/hostedVersion-7862.test.ts
+scripts/__tests__/versionUnread-7868.test.ts

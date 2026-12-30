@@ -15,5 +15,7 @@
     { "binding": "ATLAS_DATA", "bucket_name": "atlas" }
   ],
   // Secrets (names only, CIV-2914): MUNI_511_API_KEY, for /live/stop.
+  // CIV-7876: how often this Worker reads and writes storage (workers/storageCounts.ts). Counts only.
+  "analytics_engine_datasets": [{ "binding": "STORAGE_COUNTS", "dataset": "atlas_storage_counts" }],
   "observability": { "enabled": true }
 }
