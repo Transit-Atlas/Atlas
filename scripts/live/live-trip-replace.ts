@@ -263,6 +263,19 @@ export async function restore(store: Store, slug: string, say: Say) {
   say(`${copies.length} old files put back`);
 }
 
+/** Study only: reads each copy back beside its original, byte for byte. Writes nothing. */
+export async function check(store: Store, slug: string, say: Say) {
+  const old = await oldDays(store, slug), copies = await store.list(`${COPIES_PREFIX}${slug}/`);
+  let same = 0;
+  for (const o of old) {
+    const [a, b] = [await store.get(o.key), await store.get(copyKey(o.key))], day = parse(b);
+    const ok = Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
+    if (ok) same++;
+    say(`${o.date}: ${ok ? 'the same bytes' : 'DIFFERENT'} (${a.length} and ${b.length}); the copy opens and holds ${day.trips.length} trips, ${stopTimes(day)} stop times, day ${day.date === o.date ? 'right' : 'WRONG'}; original last written ${new Date(o.at).toISOString()}`);
+  }
+  say(`${old.length} saved days, ${copies.length} copies, ${same} the same byte for byte`);
+}
+
 async function main() {
   const [mode, n, ...rest] = process.argv.slice(2);
   const args: Record<string, string> = {};
@@ -274,6 +287,7 @@ async function main() {
   const store = s3Store(client), say: Say = l => console.log(`agency ${n}${/^\d{4}-/.test(l) ? ' ' : ': '}${l}`);
   if (mode === 'days') { const old = await oldDays(store, slug); console.log(slug, old[0]?.date ?? '-', old.at(-1)?.date ?? '-', old.length); }
   else if (mode === 'compare') await compare(store, slug, args.new, say);
+  else if (mode === 'check') await check(store, slug, say);
   else if (mode === 'copy') await copy(store, slug, say);
   else if (mode === 'replace') await replace(store, slug, args.new, args.code, new Set((args.smaller ?? '').split(',').filter(x => x.startsWith(`${n}:`)).map(x => x.slice(n.length + 1))), say);
   else if (mode === 'restore') await restore(store, slug, say);
