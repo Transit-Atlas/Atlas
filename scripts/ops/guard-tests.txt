@@ -637,6 +637,7 @@ scripts/__tests__/releaseCopy-7613.test.ts
 scripts/__tests__/releaseTimetables-7775.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts
 scripts/__tests__/devReleaseFiles-7770.test.ts
+scripts/__tests__/liveOwnTimetableLine-7398.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts

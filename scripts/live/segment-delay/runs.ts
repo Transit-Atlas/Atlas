@@ -12,7 +12,7 @@ import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
 import { serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
 import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
-import { activeServices, excludedTripIds, patternFor, patternOf, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
+import { activeServices, excludedTripIds, patternFor, ownPatternOf, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
 // --- archived positions ---
@@ -179,7 +179,7 @@ for (const [key, samples] of runs) {
     const trip = tripById.get(tripId);
     // #1859: runs of trips left out on purpose (e.g. --exclude-headsign replacement buses) are counted apart from runs with no timetable trip.
     if (!trip) { if (excludedTripIds.has(tripId)) runsExcluded++; else runsUnmatched++; unlistedRuns.push([run[0].t, run[run.length - 1].t]); if (!excludedTripIds.has(tripId)) unmatchedRuns.push({ date: runDate, tripId: rawTripId, vehicleId, firstT: run[0].t, lastT: run[run.length - 1].t }); continue; }
-    const pattern = patternOf(trip);
+    const pattern = ownPatternOf(trip);
     const projected = pattern ? projectRun(run, pattern) : [];
     const tp = tripPings.get(tripId) ?? [];
     run.forEach((smp, idx) => {

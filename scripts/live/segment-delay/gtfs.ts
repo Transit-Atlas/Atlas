@@ -170,7 +170,7 @@ function buildPattern(id: string, line: string, trip: Record<string, string> | u
   }
   return { id, directionId: Number(trip.direction_id), shape, stops };
 }
-/** A pattern as the newest timetable that has it draws it: for figures over the whole window. A trip is measured on patternOf. */
+/** A pattern as the newest timetable that has it draws it: for figures over the whole window. A trip is measured on ownPatternOf. */
 export function patternFor(shapeId: string): Pattern | null {
   const known = patterns.get(shapeId);
   if (known) return known;
@@ -179,19 +179,19 @@ export function patternFor(shapeId: string): Pattern | null {
   return pattern;
 }
 /** The stops as a trip's own timetable places them. */
-export const stopsOf = (trip: Record<string, string>): ReadonlyMap<string, Record<string, string>> => stopsByFeed.get(trip._feed) ?? stopsById;
+export const ownStopsOf = (trip: Record<string, string>): ReadonlyMap<string, Record<string, string>> => stopsByFeed.get(trip._feed) ?? stopsById;
 const ownPatterns = new Map<string, Pattern | null>();
 /**
  * CIV-7398: the pattern a trip's vehicle is measured on, drawn by the trip's own timetable. A new timetable redraws lines and moves stops, and
  * measuring the days before it on its line lost stop times (Durham, December 17 to 20, 2026: 198). It keeps the id patternFor
  * gives, so a pattern in several timetables still counts as one.
  */
-export function patternOf(trip: Record<string, string>): Pattern | null {
+export function ownPatternOf(trip: Record<string, string>): Pattern | null {
   const shared = patternFor(trip.shape_id);
   if (!MULTI) return shared;
   const line = trip._ownShape;
   let own = ownPatterns.get(line);
-  if (own === undefined) { own = buildPattern(trip.shape_id, line, trip, stopsOf(trip)); ownPatterns.set(line, own); }
+  if (own === undefined) { own = buildPattern(trip.shape_id, line, trip, ownStopsOf(trip)); ownPatterns.set(line, own); }
   return own;
 }
 
