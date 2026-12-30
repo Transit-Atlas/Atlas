@@ -98,10 +98,10 @@ describe('a partial-weekday row of two or more trips counts them where its days 
 
   // CyRide A runs Fridays only, every 20 min with 30 before its last bus: its card gave trips, and still said its frequency allows a longer wait.
   it('keeps no first-or-last-trip allowance, as it has no frequency; the same trips on every weekday do', async () => {
-    const starts = [1200, 1220, 1240, 1260, 1280, 1300, 1330], on = (days: Array<'mon' | 'tue' | 'wedfri'>) => weekdayRow(starts.flatMap(m => days.map(d => [d, m] as [typeof d, number])));
+    const starts = [...Array.from({ length: 17 }, (_, i) => 600 + i * 20), 950], on = (days: Array<'mon' | 'tue' | 'wedfri'>) => weekdayRow(starts.flatMap(m => days.map(d => [d, m] as [typeof d, number])));
     expect((await on(['mon', 'tue', 'wedfri'])).edgeGapAllowance).toBe('closing');
     const row = await on(['mon', 'tue']);
-    expect(row.departuresInDay).toBe(7);
+    expect(row.departuresInDay).toBe(18);
     expect(row.edgeGapAllowance).toBeUndefined();
   }, 60_000);
 
