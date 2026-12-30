@@ -7,9 +7,10 @@ import { totalDepartures } from './combinedService';
  * starts in, so the hour before counts too, or the closest earlier hour with a bus: at 10:25, buses at 9:50 and 10:40 are a 50-minute gap saved under 9 PM.
  */
 type GapRow = { directionId?: unknown; headsign?: string | null; maxGapByHour?: Record<string, number | null> | null; departuresByHour?: Record<string, number> | null; departureSpan?: RowSpan | null };
-/** `first` is left out where buses are already running when the row's hours begin (168 of the CTA's 401 weekday rows); `gaps` are its breaks in service. */
-type RowSpan = { first?: number | null; last: number; gaps?: ReadonlyArray<readonly [number, number]> };
+/** `first` is left out where buses are already running when the row's hours begin (168 of the CTA's 401 weekday rows); `last` the same way where they run on past them; `gaps` are its breaks in service. */
+type RowSpan = { first?: number | null; last?: number | null; gaps?: ReadonlyArray<readonly [number, number]> };
 const startOf = (span: RowSpan) => span.first ?? 0;
+const endOf = (span: RowSpan) => span.last ?? Infinity;
 
 export interface GapNow {
   directionId: unknown;
@@ -37,7 +38,7 @@ export function gapsNow(rows: readonly GapRow[], minute: number): GapNow[] {
     while (h > 0 && at(h) == null && row.departureSpan != null && startOf(row.departureSpan) < h * 60) h--;
     const before = at(h);
     // A gap saved under this hour is no wait once the last bus has left, before the first, or in a break (the CTA Purple Line's Howard trains, none from 2:19 to 6:52 PM).
-    const running = row.departureSpan == null || (startOf(row.departureSpan) <= minute && row.departureSpan.last > minute && !row.departureSpan.gaps?.some(([from, to]) => from < minute && minute < to));
+    const running = row.departureSpan == null || (startOf(row.departureSpan) <= minute && endOf(row.departureSpan) > minute && !row.departureSpan.gaps?.some(([from, to]) => from < minute && minute < to));
     const gap = thisHour == null || !running ? null : Math.max(thisHour, before ?? 0);
     const read: GapNow = { directionId: row.directionId, headsign: row.headsign ?? null, gap, from: (before == null ? hour : h) * 60, to: (hour + 1) * 60, thisHour, before, first: row.departureSpan?.first ?? null, last: row.departureSpan?.last ?? null };
     const key = String(row.directionId ?? '');
@@ -54,7 +55,7 @@ export function gapsNow(rows: readonly GapRow[], minute: number): GapNow[] {
 export const serviceEndsSoon = (rows: readonly GapRow[], directionId: string, minute: number): boolean => {
   const hour = Math.floor(minute / 60), own = rows.filter(r => String(r.directionId ?? '') === directionId && r.departureSpan != null);
   if (!own.length) return false;
-  const first = Math.min(...own.map(r => startOf(r.departureSpan!))), last = Math.max(...own.map(r => r.departureSpan!.last));
+  const first = Math.min(...own.map(r => startOf(r.departureSpan!))), last = Math.max(...own.map(r => endOf(r.departureSpan!)));
   if (first <= minute && last > minute && last < (hour + 1) * 60) return true;
   // Regina 16, weekday 8:30 AM: every 30 min until 8:57, then none until 3:01 PM, saved under 9 AM.
   const next = own.map(r => r.maxGapByHour?.[hour + 1]).filter((g): g is number => g != null);
