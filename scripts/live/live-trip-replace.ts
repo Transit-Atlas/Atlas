@@ -164,6 +164,45 @@ const line = (c: ReturnType<typeof compareDay>) => {
 
 type Say = (line: string) => void;
 
+/** Study only: where each thing a day lost went. Counts, clock times and places in a trip; no names or ids. */
+export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: ReadonlyMap<string, TripRecordDay>): string[] {
+  const id = (t: { route: string; tripId: string }) => `${t.route}|${t.tripId}`, out: string[] = [];
+  const clock = (t: number) => new Date(t * 1000).toLocaleString('en-CA', { hour12: false, weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const a = tripsBy(was.trips, id), b = tripsBy(now.trips, id), kinds = new Map<string, number>();
+  const add = (k: string) => kinds.set(k, (kinds.get(k) ?? 0) + 1);
+  const elsewhere = [...all].filter(([d]) => d !== was.date);
+  for (const [k, ts] of a) {
+    const pairs = ownRuns(ts, b.get(k) ?? []);
+    for (const [t, n] of pairs) {
+      const lost = stopsLost(t, n), gained = stopsLost(n, t);
+      if (!lost) continue;
+      const has = new Set(n.stops.map(s => s[0])), at = t.stops.map((s, i) => (has.has(s[0]) ? -1 : i)).filter(i => i >= 0);
+      const where = at.every(i => i === t.stops.length - 1) ? 'its last' : at.every(i => i === 0) ? 'its first' : at.length ? 'inside' : 'a second call';
+      const timed = at.map(i => t.stops[i][1]), near = timed.length && n.stops.some(s => !t.stops.some(x => x[0] === s[0]) && timed.some(x => Math.abs(x - s[1]) < 120));
+      add(`kept trip lost ${lost > 3 ? '4+' : lost} gained ${gained > 3 ? '4+' : gained}: ${where}${near ? ', a new stop within 2 min of it' : ''}`);
+    }
+    for (const t of ts.filter(t => !pairs.some(p => p[0] === t))) {
+      const [from, to] = reached(t), kept = b.get(k)?.[0], there = elsewhere.flatMap(([d, x]) => x.trips.filter(o => id(o) === k).map(o => ({ d, o })));
+      const loose = [...all].flatMap(([d, x]) => x.unmatched.filter(u => id(u) === k).map(u => `${d} ${clock(u.firstT)}-${clock(u.lastT)}`));
+      const same = there.filter(({ o }) => o.vehicleId === t.vehicleId && reached(o)[0] <= to + 1800 && reached(o)[1] >= from - 1800);
+      const next = now.trips.filter(o => o.vehicleId === t.vehicleId && reached(o)[0] <= to + 600 && reached(o)[1] >= from - 600);
+      out.push(`gone trip: ${t.stops.length} stops ${clock(from)} to ${clock(to)}, ${Math.round(t.stops[0]?.[2] ?? 0)} s late; kept run ${kept ? `${kept.stops.length} stops ${clock(reached(kept)[0])} to ${clock(reached(kept)[1])}, same bus ${kept.vehicleId === t.vehicleId}` : 'none'}; same bus and time on ${same.map(({ d, o }) => `${d} (${o.stops.length} stops ${clock(reached(o)[0])} to ${clock(reached(o)[1])}, ${Math.round(o.stops[0][2])} s late)`).join(', ') || 'no other day'}; as a run without a timetable trip: ${loose.join(', ') || 'no'}; its bus then on ${next.map(o => `a trip of ${o.stops.length} stops ${clock(reached(o)[0])} to ${clock(reached(o)[1])}`).join(', ') || 'nothing'}`);
+    }
+  }
+  // Runs without a timetable trip that this day no longer has.
+  const here = new Map<string, number>(); for (const r of [...now.trips, ...now.unmatched]) here.set(id(r), (here.get(id(r)) ?? 0) + 1);
+  for (const u of was.unmatched) {
+    const left = here.get(id(u)) ?? 0; if (left > 0) { here.set(id(u), left - 1); continue; }
+    const over = (from: number, to: number) => from <= u.lastT + 60 && to >= u.firstT - 60;
+    const trip = elsewhere.find(([, x]) => x.trips.some(o => o.tripId === u.tripId && o.vehicleId === u.vehicleId && over(...(reached(o) as [number, number]))));
+    const run = elsewhere.find(([, x]) => x.unmatched.some(o => o.tripId === u.tripId && o.vehicleId === u.vehicleId && over(o.firstT, o.lastT)));
+    const bus = [...all].some(([, x]) => x.trips.some(o => o.vehicleId === u.vehicleId && over(...(reached(o) as [number, number]))));
+    const h = new Date(u.firstT * 1000).getHours();
+    add(`run without a timetable trip gone, seen from ${h < 6 ? 'midnight to 6 AM' : h >= 22 ? '10 PM to midnight' : '6 AM to 10 PM'}, ${u.lastT - u.firstT < 180 ? 'under' : 'over'} 3 min: ${trip ? `now a trip on ${trip[0]}` : run ? `now such a run on ${run[0]}` : bus ? 'its bus was on another trip then' : 'nowhere'}`);
+  }
+  return [...[...kinds].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} x ${k}`), ...out.slice(0, 12)];
+}
+
 export async function compare(store: Store, slug: string, dir: string, say: Say) {
   const old = await oldDays(store, slug), now = newDays(dir, slug);
   let smaller = 0;
@@ -173,6 +212,7 @@ export async function compare(store: Store, slug: string, dir: string, say: Say)
     const c = compareDay(parse(await store.get(o.key)), next, now);
     if (c.smaller) smaller++;
     say(`${o.date}: ${line(c)}`);
+    if (c.smaller) for (const l of traceLosses(parse(await store.get(o.key)), next, now)) say(`${o.date} why: ${l}`);
   }
   say(`${old.length} saved days compared, ${smaller} that lost something, ${old.filter(o => !now.has(o.date)).length} with no new file; code ${codeOf(now, old.map(o => o.date))}`);
 }
