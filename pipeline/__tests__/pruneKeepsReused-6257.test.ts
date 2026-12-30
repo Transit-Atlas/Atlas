@@ -51,6 +51,21 @@ describe('old-release clean-up with reused files', () => {
     expect(packs(7)).toHaveLength(6);
   });
 
+  it('says the size of the files that went, not of those another release still takes (CIV-7875)', async () => {
+    const said = vi.spyOn(console, 'log').mockImplementation(() => {});
+    publish(1, ['ttc', 'yrt'], {});
+    publish(2, ['yrt'], { 'agencies/ttc': id(1) });
+    publish(3, ['yrt'], { 'agencies/ttc': id(1) });
+    publish(4, ['yrt'], { 'agencies/ttc': id(1) });
+    const before = new Map(bucket), size = () => [...before].filter(([k]) => !bucket.has(k)).reduce((n, [, v]) => n + v.length, 0);
+    const got = await pruneOldReleases({ dryRun: false });
+    expect(got.deletedKeys).toBe(4); // yrt's three files and the manifest
+    expect(got.deletedBytes).toBe(size());
+    expect(got.bytesById).toEqual({ [id(1)]: size() });
+    expect(said.mock.calls.flat().join('\n')).toContain(`Deleting ${id(1)}: 4 files, 0.00 GB; 3 stay for other releases`);
+    said.mockRestore();
+  });
+
   // CIV-7815: today's shape. The live release takes most agencies' files, and MCP files, from releases that aren't kept.
   it('keeps every file the live release takes from an older release, and what a release missing from the list takes', async () => {
     const agency = (n: number, slug: string) => ['', '-stops', '-stretches'].map(s => `atlas/releases/${id(n)}/agencies/${slug}${s}.json`);

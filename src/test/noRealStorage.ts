@@ -1,13 +1,23 @@
 /**
- * CIV-7888: no test can reach real storage, whatever keys this Mac or a cloud job has loaded. Every test file runs this first.
+ * CIV-7888: no test can reach real storage, our public files or the live reader, whatever keys this Mac or a cloud job has loaded. Every
+ * test file runs this first.
  * 1. The storage keys are blank, not missing: a settings file loaded partway through a test (dotenv, process.loadEnvFile) never replaces
  *    a name that is already set, and a program the test starts gets the blanks too.
  * 2. A test that puts keys back, or takes the blanks away, still can't connect: the connection to storage is refused here, and the test
  *    fails even where the code under test swallows the error.
+ * 3. Our public files and the live reader are refused the same way: every full run paid for those reads, and a test that depends on live
+ *    data fails when the data changes. src/test/savedReads.ts answers them.
+ * 4. The same goes for worker threads and Node programs a test starts, for a write that stops at the blank keys, and for a connection made
+ *    after the test has ended (refuseOutside.mjs, refusedAtEnd.ts).
  * A test that needs storage mocks what it reads and writes (pipeline/r2.ts), or uses a server on this machine.
  */
-import net from 'node:net';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach } from 'vitest';
+import { howToFix, noteRefused } from './refuseOutside.mjs';
 
 /** Every storage key the code or its settings files name (noRealStorage-7888.test.ts finds any that is missing). */
 export const STORAGE_KEYS = [
@@ -19,37 +29,34 @@ export const STORAGE_KEYS = [
   'CLOUDFLARE_API_TOKEN',
 ] as const;
 for (const key of STORAGE_KEYS) process.env[key] = '';
+/** Readers that turn to a key file in the home folder where the keys are blank (mcp/liveNowData.ts, local-api/liveReadKeysFile.ts, local-api/analytics.ts). They read an empty one here. */
+export const KEY_FILES = ['ATLAS_MCP_R2_READ_ENV', 'ATLAS_LIVE_READ_KEYS_FILE', 'GA4_KEY_FILE'] as const;
+for (const name of KEY_FILES) process.env[name] = '/dev/null';
+process.env.GA4_PROPERTY_ID = '';
 
-const STORAGE_HOST = /(^|\.)(r2\.cloudflarestorage\.com|api\.cloudflare\.com|amazonaws\.com)$/i;
-interface Guard { refused: string[] }
-type GuardedConnect = typeof net.Socket.prototype.connect & { guard?: Guard };
+// This test file's refusals; what is left here after it has ended fails the run (refusedAtEnd.ts).
+const log = process.env.ATLAS_TEST_REFUSED = join(process.env.ATLAS_TEST_REFUSED_DIR ?? tmpdir(), `${process.pid}-${randomUUID()}`);
+// A program or worker thread the test starts refuses the same addresses.
+const preload = `--import ${pathToFileURL(join(import.meta.dirname, 'refuseOutside.mjs')).href}`;
+if (!process.env.NODE_OPTIONS?.includes(preload)) process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} ${preload}`.trim();
 
-/** One per worker: a second test file in it finds the first one's. */
-function guardConnections(): Guard {
-  const real = net.Socket.prototype.connect as GuardedConnect;
-  if (real.guard) return real.guard;
-  const guard: Guard = { refused: [] };
-  const connect = function (this: net.Socket, ...args: unknown[]) {
-    // Node passes its own calls on as one list: [options, callback].
-    const [first, second] = Array.isArray(args[0]) ? args[0] as unknown[] : args;
-    const host = first && typeof first === 'object' ? (first as { host?: string }).host : typeof second === 'string' ? second : undefined;
-    if (!host || !STORAGE_HOST.test(host)) return (real as (...a: unknown[]) => net.Socket).apply(this, args);
-    guard.refused.push(host);
-    process.nextTick(() => this.destroy(new Error(`A test tried to reach real storage (${host}). Mock the call: src/test/noRealStorage.ts.`)));
-    return this;
-  } as GuardedConnect;
-  connect.guard = guard;
-  net.Socket.prototype.connect = connect;
-  return guard;
+/**
+ * pipeline/r2.ts calls this when it is asked for storage and finds no key: with the keys blank, that is a read or write the test forgot to
+ * mock, and the code around it may swallow the error.
+ */
+(globalThis as { atlasStorageAsked?: (key: string) => void }).atlasStorageAsked = key => noteRefused(`${key} asked for`);
+
+/** What was refused since the last call, for the guard's own test and for one about a missing key. */
+export function takeRefused(): string[] {
+  if (!existsSync(log)) return [];
+  const refused = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+  rmSync(log);
+  return refused;
 }
-const guard = guardConnections();
-
-/** The connections refused since the last call, for the guard's own test. */
-export const takeRefused = (): string[] => guard.refused.splice(0);
 
 function failIfRefused() {
   const hosts = [...new Set(takeRefused())];
-  if (hosts.length) throw new Error(`This test tried to reach real storage (${hosts.join(', ')}). Mock what it reads and writes in pipeline/r2.ts: src/test/noRealStorage.ts.`);
+  if (hosts.length) throw new Error(`This test tried to reach real storage (${hosts.join(', ')}). ${[...new Set(hosts.map(howToFix))].join('. ')}: src/test/noRealStorage.ts.`);
 }
 afterEach(failIfRefused);
 afterAll(failIfRefused);

@@ -21,7 +21,8 @@ const out = opt('--out');
 
 const env: Record<string, string | undefined> = { ...process.env };
 const local = join(homedir(), '.config', 'atlas', 'cf-r2-read.env');
-if (!env.R2_INVENTORY_ACCESS_KEY_ID && existsSync(local)) {
+// Only where the key isn't set at all: one set to nothing means no key (CIV-7888).
+if (env.R2_INVENTORY_ACCESS_KEY_ID === undefined && existsSync(local)) {
   for (const l of readFileSync(local, 'utf8').split('\n')) {
     const m = l.match(/^([A-Z0-9_]+)=(.*)$/); if (m) env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
   }

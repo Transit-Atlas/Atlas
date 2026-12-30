@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1350 config exceptions across 420 agencies (346 with reason, link and date); 213 in code.
+1352 config exceptions across 421 agencies (348 with reason, link and date); 213 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -20,7 +20,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
 | Split trips joined | `joinSplitTripRoutes` | 2 | 6 | 6 | 6 | 6 |
 | Longer wait inside a joined trip | `joinSplitTripWaits` | 1 | 2 | 2 | 2 | 2 |
-| Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
+| Routes left out | `excludeRouteShortNames` | 9 | 26 | 1 | 1 | 1 |
+| Route shown under another agency that shares it | `shownUnder` | 1 | 1 | 1 | 1 | 1 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
@@ -1358,6 +1359,13 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | stjoseph-mo | DR D | — | — | — |
 | stjoseph-mo | DR E | — | — | — |
 | stratford | LOS | — | — | — |
+| yolobus | 138 | Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of the… | CIV-7517 | 2026-12-26 |
+
+## Route shown under another agency that shares it (`shownUnder`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| yolobus | 138: sacrt | Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of the… | CIV-7517 | 2026-12-26 |
 
 ## End date read without a route (`endDateWithoutRoutes`)
 

@@ -1,5 +1,5 @@
 import type { S3Client } from '@aws-sdk/client-s3';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { dayListJson, dayListKey, LIVE_SLOT_FILE_SPANS, type SeenSlot, slotFile, slotFileKey } from '../../shared/liveSlotFiles';
 import { liveRecorderFeed } from '../../shared/liveRecorderFeeds';
@@ -8,6 +8,9 @@ import { hourTripsKey } from '../../shared/liveTripsKeys';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { SERVICE_HOURS_DAYS } from '../ops/recorderSilent';
 import { silentRecorderFeeds } from '../ops/recorderSilentR2';
+
+// A quiet feed's timetable is looked up in the archive before it is named: none is saved here (CIV-7888).
+vi.mock('../../pipeline/r2', async original => ({ ...(await original<object>()), r2ListArchiveObjects: async () => [], r2GetArchiveBuffer: async () => null }));
 
 // CIV-7607: once recordings are in slot files, the uptime check finds one silent agency among working ones, without a listing.
 const DAY = 86_400, START = LIVE_SLOT_FILE_SPANS[0].from, NOW = START + 20 * DAY + 18 * 3600; // about midday in Toronto

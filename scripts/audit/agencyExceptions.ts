@@ -27,6 +27,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   joinSplitTripRoutes: 'Split trips joined',
   joinSplitTripWaits: 'Longer wait inside a joined trip',
   excludeRouteShortNames: 'Routes left out',
+  shownUnder: 'Route shown under another agency that shares it',
   endDateWithoutRoutes: 'End date read without a route',
   excludeTripHeadsigns: 'Trips left out by headsign',
   onDemandRoutes: 'Routes read as on-demand',
@@ -104,7 +105,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
   'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastServiceStart', 'lastFeedVersion', 'lastPeekedExpiry',
-  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'otherAgencyIdRoutes', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
+  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'otherAgencyIdRoutes', 'nextResumeDate', 'temporaryService', 'temporaryUntil', 'temporaryWeekend',
 ]);
 
 export interface ExceptionNote { reason?: string; issue?: string; date?: string }
@@ -171,11 +172,7 @@ export function exceptionsOfAgency(config: Record<string, unknown>): ConfigExcep
   return out;
 }
 
-/** Every agency config under `dir` (order.json aside), by slug. */
-export function readAgencyConfigs(dir: string): Array<Record<string, unknown>> {
-  return readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'order.json').sort()
-    .map(f => JSON.parse(readFileSync(resolve(dir, f), 'utf8')) as Record<string, unknown>);
-}
+export { readAgencyConfigs } from '../../pipeline/agencyConfigFiles.js';
 
 /** Config keys that are neither an exception kind nor a known non-exception key, as "slug: key". */
 export function unclassifiedKeys(configs: ReadonlyArray<Record<string, unknown>>): string[] {

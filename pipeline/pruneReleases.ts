@@ -39,11 +39,10 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
     if (plan.delete.includes(id)) throw new Error(`atlas/release.json references ${id}, which the plan would delete; not pruning.`);
   }
 
-  const byId = new Map<string, { keys: string[]; bytes: number }>();
+  const byId = new Map<string, Awaited<ReturnType<typeof r2ListObjects>>>();
   for (const id of plan.delete) {
     // Anything not under atlas/releases/<id>/ is never ours to touch.
-    const files = (await r2ListObjects(`atlas/releases/${id}/`)).filter(o => releaseIdOfKey(o.key) === id);
-    byId.set(id, { keys: files.map(o => o.key), bytes: files.reduce((n, o) => n + (o.size ?? 0), 0) });
+    byId.set(id, (await r2ListObjects(`atlas/releases/${id}/`)).filter(o => releaseIdOfKey(o.key) === id));
   }
   const holds = (id: string, folder: 'mcp' | 'agencies') => foldersIn.get(id)!.includes(folder);
 
@@ -70,7 +69,7 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
     }
     agencyReuse.push((JSON.parse(raw) as { agencyReuse?: Record<string, string> }).agencyReuse);
   }
-  const allKeys = plan.delete.flatMap(id => byId.get(id)!.keys);
+  const allKeys = plan.delete.flatMap(id => byId.get(id)!.map(o => o.key));
   const stillServed = keysStillServed(allKeys, reuse);
   const agencyServed = keepAllAgencyFiles
     ? new Set(allKeys.filter(k => /^atlas\/releases\/[^/]+\/agencies\//.test(k)))
@@ -79,15 +78,18 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
   if (stillServed.size) console.log(`  Keeping ${stillServed.size} MCP files of pruned releases that a kept release still serves.`);
   if (agencyServed.size) console.log(`  Keeping ${agencyServed.size} agency files of pruned releases that a kept${keepAllAgencyFiles ? ' or still-uploading' : ''} release may serve.`);
   assertDeletableKeys(keys, plan);
+  // CIV-7875: the sizes are of the files that go, not of those kept for another release.
+  const goes = new Set(keys), goingOf = (id: string) => byId.get(id)!.filter(o => goes.has(o.key));
   const bytesById: Record<string, number> = {};
-  for (const id of plan.delete) bytesById[id] = byId.get(id)!.bytes; // includes any files kept for reuse
+  for (const id of plan.delete) bytesById[id] = goingOf(id).reduce((n, o) => n + (o.size ?? 0), 0);
   const deletedBytes = Object.values(bytesById).reduce((a, b) => a + b, 0);
 
   console.log(`Release prune: live ${liveId}, keeping ${plan.keep.join(', ')}.`);
   if (plan.skippedNewer.length) console.log(`  Skipping releases newer than live: ${plan.skippedNewer.join(', ')}`);
   if (plan.unlisted.length) console.log(`::warning::Not on the list of past releases, so left alone: ${plan.unlisted.join(', ')}`);
   for (const id of plan.delete) {
-    console.log(`  ${opts.dryRun ? 'Would delete' : 'Deleting'} ${id}: ${byId.get(id)!.keys.length} files, ${(bytesById[id] / 1e9).toFixed(2)} GB`);
+    const going = goingOf(id).length, stay = byId.get(id)!.length - going;
+    console.log(`  ${opts.dryRun ? 'Would delete' : 'Deleting'} ${id}: ${going} files, ${(bytesById[id] / 1e9).toFixed(2)} GB${stay ? `; ${stay} stay for other releases` : ''}`);
   }
   if (opts.dryRun || keys.length === 0) {
     console.log(opts.dryRun ? '  Dry run; nothing deleted.' : '  Nothing to prune.');

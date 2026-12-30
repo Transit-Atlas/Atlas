@@ -31,7 +31,7 @@ describe('counting a script\'s storage reads (CIV-7818)', () => {
   });
 
   it('names a kind of file, never the file', () => {
-    expect(['atlas/releases/r/mcp/agencies/made-up/stops.json', 'atlas/made-up-timetable.json', 'atlas/history/made-up/a.json', 'atlas/release.json'].map(kindOf)).toEqual(['MCP files', 'timetables', 'History', 'other']);
+    expect(['atlas/releases/r/mcp/agencies/made-up/stops.json', 'atlas/made-up-timetable.json', 'atlas/history/made-up/a.json', 'atlas/release.json', 'atlas/made-up-stops.json', 'data/made-up.txt'].map(kindOf)).toEqual(['MCP files', 'timetables', 'History', 'release pointer', 'working copies', 'other']);
   });
 
   it("adds up a day's readers, largest first, past a broken line", () => {
