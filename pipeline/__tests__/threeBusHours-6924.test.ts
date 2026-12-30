@@ -32,7 +32,7 @@ describe('the hours a row\u2019s 3 buses leave a stop (CIV-6924)', () => {
   it('a built route says its trips at every stop, in that stop\u2019s own hours', async () => {
     const zip = new JSZip(), hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
     const trips: string[] = [], times: string[] = [];
-    at('9:40 11:10 12:40 15:17 16:47 18:17').forEach(m => { trips.push(`r,day,t${m},Terminal,0,sh`); ['a', 'b', 'c'].forEach((stop, i) => times.push(`t${m},${hhmm(m + i * 10)},${hhmm(m + i * 10)},${stop},${i + 1}`)); });
+    at('9:55 11:55 13:55 15:17 16:47 18:17').forEach(m => { trips.push(`r,day,t${m},Terminal,0,sh`); ['a', 'b', 'c'].forEach((stop, i) => times.push(`t${m},${hhmm(m + i * 10)},${hhmm(m + i * 10)},${stop},${i + 1}`)); });
     zip.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\nx,X,http://x.example,America/New_York\n');
     zip.file('routes.txt', 'route_id,agency_id,route_short_name,route_long_name,route_type\nr,x,10,Ten,3\n');
     zip.file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\na,A,41.60,-83.55\nb,B,41.62,-83.55\nc,C,41.64,-83.55\n');
@@ -49,9 +49,9 @@ describe('the hours a row\u2019s 3 buses leave a stop (CIV-6924)', () => {
       const [row] = route.branches;
       return stopRowHeadway(row, period) ?? plain(row.tripsText);
     };
-    expect([line('a', 'midday'), line('b', 'midday')]).toEqual(['3 trips from 9 AM–1 PM', '3 trips from 9 AM–1 PM']);
+    expect([line('a', 'midday'), line('b', 'midday')]).toEqual(['3 trips from 9 AM–2 PM', '3 trips from 10 AM–3 PM']);
     expect([line('a', 'pmPeak'), line('b', 'pmPeak')]).toEqual(['3 trips from 3–7 PM', '3 trips from 3–7 PM']);
     // Without the saved hours the stop kept its number: what the card did before.
-    expect(line('b', 'midday', { ...file, threeBuses: undefined })).toBe(90);
+    expect(line('b', 'midday', { ...file, edges: {}, threeBuses: undefined })).toBe(120);
   }, 60_000);
 });
