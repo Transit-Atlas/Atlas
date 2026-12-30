@@ -68,6 +68,13 @@ function words(r: Reading, mode: string, minute: number): string {
  */
 export const fewCallThere = (calls: number, trips: number) => calls * 2 < trips;
 
+/**
+ * The figure's stop says service is over, or not begun, though the direction's trips set off later, or did hours ago (CIV-7978): 9 of MBTA 4's 17 trips call there,
+ * and "last bus left at 8:56 AM" stood at 11:23 AM for a route with eight more from 3 PM.
+ */
+const setOffsDisagree = (stop: Reading['times'], setOff: Reading['times'], minute: number) =>
+  (stop.last != null && stop.last <= minute && setOff.next != null) || (stop.first != null && stop.first > minute && setOff.first != null && setOff.first <= minute - LONGEST_RUN_MIN);
+
 type NeededRow = Parameters<typeof gapsNow>[0][number] & Parameters<typeof directionReadStop>[0] & { directionId?: unknown };
 /** What this answer reads of a row. A row's file is many times that, and the whole network's at once wouldn't fit in a Worker beside another question's. */
 const needed = (row: object): NeededRow => {
@@ -92,7 +99,10 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   const out = new Map<Route, NowWait>();
   // From 11 PM a row's own first and last can be the coming morning's (TTC 320's 5:41 to 6:18 AM row), so the trips' starts say when service ends.
   const night = PERIOD_MINUTES[periodKeyForHour(Math.floor(minute / 60) % 24)!].end > MINUTES_PER_DAY;
-  const timesOf = (starts: readonly number[], g: { first: number | null; last: number | null }) => (night && starts.length ? around(starts, minute) : { next: around(starts, minute).next, last: g.last, first: g.first });
+  const timesOf = (starts: readonly number[], g: { first: number | null; last: number | null }) => {
+    const setOff = around(starts, minute), row = { next: setOff.next, last: g.last, first: g.first };
+    return starts.length && (night || setOffsDisagree(row, setOff, minute)) ? setOff : row;
+  };
   const doubtful: Array<{ route: Route; rows: ReadonlyArray<Parameters<typeof directionReadStop>[0] & { directionId?: unknown }>; quick: Reading[]; starts: Reading[] }> = [];
   const say = (route: Route, readings: Reading[]) => {
     const met = readings.filter(passes);
@@ -149,18 +159,18 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
       // A row read where its trips end (NJ Transit 137 at the Port Authority) has only arrivals there.
       const seen = leaving.length || place == null || !visitsAt(place) ? leaving : arrivalsAt(index!, visitsAt, [place], day, ids).filter(d => d.direction == null || String(d.direction) === q.directionId).map(d => d.arrive);
       const times = timesAround(seen, minute);
-      if (times.length && !fewCallThere(seen.length, trips?.get(Number(q.directionId))?.length ?? 0)) {
+      const allDay = trips?.get(Number(q.directionId)) ?? [], few = place != null && visitsAt(place) != null && fewCallThere(seen.length, allDay.length);
+      const setOff = around(timesAround(allDay, minute), minute);
+      if (times.length && !few) {
         const readAt = (all: readonly number[]): Reading => ({ ...q, gap: onlyOneLeft(all, minute) ? null : longerOfTwoGaps(all, minute), exact: true, times: around(all, minute) });
         const once = readAt(times);
         // A trip that calls here twice counts by its first call. CTA Purple Line trains go to the Loop and back past Howard as one trip: at 6:30 PM the ones coming back were missing, and
         // "74 min apart toward Linden" stood for trains every 10. Counting both calls mixes the two ways, so where only that would meet the wait, the times can't say.
         const calls = place == null ? [] : boardingsAt(index!, visitsAt(place), day, ids).filter(c => String(c.direction ?? q.directionId) === q.directionId).map(c => c.at);
-        return !passes(once) && calls.length > leaving.length && passes(readAt(timesAround(calls, minute))) ? { ...once, unsure: true } : once;
+        return !passes(once) && calls.length > leaving.length && passes(readAt(timesAround(calls, minute))) ? { ...once, unsure: true } : once.gap == null && setOffsDisagree(once.times, setOff, minute) ? { ...once, times: setOff } : once;
       }
       const gap = unread(q, starts[i]);
-      // Buses set off often enough and no row says so: no reading, rather than a route left out.
-      if (gap == null && passes(starts[i])) return { ...q, gap, unsure: true };
-      return { ...q, gap, ...(gap != null && gap !== q.gap ? { atStart: true as const } : {}) };
+      return { ...q, gap, ...(few ? { times: setOff } : {}), ...(gap != null && gap !== q.gap ? { atStart: true as const } : {}) };
     });
     say(route, readings);
   }

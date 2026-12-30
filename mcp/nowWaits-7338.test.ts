@@ -161,16 +161,19 @@ describe('routes_at_frequency asked about now', () => {
     expect(res.meeting[0].rightNow).toContain('longest wait 14 min toward ');
     expect(res.meeting[0].rightNow).not.toMatch(/first bus/);
   });
-  it('keeps a route caught that way in both directions (Racine 30, CIV-7978)', async () => {
-    const all = Array.from({ length: 24 }, (_, i) => 1200 + i * 10), late = all.slice(-2);
-    const trips = [0, 1].flatMap(dir => all.map((t): [number, number, number] => [dir, t, late.includes(t) ? t + 5 : -1]));
-    // The rows' own waits fail the filter and the starts meet it, so the stop's times are asked for.
-    const res = await askedNow([40, 40], [1500, 1500], trips);
-    expect([...res.meeting, ...(res.notThisOftenNow ?? [])]).toHaveLength(1);
-    expect(JSON.stringify([res.meeting, res.notThisOftenNow])).not.toMatch(/first bus|one more bus/);
-    // With no wait in the rows at this hour, the trips' starts keep it in the list.
-    const quiet = await askedNow([12, 12], [NOW - 5, NOW - 5], trips);
-    expect(quiet.meetingCount).toBe(1);
+  it('says when the buses set off, where few of them call at the figure\'s stop and no wait is left (CIV-7978)', async () => {
+    // Five trips early in the evening and one at 11:20 PM, the only one that calls there: "first bus at 11:25 PM" was wrong.
+    const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1140, 1160, 1400].map((t): [number, number, number] => [dir, t, t === 1400 ? t + 5 : -1]));
+    const res = await askedNow([12, 12], [1500, 1500], trips);
+    expect(res.meetingCount).toBe(0);
+    expect(res.notThisOftenNow[0].rightNow).toMatch(/^one more bus toward .+, at 11:20 PM; one more bus toward .+, at 11:20 PM$/);
+  });
+  it('never says the last bus has left while more set off later from elsewhere (MBTA 4, CIV-7978)', async () => {
+    // Four of six call at the stop, all by 7:05 PM, and the row's own hours end there. Two more set off at 10:40 and 11:20 PM.
+    const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1140, 1360, 1400].map((t): [number, number, number] => [dir, t, t < 1200 ? t + 5 : -1]));
+    const res = await askedNow([12, 12], [1145, 1145], trips);
+    expect(JSON.stringify(res)).not.toMatch(/last bus/);
+    expect(JSON.stringify(res)).toMatch(/next bus toward [^;"]+ at 10:40 PM/);
   });
   it('gives no wait for now where trains calling twice at the stop would fill the gap (CTA Purple Line at Howard, 6:30 PM)', async () => {
     // Each way: trips that pass the stop, turn and pass it again an hour on, every 10 min until 10:10 PM. After that only the second calls are left.
