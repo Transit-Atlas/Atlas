@@ -149,7 +149,7 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     expect(unevenPeriods(own, [{ pmPeak: 9 }], KIMBALL).pmPeak).toBeUndefined();
     // Every train, but unevenly: the range stays. So does it for a number faster than they come.
     expect(unevenPeriods(own, [{ pmPeak: 9 }], own).pmPeak).toMatchObject({ longest: 17 });
-    expect(unevenPeriods(own, [{ pmPeak: 3 }], KIMBALL).pmPeak).toMatchObject({ longest: 17, upTo: 3 });
+    expect(unevenPeriods(own, [{ pmPeak: 3 }], KIMBALL).pmPeak).toMatchObject({ longest: 9, upTo: 3 });
   });
   it('the buses a line stands for have its sign, go where its own go and can be boarded at the stop', () => {
     const trip = (minutes: number, end: string, more: object = {}) => [{ stopId: 'platform', minutes, seq: 1, ...more }, { stopId: end, minutes: minutes + 30, seq: 2, final: true }];
@@ -250,8 +250,8 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
   });
   it('a row that counts a bus ending at the stop still reads the ones that leave', () => {
     const own = [...KIMBALL.filter((_, i) => i !== 9), KIMBALL[3] + 1];
-    expect(unevenPeriods(own, [{ pmPeak: 9 }], KIMBALL).pmPeak).toBeDefined();
-    expect(unevenPeriods(own, [{ pmPeak: 9 }], KIMBALL, [KIMBALL[3] + 1]).pmPeak).toBeUndefined();
+    expect(unevenPeriods(own, [{ pmPeak: 3 }], KIMBALL).pmPeak).toBeUndefined();
+    expect(unevenPeriods(own, [{ pmPeak: 3 }], KIMBALL, [KIMBALL[3] + 1]).pmPeak).toMatchObject({ longest: 9 });
   });
 
   // Strategy, 2026-12-26: the top of a range is never under the longest wait among the line's own buses that people can board.
@@ -277,8 +277,8 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
       const even = at('0:15 0:45 1:15 1:45 23:15 23:45');
       expect(unevenPeriods(even, [{ late: 30 }], even, [], new Map(), at('25:45')).late).toBeUndefined();
     });
-    it('reads only the evening\u2019s own timetable', () => {
-      expect(unevenPeriods(CTA_49, [{ late: 15 }], CTA_49.map(m => m + 1), [], new Map(), at('25:36')).late).toMatchObject({ longest: 28 });
+    it('reads only the evening\u2019s own timetable: another day\u2019s buses leave today\u2019s number', () => {
+      expect(unevenPeriods(CTA_49, [{ late: 15 }], CTA_49.map(m => m + 1), [], new Map(), at('25:36')).late).toBeUndefined();
     });
     it('counts only the line\u2019s buses after midnight that people can board, to the same last stop', () => {
       const bus = (minutes: number, end = 'last', noPickup?: true) => [{ stopId: 's', minutes, seq: 1, noPickup }, { stopId: end, minutes: minutes + 9, seq: 2, final: true }];
@@ -341,10 +341,21 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     expect(tested({ rangeLow: 8 })).toBeUndefined();
   });
 
-  it('another weekday\u2019s buses under the same sign don\u2019t let a line keep its number', () => {
+  // Strategy, 2026-12-30: "Where the saved row leaves out buses under the line's own sign that leave the stop that day, the line's range and its evenness are
+  // read from all of them. If the full list doesn't hold every bus of the saved row, the line keeps today's number."
+  it('both ends of the range come from every train under the sign (Red Line to Alewife at Andrew, Saturday after 11 PM)', () => {
+    const trains = at('23:05 23:11 23:17 23:23 23:29 23:35 23:41 23:47 23:53 0:00 0:06 0:13 0:20 0:27 0:34 0:40 0:59 1:10 1:28 1:39'), saved = trains.filter((_, i) => i % 2 === 0 || i > 16);
+    expect(unevenPeriods(saved, [{ late: 13 }]).late!.longest).toBeGreaterThan(19);
+    expect(unevenPeriods(saved, [{ late: 13 }], trains).late).toMatchObject({ longest: 19 });
+    // One saved train that the list lacks: another day's timetable, so no range.
+    expect(unevenPeriods([...saved, 24 * 60 + 50], [{ late: 13 }], trains).late).toBeUndefined();
+  });
+
+  it('another weekday\u2019s buses under the same sign leave today\u2019s number', () => {
     // CTA 60 to Cicero & 24th at 18123, after 11 PM: 12:42 and 1:12 on the day the line was read, 12:23, 12:43 and 1:13 on another weekday.
     const own = [1374, 1394, 1414, 42, 72], another = [1374, 1394, 1414, 23, 43, 73];
-    expect(unevenPeriods(own, [{ late: 39 }], another)).toEqual(unevenPeriods(own, [{ late: 39 }]));
+    expect(unevenPeriods(own, [{ late: 39 }]).late).toBeDefined();
+    expect(unevenPeriods(own, [{ late: 39 }], another)).toEqual({});
     expect(unevenPeriods(own, [{ late: 39 }], [...own, 23])).not.toEqual(unevenPeriods(own, [{ late: 39 }]));
   });
 

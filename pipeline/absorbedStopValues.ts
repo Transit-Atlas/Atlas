@@ -117,7 +117,7 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
         const own = [...leaving.get(stopId)!].sort((a, b) => a - b), numbers = [values.allStopPeriodHw[stopId], left?.[stopId]?.periods];
         const [every, endingHere, otherSigns, afterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
         const marks = Object.entries(unevenPeriods(own, numbers, every, endingHere, otherSigns, afterMidnight)).filter(([pk]) => numbers.some(n => n?.[pk as PeriodKey] != null));
-        if (marks.length > 0) uneven[stopId] = { own: withLeavingHours(Object.fromEntries(marks), own) };
+        if (marks.length > 0) uneven[stopId] = { own: withLeavingHours(Object.fromEntries(marks), own, every) };
       }
       if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;
     };

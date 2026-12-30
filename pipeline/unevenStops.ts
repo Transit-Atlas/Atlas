@@ -59,11 +59,16 @@ function filledBy(every: readonly number[], otherSigns: ReadonlyMap<string, read
   return passes.length > 0 ? { signs: signs.map(([sign]) => sign), passes } : undefined;
 }
 
+/** Whether some of these buses aren't in the row's saved list, by clock minute. */
+const leavesSomeOut = (saved: readonly number[], listed: readonly number[]) => { const held = new Set(saved.map(m => m % MINUTES_PER_DAY)); return listed.some(m => !held.has(m % MINUTES_PER_DAY)); };
+
 /**
  * The parts of the day (6 AM to 2 AM) where these departures fail the test, for the fastest of `numbers`. `everyBus`: all the buses the line stands for,
  * where its own list can miss some (createSameSignDepartures). Where those pass for a number, the line keeps it (Strategy, 2026-12-26). They count only
  * where they hold each of its own buses: without one, they are another weekday's timetable (CTA 60 at 18123, after midnight: 12:42 on one, 12:43 on the other).
- * A range's top is never under the longest wait among those and `everyBus`, nor late under that of the evening's own buses and `afterMidnight`, those that follow it
+ * Where the saved row leaves out some of the sign's buses, evenness and both ends of the range are read from all of them, and a list that lacks one of the row's
+ * own leaves today's number (Strategy, 2026-12-30: the Red Line to Alewife at Andrew, Saturday after 11 PM, holds 12 of 20 trains, whose 30-minute wait the others fill).
+ * Else a range's top is never under the longest wait among those and `everyBus`, nor late under that of the evening's own buses and `afterMidnight`, those that follow it
  * (nextMorningVisits). Only the top reads those: which lines get a range doesn't change (NJ Transit 139 at 27427, CTA 49 at 8226; Strategy, 2026-12-26).
  */
 export function unevenPeriods(departures: readonly number[], numbers: readonly PeriodNumbers[], everyBus: readonly number[] = [], endingHere: readonly number[] = [], otherSigns: ReadonlyMap<string, readonly number[]> = new Map(), afterMidnight: readonly number[] = []): Partial<Record<PeriodKey, UnevenStop>> {
@@ -72,14 +77,17 @@ export function unevenPeriods(departures: readonly number[], numbers: readonly P
   for (const pk of Object.keys(PERIODS) as PeriodKey[]) {
     if (pk === 'overnight') continue;
     const { start, end } = PERIODS[pk];
-    const t = collapseBunched(departuresInWindow(sorted, start, end, false));
+    const saved = collapseBunched(departuresInWindow(sorted, start, end, false)), listed = collapseBunched(departuresInWindow(every, start, end, false));
+    const sameDay = saved.every(m => onDay.has(m) || onDay.has(m - MINUTES_PER_DAY) || onDay.has(m + MINUTES_PER_DAY)), partial = leavesSomeOut(saved, listed);
+    if (partial && !sameDay) continue;
+    const t = partial ? listed : saved;
     if (t.length < MIN_SCHEDULE_DEPARTURES) continue;
     const waits = t.slice(1).map((minute, i) => minute - t[i]), longest = Math.max(...waits);
     const read = pooledReadingInWindow(t, start, end), typical = read.typical ?? read.value;
     const shown = numbers.map(n => n?.[pk]).filter((n): n is number => typeof n === 'number');
     if (typical == null) continue;
-    const fastest = Math.min(typical, ...shown), exact = exactMedianHeadwayInWindow(forCrossMidnightWindow([...departures], end), start, end, MIN_SCHEDULE_DEPARTURES, true);
-    const sameDay = t.every(m => onDay.has(m) || onDay.has(m - MINUTES_PER_DAY) || onDay.has(m + MINUTES_PER_DAY)), all = sameDay ? collapseBunched(departuresInWindow(every, start, end, false)) : [];
+    const fastest = Math.min(typical, ...shown), exact = exactMedianHeadwayInWindow(forCrossMidnightWindow([...(partial ? every : departures)], end), start, end, MIN_SCHEDULE_DEPARTURES, true);
+    const all = sameDay ? listed : [];
     // A line keeps its number where any of these lets it: its own buses, those a minute apart taken as one, or every bus it stands for.
     const limits = [slowestFailing(t, exact), upToWithPairs(t), all.length < MIN_SCHEDULE_DEPARTURES ? undefined : slowestFailing(all, exact)].filter(n => n != null);
     const upTo = limits.length > 0 ? Math.min(...limits) : undefined;
@@ -98,11 +106,12 @@ export function unevenPeriods(departures: readonly number[], numbers: readonly P
  * The marks with the hours the line's own buses leave this stop, on each part of the day where the card may give their trips: no range can be shown. The row's
  * hours are read at another stop, so NJ Transit's light rail to Branch Brook Park at 6900, weekday midday, said "4 trips from 9–10 AM" with a train at 2:59 PM.
  */
-export function withLeavingHours(marks: Partial<Record<PeriodKey, UnevenStop>>, own: readonly number[]): Partial<Record<PeriodKey, UnevenStop>> {
-  const sorted = [...own].sort((a, b) => a - b);
+export function withLeavingHours(marks: Partial<Record<PeriodKey, UnevenStop>>, own: readonly number[], everyBus: readonly number[] = []): Partial<Record<PeriodKey, UnevenStop>> {
+  const sorted = [...own].sort((a, b) => a - b), every = [...everyBus].sort((a, b) => a - b);
   return Object.fromEntries((Object.entries(marks) as [PeriodKey, UnevenStop][]).map(([pk, mark]) => {
     if (mark.low > 0 && frequencyShown(mark.low, mark.longest)?.top != null) return [pk, mark];
-    const leaving = departuresInWindow(sorted, PERIODS[pk].start, PERIODS[pk].end, false), hours = [...new Set(leaving.map(minute => Math.floor((minute < PERIODS[pk].start ? minute + MINUTES_PER_DAY : minute) / 60)))];
+    const saved = departuresInWindow(sorted, PERIODS[pk].start, PERIODS[pk].end, false), listed = departuresInWindow(every, PERIODS[pk].start, PERIODS[pk].end, false);
+    const leaving = leavesSomeOut(saved, listed) ? listed : saved, hours = [...new Set(leaving.map(minute => Math.floor((minute < PERIODS[pk].start ? minute + MINUTES_PER_DAY : minute) / 60)))];
     return [pk, hours.length > 0 ? { ...mark, hours, buses: leaving.length } : mark];
   }));
 }

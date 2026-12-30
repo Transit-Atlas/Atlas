@@ -273,8 +273,8 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     const [every, endingHere, otherSigns, afterMidnight, anySignAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
     const ownMarks = unevenPeriods(own, [computePeriodHeadways(own), lonePublished.periodHw[stopId], leavingHere?.periods, leavingHere?.own, rowNumbers], every, endingHere, otherSigns, afterMidnight);
     const towardMarks = Object.fromEntries(Object.entries(towardNumbers ? unevenPeriods(toward, [towardNumbers], toward, [], undefined, anySignAfterMidnight) : {}).filter(([pk]) => towardNumbers![pk as PeriodKey] != null));
-    if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, own);
-    if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, own);
+    if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, own, every);
+    if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, own, every);
     const hours = threeBusHours(own);
     if (Object.keys(hours).length > 0) threeHours[stopId] = hours;
   }
