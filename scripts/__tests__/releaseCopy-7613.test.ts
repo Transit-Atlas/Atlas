@@ -13,6 +13,7 @@ import { jobReadsText } from '../ops/cloudJobData';
 import { KEEP_FREE, LIST_AFTER, listName, type Part, RETRY_MS, releaseCopy, releaseFolderOf, TRIES } from '../ops/releaseCopy';
 
 const MCP = releaseMcpPrefix('r1'), MANIFEST = `${MCP}/${splitPaths.manifest}`;
+const DATES = `${MCP}/${splitPaths.serviceDates}`;
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
 const names = Array.from({ length: 300 }, (_, i) => `${MCP}/agencies/a/rows/${i}.json`);
 
@@ -119,6 +120,31 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
       await expect(job(b).all()).rejects.toThrow('under way or stopped before its end');
       // An older release is not rebuilt: what a rebuild left there on its last day must not stop every job that reads it.
       expect(await job(b, [], { live: async () => releaseMcpPrefix('r2') }).all()).toEqual(right(b));
+    });
+    // CIV-7961: the daily deploy writes the table of dates a second after the manifest, so from then on every job was refused.
+    it('goes on when only the table of dates is newer than the manifest, and still stops when another file is too', async () => {
+      const b = bucket();
+      b.put(DATES, 'dates 1');
+      const first = job(b);
+      expect(await first.all()).toEqual(right(b));
+      expect(await first.read(DATES)).toBe('dates 1');
+      expect(readdirSync(join(first.dir, 'lists'))).toHaveLength(1);
+      b.put(names[200], 'sent, but the manifest is not');
+      await expect(job(b).all()).rejects.toThrow('under way or stopped before its end');
+    });
+    it('gives the table of dates as storage has it now, when it was made again while the job ran or since an earlier job', async () => {
+      const b = bucket();
+      b.put(DATES, 'dates 1');
+      const first = job(b);
+      await first.all();
+      expect(await first.read(DATES)).toBe('dates 1');
+      b.put(DATES, 'dates 2');
+      expect(await first.read(DATES)).toBe('dates 2');
+      const list = readdirSync(join(first.dir, 'lists'))[0], second = job(b, [left(first.dir)], { kept: async name => (list === `${name}.json` ? readFileSync(join(first.dir, 'lists', list), 'utf8') : null) });
+      const lists = b.lists;
+      expect(await second.all()).toEqual(right(b));
+      expect(b.lists).toBe(lists);
+      expect(await second.read(DATES)).toBe('dates 2');
     });
     it('stops after any rebuild if it was given the manifest, which says where the other files are', async () => {
       const b = bucket(), one = job(b);
