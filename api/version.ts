@@ -1,5 +1,4 @@
-import { buildIdFromEnv } from '../shared/buildId.js';
-import { SITE_READS_NAMED_FILES } from '../shared/agencyReuse.js';
+import { buildIdFromEnv, SITE_READS_NAMED_FILES } from '../shared/buildId.js';
 import { jsonResponse, type ApiResponse } from '../shared/http.js';
 
 export default function handler(_req: unknown, res: ApiResponse): void {

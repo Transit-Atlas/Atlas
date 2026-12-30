@@ -45,9 +45,6 @@ export function agencyFileKey(pointer: AgencyFilePointer, slug: string, suffix =
   return `${agencyPrefixFor(pointer, slug, suffix)}/${slug}${suffix}.json`;
 }
 
-/** CIV-7950: what the site's /api/version lists in `reads` once its pages read a file named on its own; a release names one only then. */
-export const SITE_READS_NAMED_FILES = 'agency-files-by-name';
-
 /** The release ids a pointer's agencyReuse names (other than its own), so prune and rollback keep them. */
 export function agencyReuseHolders(pointer: Partial<AgencyFilePointer> | null | undefined): string[] {
   const own = pointer?.releaseId;

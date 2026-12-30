@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import versionHandler from '../../api/version';
-import { agencyFileKey, agencyHolder, agencyReuseHolders, SITE_READS_NAMED_FILES, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { agencyFileKey, agencyHolder, agencyReuseHolders, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { SITE_READS_NAMED_FILES } from '../../shared/buildId';
 import { readReleaseTimetable } from '../../shared/releaseTimetable';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema';
 import { dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, type DataRelease } from '../../src/lib/dataRelease';
