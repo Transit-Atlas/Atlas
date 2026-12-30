@@ -5,6 +5,7 @@
 import type { TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { frequencyShown } from './frequencyDisplay';
+import { tripsInHourRuns } from './keptRowWords';
 import { isLongWait } from './oneLongWait';
 import { stopRowHeadway, stopRowRangeLow, type StopBranch } from './stopRowFigures';
 import type { UnevenAtStop, UnevenFill } from './unevenStops';
@@ -46,6 +47,9 @@ export function testStopRows(rows: Iterable<StopBranch & UnevenMarks>, period: P
     // longest wait is a long one beside it (Strategy, 2026-12-30: NJ Transit 128 at 3108, weekday 6–9 AM, "every 2" with waits up to 7, never "90 trips").
     if (mark.low > 0 && !isLongWait(longest, Math.round(shown))) continue;
     row.uneven = 'no number';
+    // Its trips keep their count and take the hours its own buses leave this stop: the row's are read at another one.
+    const trips = Number(row.tripsText?.match(/^(\d+) trips? from /)?.[1] ?? 0), words = trips && mark.hours ? tripsInHourRuns(mark.hours, period, trips) : null;
+    if (words) row.tripsText = words;
   }
 }
 

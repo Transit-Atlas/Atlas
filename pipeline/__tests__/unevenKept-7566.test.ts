@@ -1,8 +1,12 @@
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import type { PeriodKey } from '../../shared/config';
 import type { StopBranch } from '../../shared/stopRowFigures';
 import { testStopRows, type UnevenMarks } from '../../shared/unevenStopRows';
-import { unevenPeriods } from '../unevenStops';
+import { packUneven, unevenAt } from '../../shared/unevenStops';
+import { attachStopEdges, extractStopEdges } from '../../shared/stopEdges';
+import { processGtfsBuffer } from '../process-core';
+import { unevenPeriods, withLeavingHours } from '../unevenStops';
 
 // CIV-7566 (Strategy, 2026-12-30): "Where a stop card line of four or more buses comes unevenly and no range can be shown, it keeps today's number if its
 // longest wait isn't a long one beside that number. Otherwise it gives its trips and hours." Real NJ Transit buses, week of December 28, 2026.
@@ -48,4 +52,58 @@ describe('a stop card line that comes unevenly with no range to show (CIV-7566)'
   it('a range that can be shown is still shown', () => {
     expect(tested(14, 'amPeak', { own: { amPeak: { low: 13, longest: 21 } } })).toEqual({ low: 14, longest: 21 });
   });
+});
+
+// The row's hours are read at its measuring stop, where the same buses can come in another hour.
+describe('the hours of a line that gives its trips are its own buses\u2019 at this stop (CIV-7566)', () => {
+  /** The line's words, from the marks as the stop-times file holds them. */
+  const words = (times: string, today: number, period: PeriodKey, said: string) => {
+    const own = at(times), marks = withLeavingHours(unevenPeriods(own, [{ [period]: today }]), own);
+    const saved = unevenAt(packUneven({ s: { own: marks } }, ['r', 's']), ['r', 's'], ['s'])!.s;
+    const row = { rKey: '1', headsign: 'A', directionId: 0, service: { value: today, byPeriod: { [period]: today } }, rowHeadway: today, tripsText: said, marks: saved } as unknown as StopBranch & UnevenMarks;
+    testStopRows([row], period);
+    return row.uneven === 'no number' ? row.tripsText!.replace(/[\u2060\u00a0]/g, ' ') : row.uneven;
+  };
+
+  it('Newark Light Rail to Branch Brook Park at 6900, weekday 9 AM to 3 PM, names its 2:59 PM train', () => {
+    expect(words('9:00 9:15 9:20 14:59', 15, 'midday', '4 trips from 9 – 10 AM')).toBe('4 trips from 9 – 10 AM and 2 – 3 PM');
+  });
+
+  it('three buses too, on NJ Transit 71 at 28662, weekday 6–9 AM', () => {
+    expect(words('6:20 6:41 8:48', 74, 'amPeak', '3 trips from 6 – 8 AM')).toBe('3 trips from 6 – 7 AM and 8 – 9 AM');
+  });
+
+  it('after midnight', () => {
+    // The build may hold a bus after midnight as 1:50 or as 25:50.
+    expect(words('23:10 23:20 1:50', 80, 'late', '3 trips from 11 PM – 12 AM')).toBe('3 trips from 11 PM – 12 AM and 1 – 2 AM');
+    expect(words('23:10 23:20 25:50', 80, 'late', '3 trips from 11 PM – 12 AM')).toBe('3 trips from 11 PM – 12 AM and 1 – 2 AM');
+  });
+
+  it('keeps the count, and words with no count', () => {
+    expect(words('9:00 9:15 9:20 14:59', 15, 'midday', '5 trips from 9 – 10 AM')).toBe('5 trips from 9 – 10 AM and 2 – 3 PM');
+    expect(words('9:00 9:15 9:20 14:59', 15, 'midday', 'Irregular')).toBe('Irregular');
+  });
+
+  it('a mark that gives a range holds no hours', () => {
+    const own = at('6:09 6:32 6:52 7:12 7:32 7:38 7:48 7:52 8:07 8:22 8:24 8:31 8:35 8:37 8:52');
+    expect(withLeavingHours(unevenPeriods(own, [{ amPeak: 13 }]), own).amPeak).toEqual({ low: 13, longest: 23 });
+  });
+
+  it('the build saves them for the stop, not the row', async () => {
+    const zip = new JSZip(), hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
+    const starts = at('8:20 8:40 9:05 9:20 13:50 15:30 16:30 17:30'), trips: string[] = [], times: string[] = [];
+    starts.forEach(m => { trips.push(`r,day,t${m},Terminal,0,sh`); ['a', 'b', 'c'].forEach((stop, i) => times.push(`t${m},${hhmm(m + i * 25)},${hhmm(m + i * 25)},${stop},${i + 1}`)); });
+    zip.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\nx,X,http://x.example,America/Chicago\n');
+    zip.file('routes.txt', 'route_id,agency_id,route_short_name,route_long_name,route_type\nr,x,49,Western,3\n');
+    zip.file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\na,A,41.80,-87.68\nb,B,41.82,-87.68\nc,C,41.84,-87.68\n');
+    zip.file('shapes.txt', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nsh,41.80,-87.68,1\nsh,41.82,-87.68,2\nsh,41.84,-87.68,3\n');
+    zip.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nday,1,1,1,1,1,0,0,20261201,20270228\n');
+    zip.file('trips.txt', ['route_id,service_id,trip_id,trip_headsign,direction_id,shape_id', ...trips].join('\n'));
+    zip.file('stop_times.txt', ['trip_id,arrival_time,departure_time,stop_id,stop_sequence', ...times].join('\n'));
+    const { geojson } = await processGtfsBuffer(await zip.generateAsync({ type: 'nodebuffer' }), undefined, { slug: 'x' });
+    const features = JSON.parse(geojson).features, file = extractStopEdges(features);
+    const hoursAt = (stop: string) => (attachStopEdges(features as Array<{ properties: Record<string, any> }>, file, [stop]).find(f => f.properties.day === 'Weekday' && f.properties.stopUneven)?.properties.stopUneven[stop].own.midday.hours);
+    // From b the buses leave 25 minutes later: 9:05, 9:30, 9:45 and 2:15, where a has 9:05, 9:20 and 1:50.
+    expect([hoursAt('a'), hoursAt('b')]).toEqual([[9, 13], [9, 14]]);
+  }, 60_000);
 });

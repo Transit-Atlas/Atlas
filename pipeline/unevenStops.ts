@@ -8,6 +8,7 @@ import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../shared/config.js';
 import { averageGap, collapseBunched, gapFitsMean, gapFitsValue, rangeLowEnd } from '../shared/combinedService.js';
 import { LONE_PAIR_MAX_MINUTES, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { MINUTES_PER_DAY } from '../shared/rules/periods.js';
+import { frequencyShown } from '../shared/frequencyDisplay.js';
 import type { UnevenFill, UnevenStop } from '../shared/unevenStops.js';
 import { departuresInWindow, exactMedianHeadwayInWindow, forCrossMidnightWindow } from './headway/windows.js';
 import { pooledReadingInWindow } from './stopPools.js';
@@ -91,6 +92,19 @@ export function unevenPeriods(departures: readonly number[], numbers: readonly P
     out[pk] = { low: t.length < MIN_CARD_ROW_DEPARTURES ? 0 : Math.round(rangeLowEnd(typical, waits)), longest: Math.round(top), ...(upTo != null ? { upTo } : {}), ...(fill ? { fill } : {}) };
   }
   return out;
+}
+
+/**
+ * The marks with the hours the line's own buses leave this stop, on each part of the day where the card may give their trips: no range can be shown. The row's
+ * hours are read at another stop, so NJ Transit's light rail to Branch Brook Park at 6900, weekday midday, said "4 trips from 9–10 AM" with a train at 2:59 PM.
+ */
+export function withLeavingHours(marks: Partial<Record<PeriodKey, UnevenStop>>, own: readonly number[]): Partial<Record<PeriodKey, UnevenStop>> {
+  const sorted = [...own].sort((a, b) => a - b);
+  return Object.fromEntries((Object.entries(marks) as [PeriodKey, UnevenStop][]).map(([pk, mark]) => {
+    if (mark.low > 0 && frequencyShown(mark.low, mark.longest)?.top != null) return [pk, mark];
+    const hours = [...new Set(departuresInWindow(sorted, PERIODS[pk].start, PERIODS[pk].end, false).map(minute => Math.floor((minute < PERIODS[pk].start ? minute + MINUTES_PER_DAY : minute) / 60)))];
+    return [pk, hours.length > 0 ? { ...mark, hours } : mark];
+  }));
 }
 
 /** What createSameSignDepartures gives for a line at a stop. */

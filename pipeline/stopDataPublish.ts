@@ -3,7 +3,7 @@
  * piece readings and per-stop grades a feature carries. Moved verbatim; the context holds what the code read as closure values.
  */
 import type { UnevenStops } from '../shared/unevenStops.js';
-import { unevenPeriods, type SameSignBuses } from './unevenStops.js';
+import { unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
 import { branchEndOverride, type BranchEndOverride } from './branchEnds.js';
 import { projectStopsOntoShape } from './geometry.js';
 import { stopReading } from './drawnStops.js';
@@ -270,8 +270,8 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     const [every, endingHere, otherSigns, afterMidnight, anySignAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
     const ownMarks = unevenPeriods(own, [computePeriodHeadways(own), lonePublished.periodHw[stopId], leavingHere?.periods, leavingHere?.own, rowNumbers], every, endingHere, otherSigns, afterMidnight);
     const towardMarks = Object.fromEntries(Object.entries(towardNumbers ? unevenPeriods(toward, [towardNumbers], toward, [], undefined, anySignAfterMidnight) : {}).filter(([pk]) => towardNumbers![pk as PeriodKey] != null));
-    if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = ownMarks;
-    if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = towardMarks;
+    if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, own);
+    if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, own);
   }
   if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;
   // CIV-1959 B2 (ATLAS_PIECE_READING=1, off by default): each piece's one reading, for the map's stretch colour. A parallel
