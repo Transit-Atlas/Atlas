@@ -4,6 +4,7 @@
  * by row and stop the same marks made that file 19 to 48% larger.
  */
 import type { PeriodKey } from './config.js';
+import { isAtPlaces, stopPlaces } from './stopPlaces.js';
 
 /**
  * The range a line gives: its usual wait to its longest, in minutes; `low` 0 where it has too few buses for a number. `upTo` is the slowest number that
@@ -27,22 +28,20 @@ export type PackedUneven = { [K in keyof UnevenAtStop]?: Partial<Record<PeriodKe
 const KINDS = ['own', 'toward'] as const;
 
 export function packUneven(stops: UnevenStops, order: readonly string[]): PackedUneven {
-  const place = new Map(order.map((id, i) => [id, i])), out: PackedUneven = {}, signs: string[] = [];
+  const out: PackedUneven = {}, signs: string[] = [];
   const signAt = (sign: string) => { const i = signs.indexOf(sign); return i >= 0 ? i : signs.push(sign) - 1; };
   for (const kind of KINDS) {
-    const at = new Map<string, { places: number[]; others: string[] }>();
+    const at = new Map<string, string[]>();
     for (const [stopId, marks] of Object.entries(stops)) {
       for (const [period, { low, longest, upTo, fill, hours }] of Object.entries(marks[kind] ?? {})) {
         const filled = fill ? `~${fill.signs.map(signAt).join('.')}:${fill.passes.map(([choice, n]) => `${choice}=${n}`).join(',')}` : '';
-        const id = `${period} ${low}-${longest}${upTo == null ? '' : `<${upTo}`}${filled}${hours ? `@${hours.join('.')}` : ''}`, group = at.get(id) ?? { places: [], others: [] }, i = place.get(stopId);
-        if (i == null) group.others.push(`=${stopId}`); else group.places.push(i);
-        at.set(id, group);
+        const id = `${period} ${low}-${longest}${upTo == null ? '' : `<${upTo}`}${filled}${hours ? `@${hours.join('.')}` : ''}`;
+        at.set(id, [...(at.get(id) ?? []), stopId]);
       }
     }
-    for (const [id, { places, others }] of at) {
-      const [period, range] = id.split(' ') as [PeriodKey, string], runs: number[][] = [];
-      for (const i of places.sort((a, b) => a - b)) { const run = runs.at(-1); if (run && i === run[1] + 1) run[1] = i; else runs.push([i, i]); }
-      ((out[kind] ??= {})[period] ??= {})[range] = [...runs.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)), ...others].join(',');
+    for (const [id, stopIds] of at) {
+      const [period, range] = id.split(' ') as [PeriodKey, string];
+      ((out[kind] ??= {})[period] ??= {})[range] = stopPlaces(stopIds, order);
     }
   }
   if (signs.length > 0) out.signs = signs;
@@ -52,19 +51,11 @@ export function packUneven(stops: UnevenStops, order: readonly string[]): Packed
 /** The marks at `stopIds`; undefined where there are none. */
 export function unevenAt(packed: PackedUneven, order: readonly string[], stopIds: readonly string[]): UnevenStops | undefined {
   let out: UnevenStops | undefined;
-  // A loop's stop is in the order twice; it is packed by its last place.
-  const place = new Map(order.map((id, i) => [id, i]));
   for (const stopId of stopIds) {
-    const i = place.get(stopId);
     for (const kind of KINDS) {
       for (const [period, ranges] of Object.entries(packed[kind] ?? {}) as [PeriodKey, Record<string, string>][]) {
         for (const [range, stops] of Object.entries(ranges)) {
-          const here = stops.split(',').some(part => {
-            if (part.startsWith('=')) return part.slice(1) === stopId;
-            const [from, to = from] = part.split('-').map(Number);
-            return i != null && i >= from && i <= to;
-          });
-          if (!here) continue;
+          if (!isAtPlaces(stops, order, stopId)) continue;
           const [all, leaving] = range.split('@'), [waits, filled] = all.split('~'), [low, longest, upTo] = waits.split(/[-<]/).map(Number), [names, choices] = filled?.split(':') ?? [];
           const fill = filled ? { signs: names.split('.').map(n => packed.signs![Number(n)]), passes: choices.split(',').map(c => c.split('=').map(Number) as [number, number]) } : undefined;
           (((out ??= {})[stopId] ??= {})[kind] ??= {})[period] = { low, longest, ...(upTo != null ? { upTo } : {}), ...(fill ? { fill } : {}), ...(leaving ? { hours: leaving.split('.').map(Number) } : {}) };

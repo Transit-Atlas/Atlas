@@ -2,7 +2,9 @@
  * Publishing a drawn line's stop data (CIV-4116, split out of process-core.ts): the stop list, stop order, stop period values,
  * piece readings and per-stop grades a feature carries. Moved verbatim; the context holds what the code read as closure values.
  */
+import type { ThreeBusHours } from '../shared/stopThreeHours.js';
 import type { UnevenStops } from '../shared/unevenStops.js';
+import { threeBusHours } from './threeBusHours.js';
 import { unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
 import { branchEndOverride, type BranchEndOverride } from './branchEnds.js';
 import { projectStopsOntoShape } from './geometry.js';
@@ -265,6 +267,7 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
   // CIV-7566: where the buses behind a line's number don't come evenly. Every number the line can take is weighed (its own, else the stop's and the row's;
   // its destination's); extractStopEdges takes this off the row before it is published.
   const uneven: UnevenStops = { ...(feature.properties.stopUneven as UnevenStops | undefined) }, rowNumbers = feature.properties.headwayByPeriod as Partial<Record<PeriodKey, number | null>> | undefined;
+  const threeHours: ThreeBusHours = {};
   for (const { stopId } of onShape) {
     const own = [...new Set(ctx.ownLeavingAt?.(stopId) ?? headsignMap?.get(stopId) ?? [])].sort((a, b) => a - b), leavingHere = (feature.properties.stopLeavingValues as Record<string, StopLeavingValues> | undefined)?.[stopId], towardNumbers = towardStops?.[stopId], toward = towardAt.get(stopId) ?? [];
     const [every, endingHere, otherSigns, afterMidnight, anySignAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
@@ -272,8 +275,11 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     const towardMarks = Object.fromEntries(Object.entries(towardNumbers ? unevenPeriods(toward, [towardNumbers], toward, [], undefined, anySignAfterMidnight) : {}).filter(([pk]) => towardNumbers![pk as PeriodKey] != null));
     if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, own);
     if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, own);
+    const hours = threeBusHours(own);
+    if (Object.keys(hours).length > 0) threeHours[stopId] = hours;
   }
   if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;
+  if (Object.keys(threeHours).length > 0) feature.properties.stopThreeBusHours = threeHours;
   // CIV-1959 B2 (ATLAS_PIECE_READING=1, off by default): each piece's one reading, for the map's stretch colour. A parallel
   // field: no stop's own published value above changes. Stops that break off, or already read the piece value, have no entry.
   if (pieceReading && departurePooled && ownMember) {

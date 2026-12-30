@@ -13,6 +13,7 @@ import type { LeavingHoursByStop } from './leavingHours.js';
 import type { PeriodEdge } from './periodEdge.js';
 import type { PieceTreatment } from './pieceReadings.js';
 import { GRACE_MINUTES, GRACE_PERCENT } from './rules/frequency.js';
+import { packThreeBusHours, threeBusHoursAt, type PackedThreeBusHours, type ThreeBusHours } from './stopThreeHours.js';
 import { packUneven, unevenAt, type PackedUneven, type UnevenStops } from './unevenStops.js';
 
 /** [first, last, count]: first and last departure in minutes since midnight (GTFS, past 1440 after midnight), and the trips. */
@@ -78,6 +79,8 @@ export interface AgencyStopEdges {
   ownLeaving?: true;
   /** CIV-7566: where a row's buses don't come evenly at a stop, by row key (shared/unevenStopRows.ts). Missing on files built before it. */
   uneven?: Record<string, PackedUneven>;
+  /** CIV-6924: the hours a row's 3 buses leave a stop, by row key, where the stop has no times of its own for them (stopThreeHours.ts). Missing on files built before it. */
+  threeBuses?: Record<string, PackedThreeBusHours>;
 }
 
 type Props = Record<string, unknown>;
@@ -102,7 +105,7 @@ export function emptyAgencyStopEdges(): AgencyStopEdges {
 export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEdges {
   const keys = sectionKeys(features);
   const edges: AgencyStopEdges['edges'] = {};
-  const uneven: NonNullable<AgencyStopEdges['uneven']> = {};
+  const uneven: NonNullable<AgencyStopEdges['uneven']> = {}, threeBuses: NonNullable<AgencyStopEdges['threeBuses']> = {};
   features.forEach((f, i) => {
     const p = f.properties;
     if (!p) return;
@@ -110,6 +113,12 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
     if (p.stopUneven !== undefined) {
       if (key) uneven[key] = packUneven(p.stopUneven as UnevenStops, (p.stopOrder as string[] | undefined) ?? []);
       delete p.stopUneven;
+    }
+    if (p.stopThreeBusHours !== undefined) {
+      const edgesHere = p.stopPeriodEdges as Record<string, StopEdgesByPeriod> | undefined, unsaid: ThreeBusHours = {};
+      for (const [stopId, periods] of Object.entries(p.stopThreeBusHours as ThreeBusHours)) for (const [pk, hours] of Object.entries(periods) as [PeriodKey, [number, number]][]) if (edgesHere?.[stopId]?.[pk]?.[2] !== 3) (unsaid[stopId] ??= {})[pk] = hours;
+      if (key && Object.keys(unsaid).length > 0) threeBuses[key] = packThreeBusHours(unsaid, (p.stopOrder as string[] | undefined) ?? []);
+      delete p.stopThreeBusHours;
     }
     if (p.stopPeriodEdges === undefined) return;
     if (key) {
@@ -119,7 +128,7 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
     }
     delete p.stopPeriodEdges;
   });
-  return { version: 1, edges, ...(Object.keys(uneven).length > 0 ? { uneven } : {}) };
+  return { version: 1, edges, ...(Object.keys(uneven).length > 0 ? { uneven } : {}), ...(Object.keys(threeBuses).length > 0 ? { threeBuses } : {}) };
 }
 
 /**
@@ -130,7 +139,7 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
 export function attachStopEdges<F extends Feature>(features: readonly F[], file: AgencyStopEdges | null | undefined, stopIds: Iterable<string>): F[] {
   if (!file || file.version !== 1) return [...features];
   const ids = [...stopIds];
-  if (!file.uneven && !ids.some(id => file.edges[id])) return [...features];
+  if (!file.uneven && !file.threeBuses && !ids.some(id => file.edges[id])) return [...features];
   const keys = sectionKeys(features);
   return features.map((f, i) => {
     const key = keys[i];
@@ -140,7 +149,8 @@ export function attachStopEdges<F extends Feature>(features: readonly F[], file:
       const entry = file.edges[id]?.[key];
       if (entry) (own ??= {})[id] = entry;
     }
-    const uneven = file.uneven?.[key] ? unevenAt(file.uneven[key], (f.properties.stopOrder as string[] | undefined) ?? [], ids) : undefined;
-    return own || uneven ? { ...f, properties: { ...f.properties, ...(own ? { stopPeriodEdges: own } : {}), ...(uneven ? { stopUneven: uneven } : {}) } } : f;
+    const order = (f.properties.stopOrder as string[] | undefined) ?? [], uneven = file.uneven?.[key] ? unevenAt(file.uneven[key], order, ids) : undefined;
+    const three = file.threeBuses?.[key] ? threeBusHoursAt(file.threeBuses[key], order, ids) : undefined;
+    return own || uneven || three ? { ...f, properties: { ...f.properties, ...(own ? { stopPeriodEdges: own } : {}), ...(uneven ? { stopUneven: uneven } : {}), ...(three ? { stopThreeBusHours: three } : {}) } } : f;
   });
 }

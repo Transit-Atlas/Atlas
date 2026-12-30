@@ -5,7 +5,7 @@ import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/freque
 import { stopRowHeadway, stopRowRangeLow, type StopBranch } from './stopRowFigures';
 
 /** A row's own buses at the stop in the period, with the wait they give (null for one or two) and their first and last times where known. */
-export type OwnRead = { buses: number; figure: number | null; edge?: readonly [number, number, number]; /** Two patterns gave the same reading. */ repeated?: true };
+export type OwnRead = { buses: number; figure: number | null; edge?: readonly [number, number, number]; /** First and last hour of exactly 3 buses, where the stop has no such times (stopThreeHours.ts). */ hours?: readonly [number, number]; /** Two patterns gave the same reading. */ repeated?: true };
 
 /**
  * Two patterns' readings as the row's one. Patterns to one destination often each hold the destination's whole count (GO 12 to Niagara Falls,
@@ -20,13 +20,13 @@ export function joinOwnReads(a: OwnRead | undefined, b: OwnRead | undefined): Ow
 
 /**
  * The buses' count and the one span they run in at this stop, as on the route card (CIV-6775): first to last bus's hour. Null where the
- * stop has no times of its own for exactly these buses (stopPeriodEdges in pipeline/stopDeparturesToward.ts leaves them out where they read
- * as the measuring stop's), so no hour is named without a bus: the row's own hours are its last stop's (TriMet 17's
+ * stop has neither times of its own for exactly these buses (stopPeriodEdges in pipeline/stopDeparturesToward.ts leaves them out where they read
+ * as the measuring stop's) nor the hours of its 3 (stopThreeHours.ts), so no hour is named without a bus: the row's own hours are its last stop's (TriMet 17's
  * 10:20 PM bus from 2684 gets there at 11:10, past the evening).
  */
 function ownHoursWords(own: OwnRead, period: Exclude<TimePeriod, 'all'>): string | null {
-  const [first, last, count] = own.edge ?? [];
-  return first == null || last == null || count !== own.buses ? null : tripsInHours({ [Math.floor(first / 60)]: 1, [Math.floor(last / 60)]: 1 }, period, own.buses);
+  const [first, last, count] = own.edge ?? [], hours = first != null && last != null && count === own.buses ? [Math.floor(first / 60), Math.floor(last / 60)] : own.hours;
+  return hours ? tripsInHours({ [hours[0]]: 1, [hours[1]]: 1 }, period, own.buses) : null;
 }
 
 /**

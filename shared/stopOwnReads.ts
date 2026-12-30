@@ -26,5 +26,5 @@ export function stopOwnTripsFigure(p: ShapeProperties, stopId: string, period: T
 /** Those buses with the wait and times they give (CIV-6924); undefined where the stop has no counts. */
 export function ownReadAt(p: ShapeProperties, stopId: string, period: TimePeriod): OwnRead | undefined {
   const figure = stopOwnTripsFigure(p, stopId, period);
-  return figure === undefined ? undefined : { buses: ownTripsAtStop(p, stopId, period as PeriodKey) ?? 0, figure, edge: stopPeriodEdge(p, stopId, period as PeriodKey) };
+  return figure === undefined ? undefined : { buses: ownTripsAtStop(p, stopId, period as PeriodKey) ?? 0, figure, edge: stopPeriodEdge(p, stopId, period as PeriodKey), hours: p.stopThreeBusHours?.[stopId]?.[period as PeriodKey] };
 }
