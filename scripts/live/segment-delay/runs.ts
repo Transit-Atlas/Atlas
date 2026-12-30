@@ -22,7 +22,7 @@ export const snapshotTimes: number[] = [];
 export const snapshotQuality: { ts: number; vehicles: number; newest: number }[] = [];
 /** GTFS service date: trips after midnight (before the service-day end, 6 a.m., CIV-5478) belong to the previous day. */
 export const serviceDateOf = (t: number) => { const l = local(t); return serviceDateAtLocal(l.date, l.hour, LIVE.serviceDayEndHour); };
-/** CIV-7398: the number a report's run goes by, in the day's own timetable, or the next morning's (tripIdFor). One list for every timetable joined a trip as the newest one joins that number. */
+/** CIV-7398: the number a report's run goes by, in the day's own timetable, or the next morning's (tripOfRun). One list for every timetable joined a trip as the newest one joins that number. */
 function runTripNumber(raw: string, t: number): string {
   if (!pieceNumbers.has(raw)) return raw;
   for (const date of [serviceDateOf(t), local(t).date]) {
@@ -95,18 +95,31 @@ function runServiceDate(t: number, tripId: string): string {
 }
 
 /**
- * Transit-Atlas/Atlas-Internal#2275: the timetable a run's trip number is looked up in is the one of the day its trip starts, as
+ * The trip a run is on, and its service date. Transit-Atlas/Atlas-Internal#2275: its number is looked up in the timetable of the day the trip starts, as
  * runServiceDate says, not of the clock's day: a bus out before the service day's end on the first morning of a new timetable
  * (Halifax, 2026-11-30: 120 runs) is on a trip only the new one has. With the number in both, the start nearest its first report wins.
+ * CIV-7398: a trip counts only on a day its own timetable covers. A number only the other day's timetable has is no trip of this one's.
  */
-function tripIdFor(t: number, raw: string): string {
+function tripOfRun(t: number, raw: string): { tripId: string; date: string } {
   const clock = serviceDateOf(t), today = local(t).date;
-  const own = prefixedId(FEEDS, feedForDate(FEEDS, clock), raw), next = prefixedId(FEEDS, feedForDate(FEEDS, today), raw);
-  if (next === own) return own;
+  const idOn = (date: string) => prefixedId(FEEDS, feedForDate(FEEDS, date), raw);
+  const own = idOn(clock), next = idOn(today);
   const known = (id: string) => tripById.has(id) || excludedTripIds.has(id);
-  if (!known(own) || !known(next)) return known(next) ? next : own;
-  const off = (id: string, d: string) => { const start = timesByTrip.get(id)?.[0]?.dep; return start == null ? Infinity : Math.abs(serviceDayStart(d) + start - t); };
-  return off(next, today) < off(own, clock) ? next : own;
+  const startOf = (id: string) => timesByTrip.get(id)?.[0]?.dep;
+  const dateOf = (id: string, day: string) => (startOf(id) == null ? day : runServiceDate(t, id));
+  const ownDate = dateOf(own, clock), nextDate = dateOf(next, today);
+  if (next === own) return { tripId: own, date: idOn(ownDate) === own ? ownDate : clock };
+  const ownFits = known(own) && idOn(ownDate) === own, nextFits = known(next) && idOn(nextDate) === next;
+  if (ownFits && nextFits) {
+    const off = (id: string, d: string) => { const start = startOf(id); return start == null ? Infinity : Math.abs(serviceDayStart(d) + start - t); };
+    return off(next, today) < off(own, clock) ? { tripId: next, date: nextDate } : { tripId: own, date: ownDate };
+  }
+  if (ownFits) return { tripId: own, date: ownDate };
+  if (nextFits) return { tripId: next, date: nextDate };
+  // Neither day has this trip. The number is given as the timetable without it knows it, so the run is on no timetable trip.
+  if (known(own) && !known(next)) return { tripId: next, date: ownDate };
+  if (known(next) && !known(own)) return { tripId: own, date: nextDate };
+  return known(next) ? { tripId: next, date: today } : { tripId: own, date: clock };
 }
 
 export let runsTotal = 0, runsMatched = 0, runsUnmatched = 0, runsExcluded = 0;
@@ -159,8 +172,8 @@ for (const [key, samples] of runs) {
   const [vehicle, raw] = key.split('|');
   if (!samples.length) continue;
   const first = samples.reduce((a, b) => (b.t < a.t ? b : a));
-  const id = tripIdFor(first.t, raw);
-  const k = `${runServiceDate(first.t, id)}|${id}`;
+  const { tripId, date } = tripOfRun(first.t, raw);
+  const k = `${date}|${tripId}`;
   (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
 }
 /** CIV-7398: per service date, the trips measured on that day's own timetable (its trip, its line and its stops), and on another one. */
@@ -177,8 +190,7 @@ for (const [key, samples] of runs) {
     start = i;
     runsTotal++;
     // The position feed's trip number belongs to the timetable in force on the run's service date.
-    const tripId = tripIdFor(run[0].t, rawTripId);
-    const runDate = runServiceDate(run[0].t, tripId);
+    const { tripId, date: runDate } = tripOfRun(run[0].t, rawTripId);
     allRunDates.add(runDate);
     if (excludedTripIds.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'excluded' });
     else if (!tripById.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'no_timetable_trip' });
