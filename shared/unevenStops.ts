@@ -4,7 +4,7 @@
  * by row and stop the same marks made that file 19 to 48% larger.
  */
 import type { PeriodKey } from './config.js';
-import { isAtPlaces, stopPlaces } from './stopPlaces.js';
+import { isAtPackedPlaces, packedPlaces } from './packedPlaces.js';
 
 /**
  * The range a line gives: its usual wait to its longest, in minutes; `low` 0 where it has too few buses for a number. `upTo` is the slowest number that
@@ -41,7 +41,7 @@ export function packUneven(stops: UnevenStops, order: readonly string[]): Packed
     }
     for (const [id, stopIds] of at) {
       const [period, range] = id.split(' ') as [PeriodKey, string];
-      ((out[kind] ??= {})[period] ??= {})[range] = stopPlaces(stopIds, order);
+      ((out[kind] ??= {})[period] ??= {})[range] = packedPlaces(stopIds, order);
     }
   }
   if (signs.length > 0) out.signs = signs;
@@ -55,7 +55,7 @@ export function unevenAt(packed: PackedUneven, order: readonly string[], stopIds
     for (const kind of KINDS) {
       for (const [period, ranges] of Object.entries(packed[kind] ?? {}) as [PeriodKey, Record<string, string>][]) {
         for (const [range, stops] of Object.entries(ranges)) {
-          if (!isAtPlaces(stops, order, stopId)) continue;
+          if (!isAtPackedPlaces(stops, order, stopId)) continue;
           const [all, leaving] = range.split('@'), [waits, filled] = all.split('~'), [low, longest, upTo] = waits.split(/[-<]/).map(Number), [names, choices] = filled?.split(':') ?? [], [buses, hours] = leaving?.split(':') ?? [];
           const fill = filled ? { signs: names.split('.').map(n => packed.signs![Number(n)]), passes: choices.split(',').map(c => c.split('=').map(Number) as [number, number]) } : undefined;
           (((out ??= {})[stopId] ??= {})[kind] ??= {})[period] = { low, longest, ...(upTo != null ? { upTo } : {}), ...(fill ? { fill } : {}), ...(hours ? { hours: hours.split('.').map(Number), buses: Number(buses) } : {}) };
