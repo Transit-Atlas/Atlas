@@ -87,7 +87,14 @@ describe('the check sees each of the old compare\'s faults', () => {
     expect((await differences(at, code, compare)).wrong).not.toEqual([]);
   });
   it('leaving out a stop only a branch serves', async () => {
-    expect((await differences(cut('barta'), code, { ...code, open: () => null as never })).wrong).not.toEqual([]);
+    // A second route on the same branch stays on the card, so only the 17's own line is missing.
+    const at = cut('barta'), beside = at.features.map(f => (f.geometry?.type === 'Point'
+      ? { ...f, properties: { ...f.properties, routeIds: [...(f.properties!.routeIds as string[]), '99'] } } : { ...f, properties: { ...f.properties, routeId: '99', routeShortName: '99' } }));
+    const two = { ...at, features: [...at.features.filter(f => f.geometry?.type !== 'Point'), ...beside] };
+    expect((await differences(two, code)).wrong).toEqual([]);
+    const { lines, wrong } = await differences(two, code, { ...code, lines: (...args) => code.lines(...args).filter(r => r.route.shortName !== '17') as never });
+    expect(wrong).not.toEqual([]);
+    expect(lines).toBeGreaterThan(0);
   });
   it('leaving out a route with no value there', async () => {
     expect((await differences(cut('abqride'), code, { ...code, lines: (...args) => code.lines(...args).map(r => ({ ...r, noNumber: undefined })) as never })).wrong).not.toEqual([]);

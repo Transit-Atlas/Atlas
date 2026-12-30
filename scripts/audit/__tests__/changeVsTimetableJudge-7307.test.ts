@@ -84,6 +84,16 @@ describe('a stop card line', () => {
     expect(compareLines(timetable, before, after).change).toBe('closer');
     expect(compareLines(timetable, { ...before, cardStops: undefined }, { ...after, cardStops: undefined }).change).not.toBe('closer');
   });
+  it('is judged at the platform the card reads, not the first with a bus, whichever was opened (CIV-7684)', () => {
+    // One 7:10 bus leaves platform A2; the rest leave B, every 10 minutes.
+    const [early] = timetable.feed.departures.get('B')!, departures = new Map([...timetable.feed.departures, ['A2', [{ ...early, min: 430 }]]]);
+    const t = { ...timetable, feed: { ...timetable.feed, departures, stopIds: new Set([...timetable.feed.stopIds, 'A2']) } };
+    for (const cardStops of [['A2', 'B'], ['B', 'A2']]) {
+      const at = (words: string) => line(words, { stop: cardStops[0], cardStops, stopCard: true });
+      expect(compareLines(t, at('every 30 min'), at('every 10 min until 8:00 AM')).change).toBe('closer');
+      expect(compareLines(t, at('every 10 min until 8:00 AM'), at('1 trip from 7–8 AM')).change).not.toBe('closer');
+    }
+  });
 });
 
 describe('a timetable that changes soon after the release date', () => {
