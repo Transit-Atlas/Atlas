@@ -114,6 +114,19 @@
   "lastFeedContentKey": "614c4ebd1c9590fc",
   "lastTimetableKey": "2037581192df55b6",
   "timetableChangedAt": "20261116",
+  "bareEndTimes": [
+    {
+      "route": "Blue",
+      "day": "Weekday",
+      "period": "evening",
+      "stopIds": [
+        "apzS"
+      ],
+      "reason": "The time would be 8:58 PM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "5e900e9e8dcaa573",
   "historyWaiting": "holiday",
   "lastServiceStart": "20260906"

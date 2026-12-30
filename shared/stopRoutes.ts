@@ -4,7 +4,6 @@ import { buildSharedStopIndex } from './sharedStops';
 import { partPeriodText, periodEdgeText } from './effectiveHeadway';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { noNumberRowLabel } from './noticeCopy';
-import { routeCardSharedStretchEdge } from './routeCardRows';
 import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './stretchCard';
 import { overnightRowNumber } from './routeCardRowValue';
 import { ownOvernightTripsAt } from './stopOvernightOwn';
@@ -26,12 +25,13 @@ import { keptRowWords, loneTripWords } from './keptRowWords';
 import { isHourInPeriod, MINUTES_PER_DAY } from './rules/periods';
 import { rowOwnStop } from './measuringStop';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
-import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, variantOwnTripsRow } from './stopOwnTripsRows';
+import { dropMarkedTimes } from './stopMarkedTimes';
+import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
 import { dropWaitsOfFewBuses } from './stopFewBuses';
-import { edgeOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
+import { edgeOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { type StopBranch } from './stopRowFigures';
-import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropUnservedRows, guardBroughtRows, outlastsNumber, poolOneDestinationRows, type Branch, type RouteMap } from './stopRowStages';
+import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropUnservedRows, guardBroughtRows, outlastsNumber, poolOneDestinationRows, stampSharedEdges, type Branch, type RouteMap } from './stopRowStages';
 
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
 
@@ -97,12 +97,6 @@ export function stopOwnTripsFigure(p: ShapeProperties, stopId: string, period: T
   const trips = counts[key] ?? 0;
   const hw = p.stopOwnPeriodHeadways?.[stopId]?.[key];
   return trips < MIN_SCHEDULE_DEPARTURES || typeof hw !== 'number' ? null : hw;
-}
-
-/** The row's own buses at the stop in the period: 0 where the stop has counts and none in this period; undefined where it has no counts. */
-function ownTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): number | undefined {
-  const counts = p.stopOwnDepartures?.[stopId];
-  return counts == null ? undefined : counts[period] ?? 0;
 }
 
 /**
@@ -208,27 +202,6 @@ const stopRouteHead = (slug: string, facts: ReturnType<typeof buildRouteFacts>) 
 const loneKey = (slug: string, p: ShapeProperties) => `${slug}::${p.routeId}::${(p as any).directionId ?? 0}::${p.headsign ?? ''}`;
 
 /**
- * CIV-1251 row 8: the Shared stretch row's time where the route card shows it (routeCardSharedStretchEdge, the card's own
- * decision), at a stop on the shared stretch (two or more of the direction's destinations serve it), so the same time is
- * never on two lines.
- */
-function stampSharedEdges(routeMap: RouteMap, directionFeaturesByKey: Map<string, ShapeProperties[]>, headsignsAtStop: Map<string, Set<string>>, period: TimePeriod): void {
-  const sharedEdgeByKey = new Map<string, ReturnType<typeof routeCardSharedStretchEdge>>();
-  // CIV-7588: no slowdown on the line at a stop where the direction's buses don't run it (NJ Transit 113 at 16650, weekday evening).
-  const offPace = new Set([...routeMap.values()].flatMap(e => [...e.branches.values()].filter(b => b.sharedOffPace != null).map(b => b.dirKey)));
-  for (const entry of routeMap.values()) {
-    for (const b of entry.branches.values()) {
-      if (!sharedEdgeByKey.has(b.dirKey)) {
-        const features = directionFeaturesByKey.get(b.dirKey) ?? [];
-        sharedEdgeByKey.set(b.dirKey, (headsignsAtStop.get(b.dirKey)?.size ?? 0) >= 2 ? routeCardSharedStretchEdge(features, b.directionId, period) : undefined);
-      }
-      const edge = sharedEdgeByKey.get(b.dirKey);
-      if (edge && !b.overnightCard && !(edge.then != null && offPace.has(b.dirKey))) b.sharedEdge = { text: periodEdgeText(edge), every: edge.every, ...(edge.est?.length ? { estimated: edge.est } : {}) };
-    }
-  }
-}
-
-/**
  * CIV-7668 (Strategy, 2026-12-26): stop lines, by name (agency::route id::direction|day|part of the day), that keep their words where another platform has
  * more of the line's trips. RTD GS at Downtown Boulder Station: 6:52 and 8:21 AM leave Gate 33700, and the lone 8:21 saved at Gate 18977 is almost
  * certainly the same bus, so the busier gate would count 3 trips. Goes with CIV-7277 step 1, which has this line as a test.
@@ -289,6 +262,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   const headsignsAtStop = new Map<string, Set<string>>();
   // CIV-1251 row 8: each route-direction's features for the day, for the route card's own Shared stretch decision.
   const directionFeaturesByKey = new Map<string, ShapeProperties[]>();
+  /** The rows a line on the card reads. */
+  const read = new Set<ShapeProperties>();
   // CIV-1764: each route-day's Overnight contract, read only where the route card reads its Overnight row (stretch data).
   const overnightByRoute = new Map<string, { contract: ReturnType<typeof routeContract> } | null>();
   const routeOvernight = (slug: string, fc: GeoJSON.FeatureCollection, p: ShapeProperties) => {
@@ -479,19 +454,25 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const pathEdge = p.splitPathStop != null && period !== 'all' && !overnight && !lone.get(loneKey(slug, p))?.minutes?.size ? p.stopPeriodEdges?.[matchingStopId]?.ownEdge?.[period as PeriodKey] : undefined;
       // CIV-7587: at a stop only one of the row's paths serves, that path's own first / last bus, which no reading of the paths together replaces.
       const onePathEdge = p.splitPathStop != null || overnight || lone.get(loneKey(slug, p))?.minutes?.size ? undefined : stopOnOnePathEdge(p, matchingStopId, period);
-      const stopEdge = edgeHasTimes(pathEdge) && newHeadway != null && Math.round(newHeadway) === Math.round(pathEdge.every) ? pathEdge : onePathEdge ?? (periodText ? rowOwnEdgeAtStop(stopRow, period, matchingStopId, periodText, lone.get(loneKey(slug, p))?.minutes) : undefined);
+      const ownPathEdge = edgeHasTimes(pathEdge) && newHeadway != null && Math.round(newHeadway) === Math.round(pathEdge.every) ? pathEdge : onePathEdge;
+      const stopEdge = ownPathEdge ?? (periodText ? rowOwnEdgeAtStop(stopRow, period, matchingStopId, periodText, lone.get(loneKey(slug, p))?.minutes) : undefined);
       const atStopEdge = stopEdge && isOffPace(offPace, periodEdgeText(stopEdge)) ? undefined : stopEdge;
+      // CIV-7590: words the build marks as the measuring stop's are only added to a number they agree with (addOwnTimes), so they never replace one.
+      const sameTimes = p.stopPeriodEdges?.[matchingStopId]?.same?.includes(period as PeriodKey) === true;
+      const marked = atStopEdge != null && !ownPathEdge && !words && !overnight && newHeadway != null && sameTimes;
       // CIV-6931: where the direction's words don't hold for this row, its own from / until does, with this stop's own time (Metra HC to Joliet at
       // Lemont, weekday PM peak: every 50 from 4:31 PM, not a bare every 50 for 3-7 PM).
       const rowEdge = !atStopEdge && !words && !ownEdgeWords && rowRuleWords(trips) != null && branchReadings && !overnight && newHeadway != null
         ? rowOwnWordsAtStop(p, period, matchingStopId, refStop != null && siblingIds.has(refStop), lone.get(loneKey(slug, p))?.minutes) : undefined;
-      const ownEdge = rowEdge && isOffPace(offPace, periodEdgeText(rowEdge)) ? undefined : rowEdge;
+      // Within one wait of the period's edge it is neither a late start nor an early end, as for the row's own words (rowOwnWordsAtStop).
+      const ownEdge = marked ? (nearPeriodEdge(atStopEdge, period as PeriodKey) ? undefined : atStopEdge) : rowEdge && isOffPace(offPace, periodEdgeText(rowEdge)) ? undefined : rowEdge;
       // CIV-7588: the slowdown left out was this row's words here, so the row had no number for the route's own line to be compared with.
       const slowdownWords = isOffPace(offPace, stopEdge ? periodEdgeText(stopEdge) : wordsHere ?? readOwnEdge);
-      const shown = atStopEdge ? periodEdgeText(atStopEdge) : words ?? ownEdgeWords;
-      const wordsEdge = shown != null && !overnight ? edgeOfWords(stopRow, period, matchingStopId, shown, atStopEdge) : undefined;
+      const shown = atStopEdge && !marked ? periodEdgeText(atStopEdge) : words ?? ownEdgeWords;
+      const wordsEdge = shown != null && !overnight ? edgeOfWords(stopRow, period, matchingStopId, shown, marked ? undefined : atStopEdge) : undefined;
       const shownWords = shown != null ? { periodText: shown, ...(wordsEdge ? { wordsEdge } : {}), ...(wordsEdge?.est?.length ? { estimatedMinutes: wordsEdge.est } : {}) } : {};
       const existing = entry.branches.get(branchKey);
+      read.add(p);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
       if (existing) { existing.patterns = patterns; existing.served = servedPatterns; }
@@ -526,6 +507,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           ...(onePathEdge && atStopEdge ? { onePathWords: true as const } : {}),
           ...(words && !overnight && rowRuleWords(trips) == null && lastStopEdgeText(p, period) == null ? { poolsWithWords: true as const } : {}),
           ...(ownEdge ? { ownEdge } : {}),
+          ...(ownEdge && sameTimes ? { markedRow: p } : {}),
           ...(offPace ? { offPace, offPaceWaits } : {}),
           ...(offPaceWaits && [periodText, readOwnEdge, stopEdge && periodEdgeText(stopEdge), rowEdge && periodEdgeText(rowEdge)].some(w => isOffPace(offPace, w)) ? { paceLeftOut: offPaceWaits } : {}),
           ...(slowdownWords ? { slowdownWords: true as const } : {}),
@@ -580,7 +562,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   poolOneDestinationRows(routeMap, headsignsAtStop, period);
   dropUnservedRows(routeMap, period);
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
-  if (period !== 'all') { addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
+  if (period !== 'all') { dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey); addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
   if (period !== 'all') dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, directionFeaturesByKey, lone, period });
   guardBroughtRows(routeMap, period);
   // A route that serves the stop but has no trips here in the whole period is left off the card (Ryan, 2026-11-03,
@@ -637,35 +619,6 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
     })), ...[...noNumber.values()].sort((a, b) => compareRouteNumber(a.shortName, b.shortName))];
 }
 
-/**
- * The agencies a stop card names: those of its listed routes, in order; where no route runs in the period (N35,
- * CIV-1310), the clicked stop's own agency, so the card still says whose stop it is.
- */
-export function stopCardAgencies(
-  routes: ReadonlyArray<Pick<StopRoute, 'agencyName'>>,
-  selectedStop: string | null,
-  agencies: ReadonlyArray<Parameters<typeof agencyNames>[0] & { slug: string }>,
-): string[] {
-  const names = [...new Set(routes.map(r => r.agencyName))];
-  if (names.length > 0 || !selectedStop) return names;
-  const own = agencies.find(a => a.slug === selectedStop.split('::')[0]);
-  return own ? [agencyNames(own).name] : [];
-}
-
 // CIV-5414: the edge words moved to stopEdgeWords.ts; these stay importable from here.
 export { rowOwnEdgeText, stopOwnEdgeText } from './stopEdgeWords';
 export { stopRoutePeriodBits } from './stopRoutePeriods';
-
-/**
- * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
- * trip count. The row's raw headway is no guide: AVTA 785 weekday evening and CATA 08 Sunday AM peak carry one but read "Irregular"
- * and "2 trips from 8–9 AM" (dry run 49164540608). Read only where a stand-in exists, so other rows pay nothing.
- * Nor at a stop that counts the row's own buses (ownTrips a number, or null for 1 or 2: stopOwnTripsFigure). The pipeline read a
- * late start or early end from those buses (stopOwnEdgeText); where it found none, another stop's clock time is wrong here. GO 41 at
- * stop 00312, weekday late, said "until 12:59 AM" where its last bus is at 1:00 AM (CIV-6061); at stop 00144 it says "2 trips".
- */
-export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod, ownTrips: number | null | undefined): boolean {
-  if (period === 'all' || p.rowSubstituteEdge?.[period as PeriodKey] == null) return false;
-  if (ownTrips !== undefined) return false;
-  return rowTrips(p, period).value != null;
-}

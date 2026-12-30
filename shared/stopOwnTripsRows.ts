@@ -20,6 +20,12 @@ export function noRowBusesLeave(p: ShapeProperties, stopId: string): boolean {
     && !p.stopLoneDepartures?.[stopId]?.length && p.stopOrder?.includes(stopId) === true;
 }
 
+/** The row's own buses at the stop in the period: 0 where the stop has counts and none in this period; undefined where it has no counts. */
+export function ownTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): number | undefined {
+  const counts = p.stopOwnDepartures?.[stopId];
+  return counts == null ? undefined : counts[period] ?? 0;
+}
+
 /**
  * CIV-5408: a destination whose own buses pass the stop 1 or 2 times in the period. CIV-4832 B gives it no number ("a number only
  * when 3 or more buses come there") but a row that reads its trips and their hours, so its buses never go missing from the card

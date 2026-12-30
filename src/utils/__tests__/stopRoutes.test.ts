@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { noNumberRowLabel } from '../../../shared/noticeCopy';
-import { buildStopRoutes, headlineStandIn, stopCardAgencies, stopRouteBestHeadway, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
+import { stopCardAgencies } from '../../../shared/stopCardAgencies';
+import { buildStopRoutes, headlineStandIn, stopRouteBestHeadway, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 import ttc102json from './fixtures/ttc-102-weekday-dir1.json';
 import bartYellowJson from './fixtures/bart-yellow-weekday.json';
