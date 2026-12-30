@@ -173,7 +173,12 @@ describe('routes_at_frequency asked about now', () => {
     const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1140, 1360, 1400].map((t): [number, number, number] => [dir, t, t < 1200 ? t + 5 : -1]));
     const res = await askedNow([12, 12], [1145, 1145], trips);
     expect(JSON.stringify(res)).not.toMatch(/last bus/);
-    expect(JSON.stringify(res)).toMatch(/next bus toward [^;"]+ at 10:40 PM/);
+    expect(JSON.stringify(res)).toMatch(/next bus toward South at 10:40 PM; next bus toward North at 10:40 PM/);
+  });
+  it('never says the first bus is still to come hours after buses set off (MBTA 351, CIV-7978)', async () => {
+    const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1360, 1380, 1400, 1420].map((t): [number, number, number] => [dir, t, t > 1200 ? t + 5 : -1]));
+    const res = await askedNow([12, 12], [1500, 1500], trips);
+    expect(JSON.stringify(res)).not.toMatch(/first bus/);
   });
   it('gives no wait for now where trains calling twice at the stop would fill the gap (CTA Purple Line at Howard, 6:30 PM)', async () => {
     // Each way: trips that pass the stop, turn and pass it again an hour on, every 10 min until 10:10 PM. After that only the second calls are left.

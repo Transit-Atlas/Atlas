@@ -8,7 +8,7 @@ import { clockTime, timeRange } from '../shared/timeText';
 import { busiestHeadsign, gapsNow, longerOfTwoGaps, rowsMissService, serviceEndsSoon } from '../shared/gapNow';
 import { directionReadStop } from '../shared/measuringStop';
 import { readingPassesHeadwayFilter } from '../shared/routeHeadwayFilter';
-import { arrivalsAt, dayStartsByDirectionOf, departuresFrom, shardFor, type TimetableIndex } from '../shared/timetable';
+import { arrivalsAt, DAY_BIT, dayStartsByDirectionOf, departuresFrom, shardFor, type TimetableIndex } from '../shared/timetable';
 import { boardingsAt } from '../shared/boardableTrips';
 import type { DayType } from '../shared/dayTypes';
 import * as data from './atlasData';
@@ -21,7 +21,7 @@ import { MINUTES_PER_DAY, PERIOD_MINUTES, periodKeyForHour } from '../shared/rul
 
 type Agency = Parameters<typeof data.routeWithRows>[0];
 type Route = Parameters<typeof data.routeWithRows>[2];
-interface Reading { directionId: string; toward: string | null; gap: number | null; from: number; to: number; exact: boolean; /** The gap is the one at the direction's first stop, since the figure's own stop couldn't be read. */ atStart?: true; /** The stop's times can't say: see `readings`. */ unsure?: true; times: { next: number | null; last: number | null; first: number | null } }
+interface Reading { directionId: string; toward: string | null; gap: number | null; from: number; to: number; exact: boolean; /** The gap is the one at the direction's first stop, since the figure's own stop couldn't be read. */ atStart?: true; /** The stop's times can't say: see `readings`. */ unsure?: true; /** `times` are when its trips set off, and `toward` is where the one named goes. */ setOff?: true; times: { next: number | null; last: number | null; first: number | null } }
 
 export interface NowWait { meets: boolean; now: string }
 
@@ -63,17 +63,34 @@ function words(r: Reading, mode: string, minute: number): string {
 }
 
 /**
- * Under half of the direction's trips call at the figure's stop, so its times aren't the direction's (CIV-7978): MBTA's SL3 calls at Congress St @ World Trade Center
- * twice a day, after 1 AM, and "first bus toward South Station at 1:02 AM" stood for a bus every 10 min.
+ * Under half of the direction's trips call at the figure's stop, so its times aren't the direction's (CIV-7978): MBTA's SL3 can be boarded at Congress St @ World Trade
+ * Center only twice a day toward South Station, after 1 AM, and "first bus toward South Station at 1:02 AM" stood for a bus every 10 min.
  */
 export const fewCallThere = (calls: number, trips: number) => calls * 2 < trips;
 
 /**
- * The figure's stop says service is over, or not begun, though the direction's trips set off later, or did hours ago (CIV-7978): 9 of MBTA 4's 17 trips call there,
- * and "last bus left at 8:56 AM" stood at 11:23 AM for a route with eight more from 3 PM.
+ * The figure's stop says service is over, or not begun, though the direction's trips set off after that last one, or hours before now (CIV-7978): 9 of MBTA 4's 17 trips
+ * call there, and "last bus left at 8:56 AM" stood at 11:23 AM for a route with eight more from 3 PM.
  */
 const setOffsDisagree = (stop: Reading['times'], setOff: Reading['times'], minute: number) =>
-  (stop.last != null && stop.last <= minute && setOff.next != null) || (stop.first != null && stop.first > minute && setOff.first != null && setOff.first <= minute - LONGEST_RUN_MIN);
+  (stop.last != null && stop.last <= minute && setOff.last != null && setOff.last > stop.last) || (stop.first != null && stop.first > minute && setOff.first != null && setOff.first <= minute - LONGEST_RUN_MIN);
+
+/** Where the route's trips that set off at a minute go, that day and direction; null where they go to different places. */
+function signReader(index: TimetableIndex, routeIds: readonly string[], day: DayType): (directionId: string, at: number | null) => string | null {
+  const ids = new Set(routeIds), signs = new Map<string, Set<string>>();
+  index.trips.forEach(([route, headsign, days, , start], trip) => {
+    if (start == null || !(days & DAY_BIT[day]) || !ids.has(index.routes[route][0])) return;
+    const key = `${index.tripDirections?.[trip]}|${start % MINUTES_PER_DAY}`;
+    (signs.get(key) ?? signs.set(key, new Set()).get(key)!).add(index.headsigns[headsign]);
+  });
+  return (directionId, at) => { const found = at == null ? null : signs.get(`${directionId}|${at % MINUTES_PER_DAY}`); return found?.size === 1 ? [...found][0] || null : null; };
+}
+
+/** A direction with no wait to give, in the times its trips set off: the one named goes by its own destination, not the direction's busiest (Racine 30's 3:51 PM goes to Georgetown). */
+function bySetOffs(r: Reading, starts: readonly number[], minute: number, signAt: ReturnType<typeof signReader>): Reading {
+  const times = around(starts, minute);
+  return { ...r, gap: null, times, setOff: true, toward: signAt(r.directionId, times.last != null && times.last <= minute ? times.last : times.next) };
+}
 
 type NeededRow = Parameters<typeof gapsNow>[0][number] & Parameters<typeof directionReadStop>[0] & { directionId?: unknown };
 /** What this answer reads of a row. A row's file is many times that, and the whole network's at once wouldn't fit in a Worker beside another question's. */
@@ -99,10 +116,7 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   const out = new Map<Route, NowWait>();
   // From 11 PM a row's own first and last can be the coming morning's (TTC 320's 5:41 to 6:18 AM row), so the trips' starts say when service ends.
   const night = PERIOD_MINUTES[periodKeyForHour(Math.floor(minute / 60) % 24)!].end > MINUTES_PER_DAY;
-  const timesOf = (starts: readonly number[], g: { first: number | null; last: number | null }) => {
-    const setOff = around(starts, minute), row = { next: setOff.next, last: g.last, first: g.first };
-    return starts.length && (night || setOffsDisagree(row, setOff, minute)) ? setOff : row;
-  };
+  const timesOf = (starts: readonly number[], g: { first: number | null; last: number | null }) => (night && starts.length ? around(starts, minute) : { next: around(starts, minute).next, last: g.last, first: g.first });
   const doubtful: Array<{ route: Route; rows: ReadonlyArray<Parameters<typeof directionReadStop>[0] & { directionId?: unknown }>; quick: Reading[]; starts: Reading[] }> = [];
   const say = (route: Route, readings: Reading[]) => {
     const met = readings.filter(passes);
@@ -116,7 +130,8 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
     if (!rows.some(r => (r as { maxGapByHour?: unknown }).maxGapByHour)) continue;
     const byStart = index ? dayStartsByDirectionOf(index, route.routeIds, day) : null;
     const startsOf = (dir: string) => timesAround(byStart?.get(Number(dir)) ?? [], minute);
-    const quick = gapsNow(rows as Parameters<typeof gapsNow>[0], minute).map((g): Reading => ({ directionId: String(g.directionId), toward: g.headsign, gap: g.gap, from: g.from, to: g.to, exact: false, times: timesOf(startsOf(String(g.directionId)), g) }));
+    const quick = gapsNow(rows as Parameters<typeof gapsNow>[0], minute).map((g): Reading => ({ directionId: String(g.directionId), toward: g.headsign, gap: g.gap, from: g.from, to: g.to, exact: false, times: timesOf(startsOf(String(g.directionId)), g) }))
+      .map(r => { const own = startsOf(r.directionId); return r.gap == null && index && setOffsDisagree(r.times, around(own, minute), minute) ? bySetOffs(r, own, minute, signReader(index, route.routeIds, day)) : r; });
     // One trip left to start is one bus still to come, though the row's own stop, further along, has a second one yet (Medicine Hat 10, Sunday 6:30 PM).
     const starts = quick.map((r): Reading => { const times = startsOf(r.directionId); return { ...r, gap: onlyOneLeft(times, minute) ? null : longerOfTwoGaps(times, minute) }; });
     const missed = quick.some((r, i) => rowsMissService(r.gap, starts[i].gap));
@@ -149,10 +164,10 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   });
   const visitsAt = (p: string) => visits.get(p);
   for (const { route, rows, quick, starts } of doubtful) {
-    const ids = new Set(route.routeIds), trips = dayStartsByDirectionOf(index!, route.routeIds, day);
+    const ids = new Set(route.routeIds), trips = dayStartsByDirectionOf(index!, route.routeIds, day), signAt = signReader(index!, route.routeIds, day);
     const readings = quick.map((read, i): Reading => {
       // The times are every trip's in the direction, so they go by its busiest row's name, not the one row the quick reading came from.
-      const q = { ...read, toward: busiestHeadsign(rows as never, read.directionId) ?? read.toward };
+      const q = read.setOff ? read : { ...read, toward: busiestHeadsign(rows as never, read.directionId) ?? read.toward };
       const stop = stopOf(rows, q.directionId);
       const place = stop == null ? null : placeAt(stop);
       const leaving = place == null || !visitsAt(place) ? [] : departuresFrom(index!, visitsAt, [place], day, ids).filter(d => String(d.direction ?? q.directionId) === q.directionId).map(d => d.start);
@@ -160,17 +175,19 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
       const seen = leaving.length || place == null || !visitsAt(place) ? leaving : arrivalsAt(index!, visitsAt, [place], day, ids).filter(d => d.direction == null || String(d.direction) === q.directionId).map(d => d.arrive);
       const times = timesAround(seen, minute);
       const allDay = trips?.get(Number(q.directionId)) ?? [], few = place != null && visitsAt(place) != null && fewCallThere(seen.length, allDay.length);
-      const setOff = around(timesAround(allDay, minute), minute);
+      const own = timesAround(allDay, minute);
       if (times.length && !few) {
         const readAt = (all: readonly number[]): Reading => ({ ...q, gap: onlyOneLeft(all, minute) ? null : longerOfTwoGaps(all, minute), exact: true, times: around(all, minute) });
         const once = readAt(times);
         // A trip that calls here twice counts by its first call. CTA Purple Line trains go to the Loop and back past Howard as one trip: at 6:30 PM the ones coming back were missing, and
         // "74 min apart toward Linden" stood for trains every 10. Counting both calls mixes the two ways, so where only that would meet the wait, the times can't say.
         const calls = place == null ? [] : boardingsAt(index!, visitsAt(place), day, ids).filter(c => String(c.direction ?? q.directionId) === q.directionId).map(c => c.at);
-        return !passes(once) && calls.length > leaving.length && passes(readAt(timesAround(calls, minute))) ? { ...once, unsure: true } : once.gap == null && setOffsDisagree(once.times, setOff, minute) ? { ...once, times: setOff } : once;
+        return !passes(once) && calls.length > leaving.length && passes(readAt(timesAround(calls, minute))) ? { ...once, unsure: true } : once.gap == null && setOffsDisagree(once.times, around(own, minute), minute) ? bySetOffs(once, own, minute, signAt) : once;
       }
       const gap = unread(q, starts[i]);
-      return { ...q, gap, ...(few ? { times: setOff } : {}), ...(gap != null && gap !== q.gap ? { atStart: true as const } : {}) };
+      const atStart = gap != null && gap !== q.gap;
+      if (few && (gap == null || (atStart && !passes({ ...q, gap })))) return bySetOffs(q, own, minute, signAt);
+      return { ...q, gap, ...(atStart ? { atStart: true as const } : {}) };
     });
     say(route, readings);
   }
