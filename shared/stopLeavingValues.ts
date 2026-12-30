@@ -51,6 +51,8 @@ function edgesLeaving(leaving: StopEdgesByPeriod, was: StopEdgesByPeriod | undef
     delete out.ownEdge![pk as PeriodKey];
     delete out.est![pk as PeriodKey];
   }
+  // CIV-7590's mark weighed every bus that comes, the ones that end here too, so there the measuring stop's times aren't this stop's.
+  if (was?.same) out.same = was.same.filter(pk => !Array.isArray(leaving[pk]));
   Object.assign(out.ownEdge!, leaving.ownEdge);
   Object.assign(out.est!, leaving.est);
   return out;

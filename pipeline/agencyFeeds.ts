@@ -9,6 +9,7 @@ import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
 import type { EndTailRow } from './endTailRows.js';
 import type { QuietTailRow } from './quietTails.js';
+import type { BareEndTimeRow } from './bareEndTimes.js';
 import type { FirstStopPeriodRow } from './firstStopPeriods.js';
 import type { ConvergingOriginRow } from './convergingOrigins.js';
 import type { MainStretchByVisits } from './mainStretchByVisits.js';
@@ -76,6 +77,8 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   quietTails?: QuietTailRow[];
   /** CIV-4465: routes whose named parts of the day count buses by first-stop departure (pipeline/firstStopPeriods.ts). */
   firstStopPeriods?: FirstStopPeriodRow[];
+  /** CIV-7590: stop card lines that keep a bare wait because a later bus is in no row (pipeline/bareEndTimes.ts). */
+  bareEndTimes?: BareEndTimeRow[];
   /** CIV-3777 (Brampton only): the routes (by short name) whose directions with a no-number main stretch still give each branch its own card line from its branch pieces (#2086). */
   branchLinesUnderNoNumberTrunk?: string[];
   /** CIV-6260 (Ryan, 2026-12-16, picked 2): the Shared stretch line and the hour chart's key name the branches they count ("Shared stretch of 504 and 504C"). On everywhere; false turns it off for one agency, with a reason. */
@@ -259,6 +262,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     endTailRows: agency.endTailRows,
     quietTails: agency.quietTails,
     firstStopPeriods: agency.firstStopPeriods,
+    bareEndTimes: agency.bareEndTimes,
     branchLinesUnderNoNumberTrunk: agency.branchLinesUnderNoNumberTrunk,
     sharedLineNamesBranches: agency.sharedLineNamesBranches,
     directionsFromSigns: agency.directionsFromSigns,
