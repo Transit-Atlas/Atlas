@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
-import { CHAT_JOB_READS, jobReadsText, plainRange } from '../ops/cloudJobData';
+import { CHAT_JOB_READS, jobReadsText, plainRange, publicName } from '../ops/cloudJobData';
 import { publicTimetableSlugs } from '../ops/publicTimetables';
 import { LIST_AFTER, type Part, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, TIMETABLES, TIMETABLES_AFTER } from '../ops/releaseCopy';
 import { isTileFile, tileFiles, TILES_AFTER } from '../ops/tileFiles';
@@ -269,19 +269,49 @@ describe("a list of a release's agency files that lost some (CIV-7771)", () => {
     expect(one.copy.counts().problems).toEqual([expect.stringContaining('more files for some agencies'), expect.stringContaining('the list was made again')]);
   });
 
-  it('asks storage once for a public agency this release never had, and never for one that is not public', async () => {
+  it('asks storage once for an agency this release never had, public or not by this branch, and never for a kind of file it never had', async () => {
     const b = whole();
     for (const k of lostFiles) b.files.delete(k);
     const one = job(b);
     await one.all(all.slice(0, LIST_AFTER + 1));
     expect(await spent(b, async () => { for (let i = 0; i < 3; i++) await expect(one.read(lostFiles[0])).rejects.toMatchObject(status404); })).toBe(1);
-    expect(await spent(b, () => expect(one.read(`${AGENCIES}/hidden-one.json`)).rejects.toMatchObject(status404))).toBe(0);
+    expect(await spent(b, async () => { for (let i = 0; i < 3; i++) await expect(one.read(`${AGENCIES}/hidden-one.json`)).rejects.toMatchObject(status404); })).toBe(1);
     expect(await spent(b, () => expect(one.read(`${AGENCIES}/${slugs[0]}-corridors.json`)).rejects.toMatchObject(status404))).toBe(0);
     expect(one.copy.counts().problems).toEqual([]);
-    // With no list of the public agencies, nothing says whose files could be missing: storage is asked.
-    const blind = job(b, [], { publicSlugs: new Set() });
-    await blind.all(all.slice(0, LIST_AFTER + 1));
-    expect(await spent(b, () => expect(blind.read(`${AGENCIES}/hidden-one.json`)).rejects.toMatchObject(status404))).toBe(1);
+  });
+
+  it('goes on when a kept list lost a file the job read before finding the list', async () => {
+    const b = whole(), first = job(b, [], { list: without(b, lostFiles, true) });
+    await first.all(all.slice(0, LIST_AFTER + 1)); // it leaves the short list
+    const second = job(b, [first.dir]);
+    expect(await second.all([...lostFiles, ...all])).toEqual(right(b, [...lostFiles, ...all]));
+    expect([b.lists, second.copy.counts().stopped]).toEqual([2, null]);
+    expect(second.copy.counts().problems).toEqual([expect.stringContaining('the list was made again')]);
+  });
+
+  it('goes on when the list cannot be made again', async () => {
+    const b = whole(), short = without(b, lostFiles)!;
+    const one = job(b, [], { list: async folder => { if (b.lists) throw new Error('dropped'); return short(folder); } });
+    await one.all(all.slice(0, LIST_AFTER + 1));
+    expect(await one.all(lostFiles)).toEqual(right(b, lostFiles));
+    expect(one.copy.counts().stopped).toBeNull();
+    expect(one.copy.counts().problems.join()).toContain('a folder not listed');
+  });
+
+  it('is not one where only some agencies have a timetable', async () => {
+    const b = whole(), timetable = `${AGENCIES}/${slugs[0]}-timetable.json`, none = `${AGENCIES}/${slugs[1]}-timetable.json`;
+    b.put(timetable, 'one');
+    b.put(RELEASE_MANIFEST, 'manifest');
+    const one = job(b);
+    await one.all([...all.slice(0, LIST_AFTER + 1), timetable]);
+    expect(await spent(b, async () => { for (let i = 0; i < 2; i++) await expect(one.read(none)).rejects.toMatchObject(status404); })).toBe(1);
+    expect(one.copy.counts().problems).toEqual([]);
+  });
+
+  it("names no agency in the public log that isn't on the public list", () => {
+    const known = new Set(['ttc']);
+    for (const k of [`${AGENCIES}/ttc-stops.json`, 'atlas/ttc-timetable.json', 'atlas/release.json', `${AGENCIES.replace('agencies', 'mcp')}/manifest.json`]) expect(publicName(k, known)).toBe(k);
+    for (const k of [`${AGENCIES}/hidden-one-stops.json`, 'atlas/hidden-one-timetable.json', `${AGENCIES.replace('agencies', 'mcp')}/agencies/hidden-one/rows/1.json`, 'gtfs/archive/hidden-one/2026.zip']) expect(publicName(k, known)).not.toContain('hidden');
   });
 });
 

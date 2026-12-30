@@ -21,7 +21,7 @@ import { appendFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileS
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { listedHash, MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
-import { agencySlugOfFile } from '../../shared/agencyReuse.js';
+import { agencySlugOfFile, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
 import { isPackFile, splitPaths } from '../../shared/mcpSplitStore.js';
 import { releaseAgenciesPrefix, releaseMcpPrefix, releasePrefixOf } from '../../shared/rules/paths.js';
 import type { StoredObject } from './cloudJobData.js';
@@ -93,13 +93,14 @@ interface Entry { key: string; md5: string; ContentType?: string; ContentEncodin
 /** An earlier job's files: `load` puts them in the folder it is given; `size` is what they take packed. */
 export interface Part { size: number; load(into: string): Promise<void> }
 
+const isTimetable = (key: string): boolean => key.endsWith(`${TIMETABLE_SUFFIX}.json`);
 /**
  * CIV-7771: the agencies a list of agency files names, and whether each has as many files as the next, as every release's do. A list
- * cut short, or missing a line, isn't even.
+ * cut short, or missing a line, isn't even. Timetables aren't counted: an agency can have none.
  */
 export function agenciesListed(keys: Iterable<string>): { slugs: ReadonlySet<string>; even: boolean } {
   const files = new Map<string, number>();
-  for (const key of keys) { const slug = agencySlugOfFile(basename(key)); if (slug) files.set(slug, (files.get(slug) ?? 0) + 1); }
+  for (const key of keys) { const slug = isTimetable(key) ? null : agencySlugOfFile(basename(key)); if (slug) files.set(slug, (files.get(slug) ?? 0) + 1); }
   return { slugs: new Set(files.keys()), even: new Set(files.values()).size <= 1 };
 }
 
@@ -215,7 +216,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
     all: boolean; listing: Promise<void> | null; ready: Promise<void>;
     /** With `all`: the agencies on the listing, and whether it looks whole (agenciesListed). */
     agencies: ReturnType<typeof agenciesListed> | null;
-    /** With `all`: files storage said it doesn't have, so it is asked for each only once. */
+    /** Files storage said it doesn't have: with `all` it is asked for each only once. */
     gone: Set<string>;
     /** When this folder's reads began to wait; null while nothing is being waited for. */
     waitingSince: number | null;
@@ -231,6 +232,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
   const REWRITTEN = "the release's files were rewritten while this job ran, so its figures would mix old and new files. Run it again";
   const UNFINISHED = "a rebuild of the release's MCP files is under way or stopped before its end, so its files are part old and part new. Run it again once a rebuild has finished";
 
+  const SHORT = "a file missing from a release's list was in storage, so the list was made again";
   /** Notes that a listing is of all a release's agency files, or isn't. One that looks short is said: files not on it are asked of storage. */
   function wholeList(f: Folder, etags: Map<string, string>, all: boolean): void {
     f.agencies = all ? agenciesListed(etags.keys()) : null;
@@ -238,14 +240,10 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
     f.all = all;
   }
   /**
-   * Whether a file not on a whole release's list can be answered as missing without asking storage: its agency is on an even list,
-   * or isn't a public one, whose files this release could hold under a line the list lost (CIV-7771).
+   * Whether a file not on a whole release's list can be answered as missing without asking storage: storage said so already, or its
+   * agency is on an even list. A whole agency, or a timetable, that the list doesn't have is asked for once (CIV-7771).
    */
-  function neverMade(key: string, f: Folder): boolean {
-    if (f.gone.has(key)) return true;
-    const slug = agencySlugOfFile(basename(key));
-    return !!f.agencies?.even && (!slug || f.agencies.slugs.has(slug) || (publicSlugs.size > 0 && !publicSlugs.has(slug)));
-  }
+  const neverMade = (key: string, f: Folder): boolean => f.gone.has(key) || (!!f.agencies?.even && !isTimetable(key) && f.agencies.slugs.has(agencySlugOfFile(basename(key)) ?? ''));
 
   /** The list an earlier job kept of this same build, or null. One that can't be read, or isn't what its name says, isn't used. */
   async function keptList(folder: string, stamp: string): Promise<Map<string, string> | null> {
@@ -282,7 +280,9 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
       return;
     }
     const stamp = await written(markerOf(folder)!);
-    const same = stamp !== null && !fresh ? await keptList(folder, stamp) : null;
+    let same = stamp !== null && !fresh ? await keptList(folder, stamp) : null;
+    // A release's agency files never change, so one this job was given that the list hasn't shows the list lost it (CIV-7771).
+    if (same && !isMcp(folder) && [...f.served.keys()].some(key => !same!.has(key))) { problem(SHORT); same = null; }
     if (same) {
       f.now = same;
       wholeList(f, same, !isMcp(folder));
@@ -353,8 +353,10 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
     f.served.set(key, tag);
     // With no listing yet, the first one checks everything given before it.
     if (!stopped && f.now && f.now.get(key) !== tag) {
-      if (f.all && !f.now.has(key)) problem("a file missing from a release's list was in storage, so the list was made again");
+      const short = f.all && !f.now.has(key) ? f.now : null;
+      if (short) problem(SHORT);
       await refresh(folder, f, true);
+      if (short === f.now) f.now.set(key, tag); // it couldn't be listed again (refresh says so), and this file is the release's own
       if (f.now.get(key) !== tag) stopped ??= REWRITTEN;
     }
     if (stopped) throw new ReleaseChanged(stopped);
@@ -431,7 +433,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
     else if (again && now() - again.at < MCP_FILE_CACHE_SECONDS * 1000 && await intact(again.kept).catch(() => false)) { got = again.kept; ownAgain++; }
     else {
       if (room() < KEEP_FREE) { problem('no room to keep more files'); return null; }
-      got = await fetched(key).catch(error => { if (f?.all && statusOf(error) === 404) f.gone.add(key); throw error; });
+      got = await fetched(key).catch(error => { if (statusOf(error) === 404) f?.gone.add(key); throw error; });
     }
     await saw(key, got.ETag);
     // A pack's name is its content (CIV-6257), so this job's own copy of one is good for as long as it runs.

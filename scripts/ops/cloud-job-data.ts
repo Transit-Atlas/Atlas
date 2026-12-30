@@ -25,7 +25,7 @@ import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../
 import { kindOf } from '../../shared/count-reads.mjs';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
 import { askedAgain, BrokeOff, wantsNewest } from './askedAgain.js';
-import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey } from './cloudJobData.js';
+import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey, publicName } from './cloudJobData.js';
 import { isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, statusOf, type Listed, TIMETABLES, why } from './releaseCopy.js';
 import { publicTimetableSlugs } from './publicTimetables.js';
 import { isTileFile, tileFiles } from './tileFiles.js';
@@ -123,9 +123,10 @@ async function listTop(): Promise<Map<string, Listed>> {
   return found;
 }
 const tiles = tileFiles({ dir: join(dir, 'tiles'), download, size: head, room });
+const publicSlugs = publicTimetableSlugs(bucket);
 const copy = releaseCopy({
   dir,
-  publicSlugs: publicTimetableSlugs(bucket),
+  publicSlugs,
   parts,
   kept,
   // A dry run runs for an hour or more and reads every agency: it waits for the copy from its first read.
@@ -186,7 +187,7 @@ createServer(async (req, res) => {
     if (error instanceof BrokeOff) { res.destroy(); return; }
     const status = statusOf(error) ?? (error instanceof ReleaseChanged ? 409 : 502);
     if (status !== 404) console.error(`${key}: ${String(error)}`);
-    if (status !== 404 && status !== 409) failed.push([key.replace(/[^\w./%-]/g, '').slice(0, 150), why(error)]);
+    if (status !== 404 && status !== 409) failed.push([publicName(key, publicSlugs), why(error)]);
     res.writeHead(status, { 'access-control-allow-origin': '*' }).end();
   }
 }).listen(port, '127.0.0.1', () => console.log(`public data on 127.0.0.1:${port}`));
