@@ -268,7 +268,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         </div>
       </SidebarCardHeaderBlock>
       {figuresHidden ? (
-        <p className={`${CARD_NOTICE} mb-3`} data-testid="route-card-schedule-ended">{scheduleEndedNoFiguresNotice(routeAgency?.name ?? 'This agency', expDateStr || undefined)}</p>
+        <p className={`${CARD_NOTICE} mb-3`} data-testid="route-card-schedule-ended">{scheduleEndedNoFiguresNotice(routeAgency?.name ?? 'This agency', expDateStr || undefined, routeAgency?.newerFileSeen)}</p>
       ) : (<>
       {patternLabel && (
         <p className={`${CARD_NOTE} -mt-1 mb-3 truncate`} data-testid="route-pattern-label">{patternLabel}</p>

@@ -5,7 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { AgencyPageSummary } from '../../shared/agencyPages';
 import { PARENT_AGENCIES } from '../../shared/parentAgencyList';
 import { parentSummary } from '../../shared/parentSummary';
-import { newerFileSeen, withNewerFileSeen } from './newerFileSeen';
+import { newerFileSeen } from '../../shared/newerFileSeen';
+import { withNewerFileSeen } from './newerFileSeen';
 
 const dir = mkdtempSync(join(tmpdir(), 'newer-file-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
