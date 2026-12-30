@@ -15,6 +15,8 @@ function leavesOutside(p: ShapeProperties, stopIds: Iterable<string>, period: Pe
     const span = p.stopPeriodEdges?.[id]?.[period];
     if (noRowBusesLeave(p, id) || (!span && !((ownTripsAtStop(p, id, period) ?? 0) > 0))) return false;
     if (!span) return true;
+    // CIV-7591: [0, 0, 0] says none leave, not that one leaves at midnight.
+    if (span[2] === 0) return false;
     return (edge.from != null && span[0] < edge.from) || (edge.until != null && span[1] > edge.until);
   });
 }
