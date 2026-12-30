@@ -6,14 +6,14 @@ import { stopRoutePeriodBit } from '../stopRoutePeriods';
 import type { PeriodKey } from '../rules/periods';
 
 const DAYS = ['Weekday', 'Saturday', 'Sunday'] as const;
-/** The card's words for one route on main (no hours), and now. `trips`: the whole route's by hour. */
-function card(routeId: string, day: DayType, period: PeriodKey, stops: Record<string, string[]>, trips?: Record<number, number>) {
+/** The card's words for one route on main (no hours), and now. `trips`: the whole route's by hour. `station`: the saved hours of the station the stops are in. */
+function card(routeId: string, day: DayType, period: PeriodKey, stops: Record<string, string[]>, trips?: Record<number, number>, station?: string[]) {
   const properties = { routeId, routeShortName: routeId, routeLongName: '', agencySlug: 'x', routeType: 3, day, directionId: 0, headsign: 'Town', stopOrder: ['elsewhere', ...Object.keys(stops)], stopHeadways: {}, headway: null, ...(trips ? { tier: 'span', headwayByPeriod: { [period]: 20 }, routeFilterHeadwayByPeriod: { [period]: null }, routeRunsByPeriod: { [period]: false }, departuresByHour: trips } : { headwayByPeriod: {} }) };
   const words = (hours?: Record<string, Record<string, string[]>>) => buildStopRoutes({
     siblingIdsByAgency: { x: new Set(Object.keys(stops)) }, routesByAgency: { x: new Set([routeId]) }, routePeriodBitsByAgency: { x: new Map([[routeId, [stopRoutePeriodBit(day, period)]]]) },
-    leavingByAgency: { x: { hours, stationOf: () => null } }, layers: { x: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: null, properties }] } as unknown as GeoJSON.FeatureCollection }, day, period,
+    leavingByAgency: { x: { hours, stationOf: () => (station ? 'S' : null) } }, layers: { x: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: null, properties }] } as unknown as GeoJSON.FeatureCollection }, day, period,
   }).map(r => r.noNumber?.text.replace(/\u2060/g, '').replace(/\u00a0/g, ' '));
-  return { main: words(), now: words({ [routeId]: stops }) };
+  return { main: words(), now: words({ [routeId]: { ...stops, ...(station ? { S: station } : {}) } }) };
 }
 /** The hours of a stop with a departure left out of its count in one period, any day. */
 const short = (hours: string[], period: PeriodKey) => [...hours, DAYS.reduce((bits, day) => bits | stopRoutePeriodBit(day, period), 0).toString(36)];
@@ -47,5 +47,25 @@ describe('a stop card line that stays exactly as on main', () => {
       same('TL-57', day, period, { 'TL-57': hours });
       same('TL-57', day, period, { 'TL-57': short(hours, period) });
     }
+  });
+});
+
+// CIV-7878 (Strategy, 2026-12-28), one route at a station's two platforms, like TriMet 100, MBTA D and RTD Denver E: with a station's count to give, only where both platforms' hours are the same morning's.
+describe('a station whose platforms are counted on different mornings', () => {
+  const night = (day: DayType) => stopRoutePeriodBit(day, 'overnight').toString(36);
+  const at = (day: DayType, east: string, west: string, mark: [string?, string?] = []) => {
+    const hours = (text: string, m?: string) => [...DAYS.map(d => (d === day ? text : '')), ...(m ? ['0', m] : [])];
+    return card('100', day, 'overnight', { east: hours(east, mark[0]), west: hours(west, mark[1]) }, { 26: 1 }, hours('r121'));
+  };
+  it.each(['Saturday', 'Sunday'] as const)('%s: gives no number and keeps the words', day => {
+    const { main, now } = at(day, 's11', 'r11', [`0.${night(day)}`, `${night(day)}.0`]);
+    expect(main).toEqual(['1 trip from 2–3 AM']);
+    expect(now).toEqual(main);
+  });
+  it('legitimate: one morning at both platforms still gives the number, marked or not', () => {
+    for (const mark of [[], [`0.${night('Sunday')}`, `0.${night('Sunday')}`], [`0.${night('Sunday')}`]] as Array<[string?, string?]>) expect(at('Sunday', 's11', 'r11', mark).now).toEqual(['4 trips from 3–6 AM']);
+  });
+  it('legitimate: a mark for another day changes nothing', () => {
+    expect(at('Sunday', 's11', 'r11', [`0.${night('Saturday')}`, `${night('Saturday')}.0`]).now).toEqual(['4 trips from 3–6 AM']);
   });
 });
