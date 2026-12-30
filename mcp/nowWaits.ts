@@ -62,6 +62,12 @@ function words(r: Reading, mode: string, minute: number): string {
   return next != null ? `next ${one(mode)}${toward(r)} at ${clockTime(next)}` : `no wait to give${toward(r)} at ${clockTime(minute)}`;
 }
 
+/**
+ * Under half of the direction's trips call at the figure's stop, so its times aren't the direction's (CIV-7978): MBTA's SL3 calls at Congress St @ World Trade Center
+ * twice a day, after 1 AM, and "first bus toward South Station at 1:02 AM" stood for a bus every 10 min.
+ */
+export const fewCallThere = (calls: number, trips: number) => calls * 2 < trips;
+
 type NeededRow = Parameters<typeof gapsNow>[0][number] & Parameters<typeof directionReadStop>[0] & { directionId?: unknown };
 /** What this answer reads of a row. A row's file is many times that, and the whole network's at once wouldn't fit in a Worker beside another question's. */
 const needed = (row: object): NeededRow => {
@@ -133,7 +139,7 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   });
   const visitsAt = (p: string) => visits.get(p);
   for (const { route, rows, quick, starts } of doubtful) {
-    const ids = new Set(route.routeIds);
+    const ids = new Set(route.routeIds), trips = dayStartsByDirectionOf(index!, route.routeIds, day);
     const readings = quick.map((read, i): Reading => {
       // The times are every trip's in the direction, so they go by its busiest row's name, not the one row the quick reading came from.
       const q = { ...read, toward: busiestHeadsign(rows as never, read.directionId) ?? read.toward };
@@ -141,8 +147,9 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
       const place = stop == null ? null : placeAt(stop);
       const leaving = place == null || !visitsAt(place) ? [] : departuresFrom(index!, visitsAt, [place], day, ids).filter(d => String(d.direction ?? q.directionId) === q.directionId).map(d => d.start);
       // A row read where its trips end (NJ Transit 137 at the Port Authority) has only arrivals there.
-      const times = timesAround(leaving.length || place == null || !visitsAt(place) ? leaving : arrivalsAt(index!, visitsAt, [place], day, ids).filter(d => d.direction == null || String(d.direction) === q.directionId).map(d => d.arrive), minute);
-      if (times.length) {
+      const seen = leaving.length || place == null || !visitsAt(place) ? leaving : arrivalsAt(index!, visitsAt, [place], day, ids).filter(d => d.direction == null || String(d.direction) === q.directionId).map(d => d.arrive);
+      const times = timesAround(seen, minute);
+      if (times.length && !fewCallThere(seen.length, trips?.get(Number(q.directionId))?.length ?? 0)) {
         const readAt = (all: readonly number[]): Reading => ({ ...q, gap: onlyOneLeft(all, minute) ? null : longerOfTwoGaps(all, minute), exact: true, times: around(all, minute) });
         const once = readAt(times);
         // A trip that calls here twice counts by its first call. CTA Purple Line trains go to the Loop and back past Howard as one trip: at 6:30 PM the ones coming back were missing, and
@@ -151,6 +158,8 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
         return !passes(once) && calls.length > leaving.length && passes(readAt(timesAround(calls, minute))) ? { ...once, unsure: true } : once;
       }
       const gap = unread(q, starts[i]);
+      // Buses set off often enough and no row says so: no reading, rather than a route left out.
+      if (gap == null && passes(starts[i])) return { ...q, gap, unsure: true };
       return { ...q, gap, ...(gap != null && gap !== q.gap ? { atStart: true as const } : {}) };
     });
     say(route, readings);
