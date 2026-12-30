@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.
+- **The Pittsburgh area page counts the city’s two inclines**: each is so short that its two stations read as one place, so the page left both out.
 - **The home page’s title says what the map shows, “Atlas: Transit Frequency Map”**: the old one never said transit. The About page’s title no longer says “Atlas” twice.
 - **Near you lists only the routes that stop near you in the part of the day picked**: at Bleecker St on weekday mornings it put New York's 4 train first, though the 4 stops there only late at night.
 - **Atlas Studio ends a route's hours at the last bus people can board there, and says when others leave later from other stops**: some hours stopped at a branch's last bus (Chicago's 28 at 7:02 PM, though it runs past midnight), and others ran on past the last one.
