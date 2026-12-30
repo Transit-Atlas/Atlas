@@ -87,7 +87,7 @@ jobs:
 
       - name: One agency's saved days
         run: |
-          case "$MODE" in check|copy|restore) npx tsx scripts/live/live-trip-replace.ts "$MODE" "$N"; exit;; esac
+          case "$MODE" in check) npx tsx scripts/live/study-saved-days.ts "$N"; exit;; copy|restore) npx tsx scripts/live/live-trip-replace.ts "$MODE" "$N"; exit;; esac
           read -r agency first last count <<< "$(npx tsx scripts/live/live-trip-replace.ts days "$N" 2> /dev/null)"
           if [ -z "${count:-}" ]; then echo "agency $N: its saved days could not be listed"; exit 1; fi
           echo "agency $N: $count days saved with the old start times"
