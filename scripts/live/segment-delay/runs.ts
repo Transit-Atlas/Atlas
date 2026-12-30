@@ -19,15 +19,21 @@ const files = readdirSync(ARCHIVE).filter(f => f.startsWith(`${ROUTE}-`) && f.en
 export const runs = new Map<string, PositionSample[]>();
 export const snapshotTimes: number[] = [];
 export const snapshotQuality: { ts: number; vehicles: number; newest: number }[] = [];
-/** CIV-7398: the number a report's run goes by, in the day's own timetable, or the next morning's (tripOfRun). One list for every timetable joined a trip as the newest one joins that number. */
+/**
+ * CIV-7398: the number a report's run goes by. A later piece of a split run goes by its first piece's number, in the timetable the report belongs
+ * to: the service day's, or before that day ends the next morning's. With the number in both, the one timed nearest the report wins, as in tripOfRun.
+ */
 function runTripNumber(raw: string, t: number): string {
   if (!pieceNumbers.has(raw)) return raw;
-  for (const date of [serviceDateOf(t), local(t).date]) {
-    const id = prefixedId(FEEDS, feedForDate(FEEDS, date), raw), head = pieceHeads.get(id);
-    if (head) return head;
-    if (tripById.has(id)) return raw;
+  let best: { number: string; off: number } | null = null;
+  for (const date of new Set([serviceDateOf(t), local(t).date])) {
+    const id = prefixedId(FEEDS, feedForDate(FEEDS, date), raw), piece = pieceHeads.get(id), rows = timesByTrip.get(id);
+    if (!piece && !rows) continue;
+    const start = serviceDayStart(date) + (piece ? piece.from : rows![0].dep), end = serviceDayStart(date) + (piece ? piece.to : rows![rows!.length - 1].arr);
+    const off = Math.max(0, start - t, t - end);
+    if (!best || off < best.off) best = { number: piece ? piece.head : raw, off };
   }
-  return raw;
+  return best?.number ?? raw;
 }
 for (const f of files) {
   for (const line of readFileSync(join(ARCHIVE, f), 'utf8').split('\n')) {
