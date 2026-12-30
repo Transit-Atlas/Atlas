@@ -11,7 +11,7 @@ import type { PeriodKey } from './config';
 import { keepsWordsByName } from './cutTripStops';
 import type { DayType } from './dayTypes';
 import { hoursNamedIn, tripsByHourWords } from './keptRowWords';
-import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, type LeavingByAgency } from './leavingHours';
+import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, stopsCountTwoMornings, type LeavingByAgency } from './leavingHours';
 import { noNumberRowLabel } from './noticeCopy';
 import { buildRouteFacts } from './routeFacts';
 import type { ShapeProperties } from './cardTypes';
@@ -61,7 +61,8 @@ export function correctNoNumberLines(lines: Map<string, StopRoute>, idsOf: Reado
       continue;
     }
     if (!namesAnEmptyHour(hoursNamedIn(line.noNumber.text, period), saved.hours, routeIds, stops, saved.stationOf, day, period)
-      || !oneCountHoldsAll(saved.hours, routeIds, stops, saved.stationOf, day, period) || countLeavesOneOut(saved.hours, routeIds, stops, day, period) || anotherLeaves(slug, shortName, routeIds)) continue;
+      || !oneCountHoldsAll(saved.hours, routeIds, stops, saved.stationOf, day, period) || countLeavesOneOut(saved.hours, routeIds, stops, day, period)
+      || stopsCountTwoMornings(saved.hours, routeIds, stops, day, period) || anotherLeaves(slug, shortName, routeIds)) continue;
     const text = tripsByHourWords(leaving, period, word);
     if (text !== word) lines.set(shortName, { ...line, noNumber: { ...line.noNumber, text, own: totalDepartures(Object.values(leaving)) } });
   }
