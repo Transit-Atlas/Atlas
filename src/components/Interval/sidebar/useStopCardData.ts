@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { isKnownStation, lineLeavesFromTwoPlatforms, sameStationStopIds, stopCardSiblings } from '../../../utils/stopStation';
+import { isKnownStation, lineLeavesFromTwoPlatforms, readsPartOfStation, sameStationStopIds, stopCardSiblings } from '../../../utils/stopStation';
 import type { ShapeProperties, TimePeriod, DayType } from '../../../hooks/useIntervalStats';
 import type { Agency } from '../../../App';
 import { agencyNames } from '../../../../shared/agencyName';
 import { routeReading } from '../../../../shared/routeReading';
 import { collectStopHubSiblings, nearbyRouteClosestStops, stopHubCandidates } from '../../../utils/stopHub';
-import { applyNearbyRoutesRule } from '../../../utils/nearbyRoutesRule';
+import { applyNearbyRoutesRule, nearbyReading, type NearStop } from '../../../utils/nearbyRoutesRule';
+import { nearbyCardGivesWait } from '../../../utils/nearbyStopCardWait';
 import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
+import { routeStopsHereThen } from '../../../../shared/stopRoutePeriods';
 import { FEATURES } from '../../../../shared/config';
 import { buildStopRoutes, stopCardAgencies, stopRoutePeriodBits } from '../../../../shared/stopRoutes';
+import { busesComeAndNoneLeave } from '../../../../shared/leavingHours';
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
 import { attachStopEdges, stopTimesEstimated, type AgencyStopEdges } from '../../../../shared/stopEdges';
 import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
@@ -98,8 +101,13 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
     }
     for (const [agencySlug, points] of pointsByAgency) routePeriodBitsByAgency[agencySlug] = stopRoutePeriodBits(points);
 
+    // CIV-7668: an agency whose station has a stop this card doesn't read (platforms too far apart, as at Rideau) can't say what leaves there.
+    const partOfStation = new Set([...pointsByAgency].filter(([agencySlug, points]) => readsPartOfStation(allFeatures, agencySlug, points)).map(([agencySlug]) => agencySlug));
+
     return {
       ...props,
+      partOfStation,
+      cardPoints: [...pointsByAgency.values()].flat(),
       siblingIdsByAgency,
       routesByAgency,
       cardSiblingIdsByAgency,
@@ -113,19 +121,19 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
 
   // CIV-4437: each row's own first / last / count at the card's stops, from the agency's stop-edges file, fetched only when a
   // card opens (once per agency). The card shows at once with the rows' own times and words them from the file as it arrives;
-  // a missing file or a failed fetch leaves those times.
+  // a missing file or a failed fetch leaves those times. Asked for once per card, so a failed one is tried again when another card opens.
   const [stopEdges, setStopEdges] = useState<Record<string, AgencyStopEdges | null>>({});
-  const edgeSlugs = currentStop ? Object.keys(currentStop.cardSiblingIdsByAgency || {}).join('|') : '';
+  const edgeAgencies = currentStop ? Object.keys(currentStop.cardSiblingIdsByAgency || {}).map(slug => ((agencies.find(a => a.slug === slug) as { previewOnly?: boolean } | undefined)?.previewOnly ? `${slug}:preview` : slug)).join('|') : '';
   useEffect(() => {
     let live = true;
-    for (const slug of edgeSlugs ? edgeSlugs.split('|') : []) {
-      const agency = agencies.find(a => a.slug === slug);
-      void fetchAgencyStopEdges({ slug, previewOnly: (agency as { previewOnly?: boolean } | undefined)?.previewOnly }).then(file => {
+    for (const agency of edgeAgencies ? edgeAgencies.split('|') : []) {
+      const [slug, preview] = agency.split(':');
+      void fetchAgencyStopEdges({ slug, previewOnly: !!preview }).then(file => {
         if (live && file) setStopEdges(prev => (prev[slug] === file ? prev : { ...prev, [slug]: file }));
       });
     }
     return () => { live = false; };
-  }, [edgeSlugs, agencies]);
+  }, [edgeAgencies, selectedStop]);
   const cardLayers = useMemo(() => {
     if (!currentStop) return layers;
     const out = { ...layers };
@@ -146,18 +154,35 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
     return out;
   }, [currentStop, stopEdges]);
 
+  // CIV-7449: the buses leaving the card's stops by hour, for a route with no figure here. Until an agency's file arrives, where it
+  // can't be read or was built before them, and at a station read in part, the line keeps the route card's words.
+  const leavingByAgency = useMemo(() => {
+    const stations = new Map<string, string | undefined>((currentStop?.cardPoints ?? []).map((p: any) => [`${p.agencySlug}::${p.stopId}`, p.parentStation]));
+    return Object.fromEntries(Object.keys(currentStop?.cardSiblingIdsByAgency || {}).map(slug => {
+      const file = stopEdges[slug];
+      const hours = currentStop?.partOfStation?.has(slug) ? undefined : file?.leaving;
+      return [slug, { hours, stationOf: (stopId: string) => stations.get(`${slug}::${stopId}`) }];
+    }));
+  }, [currentStop, stopEdges]);
+
   // The stop card's routes and destination rows, built in one tested place (utils/stopRoutes.ts, CIV-997).
   const stopRoutes = useMemo(() => (currentStop
     ? buildStopRoutes({
       siblingIdsByAgency: currentStop.cardSiblingIdsByAgency || {},
       routesByAgency: currentStop.cardRoutesByAgency || {},
       routePeriodBitsByAgency: currentStop.routePeriodBitsByAgency,
+      leavingByAgency,
       layers: cardLayers,
       day: currentDay,
       period,
       clicked: currentStop.clicked,
     })
-    : []), [currentStop, cardLayers, currentDay, period]);
+    : []), [currentStop, cardLayers, leavingByAgency, currentDay, period]);
+
+  // N150 (CIV-6785): a card left empty because buses come in the period and none leave says no route picks up here, never that none stop.
+  const noPickups = useMemo(() => !!currentStop && stopRoutes.length === 0 && period !== 'all'
+    && busesComeAndNoneLeave(currentStop.routePeriodBitsByAgency, leavingByAgency, currentStop.cardSiblingIdsByAgency || {}, currentDay as DayType, period),
+  [currentStop, stopRoutes, leavingByAgency, currentDay, period]);
 
   const stopAgencies = useMemo(() => stopCardAgencies(stopRoutes, selectedStop, agencies), [stopRoutes, selectedStop, agencies]);
 
@@ -184,6 +209,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
       headway: number | null;
       limited?: boolean;
       noRegular?: boolean;
+      tripsOnly?: true;
       tripsText?: string;
       nearestStopName: string;
       distanceMeters: number;
@@ -191,11 +217,13 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
 
     const seen = new Map<string, TransferEntry>();
     const connectionRows = new Map<string, ShapeProperties[]>();
+    const connectionStops = new Map<string, NearStop[]>();
 
     for (const [slug, fc] of Object.entries(layers)) {
       // Routes at stops within walking distance, other than the card's own stops and routes (CIV-1305, CIV-1345, #1117).
       const routeIdToClosest = nearbyRouteClosestStops(
         fc.features, lat, lon, currentStop.cardSiblingIdsByAgency?.[slug], currentStop.cardRoutesByAgency?.[slug], NEARBY_ROUTES_METERS,
+        mark => routeStopsHereThen(mark, currentDay, period),
       );
       if (routeIdToClosest.size === 0) continue;
 
@@ -209,6 +237,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
         const facts = buildRouteFacts(p, slug);
         const mapKey = facts.key;
         const closest = routeIdToClosest.get(p.routeId)!;
+        connectionStops.set(mapKey, [...(connectionStops.get(mapKey) ?? []), ...closest.stops]);
         const existing = seen.get(mapKey);
         if (!existing) {
           seen.set(mapKey, {
@@ -243,15 +272,16 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
 
     // The same reading the other route lists use (CIV-1447: the route card's own range), not the best branch.
     for (const [mapKey, rows] of connectionRows) {
-      const display = routeReading(rows, period).list;
-      Object.assign(seen.get(mapKey)!, { headway: display.headway, sharedHeadway: display.sharedHeadway, wideRange: display.wideRange, colorHeadway: display.colorHeadway, edgeText: display.edgeText, estimated: display.estimated, limited: display.limited, noRegular: display.noRegular, tripsText: display.tripsText });
+      const display = nearbyReading(routeReading(rows, period).list, rows, connectionStops.get(mapKey)!, currentDay, period);
+      Object.assign(seen.get(mapKey)!, { headway: display.headway, sharedHeadway: display.sharedHeadway, wideRange: display.wideRange, colorHeadway: display.colorHeadway, edgeText: display.edgeText, estimated: display.estimated, limited: display.limited, noRegular: display.noRegular, tripsOnly: display.tripsOnly, tripsText: display.tripsText });
     }
 
     // CIV-3338 (Ryan's pick "1"): within the shared nearby distance, running in the picked period, most frequent first.
-    return applyNearbyRoutesRule(Array.from(seen.values()).filter(conn => !departingKeys.has(conn.rKey)));
+    return applyNearbyRoutesRule(Array.from(seen.values()).filter(conn => !departingKeys.has(conn.rKey)),
+      conn => nearbyCardGivesWait(conn.agencySlug, layers[conn.agencySlug]?.features ?? [], connectionStops.get(conn.rKey) ?? [], currentDay, period));
   }, [currentStop, layers, currentDay, period, stopRoutes]);
 
-  return { currentStop, stopRoutes, stopAgencies, stopAgencyFilter: agencyInForce, filteredStopRoutes, nearbyConnections, estimatedAgencies };
+  return { currentStop, stopRoutes, noPickups, stopAgencies, stopAgencyFilter: agencyInForce, filteredStopRoutes, nearbyConnections, estimatedAgencies };
 }
 
 /**
@@ -265,6 +295,7 @@ export function stopCardDataProps(d: ReturnType<typeof useStopCardData>) {
     stopAgencyFilter: d.stopAgencyFilter,
     filteredStopRoutes: d.filteredStopRoutes as StopRoute[],
     stopRoutes: d.stopRoutes as StopRoute[],
+    noPickups: d.noPickups,
     nearbyConnections: d.nearbyConnections as NearbyConnection[],
     estimatedAgencies: d.estimatedAgencies,
     liveStop: FEATURES.live && s?.agencySlug && s.stopId

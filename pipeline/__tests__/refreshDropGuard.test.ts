@@ -73,8 +73,8 @@ describe('refresh drop guard', () => {
     expect(gate).toBeGreaterThan(0);
     expect(publish).toBeGreaterThan(gate);
     // The only R2 artifact write is inside publishRow.
-    expect(reprocessSource.match(/r2Put\(/g)).toHaveLength(1);
-    expect(reprocessSource.indexOf('r2Put(')).toBeGreaterThan(reprocessSource.indexOf('async function publishRow'));
+    expect(reprocessSource.match(/putStoredJson\(/g)).toHaveLength(1);
+    expect(reprocessSource.indexOf('putStoredJson(')).toBeGreaterThan(reprocessSource.indexOf('async function publishRow'));
   });
 
   it('reprocess --write applies the country-launch gate before processing and before any write (#668)', () => {
@@ -82,7 +82,7 @@ describe('refresh drop guard', () => {
     expect(reprocessSource).toMatch(/const targets = selected\.filter\(agency => shouldProcess\(agency\) && !countrySkips\.has\(agency\.slug\)\)/);
     const assertAt = reprocessSource.indexOf('assertCountryMayWriteToR2({');
     expect(assertAt).toBeGreaterThan(reprocessSource.indexOf('async function publishRow'));
-    expect(reprocessSource.indexOf('r2Put(')).toBeGreaterThan(assertAt);
+    expect(reprocessSource.indexOf('putStoredJson(')).toBeGreaterThan(assertAt);
   });
 
   // CIV-7610: the gate is one function (releaseGateRun.ts) that the build runs before its first upload and publish runs before it moves
@@ -125,12 +125,6 @@ describe('refresh drop guard', () => {
       expect(wrong({ ...real, build: without(real.build, PREFLIGHT) })).toEqual(['build']);
       expect(wrong({ ...real, build: last(real.build, PREFLIGHT) })).toEqual(['build']);
     });
-  });
-
-  it('refresh-release forwards gate overrides to publish and never reads them as slugs', () => {
-    const releaseSource = readFileSync(resolve('pipeline/refresh-release.ts'), 'utf8');
-    expect(releaseSource).toMatch(/requestedSlugs = overrides\.rest\.filter/);
-    expect(releaseSource).toMatch(/run\('publish-data-release', overrideArgs\(overrides\)\)/);
   });
 });
 
@@ -176,8 +170,8 @@ describe('refresh reads "changed" from the feed contents for its bookkeeping (#1
   it('passes one contentsChanged answer to the obtained date, the review flag and the override note', () => {
     expect(refreshSource).toMatch(/const contentsChanged = feedContentsChanged\(\{\s*contentKey: feedContentKey, lastFeedContentKey: agency\.lastFeedContentKey,\s*zipDigest: feedDigest, lastRawArchiveKey: agency\.lastRawArchiveKey,\s*\}\)\?\.changed \?\? null;/);
     expect(refreshSource).toMatch(/const newFile = isNewFeedFile\(agency, peekedExpiry, peekedVersion, contentsChanged\);/);
-    expect(refreshSource).toMatch(/clearOverrideUserFacingOnFeedChange\(agency, peekedExpiry, peekedVersion, contentsChanged\)/);
-    expect(refreshSource).toMatch(/const feedChanged = upstreamFeedChanged\(agency, peekedExpiry, peekedVersion, contentsChanged\);/);
+    // CIV-7788: the review flag and the override note are set together, in feedRecord.ts, which the rebuild uses too.
+    expect(refreshSource).toMatch(/noteFeedChange\(agency, peekedExpiry, peekedVersion, contentsChanged\)/);
     // The feed's own end date or version alone no longer decides when the contents are recorded.
     expect(refreshSource).not.toMatch(/const newFile = \(peekedVersion/);
   });

@@ -12,19 +12,24 @@ export interface ArchivePickAgency {
   excludeRouteShortNames?: string[];
 }
 
-export type ReprocessPick = { key: string; reason: string; uploaded: string | null } | { refuse: string } | null;
+/** `body` is the picked zip when the pick had to read it, so the caller doesn't pay for the same download twice (CIV-7818). */
+export type ReprocessPick = { key: string; reason: string; uploaded: string | null; body?: Buffer } | { refuse: string } | null;
 
 /** The zip reprocess builds from: the listing's pick (#859 date fallback, #1144 a not-yet-started zip never replaces one in service). */
 export async function reprocessArchivePick(
   objects: ArchiveObject[],
   agency: ArchivePickAgency,
   todayYmd: string,
-  getArchive: (key: string) => Promise<Buffer | null>,
+  readArchive: (key: string) => Promise<Buffer | null>,
 ): Promise<ReprocessPick> {
+  // Each zip is read once, however many steps below ask for it.
+  const reads = new Map<string, Promise<Buffer | null>>();
+  const getArchive = (key: string) => reads.get(key) ?? reads.set(key, readArchive(key)).get(key)!;
   // When the picked zip was archived: Atlas's first copy of that file (the listing-end safeguard).
-  const withUploaded = (p: { key: string; reason: string }) => {
+  const withUploaded = async (p: { key: string; reason: string }) => {
+    const body = await reads.get(p.key);
     const at = objects.find(o => o.key === p.key)?.lastModified;
-    return { ...p, uploaded: at ? at.toISOString().slice(0, 10).replace(/-/g, '') : null };
+    return { ...p, uploaded: at ? at.toISOString().slice(0, 10).replace(/-/g, '') : null, ...(body ? { body } : {}) };
   };
   const selection = selectArchiveForAgency(objects, agency, todayYmd);
   if (!selection.ok && selection.noArchive) return null;

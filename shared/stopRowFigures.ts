@@ -14,6 +14,8 @@ export interface StopBranch {
   endStopId?: string;
   /** CIV-5426: that stop's name where the layer has it (the map's stop points), so the card can name the destination. */
   endStopName?: string;
+  /** CIV-7795: the row is a loop that ends at the stop being read, and its sign names no place. */
+  loopsHere?: true;
   /** The route's departures at the stop, pooled across its patterns where they share it (CIV-82). */
   service: HeadwayMetric;
   /** The branch's own value for the period, as its route card row shows it (CIV-918). */

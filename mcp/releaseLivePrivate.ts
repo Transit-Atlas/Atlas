@@ -19,6 +19,8 @@
  * Env: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (reads the Live archives and atlas-archive, writes the
  * private bucket), R2_BUCKET_NAME (Live's published TTC files), R2_ARCHIVE_BUCKET_NAME, MCP_LIVE_BUCKET (the private bucket).
  */
+import { storedBody } from '../pipeline/compressedFiles';
+import { s3Text } from '../shared/storedText';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -27,7 +29,7 @@ import { liveCoverage, liveFiguresReady } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_BUCKET_BY_SLUG, DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_MIN_DAYS_TO_SHOW } from '../shared/rules/live';
 import { analyseArchivedAgency, LiveBuildFailed } from '../scripts/live/liveArchiveAnalysis';
 import { LIVE_V2_BUCKET, onRecorder } from '../shared/liveArchiveDay';
-import { agencyDayCounts, daysToSave, usableSavedDays } from './liveDayCounts';
+import { agencyDayCounts, daysToSave, usableSavedDays, type DayRecords } from './liveDayCounts';
 import { liveReliabilityFile } from '../shared/liveReliability';
 import { liveRouteKey, type LiveV3 } from '../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
@@ -58,7 +60,7 @@ const PUBLIC = requireEnv('R2_BUCKET_NAME');
 if (PRIVATE && PRIVATE === PUBLIC) throw new Error('MCP_LIVE_BUCKET is the public bucket; refusing.');
 
 async function getText(bucket: string, key: string): Promise<string | null> {
-  try { return await (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body!.transformToString(); }
+  try { return await s3Text(await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))); }
   catch (e) { if ((e as { name?: string }).name === 'NoSuchKey') return null; throw e; }
 }
 /** Billed listings this run, 1,000 keys each. */
@@ -77,7 +79,7 @@ async function listKeys(bucket: string, prefix: string, startAfter?: string): Pr
 
 const { run, lastError } = liveStepRunner({ work, log });
 
-const dayLists: Parameters<typeof agencyDayCounts>[0]['dayLists'] = new Map();
+const dayLists: Parameters<typeof agencyDayCounts>[0]['dayLists'] = new Map(), dayRecords: DayRecords = { list: null, days: new Map() };
 /**
  * Minutes recorded per service date (UTC folder) the agency's archive holds; the recorder writes only snapshots that carry
  * vehicles. An agency on the cloud recorder counts its v2 snapshots and, on each day, the v1 ones before them (CIV-2217,
@@ -88,7 +90,7 @@ async function archiveDates(slug: string): Promise<Map<string, number> | null> {
     const last = PRIVATE ? await getText(PRIVATE, liveSplitPaths.coverage(slug)).then(t => JSON.parse(t ?? 'null') as unknown).catch(() => null) : null;
     const bucket = LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
     return await agencyDayCounts({
-      slug, onRecorder: onRecorder(slug), today, saved: usableSavedDays(last, today), dayLists,
+      slug, onRecorder: onRecorder(slug), today, saved: usableSavedDays(last, today), dayLists, dayRecords,
       store: { listV1: (prefix, after) => listKeys(bucket, prefix, after), listV2: (prefix, after) => listKeys(LIVE_V2_BUCKET, prefix, after), getV2: key => getText(LIVE_V2_BUCKET, key) },
     });
   } catch { return null; }
@@ -188,7 +190,7 @@ if (dryRun) {
   for (const [k, v] of [...written, [liveIndexPath, index] as const]) { const f = join(dir, k); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, JSON.stringify(v)); }
   console.log('Dry run: nothing uploaded.');
 } else try {
-  const put = (Key: string, v: unknown) => s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key, Body: JSON.stringify(v), ContentType: 'application/json', CacheControl: 'no-cache' }));
+  const put = (Key: string, v: unknown) => s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key, ...storedBody(JSON.stringify(v)), ContentType: 'application/json', CacheControl: 'no-cache' }));
   for (const [k, v] of written) await put(k, v);
   // CIV-6363: two runs write this index (the TTC's and Studio's), so the agencies this run left alone are taken from the index
   // as it is now, not as it was when the run started.

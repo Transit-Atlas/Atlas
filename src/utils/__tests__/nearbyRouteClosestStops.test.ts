@@ -21,7 +21,7 @@ const features = [
 describe('nearbyRouteClosestStops (CIV-1345)', () => {
   it('lists a route that only uses the stop across the road, and skips the card\'s own routes and stops', () => {
     // The card (CIV-1305) is stop 4220 alone; the hub would also hold 4221.
-    const nearby = nearbyRouteClosestStops(features, LAT, LON, new Set(['4220']), new Set(['102', '12']), 800);
+    const nearby = nearbyRouteClosestStops(features, LAT, LON, new Set(['4220']), new Set(['102', '12']), 800, () => true);
     expect([...nearby.keys()].sort()).toEqual(['86', '902']);
     expect(nearby.get('86')!.stopName).toBe('Kingston Rd at Pine Ridge Dr');
     expect(nearby.get('86')!.dist).toBeGreaterThan(40);
@@ -34,13 +34,13 @@ describe('nearbyRouteClosestStops (CIV-1345)', () => {
   });
 
   it('with the whole hub as the card\'s stops and routes (before CIV-1345), 86 showed nowhere', () => {
-    const nearby = nearbyRouteClosestStops(features, LAT, LON, new Set(['4220', '4221']), new Set(['102', '12', '86']), 800);
+    const nearby = nearbyRouteClosestStops(features, LAT, LON, new Set(['4220', '4221']), new Set(['102', '12', '86']), 800, () => true);
     expect(nearby.has('86')).toBe(false);
   });
 
   it('keeps each route\'s closest stop', () => {
     const nearby = nearbyRouteClosestStops(
-      [...features, stop('4222', 'Closer stop', LAT + 0.0002, LON, ['902'])], LAT, LON, new Set(['4220']), new Set(['102', '12']), 800,
+      [...features, stop('4222', 'Closer stop', LAT + 0.0002, LON, ['902'])], LAT, LON, new Set(['4220']), new Set(['102', '12']), 800, () => true,
     );
     expect(nearby.get('902')!.stopName).toBe('Closer stop');
   });

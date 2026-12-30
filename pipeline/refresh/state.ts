@@ -2,7 +2,7 @@
 import { LOADED_ENV_FILE, isProductionPublicR2Bucket } from '../loadEnv.js';
 import { r2Get } from '../r2.js';
 import { COUNTRY_LAUNCH_FLAG } from '../countryLaunchGate.js';
-import { gateOverridesForRun, liveReleaseAgencies, releaseBaselineReader, type GateFlag, type GatePeer, type RegistryAgency } from '../releaseDiff.js';
+import { gateOverridesForRun, hiddenPeerReader, liveReleaseAgencies, releaseBaselineReader, type GateFlag, type GatePeer, type RegistryAgency } from '../releaseDiff.js';
 import { assertKnownFlags } from '../cliFlags.js';
 import type { AgencyIdNote } from '../leftOutAgencyIds.js';
 
@@ -37,5 +37,6 @@ export const gateChecked: string[] = [];
 export const agencyIdNotes: AgencyIdNote[] = [];
 // The baseline is the public release's copy, never a top-level file a failed run may have rewritten (CIV-522).
 export const readRefreshLive = releaseBaselineReader(r2Get);
+export const readHiddenPeer = hiddenPeerReader(r2Get);
 let listed: Promise<ReadonlySet<string>> | null = null;
 export const refreshLiveListed = (): Promise<ReadonlySet<string>> => (listed ??= liveReleaseAgencies(r2Get));

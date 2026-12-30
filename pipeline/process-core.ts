@@ -19,7 +19,7 @@ import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
 import { applyFewBuses } from './fewBuses.js';
-import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures } from './loneTripStops.js';
+import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures, markOffListCounted } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
@@ -255,6 +255,7 @@ export async function processGtfsBuffer(
 
   // CIV-1052: the periods each route visits each stop in, per day type, so the stop card can say a route
   // has no trips there in a period only where the schedule proves it.
+  const leavingBits = new Map<string, Map<string, number>>(), uncountedBits = new Map<string, Map<string, number>>();
   const stopRoutePeriodBits = buildStopRoutePeriodBits({
     trips: gtfs.trips ?? [],
     stopTimesByTripId,
@@ -263,6 +264,8 @@ export async function processGtfsBuffer(
     frequencyRowsByTripId,
     firstDepartureByTripId,
     lastDepartureByTripId,
+    leavingBits,
+    uncountedBits,
   });
   // CIV-5670: each stop's destinations per route and period, for a stop card row with no number.
   const stopHeadsignBits = buildStopHeadsignBits(stretchVisitsByGroup, stretchTripHeadsign, childToParent);
@@ -316,6 +319,11 @@ export async function processGtfsBuffer(
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
+  // CIV-7834: the ones a row counts there itself are marked, so the stop card never adds them twice.
+  markOffListCounted(featureStopHeadwaySlots, (row, slot) => {
+    const served = stopDepsByHeadsignGroup.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${featureMetricHeadsign(row)}`);
+    return served && departuresOf.get(served);
+  });
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);
@@ -333,6 +341,6 @@ export async function processGtfsBuffer(
     stopDepsByHeadsignGroup, stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign,
     branchIndex, firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
     partialWeekdayFeatures, rowNightStops, rowRunsAtNight, sharedPatternKey, featureShapeId, sharedPatternsOf, childToParent, ownCoverageStopsOf,
-    shapeFilterForPhase1, week, validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts, estimatedDeps,
+    shapeFilterForPhase1, week, validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts, leavingBits, uncountedBits, estimatedDeps,
   });
 }

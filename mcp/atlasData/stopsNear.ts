@@ -11,7 +11,7 @@ import { placesNamed, plainText, sameRegion } from '../places';
 import { headwayEvery } from '../../shared/headwayText';
 import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
-import { branchNamesStop } from '../../shared/format';
+import { branchNamesPlace, branchNamesStop, endStopPlace } from '../../shared/format';
 import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
@@ -582,32 +582,37 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // route list names by its long name (Metro Transit's "METRO Gold Line", rows as 905) isn't also listed as having none.
   const named = new Set<string>();
   // CIV-6045: the periods whose words are the route card's, which count the whole route's trips (stopOwnTrips gives this stop's).
-  const noNumber: Array<{ route: string; period: PeriodKey }> = [];
+  // `own`: how many they count, where they are already this stop's (CIV-7449, from the same file as the app's card).
+  const noNumber: Array<{ route: string; period: PeriodKey; own?: number }> = [];
+  const stationIds = new Map(at.map(s => [s.id, s.parent]));
   // CIV-5426 (#1623): a row whose headsign names no place (MiWay 108's "108 N Express Financial Exp", published as none) goes
   // toward its last stop, as route_frequency's branches name it (MiWay 108 at Kipling Terminal Platform 11: Argentia Rd At
   // Creditview Rd, not null). Never this stop itself.
   const stopNames = new Map(((await store.stops(agency.slug)) ?? []).map(s => [s.id, s.name] as const));
   // CIV-6764: a row can end at the stop's own station record, which is this stop too.
   const atIds = new Set(at.flatMap(s => (s.parent ? [s.id, s.parent] : [s.id])));
-  const endTowards = (b: { endStopId?: string }) => (b.endStopId && !atIds.has(b.endStopId) ? stopNames.get(b.endStopId) ?? null : null);
+  const endTowards = (b: { endStopId?: string }) => { const end = b.endStopId && !atIds.has(b.endStopId) ? stopNames.get(b.endStopId) : null; return end ? endStopPlace(end) : null; };
   // CIV-5730 (Atlas-Internal#1801): each route's periods with trips at these stops, as the app's stop card passes them, so a
   // route with trips here but no number in the period gets its no-number row (MiWay 307 at Kipling Platform 11, weekday AM).
   const routePeriodBitsByAgency = { [agency.slug]: stopRoutePeriodBits(at) };
   for (const period of PERIOD_KEYS) {
     const label = periodWithHours(period);
+    const leavingByAgency = { [agency.slug]: { hours: edgesFile?.leaving, stationOf: (id: string) => stationIds.get(id) } };
     // CIV-5967 (Ryan): each figure as a schedule line, with both its times. The first bus here is never called the day's first.
     const line = (text: string) => scheduleInPeriod(text, period);
-    for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, layers, day, period })) {
+    for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, leavingByAgency, layers, day, period })) {
       named.add(sr.shortName); if (sr.longName) named.add(sr.longName);
       const r = routes.get(sr.shortName) ?? routes.set(sr.shortName, { route: sr.shortName, name: mapRouteName(agency, sr.shortName, sr.longName), destinations: new Map(), allDestinations: {} }).get(sr.shortName)!;
-      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; noNumber.push({ route: sr.shortName, period }); continue; }
+      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; noNumber.push({ route: sr.shortName, period, ...(sr.noNumber.own ? { own: sr.noNumber.own } : {}) }); continue; }
       const together = stopRouteLineHeadway(sr.branches, period);
       if (together != null) r.allDestinations[label] = line(headwayEvery(together));
       for (const b of sr.branches) {
         const key = `${b.directionId}::${b.headsign ?? ''}`;
         // #2233: a headsign naming this stop is a loop back here, so the row names no destination and says so.
-        const here = branchNamesStop(b.headsign, sr.shortName, sr.longName, name);
-        const d = r.destinations.get(key) ?? r.destinations.set(key, { towards: here ? null : towardsName(b.headsign, sr.shortName, sr.longName) ?? endTowards(b), ...(here ? { loopsBackHere: true } : {}), direction: b.directionId, periods: {} }).get(key)!;
+        const here = b.loopsHere === true || branchNamesStop(b.headsign, sr.shortName, sr.longName, name);
+        // CIV-7795: a sign that gives only the route's name or a direction names no place, so the row goes toward its last stop, as on the card.
+        const end = branchNamesPlace(b.headsign, sr.shortName, sr.longName) ? null : endTowards(b);
+        const d = r.destinations.get(key) ?? r.destinations.set(key, { towards: here ? null : end ?? towardsName(b.headsign, sr.shortName, sr.longName), ...(here ? { loopsBackHere: true } : {}), direction: b.directionId, periods: {} }).get(key)!;
         const hw = stopRowHeadway(b, period);
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
@@ -675,6 +680,9 @@ export async function agencyPlacesOf(slug: string): Promise<Array<[number, numbe
   return thinPlacePoints(placePoints((stops ?? []).map(s => [s.lat, s.lon] as const), (features ?? []) as Array<{ geometry?: { type?: string; coordinates?: unknown } | null }>));
 }
 
+/** The most agencies whose places are made from their files when each one is a paid read. */
+const PLACES_FROM_FILES_MAX = 25;
+
 /**
  * Each agency's place points by slug: the split release's ready-made file, or, for a store with route files and no such
  * file (tests, opt-in disk folders), made from them. A split release built before the file has none, so every agency
@@ -682,6 +690,8 @@ export async function agencyPlacesOf(slug: string): Promise<Array<[number, numbe
  */
 async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[number, number]>>> {
   if (store.agencyPlaces) return (await store.agencyPlaces()) ?? {};
+  // CIV-7818: a script's own copy of the release reader without agencyPlaces opened every agency's files, 651 paid reads a run.
+  if (slugs.length > PLACES_FROM_FILES_MAX && !store.freeReads) throw new Error(`This store can't give each agency's places, so it would open the stops of all ${slugs.length} agencies, a paid read each. Pass the places reader through from the release's own store.`);
   const out: Record<string, Array<[number, number]>> = {};
   for (const slug of slugs) {
     const points = await agencyPlacesOf(slug);

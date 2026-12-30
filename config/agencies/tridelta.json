@@ -27,7 +27,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1974/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261209",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Antioch, California",
     "Pittsburg, California",
@@ -37,7 +37,7 @@
     "Martinez, California",
     "Concord, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -61,14 +61,14 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "3373249961ec7680",
+  "lastServiceWeek": "560f6fb9da8c11c5",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20260809",
   "lastTimetableKey": "763d46caedba48a6",
@@ -76,5 +76,6 @@
   "lastRawArchiveKey": "20271231-0e60e6629174bac0",
   "lastFeedContentKey": "0e686543909abfe2",
   "lastProcessConfigKey": "3b6f4baa260f7a7a",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260809"
 }

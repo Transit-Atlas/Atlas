@@ -9,6 +9,7 @@
  */
 import type { PeriodKey } from './config.js';
 import { sectionKeys } from './agencySections.js';
+import type { LeavingHoursByStop } from './leavingHours.js';
 import type { PeriodEdge } from './periodEdge.js';
 import type { PieceTreatment } from './pieceReadings.js';
 import { GRACE_MINUTES, GRACE_PERCENT } from './rules/frequency.js';
@@ -73,6 +74,8 @@ export interface AgencyStopEdges {
    * [estimated stop times, all its stop times] in the schedule (stopTimesEstimated). Missing where no time was worked out, and on files built before it.
    */
   estimated?: Record<string, [estimated: number, all: number]>;
+  /** CIV-7449: how many buses leave each stop in each hour, by route, for a line with no figure (leavingHours.ts). Missing on files built before it. */
+  leaving?: LeavingHoursByStop;
   /**
    * CIV-7593: each row's FewBuses, by row key: per part of the day and trip (its place in `trip`), the stops it leaves and the minute at each,
    * every minute after the first as the difference from the one before (half the size of a list by stop). Missing on files built before it,
