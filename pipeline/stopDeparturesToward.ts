@@ -98,6 +98,22 @@ function periodSpans(departures: readonly number[]): Partial<Record<PeriodKey, S
   return out;
 }
 
+/**
+ * CIV-7591: where some of a row's own buses end at a stop (`served` holds them, `leaving` doesn't), the first and last that leave and how many,
+ * with their own late start or early end, for each part of the day that loses one. Null where none does. Overnight is left as it is.
+ */
+export function leavingEdges(served: readonly number[], leaving: readonly number[]): StopEdgesByPeriod | null {
+  const all = periodSpans(served), left = periodSpans(leaving), out: StopEdgesByPeriod = {};
+  let own: ReturnType<typeof ownEdgesAtStop> | undefined;
+  for (const pk of Object.keys(all) as PeriodKey[]) {
+    if (pk === 'overnight' || (left[pk]?.[2] ?? 0) === all[pk]![2]) continue;
+    out[pk] = left[pk] ?? [0, 0, 0];
+    const edge = left[pk] ? (own ??= ownEdgesAtStop(leaving))[pk] : undefined;
+    if (edge) (out.ownEdge ??= {})[pk] = edge;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /** Whether the stop card's words at a stop would differ from the measuring stop's: the trip count, the hours the trips run in, or a plain late start's first bus or early end's last bus. */
 function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge: PeriodEdge | undefined): boolean {
   if (!ref || span[2] !== ref[2]) return true;
