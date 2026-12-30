@@ -28,7 +28,7 @@ describe('MCP files upload check (CIV-5857)', () => {
     expect(MCP_UPLOAD_CONCURRENCY).toBe(24);
     expect(src).toContain('MCP_UPLOAD_CONCURRENCY)');
     const check = src.indexOf('servedProblems(releaseId, built, p,');
-    expect(check).toBeGreaterThan(src.indexOf('await runWithConcurrency(p.send.map('));
+    expect(check).toBeGreaterThan(src.indexOf('await upload(last);'));
     expect(check).toBeLessThan(src.indexOf("await r2PutFile(`${prefix}/${splitPaths.manifest}`"));
   });
 });

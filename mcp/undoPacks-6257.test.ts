@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { isPackFile, packFiles, splitPaths, urlReader, type SplitManifest, type SplitRead } from '../shared/mcpSplitStore';
 import { releaseMcpPrefix } from '../shared/rules/paths';
 import { packHash } from './packFolder';
-import { planReuse, servedFiles, servedManifest, servedProblems } from './releaseReuse';
+import { planReuse, servedFiles, servedManifest, servedProblems, uploadBatches } from './releaseReuse';
 
 /**
  * CIV-6257: packing and reuse, and undoing both, rehearsed on a made-up bucket with the release step's own plan and the hosted
@@ -33,12 +33,16 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
   const manifestOf = (id: string) => JSON.parse(bucket.get(`${releaseMcpPrefix(id)}/manifest.json`) ?? 'null') as SplitManifest | null;
 
   /** One run of the release step: plan, packs, the other files, the check, then the manifest. `after` runs after each write. */
-  async function run(id: string, files: Files, live: string | null, packs: boolean, reuse: boolean, after: () => Promise<void> = async () => {}, share = false) {
+  async function run(id: string, files: Files, live: string | null, packs: boolean, reuse: boolean, after: () => Promise<void> = async () => {}, share = false, beforeLast: (last: string[]) => Promise<void> = async () => {}) {
     const out = packs ? pack(files) : files;
     const built = new Map([...out].map(([p, t]) => [p, { size: Buffer.byteLength(t), md5: md5(t) }]));
     const earlier = live && reuse ? servedFiles(live, manifestOf(live), folder) : new Map();
     const plan = planReuse(id, built, earlier, folder(id), folder, share);
-    for (const p of [...plan.send.filter(isPackFile), ...plan.send.filter(f => !isPackFile(f))]) { bucket.set(`${releaseMcpPrefix(id)}/${p}`, out.get(p)!); await after(); }
+    const { first, last } = uploadBatches(id, plan.send, live ? manifestOf(live) : null);
+    for (const p of [...first.flat(), 'last', ...last]) {
+      if (p === 'last') { await beforeLast(last); continue; }
+      bucket.set(`${releaseMcpPrefix(id)}/${p}`, out.get(p)!); await after();
+    }
     expect(servedProblems(id, built, plan, folder)).toEqual([]);
     bucket.set(`${releaseMcpPrefix(id)}/manifest.json`, JSON.stringify(servedManifest({ releaseId: id, builtAt: '', agencies: [], ...(packs ? { packs: true } : {}) }, plan, 300)));
     await after();
@@ -127,6 +131,18 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     const rows = await share('release-5', files(null, 'yrt new'), 'release-4');
     expect(Object.keys(rows.reuse)).toEqual(['agencies/ttc']);
     await reads(open('release-5'), files(null, 'yrt new'));
+  });
+
+  it('CIV-7923: a rewrite of a partly shared folder shows nothing of the new build until its last few files, so one that stops before them leaves it whole', async () => {
+    bucket.clear();
+    const files = (edges: string, rows: string) => new Map([...build(rows), [splitPaths.stopEdges('yrt'), JSON.stringify(edges)]]);
+    await run('release-1', files('one', 'yrt a'), null, true, true);
+    await run('release-2', files('two', 'yrt a'), 'release-1', true, true, undefined, true);
+    let seen: string[] | null = null;
+    // The morning rewrite changes both the rows, read from release-1 until the new manifest, and the file release-2 holds itself.
+    await run('release-2', files('three', 'yrt b'), 'release-2', true, true, undefined, true, async last => { seen = last; await reads(open('release-2'), files('two', 'yrt a')); });
+    expect(seen).toEqual([splitPaths.stopEdges('yrt')]);
+    await reads(open('release-2'), files('three', 'yrt b'));
   });
 
   it('CIV-7923: without a hosted MCP that reads own files, a changed agency is sent whole', async () => {

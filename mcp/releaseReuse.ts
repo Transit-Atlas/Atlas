@@ -104,6 +104,17 @@ function sharedPart(own: string, g: string, paths: readonly string[], built: Rea
   return best;
 }
 
+/**
+ * The order to upload in, a batch at a time. Packs first, so an index never names one that isn't up. Last, once everything else is up, the files the
+ * live release `now` serves from its own folder in a group it shares: overwriting one shows at once, while the rest of its group still comes from the
+ * holder until the new manifest. Everything before that batch can stop half way and change nothing in such a group (CIV-7923).
+ */
+export function uploadBatches(releaseId: string, send: readonly string[], now: SplitManifest | null): { first: string[][]; last: string[] } {
+  const shown = (p: string) => now?.releaseId === releaseId && !!now.reuse?.[mcpReuseGroup(p) ?? ''] && !mcpHolderOf(now, p);
+  const rest = send.filter(p => !isPackFile(p));
+  return { first: [send.filter(isPackFile), rest.filter(p => !shown(p))], last: rest.filter(shown) };
+}
+
 /** The manifest a release is served by, once its files are up and checked: as built, with where the plan says its files are read from. */
 export function servedManifest(built: SplitManifest, plan: Pick<ReusePlan, 'reuse' | 'ownFiles'>, cacheSeconds: number): SplitManifest {
   // An earlier try of --upload-built may have left its own lists here, which this one didn't check.

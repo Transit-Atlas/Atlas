@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, sym
 import { join, relative, resolve } from 'node:path';
 import { getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
 import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type ListedFile } from './uploadCheck';
-import { type ReusePlan, planReuse, reuseHolders, servedFiles, servedManifest, servedProblems, type HeldFile } from './releaseReuse';
+import { type ReusePlan, planReuse, reuseHolders, servedFiles, servedManifest, servedProblems, uploadBatches, type HeldFile } from './releaseReuse';
 import { hostedReads } from './hostedReads';
 import { createHash } from 'node:crypto';
 import { s3Text } from '../shared/storedText';
@@ -241,7 +241,7 @@ async function noReuseReason(liveId: string, liveManifest: SplitManifest | null,
   return checkReader ? cannotReuse : null;
 }
 /** What to upload: files the live release (or, with --live-release, this release itself) doesn't already serve as built. */
-async function plan(checkReader = true): Promise<ReusePlan & { why: string | null }> {
+async function plan(checkReader = true): Promise<ReusePlan & { why: string | null; /** The live release's manifest. */ now: SplitManifest | null }> {
   const liveId = liveRelease ? releaseId : await livePointer().then(r => r.releaseId);
   const liveManifest = await readManifest(liveId);
   const why = await noReuseReason(liveId, liveManifest, checkReader);
@@ -258,7 +258,7 @@ async function plan(checkReader = true): Promise<ReusePlan & { why: string | nul
     earlier = servedFiles(liveId, liveManifest, id => listings.get(id) ?? new Map());
   }
   const share = !(checkReader && cannotShare);
-  return { ...planReuse(releaseId, built, earlier, ownUsable, id => listings.get(id) ?? new Map<string, ListedFile>(), share), why };
+  return { ...planReuse(releaseId, built, earlier, ownUsable, id => listings.get(id) ?? new Map<string, ListedFile>(), share), why, now: liveManifest };
 }
 const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort(), serviceDates: datesKept } as Record<string, unknown>;
 const say = (p: Awaited<ReturnType<typeof plan>>) => {
@@ -288,11 +288,14 @@ if (dryRun) {
   const p = await plan();
   console.log(say(p));
   writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
-  // CIV-6257: packs first. A live release's folder is being read while it is rewritten, so each pack is up before its index names it.
-  for (const batch of [p.send.filter(isPackFile), p.send.filter(f => !isPackFile(f))])
-    await runWithConcurrency(batch.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
+  // A live release's folder is being read while it is rewritten: uploadBatches gives the order.
+  const upload = (batch: readonly string[]) => runWithConcurrency(batch.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
+  const { first, last } = uploadBatches(releaseId, p.send, p.now);
+  for (const batch of first) await upload(batch);
   // CIV-5857: every built file, sent, skipped or reused, is in R2 as built before the manifest (which publish requires) goes up.
-  for (const id of [releaseId, ...new Set(Object.values(p.reuse))]) await listFolder(id, true);
+  for (const id of new Set(Object.values(p.reuse))) if (id !== releaseId) await listFolder(id, true);
+  await upload(last);
+  await listFolder(releaseId, true);
   const problems = servedProblems(releaseId, built, p, id => listings.get(id) ?? new Map());
   if (problems.length) throw new Error(`${problems.length} MCP files are not in R2 as built; no manifest written:\n${cutList(problems, 50).rows.join('\n')}`);
   console.log(`Checked: all ${body.length} MCP files are served as built.`);
