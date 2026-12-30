@@ -13,7 +13,7 @@ it('pins both versions exactly', () => {
 });
 
 // Skipped only where the packages are older than this pin (a Mac before its next npm install); GitHub always installs them.
-it.skipIf(!process.env.CI && !existsSync('node_modules/@typescript/native'))('checks types with the pinned TypeScript 7', () => {
+it.skipIf(!process.env.GITHUB_ACTIONS && !existsSync('node_modules/@typescript/native'))('checks types with the pinned TypeScript 7', () => {
   const said = execFileSync(resolve('node_modules/.bin/tsc'), ['--version'], { encoding: 'utf8' });
   expect(said.trim()).toBe(`Version ${pinned['@typescript/native'].split('@').at(-1)}`);
 });
