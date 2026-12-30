@@ -65,6 +65,8 @@ describe('the mode tables of an agency page', () => {
     const { tables: [table], boxes: [box] } = open();
     const at = (el: Element, left: number, right: number) => { el.getBoundingClientRect = () => ({ left, right, width: right - left, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) }); };
     const [, am, midday] = table.querySelectorAll('thead button');
+    let byKeyboard = true;
+    for (const header of [am, midday]) header.matches = ((selector: string) => selector === ':focus-visible' && byKeyboard) as Element['matches'];
     at(box, 0, 350);
     at(table.querySelector('th')!, 0, 140);
     box.scrollLeft = 200;
@@ -75,6 +77,11 @@ describe('the mode tables of an agency page', () => {
     fireEvent.focus(midday);
     expect(box.scrollLeft).toBe(150);
     at(midday, 200, 250);
+    fireEvent.focus(midday);
+    expect(box.scrollLeft).toBe(150);
+    // A tap on a half-hidden header sorts by it, and leaves the tables where they are.
+    byKeyboard = false;
+    at(midday, 290, 340);
     fireEvent.focus(midday);
     expect(box.scrollLeft).toBe(150);
   });

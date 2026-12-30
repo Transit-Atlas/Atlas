@@ -250,6 +250,8 @@ const fadePx = () => 2.5 * (parseFloat(getComputedStyle(document.documentElement
 
 /** Scrolls a header reached by keyboard clear of the pinned column and the fades: a browser takes one behind the pinned column for visible. */
 function clearOfPin({ currentTarget: header }: FocusEvent<HTMLElement>) {
+  // A tap focuses the header too, and must sort, not move the tables under the finger.
+  if (!header.matches(':focus-visible')) return;
   const table = header.closest('table'), box = table?.parentElement;
   if (!table || !box) return;
   const at = header.getBoundingClientRect(), fade = fadePx();
