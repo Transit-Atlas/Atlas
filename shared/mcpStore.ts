@@ -154,6 +154,8 @@ export interface AtlasStore {
   summaries?(slug: string, day: DayType): Promise<RouteSummary[] | null>;
   /** One route's rows on a day, already normalised as the map normalises them. */
   routeRows?(slug: string, day: DayType, key: string): Promise<Array<Record<string, unknown>> | null>;
+  /** routeRows and timetableShard for an answer that reads many of them and needs a little of each: nothing is kept, since a Worker has 128 MB for everything it holds (CIV-7338: the TTC's 175 routes are 50 MB). */
+  unkept?: { routeRows: NonNullable<AtlasStore['routeRows']>; timetableShard: NonNullable<AtlasStore['timetableShard']> };
   /** The names of the stops one route's rows use, by stop id. */
   stopNames?(slug: string, day: DayType, key: string): Promise<Record<string, string> | null>;
   /** #1778: the parent station of each stop one route's rows use that has one, by stop id (empty on files built before it). */

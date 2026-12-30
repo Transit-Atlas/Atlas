@@ -74,5 +74,14 @@
   "lastTimetableKey": "f25201b36c7016de",
   "timetableChangedAt": "20261221",
   "historyWaiting": "holiday",
-  "lastServiceStart": "20261222"
+  "lastServiceStart": "20261222",
+  "cities": [
+    "Pottstown, Pennsylvania",
+    "Sanatoga, Pennsylvania",
+    "Gilbertsville, Pennsylvania",
+    "Pottsgrove, Pennsylvania",
+    "South Pottstown, Pennsylvania",
+    "Stowe, Pennsylvania",
+    "Reading, Pennsylvania"
+  ]
 }
