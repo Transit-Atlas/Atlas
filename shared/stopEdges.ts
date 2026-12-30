@@ -82,6 +82,8 @@ export interface AgencyStopEdges {
   estimated?: Record<string, [estimated: number, all: number]>;
   /** CIV-7449: how many buses leave each stop in each hour, by route, for a line with no figure (leavingHours.ts). Missing on files built before it. */
   leaving?: LeavingHoursByStop;
+  /** CIV-7591: this build left the buses that end at a stop out of its card's counts (stopLeavingValues). Always written; missing only on files built before it, whose counts still hold them. */
+  ownLeaving?: true;
   /**
    * CIV-7593: each row's FewBuses, by row key: per part of the day and trip (its place in `trip`), the stops it leaves and the minute at each,
    * every minute after the first as the difference from the one before (half the size of a list by stop). Missing on files built before it,

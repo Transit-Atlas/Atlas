@@ -20,6 +20,7 @@ import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
 import type { WithBoardings } from '../../shared/routeReadingFields';
+import { publishedRouteNumber } from '../../shared/publishedRouteNumber';
 import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
 import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
@@ -311,7 +312,11 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
     // Atlas-Internal#1657 (CIV-5384): a number typed never picks a longer number that starts with it. OC Transpo "13" on
     // Sunday (13 runs weekdays only) answered with 138's figures, "3" with 30, "15" with 153. A letter after the number
     // still matches ("13" can be "13A"); with none, the answer says no route matched and when it runs.
-    .filter(x => !longerNumber(x.r.shortName, query))
+    // CIV-7896: a digit inside the number a name starts with ("1" in "Route 7-1", Beaumont) is no route's number either.
+    .filter(x => x.rank <= ROUTE_TEXT_STARTS_MAX || x.r.shortName || q.length > 1)
+    .filter(x => !longerNumber(publishedRouteNumber({ route_short_name: x.r.shortName, route_long_name: x.r.longName }), query))
+    // CIV-7896: digits that only start a word of a name ("89er South", Tri-Valley) come after a name that gives them whole ("80/89 City Route").
+    .map(x => ({ ...x, rank: x.rank > 0 && !x.r.shortName && whole(x.r) ? ROUTE_TEXT_MATCH_MAX : x.rank }))
     .sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
   return ranked[0]?.r ?? afterLinePrefix(routes, query);
 }

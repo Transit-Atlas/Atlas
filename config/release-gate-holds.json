@@ -1740,9 +1740,10 @@
       "lastHeld": "2026-12-28",
       "runs": 1,
       "message": "no route lines on Saturday now (Saturday 13 -> 0); CLEAR FIRST: the live map still shows a holiday or break week",
-      "outcome": "held",
+      "outcome": "cleared",
       "cause": "needs Ryan: day-lost: no route lines on Saturday now (Saturday 13 -> 0); CLEAR FIRST: the live map still shows a holiday or break week",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-30"
     },
     {
       "slug": "eau-claire",
@@ -1751,9 +1752,10 @@
       "lastHeld": "2026-12-28",
       "runs": 1,
       "message": "output would drop sharply against live data (Saturday stopsServed 416 -> 0, Saturday departures 131 -> 0) (pass --allow-drop after review); CLEAR FIRST: the live map still shows a holiday or break week; the live feed read on the same week (from 20261228) drops too: output would drop sharply against live data (Saturday stopsServed 416 -> 0, Saturday departures 131 -> 0)",
-      "outcome": "held",
+      "outcome": "cleared",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Saturday stopsServed 416 -> 0, Saturday departures 131 -> 0) (pass --allow-drop after review); CLEAR FIRST: the live map still shows a holiday or break week",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-30"
     },
     {
       "slug": "lindsay",

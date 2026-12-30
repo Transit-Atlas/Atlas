@@ -21,12 +21,14 @@ import { appendFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileS
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { listedHash, MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
-import { agencySlugOfFile, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
+import { agencyFileKey, type AgencyFilePointer, agencySlugOfFile, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
 import { isPackFile, splitPaths } from '../../shared/mcpSplitStore.js';
 import { releaseAgenciesPrefix, releaseMcpPrefix, releasePrefixOf } from '../../shared/rules/paths.js';
 import type { StoredObject } from './cloudJobData.js';
 
 export const SHARED_FILES = 'cloud-job-release-files';
+/** CIV-7773: dry runs keep theirs apart: a whole copy of what they read of the live release's agency files. A cloud job after agency files looks there first. */
+export const DRY_RUN_FILES = 'dry-run-release-files';
 export const SHARED_TIMETABLES = 'cloud-job-timetable-files';
 /** Where the agencies' timetables are: a folder to this file, though much else is in it. */
 export const TIMETABLES = 'atlas';
@@ -97,6 +99,17 @@ export interface KeptFile extends StoredObject { file: string; size: number }
 interface Entry { key: string; md5: string; ContentType?: string; ContentEncoding?: string }
 /** An earlier job's files: `load` puts them in the folder it is given; `size` is what they take packed. */
 export interface Part { size: number; load(into: string): Promise<void> }
+/** Dry runs' copies, newest first, up to the first whole one: each passes on what it was given, so an older one adds nothing. A run of a few agencies leaves a small one. */
+export function upToWhole<T extends { size: number }>(newestFirst: readonly T[]): T[] {
+  const most = Math.max(0, ...newestFirst.map(p => p.size));
+  return newestFirst.slice(0, newestFirst.findIndex(p => p.size * 2 >= most) + 1);
+}
+
+/** Whether the live release reads an agency file from this very folder: a folder it takes one agency from still lists every agency it once held. */
+function readFromHere(pointer: AgencyFilePointer, key: string): boolean {
+  const name = basename(key), slug = agencySlugOfFile(name);
+  return !!slug && agencyFileKey(pointer, slug, name.slice(slug.length, -'.json'.length)) === key;
+}
 
 const isTimetable = (key: string): boolean => key.endsWith(`${TIMETABLE_SUFFIX}.json`);
 /**
@@ -122,7 +135,7 @@ export interface CopySource {
   written(key: string): Promise<string | null>;
   /** The list an earlier job kept under this name (listName), as it was written; null when there is none. */
   kept?(name: string): Promise<string | null>;
-  /** Earlier jobs' files under one name (SHARED_FILES or SHARED_TIMETABLES), newest first. */
+  /** Earlier jobs' files under one name (SHARED_FILES, DRY_RUN_FILES or SHARED_TIMETABLES), newest first. */
   parts(name: string): Promise<Part[]>;
   /** Saves a whole file from R2. */
   download(key: string, to: string): Promise<StoredObject>;
@@ -136,11 +149,13 @@ export interface CopySource {
   retryMs?: number;
   /** Reads of one folder before its listing and the shared files are fetched. */
   listAfter?: number;
-  /** CIV-7818: what this job leaves is a whole copy: the earlier jobs' files its folders still list go with those it read. */
+  /** CIV-7818: what this job leaves is a whole copy: the earlier jobs' files the live release still uses go with those it read. */
   carry?: boolean;
+  /** The live release's pointer, for `carry`. Without it every file the folders list is passed on. */
+  pointer?(): Promise<AgencyFilePointer>;
 }
 
-export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS, listAfter = LIST_AFTER, carry = false }: CopySource) {
+export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS, listAfter = LIST_AFTER, carry = false, pointer }: CopySource) {
   const own = join(dir, 'new'), ownTimetables = join(dir, 'new-timetables'), shared = join(dir, 'shared'), lists = join(dir, 'lists');
   /** The folder a kept file belongs to; null for one that is never kept. */
   const folderOf = (key: string): string | null => releaseFolderOf(key) ?? (publicSlugs.has(timetableSlug(key) ?? '') ? TIMETABLES : null);
@@ -165,9 +180,15 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
   }
 
   const carried = new Set<string>();
-  /** Puts the earlier jobs' files a folder still lists beside this job's own, in carried.jsonl (cloud-job-share.sh packs both). */
-  function carryOn(etags: Map<string, string>): void {
+  let livePointer: Promise<AgencyFilePointer | null> | undefined;
+  /**
+   * Puts the earlier jobs' files a folder still lists beside this job's own, in carried.jsonl (cloud-job-share.sh packs both). Of a
+   * release's agency files, only those the live release reads there: on December 30 six agencies' files brought 4,384 others along (CIV-7773).
+   */
+  async function carryOn(folder: string, etags: Map<string, string>): Promise<void> {
+    const live = isMcp(folder) || !pointer ? null : await (livePointer ??= pointer().catch(error => { problem(`the live release not read (${why(error)}), so old files were passed on too`); return null; }));
     for (const [key, etag] of etags) {
+      if (live && !readFromHere(live, key)) continue;
       const md5 = md5Of(etag), kept = md5 && index.get(at(key, md5));
       if (!md5 || !kept || kept.file.startsWith(own) || carried.has(at(key, md5))) continue;
       try {
@@ -183,28 +204,33 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
   /** Fetches earlier jobs' files, newest first, until the folder is covered. One folder at a time. */
   function cover(folder: string, etags: Map<string, string>): Promise<void> {
     turn = turn.then(async () => {
-      const name = folder === TIMETABLES ? SHARED_TIMETABLES : SHARED_FILES;
-      const asked = waiting.get(name) ?? parts(name).then(all => all.slice(0, MOST_PARTS));
-      waiting.set(name, asked);
-      const left = await asked;
+      const names = folder === TIMETABLES ? [SHARED_TIMETABLES] : isMcp(folder) ? [SHARED_FILES] : [DRY_RUN_FILES, SHARED_FILES];
       const covered = () => [...etags].filter(([key, etag]) => index.has(at(key, md5Of(etag) ?? ''))).length >= etags.size * COVERED;
-      while (left.length && !covered()) {
-        const part = left.shift()!;
-        if (room() < KEEP_FREE + part.size * (1 + UNPACKED)) { problem("no room for an earlier job's files"); continue; }
-        // Its own folder, so a later one never rewrites a file already checked.
-        const into = join(shared, String(loads++));
-        mkdirSync(into);
-        try {
-          await part.load(into);
-          readIndexes(into);
-        } catch (error) {
-          problem(`an earlier job's files not read (${why(error)})`);
-          rmSync(into, { recursive: true, force: true });
-        }
+      for (const name of names) {
+        if (covered()) break;
+        const asked = waiting.get(name) ?? parts(name).then(all => all.slice(0, MOST_PARTS));
+        waiting.set(name, asked);
+        await asked.then(left => fetchParts(left, covered)).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
       }
-      if (carry && folder !== TIMETABLES) carryOn(etags);
-    }).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
+      if (carry && folder !== TIMETABLES) await carryOn(folder, etags);
+    }).catch(error => problem(`earlier jobs' files not used (${why(error)})`));
     return turn;
+  }
+  async function fetchParts(left: Part[], covered: () => boolean): Promise<void> {
+    while (left.length && !covered()) {
+      const part = left.shift()!;
+      if (room() < KEEP_FREE + part.size * (1 + UNPACKED)) { problem("no room for an earlier job's files"); continue; }
+      // Its own folder, so a later one never rewrites a file already checked.
+      const into = join(shared, String(loads++));
+      mkdirSync(into);
+      try {
+        await part.load(into);
+        readIndexes(into);
+      } catch (error) {
+        problem(`an earlier job's files not read (${why(error)})`);
+        rmSync(into, { recursive: true, force: true });
+      }
+    }
   }
 
   interface Folder {

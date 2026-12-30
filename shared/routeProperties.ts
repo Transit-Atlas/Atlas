@@ -11,6 +11,7 @@ import type { RouteDataQualityWarning } from './routeDataQuality.js';
 import type { SharedStop, SharedStretch } from './sharedStops.js';
 import type { PieceReadings } from './pieceReadings.js';
 import type { PeriodEdge } from './periodEdge.js';
+import type { StopLeavingValues } from './stopLeavingValues';
 import type { FewBuses, StopEdgesByPeriod, UntimedBuses } from './stopEdges.js';
 import type { CardRowDisplay, CardSharedRow } from './routeCardRowTypes.js';
 import type { DayName } from './rules/days.js';
@@ -255,6 +256,8 @@ export interface RouteProperties {
    * there differ from its measuring stop's: the stop card's and MCP's from / until words and trip counts at that stop. Display only. Not in the published route file: it lives in `{slug}-stop-edges.json` (shared/stopEdges.ts) and is put back on the rows when a stop card opens. Sparse.
    */
   stopPeriodEdges?: Record<string, StopEdgesByPeriod>;
+  /** CIV-7591: the stop card's figures at stops where some buses end and others leave, without the ones that end. Sparse; only the stop card reads it (rowLeavingFrom). */
+  stopLeavingValues?: Record<string, StopLeavingValues>;
   /** CIV-7593: the row's own buses at a stop where only 1 or 2 leave in a part of the day. Lives in the stop-edges file too. */
   stopFewBuses?: FewBuses;
   /** CIV-7593: the row's trips at stops where one of its buses has no time, so a card can't tell how many leave. Lives there too. */

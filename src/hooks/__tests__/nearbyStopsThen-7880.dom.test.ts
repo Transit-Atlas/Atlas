@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { routeStopsHereThen, stopRoutePeriodBit } from '../../../shared/stopRoutePeriods';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../../shared/cardTypes';
-import { nearbyRouteClosestStops } from '../../utils/stopHub';
+import { nearbyRouteClosestStops } from '../../utils/nearbyRouteClosestStops';
 import { useNearbyRoutes } from '../useNearbyRoutes';
 
 // CIV-7880 (Strategy, December 28, 2026): "Near you lists a route only where at least one of its trips stops within 200 m in that part of the day."

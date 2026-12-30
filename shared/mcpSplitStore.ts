@@ -267,6 +267,8 @@ export function splitStore(read: SplitRead): AtlasStore {
       return start(path) as Promise<T | null>;
     }
   };
+  /** A file read without keeping it, or the kept one where another answer has read it. */
+  const pass = async <T>(path: string): Promise<T | null> => (memo.has(path) ? get<T>(path) : (await read(path)) as T | null);
   let dates: { at: number; table: ServiceDateTable | null } | null = null;
   const manifest = once(async () => { const m = await get<SplitManifest>(splitPaths.manifest); if (!m) throw new Error('This release has no MCP files.'); return m; });
   return {
@@ -301,6 +303,10 @@ export function splitStore(read: SplitRead): AtlasStore {
     async timetableShard(slug, n) { return (await get<TimetableShard>(splitPaths.timetableShard(slug, n)))?.places ?? null; },
     async summaries(slug, day) { return get<RouteSummary[]>(splitPaths.summary(slug, day)); },
     async routeRows(slug, day, key) { return (await get<SplitRows>(splitPaths.rows(slug, day, key)))?.rows ?? null; },
+    unkept: {
+      async routeRows(slug, day, key) { return (await pass<SplitRows>(splitPaths.rows(slug, day, key)))?.rows ?? null; },
+      async timetableShard(slug, n) { return (await pass<TimetableShard>(splitPaths.timetableShard(slug, n)))?.places ?? null; },
+    },
     async stopNames(slug, day, key) { return (await get<SplitRows>(splitPaths.rows(slug, day, key)))?.names ?? null; },
     async stopParents(slug, day, key) { return (await get<SplitRows>(splitPaths.rows(slug, day, key)))?.parents ?? {}; },
     async routeNames(slug) { return get<Array<[string, string, string | null, string]>>(splitPaths.routeNames(slug)); },

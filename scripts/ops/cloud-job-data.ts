@@ -23,10 +23,11 @@ import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command } from '@aws-
 import '../../pipeline/loadEnv.js';
 import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../../pipeline/r2.js';
 import { kindOf } from '../../shared/count-reads.mjs';
+import type { AgencyFilePointer } from '../../shared/agencyReuse.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
 import { askedAgain, BrokeOff, wantsNewest } from './askedAgain.js';
 import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey, publicName } from './cloudJobData.js';
-import { isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, statusOf, type Listed, TIMETABLES, why } from './releaseCopy.js';
+import { DRY_RUN_FILES, isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, statusOf, type Listed, TIMETABLES, upToWhole, why } from './releaseCopy.js';
 import { publicTimetableSlugs } from './publicTimetables.js';
 import { isTileFile, tileFiles } from './tileFiles.js';
 
@@ -48,8 +49,6 @@ interface Artifact { name: string; size_in_bytes: number; expired: boolean; crea
 const repo = process.env.GH_TOKEN ? process.env.GITHUB_REPOSITORY : undefined;
 /** CIV-7773: dry runs keep the few files they read under a name of their own, so they fetch no other job's. */
 const dryRun = process.env.KEPT_FILES_NAME, filesName = dryRun || SHARED_FILES;
-/** Each dry run leaves a whole copy (CIV-7818), so the newest is nearly always enough; eight still leave a rebuild its disk. */
-const mostParts = dryRun ? 8 : Infinity;
 /** What earlier jobs left under a name, newest first: this repo's own cloud jobs and dry runs only (one started from main included), never a fork's. */
 async function leftBefore(name: string, timeout: number): Promise<Artifact[]> {
   if (!repo) return [];
@@ -67,12 +66,15 @@ async function withLeft<T>(a: Artifact, timeout: number, use: (folder: string) =
   } finally { rmSync(got, { recursive: true, force: true }); }
 }
 async function parts(name: string): Promise<Part[]> {
+  const dryRuns = name === DRY_RUN_FILES;
+  if (dryRuns && dryRun) return []; // it asks for its own kind under SHARED_FILES
   const left = await leftBefore(name === SHARED_FILES ? filesName : name, 60_000);
-  if (!left.length) throw Object.assign(new Error(), { name: 'NoneKept' }); // so the job's last line says there was no copy
-  return left.slice(0, mostParts).map(a => ({
+  if (!left.length && !dryRuns) throw Object.assign(new Error(), { name: 'NoneKept' }); // so the job's last line says there was no copy
+  const all = left.map(a => ({
     size: a.size_in_bytes,
-    load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, name === SHARED_FILES ? 'release-files.tar.zst' : 'timetable-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
+    load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, name === SHARED_TIMETABLES ? 'timetable-files.tar.zst' : 'release-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
   }));
+  return dryRuns || dryRun ? upToWhole(all) : all;
 }
 /** The longest each step of fetching a kept list may take: past it, asking R2 for the list is quicker. */
 const LIST_MS = 10_000;
@@ -124,14 +126,15 @@ async function listTop(): Promise<Map<string, Listed>> {
 }
 const tiles = tileFiles({ dir: join(dir, 'tiles'), download, size: head, room });
 const publicSlugs = publicTimetableSlugs(bucket);
+const livePointer = async () => JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as AgencyFilePointer;
 const copy = releaseCopy({
   dir,
   publicSlugs,
   parts,
   kept,
   // A dry run runs for an hour or more and reads every agency: it waits for the copy from its first read.
-  ...(dryRun ? { listAfter: 0, waitMs: 90_000, waitAllMs: 180_000, carry: true } : {}),
-  async live() { return releaseMcpPrefix((JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as { releaseId: string }).releaseId); },
+  ...(dryRun ? { listAfter: 0, waitMs: 90_000, waitAllMs: 180_000, carry: true, pointer: livePointer } : {}),
+  live: async () => releaseMcpPrefix((await livePointer()).releaseId),
   room,
   async list(folder) {
     if (folder === TIMETABLES) return listTop();

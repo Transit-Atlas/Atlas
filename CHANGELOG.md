@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A stop card counts only the buses people can board there**: buses that end at the stop were counted too, so VTA's 70 at Milpitas BART read “every 40” towards a stop where nobody can board.
+- **Typing a route's name leaves only the routes it finds on the map**: "Yonge" kept every line drawn, because the map looked only at route numbers, and a text that also names an agency ("King" is in Kingston) hid every other agency; with a frequency filter on, other routes' stretches stayed too.
+- **Search finds a route by its number when the agency puts the number only in the name**: "2" didn't find Citylink Edmond's Route 2, nor "7" Met Transit's 7.
+- **The Pittsburgh area page counts the city’s two inclines**: each is so short that its two stations read as one place, so the page left both out.
+- **Asked which routes are frequent right now, Atlas Studio counts only those running that often around that time**: it used the whole evening's figure, so at 10:25 PM it named routes whose last bus had left.
 - **Stop cards say when a route's last bus leaves, or its first one does, at stops that left it out**: Oakville 11 at Devon and Adair read every 60 minutes until 11 PM, though its last bus is at 9:23 PM.
 - **A stop card no longer lists a route when none of its buses leave that stop, or names an hour when none do**: it gave the whole route's trips, so the Bainbridge Island ferry read “1 trip from 2–3 AM” for a boat that only arrives.
 - **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.

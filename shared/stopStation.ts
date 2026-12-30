@@ -14,10 +14,10 @@
  *    "Kipling Terminal Platform 12"). A street stop named after a nearby station ("Bay St at Bloor St West - Bay
  *    Station") doesn't count, since the station name isn't where its name starts.
  */
-import { effectiveMode, type EffectiveModeInput } from '../../shared/modes';
-import { RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from '../../shared/rules/modes';
-import { isHourInPeriod, PERIOD_KEYS } from '../../shared/rules/periods';
-import type { PeriodKey } from '../../shared/config';
+import { effectiveMode, type EffectiveModeInput } from './modes';
+import { RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from './rules/modes';
+import { isHourInPeriod, PERIOD_KEYS } from './rules/periods';
+import type { PeriodKey } from './config';
 
 export interface StationStop {
   stopId: string;
