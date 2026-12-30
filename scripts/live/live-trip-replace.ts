@@ -171,6 +171,9 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
   const a = tripsBy(was.trips, id), b = tripsBy(now.trips, id), kinds = new Map<string, number>();
   const add = (k: string) => kinds.set(k, (kinds.get(k) ?? 0) + 1);
   const elsewhere = [...all].filter(([d]) => d !== was.date);
+  // Is a lost stop one the new day's timetable no longer gives this route at all, or one it still gives other trips?
+  const served = new Set(now.trips.flatMap(o => o.stops.map(x => `${o.route}|${x[0]}`))), servedAtAll = new Set(now.trips.flatMap(o => o.stops.map(x => x[0])));
+  const lostStops = new Map<string, number>();
   for (const [k, ts] of a) {
     const pairs = ownRuns(ts, b.get(k) ?? []);
     for (const [t, n] of pairs) {
@@ -180,6 +183,8 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
       const where = at.every(i => i === t.stops.length - 1) ? 'its last' : at.every(i => i === 0) ? 'its first' : at.length ? 'inside' : 'a second call';
       const timed = at.map(i => t.stops[i][1]), near = timed.length && n.stops.some(s => !t.stops.some(x => x[0] === s[0]) && timed.some(x => Math.abs(x - s[1]) < 120));
       if (gained === 0) for (const i of at) {
+        const stop = `${t.route}|${t.stops[i][0]}`; lostStops.set(stop, (lostStops.get(stop) ?? 0) + 1);
+        add(`lost stop with nothing gained: ${served.has(stop) ? 'other trips on its route still have it' : servedAtAll.has(t.stops[i][0]) ? 'only other routes still have it' : 'no trip that day has it any more'}, ${n.stops[0]?.[1] === t.stops[at[0] === 0 ? 1 : 0]?.[1] ? 'the times beside it unchanged' : 'the times beside it moved too'}`);
         const [, when, late] = t.stops[i], after = t.stops.filter(x => x[1] > when).sort((x, y) => x[1] - y[1])[0], before = t.stops.filter(x => x[1] < when).length;
         const gap = after ? after[1] - when : -1, band = (x: number) => (x < -600 ? 'over 10 min early' : x < -120 ? '2-10 min early' : x <= 300 ? 'about on time' : 'over 5 min late');
         add(`lost stop with nothing gained: ${before ? 'not first in time' : 'first in time'}, ${after ? `the next stop ${gap > 600 ? 'over 10 min' : gap > 300 ? '5-10 min' : 'under 5 min'} later and ${band(after[2])}` : 'nothing after it'}; the lost one was ${band(late)}; the trip keeps ${n.stops.length} of ${t.stops.length > 5 ? 'its many' : t.stops.length} stops`.replace(/keeps \d+ of its many/, 'keeps the rest of its many'));
@@ -205,6 +210,7 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
     const h = new Date(u.firstT * 1000).getHours();
     add(`run without a timetable trip gone, seen from ${h < 6 ? 'midnight to 6 AM' : h >= 22 ? '10 PM to midnight' : '6 AM to 10 PM'}, ${u.lastT - u.firstT < 180 ? 'under' : 'over'} 3 min: ${trip ? `now a trip on ${trip[0]}` : run ? `now such a run on ${run[0]}` : bus ? 'its bus was on another trip then' : `nowhere (${elsewhere.some(([, x]) => x.trips.some(o => o.tripId === u.tripId)) ? 'its trip number ran on another day here, so the timetable has it' : 'no trip here has its number'}; seen ${Math.round((u.lastT - u.firstT) / 60)} min)`}`);
   }
+  if (lostStops.size) out.unshift(`lost with nothing gained: ${lostStops.size} different stops on ${new Set([...lostStops.keys()].map(x => x.split('|')[0])).size} routes; the most at one stop ${Math.max(...lostStops.values())}`);
   return [...[...kinds].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} x ${k}`), ...out.slice(0, 12)];
 }
 
