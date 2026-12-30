@@ -122,5 +122,5 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   if (inHolidayWeek) return inHolidayWeek + MCP_ANSWER_NOTES.closestNames(near);
   const ended = scheduleEnded(agency, validThrough), holidayWeek = ended ? await holidayWeekRead(agency) : null;
   const through = validThrough ? ` (valid through ${validThrough})` : '';
-  return `${agency.name}'s ${ended ? `latest schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${MCP_ANSWER_NOTES.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.${holidayWeek ? MCP_ANSWER_NOTES.routeMayBeMissing(holidayWeek) : ''}`;
+  return `${agency.name}'s ${ended ? `schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${MCP_ANSWER_NOTES.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.${holidayWeek ? MCP_ANSWER_NOTES.routeMayBeMissing(holidayWeek) : ''}`;
 }
