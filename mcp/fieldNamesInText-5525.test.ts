@@ -44,13 +44,16 @@ const NOTES_LEFT: Record<string, string[]> = {
     'liveRoutesOnly', 'loopsBackHere', 'networkHistory', 'nightLooserGrade', 'nightNotMeeting', 'nightSomeTripsOnly',
     'nightWithoutRegularOvernight', 'noCardRowHere', 'noCardRowsHere', 'noCoverage', 'noneMeeting', 'onlyNightRoutes',
     'otherZonesNotListed', 'rankHowToRead', 'rankNoFigureInPeriod', 'rankPlacesPast', 'rankRoutesListed', 'rankRowNoFigure',
-    'rankTiedAtCutoff', 'routeNameTie', 'routeNotAtStop', 'routeStandardsCompact', 'routeStandardsCompactPassing',
-    'routeStandardsPartUnread', 'routeStandardsPeriodsOnly', 'routeStandardsSomeTripsOnly', 'routeStandardsSpanEdge',
-    'routeStandardsTotals', 'routesWithNoTimes', 'runsAllNight', 'saturdays', 'scheduleFirst', 'shorterTripsFirst', 'shorterTripsFirstRow',
+    'rankTiedAtCutoff', 'routeNameTie', 'routeNotAtStop',
+    'routesWithNoTimes', 'runsAllNight', 'saturdays', 'scheduleFirst', 'shorterTripsFirst', 'shorterTripsFirstRow',
     'shownSlower', 'someTripsOnly', 'spanWithoutAllNight', 'speedRoutesOnly', 'speedSlowestShown', 'speedStretchRows',
     'startsAfterAllNight', 'stopNightBefore', 'stopSideSpan', 'stopsInOrder', 'sundays', 'transferLeftOut', 'transferOwnStops',
     'transferReading', 'transferRouteNotHere', 'tripTime', 'typicalDelayMin', 'typicalGapMin', 'vehicleStopSources', 'vehiclesEach', 'vs',
     'within', 'zoneHolidayNote', 'zoneLastDay'
+  ],
+  'standardsNotes.ts': [
+    'routeStandardsCompact', 'routeStandardsCompactPassing', 'routeStandardsPartUnread', 'routeStandardsPeriodsOnly',
+    'routeStandardsSomeTripsOnly', 'routeStandardsSpanEdge', 'routeStandardsTotals'
   ],
   'atlasData/branches.ts': ['HOURLY_NOTE'],
   'liveNowTools.ts': [

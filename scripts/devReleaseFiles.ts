@@ -6,6 +6,7 @@
  * live (atlas/release.json) always comes from storage, so a new release shows as soon as it does without this. Only `vite`'s
  * own dev server on the public data uses it: no build, preview, www or beta page does.
  */
+import '../shared/count-reads.mjs';
 import { createHash } from 'node:crypto';
 import { closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -38,7 +39,7 @@ export interface Kept extends Meta { file: string }
 export function releaseFileStore({ root, target, fetchFile = fetch, room = () => { const { bavail, bsize } = statfsSync(root); return bavail * bsize; } }: {
   root: string; target: string; fetchFile?: typeof fetch; room?(): number;
 }) {
-  const pending = new Map<string, Promise<Kept | Response>>(), checked = new Set<string>();
+  const pending = new Map<string, Promise<Kept | Response>>(), checked = new Set<string>(), seen = new Set<string>();
   mkdirSync(root, { recursive: true });
 
   /** The kept file, if it is whole and its bytes are those storage gave the ETag of (a file sent in pieces has only its size). */
@@ -90,7 +91,8 @@ export function releaseFileStore({ root, target, fetchFile = fetch, room = () =>
     const rest = had && answer.status === 206 && answer.headers.get('etag') === had.etag && answer.headers.get('content-range')?.startsWith(`bytes ${had.size}-`) ? had.size : 0;
     if (!rest) rmSync(part, { force: true });
     if (!answer.ok || !answer.body || (answer.status === 206 && !rest)) return answer;
-    const isNew = !existsSync(join(root, 'atlas/releases', release));
+    const isNew = !seen.has(release); // this server's first read of it: a script may have made its folder (scripts/ops/release-file-fetch.mjs)
+    seen.add(release);
     mkdirSync(dirname(file), { recursive: true });
     if (isNew) void dropOldReleases(release).catch(() => {}); // tried again with the next new release
     try {

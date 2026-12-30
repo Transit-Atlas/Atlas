@@ -49,15 +49,15 @@ export default function TileMap({ tiles, label, details }: {
             className="relative aspect-square rounded-md border-0 p-0 outline-none transition-opacity"
             style={{
               gridColumn: t.col + 1, gridRow: t.row + 1,
-              background: t.fill === 'none' ? 'var(--bg-panel)' : t.fill,
+              background: t.fill === 'none' ? 'var(--bg-card)' : t.fill,
               // An inside edge drawn as an outline, not a shadow (docs/style/VISUAL.md: nothing has a shadow).
               outline: on ? '2px solid var(--accent)' : '1px solid var(--border-primary)', outlineOffset: on ? -2 : -1,
               opacity: faded(t.key) ? FADED_OPACITY : undefined,
             }}>
             {/* Thin: a dashed edge in the words' colour, so it shows on light and dark fills alike. */}
-            {t.thin && !on && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-md border-[1.5px] border-dashed" style={{ borderColor: t.darkFill ? 'var(--bg-panel)' : 'var(--text-muted)' }} />}
+            {t.thin && !on && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-md border-[1.5px] border-dashed" style={{ borderColor: t.darkFill ? 'var(--bg-card)' : 'var(--text-muted)' }} />}
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-[var(--text-primary)]"
-              style={t.darkFill ? { color: 'var(--bg-panel)' } : undefined}>
+              style={t.darkFill ? { color: 'var(--bg-card)' } : undefined}>
               <span className="text-xs leading-3 sm:leading-4">{t.abbr}</span>
               <span className={`text-xs leading-3 sm:text-sm sm:leading-5 ${t.value.length > 2 ? 'font-semibold sm:font-black' : CHART_COUNT}`}>{t.value}</span>
               {t.count != null && <span className="hidden text-xs leading-3 sm:block">{t.count}</span>}

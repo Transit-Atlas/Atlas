@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as r2 from '../../pipeline/r2';
 import { getReleaseAgency, pruneReleaseCache } from './agencyPageRelease';
 import { agencyPageSummary } from './agencyPageSummary';
 import { displayNameFor, primaryCity } from './agencyPageIdentity';
@@ -294,6 +295,28 @@ describe('release cache (CIV-315)', () => {
     await getReleaseAgency(release, 'ttc', root);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(readdirSync(join(root, 'release-test'))).toEqual(['ttc.json']);
+  });
+
+  it('with storage keys, reads the copy the release check kept, else storage, never the public address (CIV-7838)', async () => {
+    const reads = cacheRoot();
+    const publicRead = vi.fn();
+    vi.stubGlobal('fetch', publicRead);
+    vi.stubEnv('R2_ACCESS_KEY_ID', 'a-key');
+    vi.stubEnv('ATLAS_RELEASE_READS', reads);
+    try {
+      const kept = join(reads, release.agencyPrefix, 'ttc.json');
+      mkdirSync(join(reads, release.agencyPrefix), { recursive: true });
+      writeFileSync(kept, routeFile);
+      const storage = vi.spyOn(r2, 'r2Get').mockResolvedValue(routeFile);
+      expect((await getReleaseAgency(release, 'ttc', null)).features).toHaveLength(1);
+      expect(storage).not.toHaveBeenCalled();
+      expect((await getReleaseAgency(release, 'mbta', null)).features).toHaveLength(1);
+      expect(storage.mock.calls).toEqual([[`${release.agencyPrefix}/mbta.json`]]);
+      expect(publicRead).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
   });
 
   it('does not read another release from the cache', async () => {

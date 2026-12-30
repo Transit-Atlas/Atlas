@@ -78,7 +78,11 @@ describe('resolveSeo', () => {
       expect(seo.noindex).toBe(false);
       expect(seo.canonicalUrl).toBe(path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`);
     }
-    expect(resolveSeo('/about', PUBLIC).title).toBe('About Atlas: Frequency Maps for Planners | Atlas');
+    expect(resolveSeo('/about', PUBLIC).title).toBe('About: Frequency Maps for Planners | Atlas');
+  });
+
+  it('says "Transit" in the home title, the only place a tab says what the map is of (CIV-7922)', () => {
+    expect(resolveSeo('/', PUBLIC).title).toBe('Atlas: Transit Frequency Map');
   });
 
   it('ignores a trailing slash', () => {
@@ -129,7 +133,7 @@ describe('head tag rewriting', () => {
 
   it('replaces the page head tags with the route ones and keeps the rest', () => {
     const out = applySeoToHtml(html, resolveSeo('/about', PUBLIC));
-    expect(out).toContain('<title>About Atlas: Frequency Maps for Planners | Atlas</title>');
+    expect(out).toContain('<title>About: Frequency Maps for Planners | Atlas</title>');
     expect(out).toContain(`<link rel="canonical" href="${SITE_URL}/about" />`);
     expect(out).toContain(`<meta property="og:url" content="${SITE_URL}/about" />`);
     expect(out.match(/<title>/g)).toHaveLength(1);
@@ -149,7 +153,7 @@ describe('head tag rewriting', () => {
       expect(out).toContain('share/toronto.jpg');
       expect(out.match(/property="og:image"/g)).toHaveLength(1);
     }
-    expect(applySeoToHtml(html, resolveSeo('/research/night', PUBLIC))).toContain('<title>Atlas: Scheduled Frequency Map</title>');
+    expect(applySeoToHtml(html, resolveSeo('/research/night', PUBLIC))).toContain('<title>Atlas: Transit Frequency Map</title>');
   });
 
   it('writes a link-preview file for every research page the prerender does not cover, where the build has it', () => {
@@ -199,6 +203,7 @@ describe('index.html defaults', () => {
     const html = readFileSync('index.html', 'utf8');
     const home = resolveSeo('/', PUBLIC);
     expect(html).toContain(`<title>${home.title}</title>`);
+    for (const tag of ['property="og:title"', 'name="twitter:title"']) expect(html).toContain(`<meta ${tag} content="${home.title}" />`);
     expect(html).toContain(`<link rel="canonical" href="${home.canonicalUrl}" />`);
     expect(html.replace(/\s+/g, ' ')).toContain(`name="description" content="${home.description}"`);
   });

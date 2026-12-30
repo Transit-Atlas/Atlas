@@ -47,6 +47,8 @@ const places: Record<string, Array<[number, number]>> = {};
 const stopped: Record<string, McpStoppedRoute[]> = {};
 // CIV-7293: the day types each line runs on in its file's ordinary weeks, so a holiday week's empty Saturday isn't read as every Saturday's.
 const ordinary: OrdinaryDaysFile = {};
+// CIV-7090: each route's last day, only for the agencies whose file lists most routes to a date.
+const lastDays: Record<string, Record<string, string>> = {};
 // Each split agency's ranking index entry, from the summaries just made for it (splitBuild indexEntryOf), so the
 // ranking files need no second pass over every route file.
 const entries = new Map<string, IndexedAgency>();
@@ -64,6 +66,8 @@ for (const [i, a] of agencies.entries()) {
     if (out.length) stopped[a.slug] = out.map(({ routeId, shortName, longName, routeType, backOn }) => ({ routeId, shortName, longName, routeType, backOn }));
     const days = await store.ordinaryDays?.(a.slug);
     if (days) ordinary[a.slug] = packOrdinaryDays(days);
+    const last = a.listingEndedOn ? await store.routeLastDays?.(a.slug) : null;
+    if (last) lastDays[a.slug] = last;
   }
   data.forget(a.slug);
   if ((i + 1) % 25 === 0 || i + 1 === agencies.length) console.error(`${i + 1}/${agencies.length}`);
@@ -81,6 +85,7 @@ for (const [path, value] of rankFiles(have.map(a => entries.get(a.slug)!).filter
 put(splitPaths.places, places);
 put(splitPaths.stoppedRoutes, stopped);
 put(splitPaths.ordinaryDays, ordinary);
+put(splitPaths.routeLastDays, lastDays);
 const manifest: SplitManifest = { releaseId: process.env.ATLAS_MCP_RELEASE ?? cachedReleaseId() ?? 'local', builtAt: new Date().toISOString(), // A check build of a few agencies can still list every agency (ATLAS_SPLIT_MANIFEST_ALL=1), so list_agencies answers as the full release does.
   agencies: (process.env.ATLAS_SPLIT_MANIFEST_ALL ? have : agencies).map(a => a.slug) };
 put(splitPaths.manifest, manifest);

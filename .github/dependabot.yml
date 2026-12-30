@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    # CIV-7915: two TypeScripts are pinned in package.json on purpose. `@typescript/native` is TypeScript 7 and gives `tsc`,
+    # which every type check runs. `typescript` is TypeScript 6 (as `@typescript/typescript6`), for typescript-eslint and for
+    # our own scripts and tests that read code with it: typescript-eslint needs a version below 6.1 there. Drop 6, and this
+    # rule, once https://github.com/typescript-eslint/typescript-eslint/issues/13496 is closed.
+    ignore:
+      - dependency-name: "typescript"
+      - dependency-name: "@typescript/typescript6"
 
   - package-ecosystem: "github-actions"
     directory: "/"

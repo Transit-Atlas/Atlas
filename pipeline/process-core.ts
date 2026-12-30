@@ -18,7 +18,7 @@ import { computeRouteBaseFares } from './route-metadata.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
-import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures } from './loneTripStops.js';
+import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures, markOffListCounted } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
@@ -318,6 +318,11 @@ export async function processGtfsBuffer(
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
+  // CIV-7834: the ones a row counts there itself are marked, so the stop card never adds them twice.
+  markOffListCounted(featureStopHeadwaySlots, (row, slot) => {
+    const served = stopDepsByHeadsignGroup.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${featureMetricHeadsign(row)}`);
+    return served && departuresOf.get(served);
+  });
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);

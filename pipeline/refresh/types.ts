@@ -37,6 +37,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   mdbFeedUrl?: string | null;
   /** CIV-1485: the History sidecar keeps route_desc for routes with no long name (historyRefreshSidecar). */
   historyNameFromDesc?: boolean;
+  /** CIV-7517: a route another agency's file holds too -> the agency it is normally shown under (pipeline/shownOnce.ts). */
+  shownUnder?: Record<string, string>;
   /** CIV-5447: History keeps the routes excludeRouteShortNames leaves off the map (historyFeedConfig). */
   historyKeepsExcludedRoutes?: boolean;
   /** CIV-5448: single History figures the build leaves out (pipeline/historyHiddenFigures.ts). */

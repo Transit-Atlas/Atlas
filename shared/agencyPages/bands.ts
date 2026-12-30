@@ -35,13 +35,14 @@ export function hasMiddayService(a: { routes: ReadonlyArray<{ midday: number | n
  * its routes run in the morning or afternoon peak and nowhere else in the weekday (no midday cadence, no evening or
  * overnight trips). Area and state pages name these in their own line (VRE in Washington, DC and Virginia); their
  * figures and counts stay midday-based (hasMiddayService). The one place this rule is written.
+ * CIV-7749: a trip or two outside the peaks isn't regular service, so a column that is Irregular only for those doesn't count (VRE's 1 PM train).
  */
-export function rushHourOnlyAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRoute, AgencyPageColumn | 'limited' | 'noRegular'>> }): boolean {
+export function rushHourOnlyAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRoute, AgencyPageColumn | 'limited' | 'noRegular' | 'fewTrips'>> }): boolean {
   if (hasMiddayService(a)) return false;
   const periods = new Set<string>();
   for (const r of a.routes) {
     for (const k of AGENCY_PAGE_COLUMNS) {
-      if (r[k] != null || r.limited?.includes(k) || r.noRegular?.includes(k)) periods.add(k);
+      if (r[k] != null || r.limited?.includes(k) || (r.noRegular?.includes(k) && !r.fewTrips?.includes(k))) periods.add(k);
     }
   }
   return periods.size > 0 && [...periods].every(k => k === 'am' || k === 'pm');
@@ -53,7 +54,7 @@ export function rushHourOnlyAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRou
  * and counts stay midday-based (hasMiddayService). An agency with no routes at all is not named. The one place this
  * rule is written.
  */
-export function noMiddayServiceAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRoute, AgencyPageColumn | 'midday' | 'limited' | 'noRegular'>> }): boolean {
+export function noMiddayServiceAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRoute, AgencyPageColumn | 'midday' | 'limited' | 'noRegular' | 'fewTrips'>> }): boolean {
   return a.routes.length > 0 && !hasMiddayService(a) && !rushHourOnlyAgency(a);
 }
 

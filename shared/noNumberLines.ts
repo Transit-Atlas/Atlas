@@ -8,10 +8,10 @@
 import type { TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
-import { tripsCutAtStop } from './cutTripStops';
+import { keepsWordsByName } from './cutTripStops';
 import type { DayType } from './dayTypes';
 import { hoursNamedIn, tripsByHourWords } from './keptRowWords';
-import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, type LeavingByAgency } from './leavingHours';
+import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, stopsCountTwoMornings, type LeavingByAgency } from './leavingHours';
 import { noNumberRowLabel } from './noticeCopy';
 import { buildRouteFacts } from './routeFacts';
 import type { ShapeProperties } from './cardTypes';
@@ -64,13 +64,14 @@ export function correctNoNumberLines(lines: Map<string, StopRoute>, idsOf: Reado
   for (const [shortName, { slug, routeIds }] of idsOf) {
     const line = lines.get(shortName), saved = leavingByAgency[slug], stops = stopsOf(slug);
     const leaving = saved?.hours && routeLeavesIn(saved.hours, routeIds, stops, saved.stationOf, day, period);
-    if (!line?.noNumber || !leaving || !saved.hours || tripsCutAtStop(slug, routeIds, stops)) continue;
+    if (!line?.noNumber || !leaving || !saved.hours || keepsWordsByName(slug, routeIds, stops, day, period)) continue;
     if (Object.keys(leaving).length === 0) {
       if (routeIds.every(id => neitherMorning(slug, id)) && !anotherLeaves(slug, shortName, routeIds)) lines.delete(shortName);
       continue;
     }
     if (!namesAnEmptyHour(hoursNamedIn(line.noNumber.text, period), saved.hours, routeIds, stops, saved.stationOf, day, period)
-      || !oneCountHoldsAll(saved.hours, routeIds, stops, saved.stationOf, day, period) || countLeavesOneOut(saved.hours, routeIds, stops, day, period) || anotherLeaves(slug, shortName, routeIds)) continue;
+      || !oneCountHoldsAll(saved.hours, routeIds, stops, saved.stationOf, day, period) || countLeavesOneOut(saved.hours, routeIds, stops, day, period)
+      || stopsCountTwoMornings(saved.hours, routeIds, stops, day, period) || anotherLeaves(slug, shortName, routeIds)) continue;
     const text = tripsByHourWords(leaving, period, word);
     if (text !== word) lines.set(shortName, { ...line, noNumber: { ...line.noNumber, text, own: totalDepartures(Object.values(leaving)) } });
   }

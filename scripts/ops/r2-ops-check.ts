@@ -10,18 +10,22 @@
  * CIV-7596: it also prints the month's bill at the current pace every day (cloudflareBudget.ts), and the same issue opens,
  * naming the two biggest causes, while its writes or reads are on pace to pass the month's limit.
  *
+ * CIV-7818: its log names the cloud jobs that read storage and how much each read (namedReaders.ts).
+ *
  * CIV-7781: its log also gives each Worker's failed runs by kind and hour (workerErrors.ts), so one that Cloudflare marked as over a limit is named.
  *
  *   npx tsx scripts/ops/r2-ops-check.ts [--dry-run] [--day YYYY-MM-DD]   (--dry-run: print the report and what it would
  *   post; post nothing. --day: check that day instead of yesterday)
  *
  * Env: CLOUDFLARE_API_TOKEN (Account Analytics read), CLOUDFLARE_ACCOUNT_ID, GITHUB_TOKEN (actions: read, for the run
- * list), ISSUES_TOKEN. No token value is printed.
+ * list and the runs' logs), ISSUES_TOKEN. No token value is printed.
  */
 import { CODE_REPO } from '../../shared/codeRepo.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
-import { workerErrorLines, workerRuns } from './workerErrors.ts';
+import { jobReads, readerLines, type LoggedRun, type Ops } from './namedReaders.ts';
+import { workerStorage } from './workerStorage.ts';
+import { workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const R2_OPS_ISSUE_TITLE = 'R2 operations above normal';
@@ -168,6 +172,21 @@ async function dailyStored(account: string, from: string, to: string): Promise<S
   return (d.viewer.accounts[0]?.r2StorageAdaptiveGroups ?? []).map(g => ({ date: g.dimensions.date, bucket: g.dimensions.bucketName, bytes: g.max.payloadSize + g.max.metadataSize }));
 }
 
+/** The account holds other projects' buckets too. */
+const isAtlas = (bucket: string): boolean => /^atlas(-|$)/.test(bucket);
+/** A day's reads, writes and listings of Atlas's own buckets. */
+export function atlasOps(rows: readonly DayCount[], day: string): Ops {
+  const ops: Ops = { read: 0, write: 0, list: 0, listsIn: {} };
+  for (const r of rows) {
+    const cls = r.date === day && isAtlas(r.bucket) ? opClass(r.action) : null;
+    if (cls !== 'A' && cls !== 'B') continue;
+    const op = cls === 'B' ? 'read' : r.action.startsWith('List') ? 'list' : 'write';
+    ops[op] += r.requests;
+    if (op === 'list') ops.listsIn[r.bucket] = (ops.listsIn[r.bucket] ?? 0) + r.requests;
+  }
+  return ops;
+}
+
 /** One line per bucket for the log: the day's writes and lists, its reads, and what it holds with the size a week before.
  * The log is public and the account holds other projects' buckets, so only Atlas's own are named. */
 export function bucketLines(rows: readonly DayCount[], stored: readonly Stored[], day: string): string[] {
@@ -186,7 +205,7 @@ export function bucketLines(rows: readonly DayCount[], stored: readonly Stored[]
     const k = kinds.get(r.bucket) ?? kinds.set(r.bucket, new Map()).get(r.bucket)!;
     k.set(r.action, (k.get(r.action) ?? 0) + r.requests);
   }
-  return [...counts].filter(([bucket]) => /^atlas(-|$)/.test(bucket)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bucket, n]) => {
+  return [...counts].filter(([bucket]) => isAtlas(bucket)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bucket, n]) => {
     const now = held(bucket, day), then = held(bucket, weekBefore);
     const size = now === undefined ? 'size not given' : `${gb(now)} GB${then === undefined ? '' : ` (${gb(then)} a week before)`}`;
     const byKind = [...(kinds.get(bucket) ?? [])].sort(([, a], [, b]) => b - a).map(([kind, k]) => `${kind} ${fmt(k)}`).join(', ');
@@ -326,19 +345,38 @@ async function hourlyCounts(account: string, day: string, bucket: string, cls: '
   return [...byHour].map(([hour, requests]) => ({ hour, requests }));
 }
 
-async function runsOn(day: string): Promise<Run[]> {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) return [];
-  const repo = process.env.GITHUB_REPOSITORY || CODE_REPO;
-  const runs: Run[] = [];
+const github = (path: string) => fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || CODE_REPO}/actions/runs${path}`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20_000) });
+
+/** GitHub lists at most 1,000 runs for one question, and a busy day has more, so each quarter of the day is asked for by itself. */
+export const quarters = (day: string): string[] => ['00', '06', '12', '18'].map(h => `${day}T${h}:00:00Z..${day}T${String(Number(h) + 5).padStart(2, '0')}:59:59Z`);
+async function runsIn(created: string): Promise<Array<Run & LoggedRun>> {
+  const runs: Array<Run & LoggedRun> = [];
   for (let page = 1; page <= 10; page++) {
-    const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs?created=${day}&per_page=100&page=${page}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } });
+    const res = await github(`?created=${created}&per_page=100&page=${page}`);
     if (!res.ok) throw new Error(`GitHub answered ${res.status} for the run list`);
-    const batch = ((await res.json()) as { workflow_runs: Run[] }).workflow_runs;
+    const batch = ((await res.json()) as { workflow_runs: Array<Run & LoggedRun> }).workflow_runs;
     runs.push(...batch);
     if (batch.length < 100) break;
   }
   return runs;
+}
+async function runsOn(day: string): Promise<Array<Run & LoggedRun>> {
+  return process.env.GITHUB_TOKEN ? (await Promise.all(quarters(day).map(runsIn))).flat() : [];
+}
+/** The day's runs, and those of the evening before that were still going: a job may take six hours. */
+async function runsDuring(day: string): Promise<LoggedRun[]> {
+  const before = quarters(new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10))[3];
+  return [...(await runsIn(before)).filter(r => r.updated_at >= `${day}T`), ...await runsOn(day)];
+}
+/** GitHub lets this repo's jobs ask 1,000 times an hour between them; a busy day's logs are about 600. The last ones are left for other jobs. */
+const KEEP_REQUESTS = 200;
+let requestsLeft = Infinity;
+async function runLog(id: number): Promise<Uint8Array> {
+  if (requestsLeft < KEEP_REQUESTS) throw new Error('GitHub requests kept for other jobs');
+  const res = await github(`/${id}/logs`);
+  requestsLeft = Number(res.headers.get('x-ratelimit-remaining') ?? requestsLeft);
+  if (!res.ok) throw new Error(`GitHub answered ${res.status} for a log`);
+  return new Uint8Array(await res.arrayBuffer());
 }
 
 async function main(): Promise<void> {
@@ -364,9 +402,14 @@ async function main(): Promise<void> {
   if (dryRun) console.log(await readsByKind(account, day).then(got => readKindLines(...got).join('\n'), (e: unknown) => `Reads by kind of file not split: ${e instanceof Error ? e.message : e}`));
   // CIV-7777: which files, so a job nobody thought of can be named. 24 questions, so hand runs only.
   if (dryRun) console.log(await readsByName(account, day).then(({ rows, cut }) => [`The ${MAIN_BUCKET} reads by name${cut.length ? `, less the least read files of hours ${cut.join(', ')}` : ''}:`, ...readNameLines(rows)].join('\n'), (e: unknown) => `Reads by name not split: ${e instanceof Error ? e.message : e}`));
+  // CIV-7818: the reads each cloud job counted, and each Worker (CIV-7876). Only for the log.
+  const byWorker = await workerStorage(account, day).catch((e: unknown) => { console.log(`Workers' own storage counts not read: ${e instanceof Error ? e.message : e}`); return []; });
+  if (process.env.GITHUB_TOKEN) console.log(await runsDuring(day).then(runs => jobReads(runs, day, runLog)).then(got => readerLines({ ...got, jobs: [...got.jobs, ...byWorker].sort((a, b) => b.read - a.read) }, atlasOps(rows, day), day).join('\n'), (e: unknown) => `Readers not named: ${e instanceof Error ? e.message : e}`));
   // CIV-7781: the Workers' failures, by kind and hour: the day's, or a hand run's last 7 days. Only for the log, as the sizes are.
   const workersFrom = dryRun ? new Date(Date.parse(`${day}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : day;
   console.log(await workerRuns(graphql, account, workersFrom, day).then(got => workerErrorLines(got, workersFrom, day).join('\n'), (e: unknown) => `Worker failures not read: ${e instanceof Error ? e.message : e}`));
+  // CIV-7779: a Worker's reads look like any other in the storage counts; its own hours help tell them apart, though what they count as requests isn't reads alone. Hand runs only.
+  if (dryRun) console.log(await workerHours(graphql, account, day).then(got => workerHourLines(got, day).join('\n'), (e: unknown) => `Workers by hour not read: ${e instanceof Error ? e.message : e}`));
   const pace = budgetPace(rows, day, opClass);
   console.log(budgetLine(pace));
   const runs = spikes.length || pace.over ? await runsOn(day) : [];

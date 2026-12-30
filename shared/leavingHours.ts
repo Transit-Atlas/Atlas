@@ -54,7 +54,7 @@ export function leavingHoursIn(text: string | null | undefined, period: PeriodKe
  * Route id -> stop id -> the day's text for each of DAY_TYPES. A station's own entry counts each bus once, whichever of its bays it calls at.
  * A fourth text (LEFT_OUT), only where there is any: the days and periods, as stopRoutePeriodBits in base 36, in which the timetable has a departure
  * here the hours leave out: a trip's second call (secondCalls.ts), a stop time the agency left blank, or a later time of a trip written as a window. After midnight, also those where a day's hours
- * are neither of its two mornings' buses.
+ * are neither of its two mornings' buses. A fifth (MORNING), only where a route's stops differ: whose morning the hours after midnight are.
  */
 export type LeavingHoursByStop = Record<string, Record<string, string[]>>;
 /** Each agency's (its stop-edges file), with each stop's station. `hours`: missing while the file isn't read, and in a file built before them. */
@@ -121,6 +121,25 @@ export function countLeavesOneOut(saved: LeavingHoursByStop | null | undefined, 
     const bits = saved?.[routeId]?.[id]?.[LEFT_OUT];
     return bits !== undefined && noTripsInPeriod([parseInt(bits, 36)], day, period) === false;
   }));
+}
+
+/**
+ * Where a stop's texts say which morning its hours after midnight are: two sets of stopRoutePeriodBits in base 36, "a.b". a: the hours aren't the day's
+ * own morning's, only the next one's; b: the other way round. Neither: both mornings are alike there, or no stop of the route differs.
+ */
+export const MORNING = LEFT_OUT + 1;
+
+/**
+ * Whether these stops' hours in the period are two different mornings' buses, so adding them up gives neither's (CIV-7878, Strategy, 2026-12-28):
+ * TriMet 100 at Lloyd Center, Sunday 2-6 AM, has Sunday's trains at one platform and Monday's at the other: 9, when 6 and 10 leave.
+ */
+export function stopsCountTwoMornings(saved: LeavingHoursByStop | null | undefined, routeIds: Iterable<string>, stopIds: Iterable<string>, day: DayType, period: PeriodKey): boolean {
+  const ids = [...stopIds], seen = new Set<number>();
+  for (const routeId of routeIds) for (const id of ids) {
+    const text = saved?.[routeId]?.[id]?.[MORNING];
+    if (text) text.split('.').forEach((bits, side) => { if (noTripsInPeriod([parseInt(bits, 36)], day, period) === false) seen.add(side); });
+  }
+  return seen.size > 1;
 }
 
 /** Midnight, as an hour of the service day. */

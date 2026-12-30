@@ -12,9 +12,12 @@ count=0
 [ ! -f "$kept/index.jsonl" ] || count=$(wc -l < "$kept/index.jsonl" | tr -d ' ')
 [ "$count" -ge "$least" ] || { echo "$count release files read from R2: too few to keep"; exit 0; }
 # Its own name, so several jobs' lists sit side by side once unpacked.
-cp "$kept/index.jsonl" "$kept/index-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}.jsonl"
+list="$kept/index-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}.jsonl"
+cp "$kept/index.jsonl" "$list"
+# CIV-7818: a dry run also passes on the earlier files it was given, so its copy is a whole one.
+[ ! -f "$kept/carried.jsonl" ] || cat "$kept/carried.jsonl" >> "$list"
 files=$(mktemp)
-(cd "$kept" && find . -type f ! -name '*.part' ! -name index.jsonl | sed 's|^\./||') > "$files"
+(cd "$kept" && find . -type f ! -name '*.part' ! -name index.jsonl ! -name carried.jsonl | sed 's|^\./||') > "$files"
 tar --zstd -cf "$archive" -C "$kept" -T "$files"
 echo "kept $count release files for later jobs ($(du -h "$archive" | cut -f1))"
 [ -z "${GITHUB_OUTPUT:-}" ] || echo "share=1" >> "$GITHUB_OUTPUT"

@@ -14,7 +14,7 @@ import { RECORDER_SLUGS } from './liveAccess.js';
 import { liveSlotKey, slotsBack } from './liveSlots.js';
 import { parseSnapshot } from './liveSource.js';
 import type { LiveSnapshotV2 } from './liveContract.js';
-import { dayHours, hourSlotKeys, livePackKey, unpackFrames } from './liveArchivePack.js';
+import { dayHours, HOUR_SEC, hourSlotKeys, livePackKey, unpackFrames } from './liveArchivePack.js';
 import { inSlotFiles, throughSlotFiles } from './liveSlotFiles.js';
 import { roundTenth } from './liveFormat.js';
 
@@ -68,6 +68,11 @@ export interface ArchiveDayStore {
   /** #1815: an hour's pack (shared/liveArchivePack.ts), or null when there is none; absent, every hour reads its single snapshots. */
   getPack?(key: string): Promise<Uint8Array | null>;
   /**
+   * CIV-7824: a finished UTC day from its one compressed file (scripts/live/liveDayFile.ts), or null when it has none. `hour` unpacks
+   * one hour's snapshots, and throws when they aren't whole: that hour is then read from its pack.
+   */
+  getDay?(slug: string, day: string): Promise<{ hour(startSec: number): Promise<Uint8Array[]> } | null>;
+  /**
    * CIV-6370: every v2 key under a day folder (live/{slug}/{UTC date}/). With it, an hour with no pack reads only the slots
    * that were recorded: a slot never written was a billed read that found nothing (an hour the recorder caught nothing in,
    * or a day before it started, was up to 120 of them).
@@ -92,11 +97,11 @@ export interface ArchiveDayResult<T> {
 }
 
 /** CIV-6370: a day's R2 reads by kind (ArchiveDayResult.gets). */
-export interface ArchiveDayGets { packs: number; noPack: number; packErrors: number; singles: number; v1: number; lists: number }
-export const noArchiveGets = (): ArchiveDayGets => ({ packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 0 });
+export interface ArchiveDayGets { dayFiles: number; packs: number; noPack: number; packErrors: number; singles: number; v1: number; lists: number }
+export const noArchiveGets = (): ArchiveDayGets => ({ dayFiles: 0, packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 0 });
 /** "12 packs, 0 hours without one, 0 pack errors, 0 single snapshots, 0 v1 snapshots": counts only. */
 export const archiveGetsText = (g: ArchiveDayGets): string =>
-  `${g.packs + g.singles + g.v1} (${g.packs} hour packs, ${g.noPack} hours without one, ${g.packErrors} pack errors, ${g.singles} single snapshots, ${g.v1} old-layout snapshots), ${g.lists} folder listings`;
+  `${g.dayFiles + g.packs + g.singles + g.v1} (${g.dayFiles} day files, ${g.packs} hour packs, ${g.noPack} hours without one, ${g.packErrors} pack errors, ${g.singles} single snapshots, ${g.v1} old-layout snapshots), ${g.lists} folder listings`;
 export function addArchiveGets(into: ArchiveDayGets, add: ArchiveDayGets): ArchiveDayGets {
   for (const k of Object.keys(into) as (keyof ArchiveDayGets)[]) into[k] += add[k];
   return into;
@@ -156,7 +161,30 @@ export async function mapArchiveDay<T>(
     // read the same way. An hour with no pack, or one that can't be read, reads its single snapshots as before.
     const paceSec = livePaceSec(slug);
     const singles: string[] = [];
-    await inBatches(dayHours(day).filter(hour => hour < before), concurrency, async hour => {
+    const takeAll = async (bodies: readonly Uint8Array[]) => {
+      for (const body of bodies) {
+        let snap: LiveSnapshotV2 | null;
+        try { snap = await parseSnapshot(body); } catch { failed++; continue; }
+        take(snap);
+      }
+    };
+    // CIV-7824: a finished day from its one file, an hour unpacked at a time (a TTC hour is about 76 MB of text). An hour it can't
+    // give, and a day with no file, is read as before. A day still under way has none, so it isn't asked for.
+    let hours = dayHours(day).filter(hour => hour < before);
+    if (store.getDay && dayHours(day)[23] + HOUR_SEC < Date.now() / 1000) {
+      const file = await retry(tries, () => store.getDay!(slug, day)).catch(() => null);
+      gets.dayFiles++;
+      if (file) {
+        const left: number[] = [];
+        for (const hour of hours) {
+          let bodies: Uint8Array[];
+          try { bodies = await file.hour(hour); } catch { left.push(hour); continue; }
+          await takeAll(bodies);
+        }
+        hours = left;
+      }
+    }
+    await inBatches(hours, concurrency, async hour => {
       let bodies: Uint8Array[] | null = null;
       if (store.getPack) {
         try {
@@ -166,11 +194,7 @@ export async function mapArchiveDay<T>(
         } catch { bodies = null; gets.packErrors++; }
       }
       if (!bodies) { singles.push(...hourSlotKeys(slug, hour, paceSec).filter(k => keySec(k) < before)); return; }
-      for (const body of bodies) {
-        let snap: LiveSnapshotV2 | null;
-        try { snap = await parseSnapshot(body); } catch { failed++; continue; }
-        take(snap);
-      }
+      await takeAll(bodies);
     });
     // CIV-6370: read only the slots that exist. A slot never written read as null and added nothing, so the day is the same.
     const toRead = store.listV2 && singles.length ? await recordedOnly(store.listV2.bind(store), singles, tries, gets) : singles;

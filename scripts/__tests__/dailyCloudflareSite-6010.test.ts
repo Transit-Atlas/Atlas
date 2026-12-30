@@ -13,7 +13,7 @@ const wf = (f: string) => load(readFileSync(`.github/workflows/${f}`, 'utf8')) a
 describe('the daily deploy keeps the Cloudflare copy on main (CIV-6010)', () => {
   it('calls the test-copy workflow at the site commit after the deploy, never on a check-only run', () => {
     const job = wf('vercel-daily-deploy.yml').jobs['cloudflare-site'];
-    expect(job.needs).toBe('deploy');
+    expect(job.needs).toEqual(['deploy', 'history-list']);
     expect(job.uses).toBe('./.github/workflows/cloudflare-site-test.yml');
     expect(job.with).toEqual({ ref: '${{ needs.deploy.outputs.sha }}', report_only: true });
     expect(job.if).toContain('!inputs.check_only');
@@ -28,9 +28,9 @@ describe('the daily deploy keeps the Cloudflare copy on main (CIV-6010)', () => 
     const text = readFileSync('.github/workflows/cloudflare-site-test.yml', 'utf8');
     expect(text).not.toContain('$GITHUB_SHA');
     expect(text.match(/\$SITE_SHA/g)?.length).toBeGreaterThanOrEqual(2);
-    // No step goes live by itself, none may fail quietly, and the browser check comes before the upload.
+    // No step goes live by itself, none may fail quietly but the History list's (the daily health check says so, CIV-7839), and the browser check comes before the upload.
     expect(text).not.toMatch(/wrangler\S* (?:deploy|versions|rollback)/);
-    expect(steps.filter(s => s['continue-on-error'] !== undefined)).toEqual([]);
+    expect(steps.filter(s => s['continue-on-error'] !== undefined).map(s => s.name)).toEqual(['Take the History list from the daily deploy']);
     const at = (what: string) => steps.findIndex(s => s.run?.includes(what));
     expect(at('scripts/ci/mapVisible.ts dist')).toBeGreaterThan(at('npm run build:vercel'));
     expect(steps.findIndex(s => s.id === 'publish')).toBeGreaterThan(at('scripts/ci/mapVisible.ts dist'));

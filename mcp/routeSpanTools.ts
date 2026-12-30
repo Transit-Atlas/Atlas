@@ -3,12 +3,15 @@
  * mcp/tools.ts unchanged (its 800-line limit).
  */
 import type { RowFirsts } from '../shared/timetable';
+import type { RouteSummary } from '../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, periodWithHours } from '../shared/config';
 import { clockTime } from '../shared/timeText';
 import type { DayType } from '../shared/rules/days';
 import type { NightServiceFrequency } from '../shared/nightService';
 import * as data from './atlasData';
 import { cardPeriodFor } from './atlasData/cardLines';
+import { lastBusesOf } from './lastBuses';
+import { vehiclesWordForLabels } from '../shared/modeVehicles';
 import * as trips from './tripData';
 import { partialPeriodReadings } from './partialReadings';
 import { standardDirections } from './standardDirections';
@@ -22,7 +25,14 @@ import { inputError } from '../shared/mcpInputError';
  * CIV-4464: a route's first and last trips with the timetable's first departure (withTimetableFirst, CIV-3571). The one
  * path route_frequency and routes_by_hours both read, so they give the same first trip.
  */
-export async function routeServiceSpan<S extends { first: string | null; last?: string | null }>(slug: string, r: { span: S | null; routeIds: readonly string[]; night?: NightServiceFrequency | null; fullFirsts?: ReadonlyArray<[number, number]>; laterFirsts?: ReadonlyArray<[number, number]>; rowFirsts?: RowFirsts }, day: DayType): Promise<S | null> {
+export async function routeServiceSpan<S extends { first: string | null; last?: string | null }>(slug: string, r: { span: S | null; routeIds: readonly string[]; night?: NightServiceFrequency | null; fullFirsts?: ReadonlyArray<[number, number]>; laterFirsts?: ReadonlyArray<[number, number]>; rowFirsts?: RowFirsts; hours?: RouteSummary['hours'] }, day: DayType): Promise<S | null> {
+  if (data.runsThroughNight(r.night)) return r.span;
+  // CIV-7740: the hours the route's own answer gives, made with the release (lineHours).
+  return r.span && r.hours ? { ...r.span, ...r.hours } : readServiceSpan(slug, r, day);
+}
+
+/** Those trips read from the timetable, before the directions' own are set beside them (lineHours). */
+export async function readServiceSpan<S extends { first: string | null; last?: string | null }>(slug: string, r: { span: S | null; routeIds: readonly string[]; night?: NightServiceFrequency | null; fullFirsts?: ReadonlyArray<[number, number]>; laterFirsts?: ReadonlyArray<[number, number]>; rowFirsts?: RowFirsts }, day: DayType): Promise<S | null> {
   // Atlas-Internal#1658 (CIV-5385): a route that runs through the night has no first or last trip of the day (#1867), so the
   // timetable never fills one in. Durham's N1 read "first 1:15 AM" on Sunday from Saturday night's after-midnight trips.
   if (data.runsThroughNight(r.night)) return r.span;
@@ -99,7 +109,9 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // CIV-5419: the covered hours of a part of the day the span only partly covers, each direction at its measuring stop.
     const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) }, async r => {
       const rows = await data.routeWithRows(a, dayType, r), context = await data.cardDirectionContext(a, rows);
-      return k => cardPeriodFor(rows, k, context).schedule;
+      // CIV-7530: each line ends at the last bus people can board, as route_frequency's does.
+      const lastBuses = await lastBusesOf(a, rows, dayType, r.routeIds, vehiclesWordForLabels([r.mode])).catch(() => undefined);
+      return k => cardPeriodFor(rows, k, context, undefined, lastBuses).schedule;
     }, async (r, together) => (w ? standardDirections(a, dayType, r, w, minutes, together) : null));
     const names = (list: readonly { route: string }[]) => list.map(r => r.route);
     const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail'), mainPart = res.rows.filter(r => r.result === 'mainPart');

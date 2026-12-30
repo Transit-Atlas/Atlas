@@ -29,7 +29,7 @@
  * route 37 "Bainbridge Island - Seattle" and 73 "Seattle - Bainbridge Island", one per sailing direction, with no short
  * name and no direction_id): two routes of the same agency and route type, both with no short name, whose long names
  * are the same two ends in opposite order ("A - B" and "B - A"), that each run one way only and share
- * MIN_STATION_OVERLAP of their stations, merge into one route named "A ↔ B", the first listed as direction 0. Their
+ * MIN_STATION_OVERLAP of their stations, merge into one route named "A ↔ B", the first by route id as direction 0. Their
  * direction_ids are usually synthesized (both 0), so that check is skipped here; the reversed names are the evidence.
  * Numbered pairs stay apart: a catalog scan found 44 reversed-name pairs with two route numbers (NYCT B43/B48, Edmonton
  * A4/A5, OCTA 35/43), all two routes; only WSF's 19 unnumbered pairs qualify. History keys these routes by route_id, so
@@ -109,7 +109,10 @@ export function mergeDirectionSplitRoutes(gtfs: GtfsData): { gtfs: GtfsData; mer
     const key = [route.agency_id ?? '', route.route_type, ...[a, b].sort()].join('\u0000');
     ends.set(key, [...(ends.get(key) ?? []), route]);
   }
-  const reversedPairs = [...ends.values()].filter(g => g.length === 2) as Array<[GtfsRoute, GtfsRoute]>;
+  // CIV-7806: by route id, not by the file's order, so the pair keeps one id, name and direction 0 whichever order a new file lists them in
+  // (the ferries' own file lists 73 before 37; the regional copy listed 37 first, and links and History hold 37).
+  const reversedPairs = [...ends.values()].filter(g => g.length === 2)
+    .map(g => [...g].sort((x, y) => (x.route_id < y.route_id ? -1 : 1))) as Array<[GtfsRoute, GtfsRoute]>;
   if (pairs.length === 0 && loopPairs.length === 0 && reversedPairs.length === 0) return { gtfs, merged: [] };
   // A short name shared with any other route (the base itself, or a third route) is left alone.
   const shortNames = new Map<string, number>();

@@ -44,6 +44,7 @@ import type { LiveRowGap } from '../../../../shared/liveWording';
 import { liveOrScheduleProps, type RowSchedule } from '../../../utils/liveRowValue';
 import { soleDestinationRow } from '../../../../shared/liveGrouping';
 import { cardAgencyFacts, cardAgencySlug } from './cardAgency';
+import { heldSizeOf, OneHeightRows, type HeldSizes } from './OneHeightRows';
 import { useRouteCardModel } from './useRouteCardModel';
 import { routeCardReport } from './routeCardReport';
 
@@ -177,6 +178,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   directionExtra,
 }) => {
   const [hoveredHour, setHoveredHour] = React.useState<number | null>(null);
+  const spareRef = React.useRef<HTMLDivElement>(null);
   const reportRef = React.useRef<CardReportButtonHandle>(null);
   const agencySlug = cardAgencySlug(currentRoute, routeSlug);
   // CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no figures, only that it ended.
@@ -266,7 +268,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         </div>
       </SidebarCardHeaderBlock>
       {figuresHidden ? (
-        <p className={`${CARD_NOTICE} mb-3`} data-testid="route-card-schedule-ended">{scheduleEndedNoFiguresNotice(routeAgency?.name ?? 'This agency', expDateStr || undefined)}</p>
+        <p className={`${CARD_NOTICE} mb-3`} data-testid="route-card-schedule-ended">{scheduleEndedNoFiguresNotice(routeAgency?.name ?? 'This agency', expDateStr || undefined, routeAgency?.newerFileSeen)}</p>
       ) : (<>
       {patternLabel && (
         <p className={`${CARD_NOTE} -mt-1 mb-3 truncate`} data-testid="route-pattern-label">{patternLabel}</p>
@@ -387,16 +389,24 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
       })()}
       {rowsHeading && <SidebarCardSection label={rowsHeading.label} end={rowsHeading.end}>{null}</SidebarCardSection>}
       <SidebarCardList>
-        <RouteCardRows
+        <OneHeightRows
           model={model}
-          directionNotices={notices.directions}
-          hoveredBranch={hoveredBranch}
-          setHoveredBranch={setHoveredBranch}
           hoveredHour={hoveredHour}
-          reportRef={reportRef}
-          rowLive={rowLive}
-          sharedLive={sharedLive}
-          directionExtra={directionExtra}
+          spacerRef={spareRef}
+          rowsAt={(hour, heldSizes, copy) => (
+            <RouteCardRows
+              model={model}
+              directionNotices={notices.directions}
+              hoveredBranch={copy ? null : hoveredBranch}
+              setHoveredBranch={setHoveredBranch}
+              hoveredHour={hour}
+              heldSizes={heldSizes}
+              reportRef={reportRef}
+              rowLive={rowLive}
+              sharedLive={sharedLive}
+              directionExtra={directionExtra}
+            />
+          )}
         />
         {notices.filter && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
@@ -428,6 +438,8 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
       </SidebarCardList>
       {/* After the rows, so claimedLive holds every destination they carry. */}
       {typeof extra === 'function' ? extra(claimedLive) : extra}
+      {/* The spare space while an hour is pointed at (OneHeightRows). */}
+      <div ref={spareRef} aria-hidden="true" />
       </>)}
     </SidebarCardShell>
   );
@@ -437,12 +449,14 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
  * The route card's destination rows, by direction: the one row list the map's card, Live's card and Studio's Live panel
  * draw (Ryan, 2026-11-27: "Using the same code perhaps"). `rowLive` adds a row's live vehicles and gaps.
  */
-export function RouteCardRows({ model, directionNotices = [], hoveredBranch = null, setHoveredBranch = () => {}, hoveredHour = null, reportRef, rowLive, sharedLive, directionExtra }: {
+export function RouteCardRows({ model, directionNotices = [], hoveredBranch = null, setHoveredBranch = () => {}, hoveredHour = null, heldSizes, reportRef, rowLive, sharedLive, directionExtra }: {
   model: ReturnType<typeof buildRouteCardModel>;
   directionNotices?: ReturnType<typeof routeCardNotices>['directions'];
   hoveredBranch?: HoveredBranch | null;
   setHoveredBranch?: (b: HoveredBranch | null) => void;
   hoveredHour?: number | null;
+  /** Each row's size before pointing, shared with the card's unseen copies of its rows (OneHeightRows). */
+  heldSizes?: HeldSizes;
   reportRef: React.RefObject<CardReportButtonHandle | null>;
   rowLive?: RouteCardHeadwayProps['rowLive'];
   sharedLive?: RouteCardHeadwayProps['sharedLive'];
@@ -510,6 +524,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                 onHoverStart={() => setHoveredBranch(group.shared!.hover)}
                 onHoverEnd={() => setHoveredBranch(null)}
                 holdLayout={hoveredHour != null}
+                heldSize={heldSizeOf(heldSizes, `${gi}:shared`)}
               />
             );
             // CIV-7212: an hour the line can't be read for shows no line; its space stays, so the rows under it don't move.
@@ -554,6 +569,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                     {...hoverProps(group.dirId, d, row.hover)}
                     {...live.props}
                     holdLayout={hoveredHour != null}
+                    heldSize={heldSizeOf(heldSizes, `${gi}:${i}`)}
                   />
                 </FlaggableValue>
                 {live.below}

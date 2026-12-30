@@ -1,4 +1,5 @@
 import { assertPublishFlagsSet } from './publishFlags.js';
+import { isZipBuffer } from './downloadFeed.js';
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
@@ -8,6 +9,7 @@ import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
 import type { EndTailRow } from './endTailRows.js';
 import type { QuietTailRow } from './quietTails.js';
+import type { BareEndTimeRow } from './bareEndTimes.js';
 import type { FirstStopPeriodRow } from './firstStopPeriods.js';
 import type { ConvergingOriginRow } from './convergingOrigins.js';
 import type { MainStretchByVisits } from './mainStretchByVisits.js';
@@ -36,13 +38,15 @@ import { agencyStretches, type RouteLineFeature } from './combinedStretches.js';
 import { applyOnDemandRoutes } from './onDemandRoutes.js';
 import type { EndedRoute } from './seasonalPause.js';
 import { addLineService, type LineService } from './ordinaryService.js';
-import { agencyTemporaryService } from './temporaryService.js';
+import type { TemporaryWeekend } from '../shared/feedAvailability.js';
+import { agencyTemporaryService, agencyTemporaryWeekend, type TemporaryLines } from './temporaryService.js';
 import type { StoppedRoute } from './stoppedRoutes.js';
 import { lineKeyOf } from './dropGuard.js';
 import type { StackedTimetables } from './stackedTimetables.js';
 import { MAP_WEEK } from './serviceDays.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
 import { keepSharedStopWords } from './splitPathWords.js';
+import { stampSignDirections } from './signDirections.js';
 import { stampTimetableFile } from '../shared/listsKeptAsMain.js';
 import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
@@ -73,10 +77,14 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   quietTails?: QuietTailRow[];
   /** CIV-4465: routes whose named parts of the day count buses by first-stop departure (pipeline/firstStopPeriods.ts). */
   firstStopPeriods?: FirstStopPeriodRow[];
+  /** CIV-7590: stop card lines that keep a bare wait because a later bus is in no row (pipeline/bareEndTimes.ts). */
+  bareEndTimes?: BareEndTimeRow[];
   /** CIV-3777 (Brampton only): the routes (by short name) whose directions with a no-number main stretch still give each branch its own card line from its branch pieces (#2086). */
   branchLinesUnderNoNumberTrunk?: string[];
   /** CIV-6260 (Ryan, 2026-12-16, picked 2): the Shared stretch line and the hour chart's key name the branches they count ("Shared stretch of 504 and 504C"). On everywhere; false turns it off for one agency, with a reason. */
   sharedLineNamesBranches?: boolean;
+  /** CIV-7708: route cards name this agency's directions as its buses are signed (shared/signDirection.ts). */
+  directionsFromSigns?: boolean;
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
@@ -160,6 +168,8 @@ export interface AgencyFeedResult extends ProcessResult {
   resumeDate?: string | null;
   /** CIV-6069: most of the agency's usual weekday lines are on a temporary schedule this week, and its last day where they share one; null when not. */
   temporaryService?: { until: string } | null;
+  /** CIV-7694: the same for its Saturday and Sunday, each with its last day (agencyTemporaryWeekend); null when neither is. */
+  temporaryWeekend?: TemporaryWeekend | null;
   /** Feature count contributed by each supplemental feed, in input order, and the reference date it was read at. */
   supplementalFeatureCounts: Array<{ url: string; featureCount: number; referenceDate: string; serviceWeekStart: string | null }>;
   /**
@@ -252,8 +262,10 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     endTailRows: agency.endTailRows,
     quietTails: agency.quietTails,
     firstStopPeriods: agency.firstStopPeriods,
+    bareEndTimes: agency.bareEndTimes,
     branchLinesUnderNoNumberTrunk: agency.branchLinesUnderNoNumberTrunk,
     sharedLineNamesBranches: agency.sharedLineNamesBranches,
+    directionsFromSigns: agency.directionsFromSigns,
     stopValuesOwnDestination: agency.stopValuesOwnDestination,
     unratedTieMoreTrips: agency.unratedTieMoreTrips,
     unratedPatternStopRoutes: agency.unratedPatternStopRoutes,
@@ -292,10 +304,6 @@ export { downloadFeedBuffer } from './downloadFeed.js';
  */
 export function supplementalArchiveStem(slug: string, index: number): string {
   return `${slug}--supplemental-${index + 1}`;
-}
-
-export function isZipBuffer(buf: Buffer): boolean {
-  return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b;
 }
 
 /**
@@ -372,8 +380,8 @@ export async function processAgencyFeeds(
   const routeLastDates: Record<string, string> = { ...(primaryCollection.routeLastDates ?? {}) };
   // CIV-6050: each line's trips this week and in the feeds' ordinary weeks, summed for a line in several feeds.
   const ordinaryService: Record<string, LineService> = { ...(primaryCollection.ordinaryService ?? {}) };
-  // CIV-6069: the lines on a temporary weekday schedule; the main feed's win.
-  const temporaryWeekdays: Record<string, string> = { ...(primary.temporaryWeekdays ?? {}) };
+  // CIV-6069: the lines on a temporary schedule, by day type; the main feed's win.
+  const temporaryLines: TemporaryLines = { ...primary.temporaryLines };
   // CIV-6292: the routes out for a break, less any line another feed runs this week (below).
   const stopped = [...(primaryCollection.stoppedRoutes ?? [])];
   // CIV-6325: every feed's own; two feeds' timetables never replace each other.
@@ -422,7 +430,7 @@ export async function processAgencyFeeds(
     for (const id of suppCollection.anchorWeekRoutes ?? []) anchorWeekRoutes.add(id);
     for (const [id, date] of Object.entries(suppCollection.routeLastDates ?? {})) if (date > (routeLastDates[id] ?? '')) routeLastDates[id] = date;
     for (const [line, service] of Object.entries(suppCollection.ordinaryService ?? {})) ordinaryService[line] = ordinaryService[line] ? addLineService(ordinaryService[line], service) : service;
-    for (const [line, until] of Object.entries(supp.temporaryWeekdays ?? {})) if (!(line in temporaryWeekdays)) temporaryWeekdays[line] = until;
+    for (const [day, lines] of Object.entries(supp.temporaryLines ?? {}) as Array<[keyof TemporaryLines, Record<string, string>]>) temporaryLines[day] = { ...lines, ...temporaryLines[day] };
     stopped.push(...(suppCollection.stoppedRoutes ?? []));
     stacked.push(...(suppCollection.stackedTimetables ?? []));
     directionSplits.push(...(supp.directionSplits ?? []));
@@ -459,6 +467,7 @@ export async function processAgencyFeeds(
   // CIV-7592: before anything is worded from the rows.
   const builtFeed = builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf));
   stampTimetableFile(features as never, agency.slug, builtFeed.feed);
+  if (agency.directionsFromSigns) onProgress?.(`Directions named from the signs on ${stampSignDirections(features as never, timetable)} feature(s) (CIV-7708)`);
   // CIV-6520: before the headline is stamped, so it reads the lines this keeps.
   const keptShared = keepSharedStopWords(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
   if (keptShared.length) onProgress?.(`Shared stop's words kept (CIV-6520): ${keptShared.map(k => `${k.route} ${k.day} ${k.period} d${k.direction}${k.line === 'stretch' ? ' (Shared stretch line only)' : ''}`).join(', ')}`);
@@ -486,7 +495,8 @@ export async function processAgencyFeeds(
     timetableJson: storedJson(timetable),
     featureCount,
     resumeDate: earliestResumeDate(resumingRoutes),
-    temporaryService: agencyTemporaryService(temporaryWeekdays, ordinaryService),
+    temporaryService: agencyTemporaryService(temporaryLines.Weekday ?? {}, ordinaryService),
+    temporaryWeekend: agencyTemporaryWeekend(temporaryLines, ordinaryService),
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,
