@@ -33,14 +33,14 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
   const manifestOf = (id: string) => JSON.parse(bucket.get(`${releaseMcpPrefix(id)}/manifest.json`) ?? 'null') as SplitManifest | null;
 
   /** One run of the release step: plan, packs, the other files, the check, then the manifest. `after` runs after each write. */
-  async function run(id: string, files: Files, live: string | null, packs: boolean, reuse: boolean, after: () => Promise<void> = async () => {}) {
+  async function run(id: string, files: Files, live: string | null, packs: boolean, reuse: boolean, after: () => Promise<void> = async () => {}, share = false) {
     const out = packs ? pack(files) : files;
     const built = new Map([...out].map(([p, t]) => [p, { size: Buffer.byteLength(t), md5: md5(t) }]));
-    const earlier = live && reuse ? servedFiles(live, manifestOf(live)?.reuse, folder) : new Map();
-    const plan = planReuse(id, built, earlier, folder(id));
+    const earlier = live && reuse ? servedFiles(live, manifestOf(live), folder) : new Map();
+    const plan = planReuse(id, built, earlier, folder(id), share ? folder : undefined);
     for (const p of [...plan.send.filter(isPackFile), ...plan.send.filter(f => !isPackFile(f))]) { bucket.set(`${releaseMcpPrefix(id)}/${p}`, out.get(p)!); await after(); }
-    expect(servedProblems(id, built, plan.reuse, folder)).toEqual([]);
-    bucket.set(`${releaseMcpPrefix(id)}/manifest.json`, JSON.stringify({ releaseId: id, builtAt: '', agencies: [], ...(packs ? { packs: true } : {}), reuse: plan.reuse } satisfies SplitManifest));
+    expect(servedProblems(id, built, plan, folder)).toEqual([]);
+    bucket.set(`${releaseMcpPrefix(id)}/manifest.json`, JSON.stringify({ releaseId: id, builtAt: '', agencies: [], ...(packs ? { packs: true } : {}), reuse: plan.reuse, ownFiles: plan.ownFiles } satisfies SplitManifest));
     await after();
     return plan;
   }
@@ -77,5 +77,47 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     await run('release-1', build('yrt a2'), 'release-1', true, true);
     expect((await run('release-2', build('yrt a2'), 'release-1', true, true)).reuse).toEqual({ 'agencies/ttc': 'release-1', 'agencies/yrt': 'release-1' });
     await reads(open('release-2'), build('yrt a2'));
+  });
+
+  it('CIV-7923: one changed file an agency is the only one written, and a file no longer built reads as missing', async () => {
+    bucket.clear();
+    const files = (edges: string | null, rows = 'yrt a') => { const f = build(rows); if (edges) f.set(splitPaths.stopEdges('yrt'), JSON.stringify(edges)); return f; };
+    const share = (id: string, f: Files, live: string, after?: () => Promise<void>) => run(id, f, live, true, true, after, true);
+    const agencyFiles = (send: string[]) => send.filter(p => p.startsWith('agencies/'));
+    await run('release-1', files('one'), null, true, true);
+
+    // A new release, then the same one rewritten in place while a server that read it before goes on answering as it did.
+    const two = await share('release-2', files('two'), 'release-1');
+    expect(agencyFiles(two.send)).toEqual([splitPaths.stopEdges('yrt')]);
+    expect(two.ownFiles).toEqual({ 'agencies/yrt': ['stop-edges.json'] });
+    await reads(open('release-2'), files('two'));
+    const early = open('release-2');
+    await reads(early, files('two'));
+    const three = await share('release-2', files('three'), 'release-2', async () => { await reads(early, new Map([...files('two')].filter(([p]) => p !== splitPaths.stopEdges('yrt')))); });
+    expect(agencyFiles(three.send)).toEqual([splitPaths.stopEdges('yrt')]);
+    await reads(open('release-2'), files('three'));
+
+    // The file goes away: the release that holds the rest still has its own, which must not be served, now or two releases on.
+    for (const [id, live] of [['release-3', 'release-2'], ['release-4', 'release-3']]) {
+      const gone = await share(id, files(null), live);
+      expect(agencyFiles(gone.send)).toEqual([]);
+      expect(gone.reuse['agencies/yrt']).toBe('release-1');
+      await reads(open(id), files(null));
+      expect(await open(id)(splitPaths.stopEdges('yrt'))).toBeNull();
+    }
+    // Two releases that serve the same files read as built from either, and the check sees one that would not be.
+    expect(servedProblems('release-3', new Map(), { reuse: { 'agencies/yrt': 'release-1' } }, folder)).toContain(`${splitPaths.stopEdges('yrt')}: read from release-1, not built`);
+    // Changed rows change the pack: the agency is sent whole, so its old pack is not kept for the sake of the rest.
+    const rows = await share('release-5', files(null, 'yrt new'), 'release-4');
+    expect(Object.keys(rows.reuse)).toEqual(['agencies/ttc']);
+    await reads(open('release-5'), files(null, 'yrt new'));
+  });
+
+  it('CIV-7923: without a hosted MCP that reads own files, a changed agency is sent whole', async () => {
+    bucket.clear();
+    await run('release-1', new Map([...build('a'), [splitPaths.stopEdges('yrt'), '"one"']]), null, true, true);
+    const plan = await run('release-2', new Map([...build('a'), [splitPaths.stopEdges('yrt'), '"two"']]), 'release-1', true, true);
+    expect(plan.ownFiles).toEqual({});
+    expect(plan.reuse).toEqual({ 'agencies/ttc': 'release-1' });
   });
 });

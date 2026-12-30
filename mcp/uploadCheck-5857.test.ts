@@ -27,7 +27,7 @@ describe('MCP files upload check (CIV-5857)', () => {
   it('uploads at the shared concurrency and checks every served file before the manifest goes up', () => {
     expect(MCP_UPLOAD_CONCURRENCY).toBe(24);
     expect(src).toContain('MCP_UPLOAD_CONCURRENCY)');
-    const check = src.indexOf('servedProblems(releaseId, built, p.reuse,');
+    const check = src.indexOf('servedProblems(releaseId, built, p,');
     expect(check).toBeGreaterThan(src.indexOf('await runWithConcurrency(p.send.map('));
     expect(check).toBeLessThan(src.indexOf("await r2PutFile(`${prefix}/${splitPaths.manifest}`"));
   });
@@ -66,7 +66,7 @@ describe('a release takes unchanged MCP groups from the live release (CIV-6370)'
     L: { 'catalog.json': listed('cat-1'), 'agencies/yrt/rows/Weekday/1.json': listed('yrt rows'), 'agencies/yrt/stops.json': listed('yrt stops'), 'history/ttc/index.json': listed('ttc hist'), 'rank/labels/ttc.json': listed('ttc labels'), 'agencies/ttc/rows/Weekday/1.json': listed('stale, never read') },
     H: { 'agencies/ttc/rows/Weekday/1.json': listed('ttc rows'), 'agencies/ttc/stops.json': listed('ttc stops'), 'agencies/gone/stops.json': listed('x') },
   });
-  const earlier = servedFiles('L', { 'agencies/ttc': 'H' }, listing);
+  const earlier = servedFiles('L', { reuse: { 'agencies/ttc': 'H' } }, listing);
 
   it('reuses each unchanged group from the release that holds it, and sends changed groups whole and the release-wide files', () => {
     const plan = planReuse('N', built, earlier, new Map());
@@ -95,12 +95,12 @@ describe('a release takes unchanged MCP groups from the live release (CIV-6370)'
     const plan = planReuse('N', built, earlier, new Map());
     const n = { 'catalog.json': listed('cat-2'), 'agencies/yrt/rows/Weekday/1.json': listed('yrt rows NEW'), 'agencies/yrt/stops.json': listed('yrt stops') };
     const byId = (h: Record<string, ListedFile>) => folders({ N: n, L: Object.fromEntries(listing('L')), H: h });
-    expect(servedProblems('N', built, plan.reuse, byId(Object.fromEntries(listing('H'))))).toEqual([]);
-    expect(servedProblems('N', built, plan.reuse, byId({}))).toEqual(['agencies/ttc/rows/Weekday/1.json: not in N or a release it reuses', 'agencies/ttc/stops.json: not in N or a release it reuses']);
+    expect(servedProblems('N', built, plan, byId(Object.fromEntries(listing('H'))))).toEqual([]);
+    expect(servedProblems('N', built, plan, byId({}))).toEqual(['agencies/ttc/rows/Weekday/1.json: not in N or a release it reuses', 'agencies/ttc/stops.json: not in N or a release it reuses']);
   });
 
   it('writes reuse into the manifest only after the check, and only when the hosted MCP reads it', () => {
-    expect(src.indexOf('reuse: p.reuse')).toBeGreaterThan(src.indexOf('servedProblems(releaseId, built, p.reuse,'));
+    expect(src.indexOf('reuse: p.reuse')).toBeGreaterThan(src.indexOf('servedProblems(releaseId, built, p,'));
     expect(src).toContain('return checkReader ? cannotReuse : null;');
   });
 });
