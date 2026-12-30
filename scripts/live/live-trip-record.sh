@@ -45,9 +45,11 @@ else
 fi
 rm -f "$DATA"/out/"$AGENCY"-*-obs.json
 LIVE_SET_ASIDE_REPORT="$REVIEW/timetable-match.json" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1
-step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" --failed "$REVIEW/analyze-failed.txt" --match "$REVIEW/timetable-match.json" --notes "$REVIEW/set-aside-notes.txt" "${BUILD_EXTRA[@]}" || exit 1
+step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" --failed "$REVIEW/analyze-failed.txt" --match "$REVIEW/timetable-match.json" --notes "$REVIEW/set-aside-notes.txt" "${BUILD_EXTRA[@]}" ${TRIP_RECORD_AGAIN:+--again true} || exit 1
 # The counts and sizes are the only output of build that is safe to print (no agency name).
 tail -n 1 "$REVIEW/build.log" | sed -E 's/^trip record [a-z0-9-]+:/trip record:/'
+# TRIP_RECORD_AGAIN=1 (live-trip-replace.yml, CIV-7398): the days are built whether saved or not, and nothing is uploaded here.
+[ -z "${TRIP_RECORD_AGAIN:-}" ] || exit 0
 step upload npx tsx scripts/live/live-trip-record.ts upload --slug "$AGENCY" --from "$DATA/trips-out" || exit 1
 # Only now are the days saved, for good: the private note says which had a route set aside.
 [ -z "${TRIP_RECORD_NOTES:-}" ] || cat "$REVIEW/set-aside-notes.txt" >> "$TRIP_RECORD_NOTES"

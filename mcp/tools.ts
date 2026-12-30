@@ -15,6 +15,7 @@ import { timetableStopsFor } from './timetableStops';
 import { directionTripsIn } from './atlasData/cardLines';
 import { breaksInEveryDirection, timetableBreaks } from './atlasData/serviceBreaks';
 import { routePeriods } from './routePeriods';
+import { lastBusesOf } from './lastBuses';
 import { headwayEvery, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, FIND_ROUTE_NUMBER_SHOWN, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { findRouteListRead } from './findRouteList';
@@ -390,8 +391,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       combinedReading: trips.combinedReading,
     };
     const ownStops = await timetableStopsFor(a.slug, found.routeIds, dayType, r.rows).catch(() => null); // CIV-7322
+    const lastBuses = await lastBusesOf(a, r, dayType, found.routeIds, vehiclesWordForLabels([found.mode])).catch(() => undefined);
     // CIV-7740: the line's first and last, and its directions', from the one function the lists' hours are made with.
-    const { span: hours, directionSpans, oneStopSpans, fullFirsts, startsByDirection, dayStarts } = await lineHours(a, r, found, dayType, { nameOf: stopName, context: cardContext, ownStops });
+    const { span: hours, directionSpans, oneStopSpans, fullFirsts, startsByDirection, dayStarts } = await lineHours(a, r, found, dayType, { nameOf: stopName, context: cardContext, ownStops, lastBuses });
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await readServiceSpan(a.slug, found, dayType)), tripStarts = await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     // CIV-6937: the Overnight words count every bus, so a shorter one before the first full-route bus is still the morning's first (Fresno 26's 5:55 AM).
@@ -404,7 +406,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-7012: the line's breaks from the timetable's starts, as a direction's are; CIV-4985: else from the rows now, not the release's prebuilt summary.
     const service = span && { ...span, breaks: breaksInEveryDirection(timetableBreaks([...(startsByDirection?.values() ?? [])], data.exactFirstMinutes(span)) ?? data.serviceSpan(r)?.breaks ?? [], directionSpans) };
     const firstStops = (fullFirsts?.shortBefore.find(t => t.start === firstOfAny && t.start !== serviceFirst) ?? [fullFirsts?.stuckLine].find(t => t?.start === firstOfAny))?.stops ?? null;
-    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, serviceLast: data.serviceClockMinutes(hours?.last ?? ''), firstStops, tripStarts: own ?? (tripStarts && data.startsOfDay(tripStarts, hours)), cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, dayStarts) });
+    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, serviceLast: data.serviceClockMinutes(hours?.last ?? ''), firstStops, tripStarts: own ?? (tripStarts && data.startsOfDay(tripStarts, hours)), cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, dayStarts), lastBuses });
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, ...(now ? nowBlock(now, dayType, found.figures[now.period]?.shown === 'no service', { routeIds: found.routeIds }) : await todayLine(a, dayType, { routeIds: found.routeIds }, { onlyWhenSure: true })), scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
@@ -451,15 +453,15 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #1952 (CIV-4390): a route counts only where its shown figure (route_frequency's) also meets the figure asked; one the
     // map's filter passes while its shown says Irregular or slower (TTC 87 Sunday evening, YRT 004 weekday PM peak) is
     // listed apart, never as meeting.
-    const shownSlower = all.meeting.filter(m => !data.shownMeets(m.shown, minutes));
-    const res = { ...all, meeting: all.meeting.filter(m => data.shownMeets(m.shown, minutes)) };
+    const shownSlower = all.meeting.filter(m => !data.figureMeets(m, minutes));
+    const res = { ...all, meeting: all.meeting.filter(m => data.figureMeets(m, minutes)) };
     // CIV-5271 (Atlas-Internal#1630): routes with some trips but no regular frequency are counted and named beside
     // routesRunningInPeriod (routes with a frequency figure, the share's base), so 0 never reads as no service at all. Every one with its
     // name and trips (CIV-6725): a model given a bare number (TTC 996) could give neither.
     const someTrips = res.someTripsOnly.length ? { routesWithSomeTripsOnly: res.someTripsOnly.length, someTripsOnly: res.someTripsOnly.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), schedule: data.scheduleRow(m, key).schedule })), someTripsNote: MCP_ANSWER_NOTES.someTripsOnly } : {};
     // Atlas-Internal#2065: Late ends at 2 AM, so a question about "at night" gets Overnight's counts in the same answer.
     const night = key === 'late' ? await routesMeetingWithTimetable(a, dayType, 'overnight', minutes) : null;
-    const overnightToo = night ? { overnightToo: MCP_ANSWER_NOTES.overnightToo(minutes, night.meeting.filter(m => data.shownMeets(m.shown, minutes)).length, night.someTripsOnly.length, night.partOfPeriod.length) } : {};
+    const overnightToo = night ? { overnightToo: MCP_ANSWER_NOTES.overnightToo(minutes, night.meeting.filter(m => data.figureMeets(m, minutes)).length, night.someTripsOnly.length, night.partOfPeriod.length) } : {};
     const noneNote = res.routesOnDay === 0 ? await data.agencyNoServiceNote(a, dayType) : null;
     return { agency: a.name, ...(now ? nowBlock(now, dayType, res.routesRunningInPeriod === 0 && !res.someTripsOnly.length) : {}), day: dayType, period: periodWithHours(key), ...overnightToo, every: minutes, ...(noneNote ? { answer: noneNote } : { answerMustCover: MCP_ANSWER_NOTES.mustCover([{ count: res.meeting.length, what: `meeting ${headwayOrBetter(minutes)}` }, ...(res.leftOut.length ? [{ count: res.leftOut.length, what: "left out by the map's rule" }] : []), ...(res.partOfPeriod.length ? [{ count: res.partOfPeriod.length, what: 'running only part of this period' }] : []), ...(shownSlower.length ? [{ count: shownSlower.length, what: 'whose schedule reads slower than asked' }] : []), ...(res.someTripsOnly.length ? [{ count: res.someTripsOnly.length, what: 'with some trips but no regular frequency' }] : [])]) }), figureNote: MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical), routesOnDay: res.routesOnDay, routesRunningInPeriod: res.routesRunningInPeriod, ...someTrips, meetingCount: res.meeting.length, meeting: res.meeting.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), ...(shownSlower.length ? { shownSlowerThanAsked: shownSlower.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), routesMeetingOnMap: all.meeting.length, shownSlowerNote: MCP_ANSWER_NOTES.shownSlower(minutes, all.meeting.length) } : {}), ...(!res.meeting.length && !res.leftOut.length && !shownSlower.length && res.best.length ? { mostFrequentRunning: res.best.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), noneMeetingNote: MCP_ANSWER_NOTES.noneMeeting(minutes) } : {}), ...(res.leftOut.length ? { leftOutByRule: res.leftOut.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), leftOutNote: MCP_ANSWER_NOTES.leftOutByRule(minutes) } : {}), ...(res.partOfPeriod.length ? { onlyPartOfPeriod: res.partOfPeriod.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), onlyPartOfPeriodNote: MCP_ANSWER_NOTES.partOfPeriod(minutes) } : {}), ...(res.slower.length ? { runningLessOften: MCP_ANSWER_NOTES.runningLessOften(minutes, res.slower.map(m => m.route)) } : {}), mapLink: mapLink({ agencies: [a.slug], day: dayType, period: key, every: minutes }), scheduleValidThrough: validThrough(a), source: SOURCE };
   },
@@ -716,9 +718,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-7507: apps read this tool for today's buses, so it says when today isn't the ordinary day.
     const today = await todayLine(a, dayType, route != null && String(route).trim() ? { routeIds: routeIdsRead } : {});
     const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, routeIdsRead, stopIdsRead).catch(() => null);
+    // CIV-7811: a weekend night's buses after midnight are in the next day's file, and the day's own are the night before's.
+    const readOn = (on: typeof dayType) => trips.departuresAtStop(a.slug, res.matched!, on, stopId, routeIdsRead, stopIdsRead);
+    const nights = dayType === 'Weekday' || !departures ? null : await Promise.all([readOn(dayType === 'Sunday' ? 'Saturday' : 'Weekday'), readOn(trips.dayAfter(dayType))]).then(([before, next]) => ({ before, next }), () => 'unread' as const);
     // CIV-6045 (Atlas-Internal#1868): a part of the day with no number counts the trips that leave this stop, not the route's.
     const timetableNames = await trips.timetableRouteNames(a.slug).catch(() => null);
-    const shown = withStopLongestWaits(stopOwnTrips(card, noNumber, departures, noNumber.length ? timetableNames : null, stopIdsRead.length === 1), departures, timetableNames);
+    const shown = withStopLongestWaits(stopOwnTrips(card, noNumber, departures, noNumber.length ? timetableNames : null, stopIdsRead.length === 1), departures, timetableNames, nights);
     const oneRoute = route != null && String(route).trim() !== '';
     // #2300 (CIV-4486): a one-route reading goes out as thisRoute, never under the every-route key.
     // #1558: with the card's own row for the route here, the reading gives counts only (the card's figure is the frequency).

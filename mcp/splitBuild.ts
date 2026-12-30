@@ -12,8 +12,10 @@ import { lineEndOf, rowEndStopId } from '../shared/rowEndStop';
 import { withJoinedRouteIds } from './atlasData/joinedRouteIds';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLinesOf, routesOn, summarize, waitsOf } from './atlasData';
 import { listFigure } from './atlasData/figures';
+import { rowRouteIds } from './atlasData/routes';
 import { serviceClockMinutes } from './atlasData/serviceSpan';
 
+import { listLastBuses } from './lastBuses';
 import { hoursOf, lineHours } from './lineHours';
 
 type Files = Array<[string, unknown]>;
@@ -47,13 +49,18 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   const tt = await store.timetableIndex?.(a.slug);
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
+    // CIV-7718: the lists' words, and their hours (CIV-7740), end at the last bus people can board, as the route's own answer does.
     // CIV-7713: with the ids its card joins, before its hours are read, so they count every id's buses.
-    const list = withJoinedRouteIds(routes.map(r => summarize(r, a.slug)), tt, day);
-    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async (r, i) => {
-      const s = list[i], given = hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null })).span), last = serviceClockMinutes(given.hours?.last ?? '');
+    const joined = withJoinedRouteIds(routes.map(r => ({ shortName: r.shortName, routeIds: rowRouteIds(r) })), tt, day);
+    const list: RouteSummary[] = [];
+    // One route at a time, so its card is made once for all its words (cardModelFor).
+    for (const [i, r] of routes.entries()) {
+      const { routeIds } = joined[i], lastBuses = await listLastBuses(a, r, day, routeIds), s = { ...summarize(r, a.slug, lastBuses), routeIds };
+      const given = hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null, lastBuses })).span), last = serviceClockMinutes(given.hours?.last ?? '');
       // CIV-7752: the Overnight words name the last trip the row's own hours end at.
-      return { ...s, ...given, ...(last == null ? {} : { figures: { ...s.figures, overnight: listFigure(r, 'overnight', last) } }) };
-    }))]);
+      list.push({ ...s, ...given, ...(last == null ? {} : { figures: { ...s.figures, overnight: listFigure(r, 'overnight', lastBuses, last) } }) });
+    }
+    files.push([splitPaths.summary(a.slug, day), list]);
     for (const r of routes) {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};

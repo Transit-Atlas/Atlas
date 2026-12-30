@@ -26,7 +26,7 @@ const GENERIC_WORDS = new Set(['transit', 'transportation', 'transport', 'author
 export const isAbbreviation = (alias: string): boolean => /^[A-Z][A-Z0-9&-]{1,7}$/.test(alias);
 
 /** US state postal abbreviations people type in a name ("WA Ferries" is Washington State Ferries, CIV-5868). */
-const STATE_POSTAL: Readonly<Record<string, string>> = {
+export const STATE_POSTAL: Readonly<Record<string, string>> = {
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
   DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
   KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',

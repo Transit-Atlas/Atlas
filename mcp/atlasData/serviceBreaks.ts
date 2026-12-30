@@ -1,6 +1,6 @@
 import { startsMayBeNightTail } from '../../shared/timetable';
 import { PERIOD_KEYS } from '../../shared/config';
-import { isHourInPeriod } from '../../shared/rules/periods';
+import { isHourInPeriod, MINUTES_PER_DAY } from '../../shared/rules/periods';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from '../../shared/rules/frequency';
 import { median } from '../../shared/segmentStats';
 import { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../shared/unevenGap';
@@ -53,6 +53,11 @@ function directionBreaks(starts: readonly number[]): Array<{ at: Break; usual: n
 
 /** CIV-7404: when these trips start again after the one at `at`, where the wait between is a break by the same rule (CIV-7012); null where it is only their usual wait. */
 export const breakAfter = (starts: readonly number[], at: number): number | null => directionBreaks(starts).find(b => b.at[0] === at)?.at[1] ?? null;
+
+/** CIV-7811: the breaks round the clock in one day's starts, by the same rule: the last is from the day's last bus to the next morning's first, a day later. None with fewer than two starts. */
+export function breaksRoundTheDay(starts: readonly number[]): Break[] {
+  return new Set(starts).size < 2 ? [] : directionBreaks([...starts, Math.min(...starts) + MINUTES_PER_DAY]).map(b => b.at);
+}
 
 /**
  * Atlas-Internal#1890: the breaks in the timetable's own trip starts, so they are on the same clock as first and last: a direction's

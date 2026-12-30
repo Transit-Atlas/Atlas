@@ -8,7 +8,7 @@ import { isZipBuffer } from './downloadFeed.js';
 import { zipCsvRows, zipEntry, zipSizeProblem, type ZipSizeLimits } from './zipRows.js';
 
 /** True when the file has a data row after its header, read from the start of the entry only (stop_times is large). */
-async function hasDataRow(entry: JSZip.JSZipObject): Promise<boolean> {
+export async function hasDataRow(entry: JSZip.JSZipObject): Promise<boolean> {
   return new Promise((resolve, reject) => {
     let text = '';
     let done = false;
