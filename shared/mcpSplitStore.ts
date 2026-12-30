@@ -25,6 +25,7 @@ export interface SplitManifest { releaseId: string; builtAt: string; agencies: s
   /**
    * CIV-6370: the file groups (mcpReuseGroup) this release did not upload because an earlier release already holds them
    * with the same content, each with the id of the release whose mcp/ folder holds them. Readers fetch those groups there.
+   * CIV-7923: a file's own path may be named too, where another release than its group's holds it; it comes before the group's.
    */
   reuse?: Record<string, string>;
   /** CIV-7923: of a group in `reuse`, the files this release holds itself, or doesn't have, by their path in the group's folder. Never read from the holder. */
@@ -130,7 +131,8 @@ export function mcpReuseGroup(path: string): string | null {
 
 /** The release a file is read from when that isn't the manifest's own: the holder of its group, unless the file is one of the release's own (CIV-7923). */
 export function mcpHolderOf(m: Pick<SplitManifest, 'reuse' | 'ownFiles'> | null | undefined, path: string): string | null {
-  const group = mcpReuseGroup(path), holder = group ? m?.reuse?.[group] : undefined;
+  const group = mcpReuseGroup(path), holder = group ? m?.reuse?.[group] : undefined, alone = group ? m?.reuse?.[path] : undefined;
+  if (alone) return alone;
   return holder && !m!.ownFiles?.[group!]?.includes(path.slice(group!.length + 1)) ? holder : null;
 }
 

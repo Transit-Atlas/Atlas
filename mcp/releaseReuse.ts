@@ -23,7 +23,7 @@ export type FolderListing = ReadonlyMap<string, ListedFile>;
 export interface ReusePlan {
   /** Paths (under mcp/) to upload to this release's own folder. */
   send: string[];
-  /** Group -> the release whose folder holds it, for the groups taken whole from there. */
+  /** Group -> the release whose folder holds it, for the groups taken from there; and a single file's path -> its release, where that is another one (CIV-7923). */
   reuse: Record<string, string>;
   /** CIV-7923: of a reused group, the files that are not read from its holder (SplitManifest.ownFiles). */
   ownFiles: Record<string, string[]>;
@@ -67,9 +67,16 @@ export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, ea
     // Only where it saves a write: files this release's own folder already holds cost nothing where they are.
     if (share && part && [...part.shared].some(p => !sameInOwnFolder(p))) {
       plan.reuse[g] = part.holder;
-      if (part.own.length) plan.ownFiles[g] = part.own.map(p => p.slice(g.length + 1));
       plan.kept += part.shared.size;
-      for (const p of paths) if (!part.shared.has(p)) { if (sameInOwnFolder(p)) plan.kept++; else plan.send.push(p); }
+      const mine = new Set(part.own);
+      for (const p of paths) if (!part.shared.has(p)) {
+        const e = earlier.get(p);
+        if (sameInOwnFolder(p)) plan.kept++;
+        // Changed since the group's holder, but not since a release after it: that one's copy is read.
+        else if (e && e.holder !== own && e.md5 != null && e.md5 === built.get(p)!.md5 && e.size === built.get(p)!.size) { plan.reuse[p] = e.holder; mine.delete(p); plan.kept++; }
+        else plan.send.push(p);
+      }
+      if (mine.size) plan.ownFiles[g] = [...mine].map(p => p.slice(g.length + 1));
       continue;
     }
     for (const p of paths) { if (sameInOwnFolder(p)) plan.kept++; else plan.send.push(p); }

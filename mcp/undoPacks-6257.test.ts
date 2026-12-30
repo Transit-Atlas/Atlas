@@ -97,8 +97,19 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     expect(agencyFiles(three.send)).toEqual([splitPaths.stopEdges('yrt')]);
     await reads(open('release-2'), files('three'));
 
+    // Later releases that change nothing write nothing: the file is read from the release that wrote it, the rest from the first.
+    for (const [id, live] of [['release-2b', 'release-2'], ['release-2c', 'release-2b']]) {
+      const still = await share(id, files('three'), live);
+      expect(agencyFiles(still.send)).toEqual([]);
+      expect(still.reuse).toMatchObject({ 'agencies/yrt': 'release-1', [splitPaths.stopEdges('yrt')]: 'release-2' });
+      expect(still.ownFiles).toEqual({});
+      await reads(open(id), files('three'));
+    }
+    expect(agencyFiles((await share('release-2d', files('four'), 'release-2c')).send)).toEqual([splitPaths.stopEdges('yrt')]);
+    await reads(open('release-2d'), files('four'));
+
     // The file goes away: the release that holds the rest still has its own, which must not be served, now or two releases on.
-    for (const [id, live] of [['release-3', 'release-2'], ['release-4', 'release-3']]) {
+    for (const [id, live] of [['release-3', 'release-2c'], ['release-4', 'release-3']]) {
       const gone = await share(id, files(null), live);
       expect(agencyFiles(gone.send)).toEqual([]);
       expect(gone.reuse['agencies/yrt']).toBe('release-1');

@@ -89,7 +89,7 @@ export function assertDeletableKeys(keys: string[], plan: PrunePlan): void {
 /**
  * CIV-6370: the keys of pruned releases that a kept release still serves. A release's MCP manifest names, in `reuse`, the
  * earlier release that holds each unchanged file group (shared/mcpSplitStore.ts mcpReuseGroup), so that group's files stay
- * when the rest of their release goes. `reuse` is each kept (or newer) release's MCP manifest's map, group -> holder id.
+ * when the rest of their release goes. CIV-7923: it may name a single file the same way, by its path. `reuse` is each kept (or newer) release's MCP manifest's map, group -> holder id.
  */
 export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Record<string, string>> | undefined>): Set<string> {
   const served = new Set<string>();
@@ -99,7 +99,7 @@ export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Re
     const id = releaseIdOfKey(key);
     const m = id ? /^atlas\/releases\/[^/]+\/mcp\/(.+)$/.exec(key) : null;
     const group = m ? mcpReuseGroup(m[1]) : null;
-    if (id && group && served.has(`${id}\u0000${group}`)) kept.add(key);
+    if (id && group && (served.has(`${id}\u0000${group}`) || served.has(`${id}\u0000${m![1]}`))) kept.add(key);
   }
   return kept;
 }
