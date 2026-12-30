@@ -8,6 +8,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { pieceAtStop, type PieceReadings, type PieceTreatment } from './pieceReadings';
 import { copyPeriodEdge } from './periodEdge';
+import { sameSlowdown, type StopOffPace } from './stopEdges';
 import { periodEdgeText } from './effectiveHeadway';
 import type { RouteCardRowValue } from './routeCardRowValue';
 import { noNumberRowLabel } from './noticeCopy';
@@ -97,13 +98,17 @@ export function stopBranchReading(
   directionFeatures: readonly ShapeProperties[] | undefined,
   stopId: string,
   period: TimePeriod,
-): { periodText?: string; rowHeadway?: number } | null {
+  offPace?: readonly StopOffPace[],
+): { periodText?: string; rowHeadway?: number; /** CIV-7588: no number because the slowdown isn't this line's: the row counts its trips here. */ ownTrips?: true; /** CIV-7588: the line's slowdown was left out here. */ leftOut?: true } | null {
   if (period === 'all' || period === 'overnight' || !directionFeatures) return null;
   const piece = pieceAtStop(directionFeatures.map(f => f.pieceReadings), stopId);
   if (!piece || piece.kind !== 'branch') return null;
-  const t = piece.periods[period as PeriodKey];
-  if (!t) return null;
-  if (t.t === 'limited') return { periodText: noNumberRowLabel({}) };
-  if (t.t === 'tail') return { periodText: tailText(t) };
-  return { rowHeadway: t.v };
+  const own = piece.ownPath?.[period as PeriodKey], read = own === undefined ? piece.periods[period as PeriodKey] : own;
+  if (!read) return null;
+  // CIV-7588: a slowdown this line's own buses don't run at this stop is left out.
+  const off = read.t === 'tail' ? offPace?.find(o => sameSlowdown(o, read)) : undefined;
+  const t: PieceTreatment = off ? off.instead ?? { t: 'limited' } : read;
+  if (t.t === 'limited') return { periodText: noNumberRowLabel({}), ...(off ? { ownTrips: true as const, leftOut: true as const } : {}) };
+  if (t.t === 'tail') return { periodText: tailText(t), ...(off ? { leftOut: true as const } : {}) };
+  return { rowHeadway: t.v, ...(off ? { leftOut: true as const } : {}) };
 }

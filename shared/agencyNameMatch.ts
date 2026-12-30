@@ -5,7 +5,7 @@
  * state postal abbreviation reads as the state ("WA Ferries" is Washington State Ferries). A typed name
  * matches only when every word of it is one of the agency's words, so a looser match never picks an agency silently.
  */
-import { MODE_DEFINITIONS } from './rules/modes';
+import { MODE_DEFINITIONS, RAIL_LIKE_ROUTE_TYPES } from './rules/modes';
 
 /** Spelled-out names and the word an agency's own names use instead, longest first (the logged misses, CIV-4433). */
 export const AGENCY_NAME_PHRASES: ReadonlyArray<readonly [string, string]> = [
@@ -26,7 +26,7 @@ const GENERIC_WORDS = new Set(['transit', 'transportation', 'transport', 'author
 export const isAbbreviation = (alias: string): boolean => /^[A-Z][A-Z0-9&-]{1,7}$/.test(alias);
 
 /** US state postal abbreviations people type in a name ("WA Ferries" is Washington State Ferries, CIV-5868). */
-const STATE_POSTAL: Readonly<Record<string, string>> = {
+export const STATE_POSTAL: Readonly<Record<string, string>> = {
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
   DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
   KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
@@ -46,7 +46,9 @@ export function nameWords(text: string): string[] {
 }
 
 /** #2297: the words of Atlas's mode labels ("bus", "light rail"), with plurals: a mode typed after an agency's name. */
-const MODE_WORDS: ReadonlySet<string> = new Set(MODE_DEFINITIONS.flatMap(m => nameWords(m.label)).flatMap(w => [w, `${w}s`, `${w}es`]));
+const MODE_WORDS: ReadonlySet<string> = new Set([...MODE_DEFINITIONS.flatMap(m => nameWords(m.label)), 'train'].flatMap(w => [w, `${w}s`, `${w}es`]));
+/** CIV-5279: "train" ("PATH train") is any rail mode; no mode label has the word. */
+const TRAIN_LABELS: readonly string[] = MODE_DEFINITIONS.filter(m => RAIL_LIKE_ROUTE_TYPES.includes(m.id)).map(m => m.label);
 
 /**
  * CIV-4523: the mode words typed that an agency's own names lack ("Rail" in "County Transit Rail"), each as the mode labels
@@ -56,7 +58,7 @@ export function modesLeftOver(names: readonly string[], query: string): string[]
   const have = new Set(names.flatMap(nameWords));
   const single = (w: string) => [w, w.replace(/es$/, ''), w.replace(/s$/, '')];
   return nameWords(query).filter(w => MODE_WORDS.has(w) && !have.has(w))
-    .map(w => MODE_DEFINITIONS.filter(m => nameWords(m.label).some(l => single(w).includes(l))).map(m => m.label as string));
+    .map(w => /^trains?$/.test(w) ? [...TRAIN_LABELS] : MODE_DEFINITIONS.filter(m => nameWords(m.label).some(l => single(w).includes(l))).map(m => m.label as string));
 }
 
 /**

@@ -13,6 +13,8 @@ import { buildHistoryNetwork } from './historyNetwork';
 import { placeCoords, splitTimetable, type Timetable, type TimetableIndex, type TimetableShard } from '../shared/timetable';
 import type { AtlasStore, IndexedAgency, McpAgency, McpAgencyMeta, McpFeature, McpHistoryAgency, McpStop, McpStoppedRoute } from '../shared/mcpStore';
 import { stopPeriodBitsOf } from '../shared/mcpStore';
+import { ordinaryDaysOf, type OrdinaryService } from '../shared/ordinaryDays';
+import type { DayType } from '../shared/rules/days';
 import { agencyShows } from '../shared/agencyShows.js';
 import { isRouteFeature, isStopFeature } from '../shared/routeGeometry.js';
 
@@ -44,7 +46,7 @@ export function studioFile(name: string): string | null {
   return null;
 }
 
-type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }>; stoppedRoutes?: McpStoppedRoute[] };
+type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }>; stoppedRoutes?: McpStoppedRoute[]; ordinaryService?: OrdinaryService; routeLastDates?: Record<string, string> };
 
 /**
  * Each agency with a route file on disk, and where it is. `releaseCache: false` leaves out the release cache
@@ -124,7 +126,10 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     return history;
   };
   const features = new Map<string, RouteFile['features']>();
+  const stopLists = new Map<string, McpStop[]>();
   const stopped = new Map<string, McpStoppedRoute[]>();
+  const ordinary = new Map<string, Record<string, DayType[]> | null>();
+  const lastDays = new Map<string, Record<string, string> | null>();
   /** A route file read once. Features and stops come from one read, as before. */
   const read = (slug: string): RouteFile['features'] | null => {
     if (!features.has(slug)) {
@@ -133,10 +138,13 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       const j = JSON.parse(readFileSync(file, 'utf8')) as RouteFile;
       features.set(slug, j.features);
       stopped.set(slug, j.stoppedRoutes ?? []);
+      lastDays.set(slug, j.routeLastDates ?? null);
+      ordinary.set(slug, j.ordinaryService ? ordinaryDaysOf(j.ordinaryService) : null);
     }
     return features.get(slug)!;
   };
   const store: AtlasStore & { allHistory(): Promise<McpHistoryAgency[] | null> } = {
+    freeReads: true,
     async catalog() {
       catalog ??= (JSON.parse(readFileSync(join(ATLAS_ROOT, 'public/data/catalog-public.json'), 'utf8')) as { agencies: McpAgency[] }).agencies.filter(a => agencyShows(a.slug, 'map', 'public'));
       return catalog;
@@ -157,11 +165,15 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     async stops(slug) {
       const all = read(slug);
       if (!all) return null;
-      return all.filter(isStopFeature).map((f): McpStop => ({
+      // Made once: the TTC's list takes a moment, and making Studio's files asks for it for every route (CIV-7530).
+      if (!stopLists.has(slug)) stopLists.set(slug, all.filter(isStopFeature).map((f): McpStop => ({
         id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}), ...stopPeriodBitsOf(f.properties),
-      }));
+      })));
+      return [...stopLists.get(slug)!];
     },
     async stoppedRoutes(slug) { read(slug); return stopped.get(slug) ?? null; },
+    async ordinaryDays(slug) { read(slug); return ordinary.get(slug) ?? null; },
+    async routeLastDays(slug) { read(slug); return lastDays.get(slug) ?? null; },
     async index() {
       if (index) return index;
       const file = indexFile();
@@ -192,7 +204,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     allHistory,
     // CIV-3206: built from the History file this checkout reads, as the release build builds it.
     async historyNetwork(slug) { const ag = (await allHistory())?.find(x => x.slug === slug); return ag ? buildHistoryNetwork(ag) : null; },
-    evict(slug) { features.delete(slug); stopped.delete(slug); timetables.delete(slug); },
+    evict(slug) { features.delete(slug); stopLists.delete(slug); stopped.delete(slug); ordinary.delete(slug); timetables.delete(slug); },
   };
   return store;
 }

@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { parseCsv } from '../../pipeline/parseGtfs';
+import { servicesOn } from './live-gtfs-feeds';
 
 const [mode, ...rest] = process.argv.slice(2);
 
@@ -20,19 +21,11 @@ function feedFile(zip: JSZip, n: string): Promise<Record<string, string>[]> {
   return files.get(n)!;
 }
 
-/** The weekday names of a feed's calendar.txt, Sunday first, as Date.getDay() counts. */
-const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
-/** Whether any of the feed's services runs on the date (calendar.txt, then calendar_dates.txt's exceptions). */
-async function servicesOn(zip: JSZip, ymd: string): Promise<Set<string>> {
-  const dow = DAY_NAMES[new Date(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T12:00:00`).getDay()];
-  const active = new Set((zip.file('calendar.txt') ? await feedFile(zip, 'calendar.txt') : []).filter(c => c.start_date <= ymd && ymd <= c.end_date && c[dow] === '1').map(c => c.service_id));
-  if (zip.file('calendar_dates.txt')) for (const c of await feedFile(zip, 'calendar_dates.txt')) if (c.date === ymd) (c.exception_type === '1' ? active.add(c.service_id) : active.delete(c.service_id));
-  return active;
-}
 /** A feed's trips for one route short name on one day, with each trip's stop times (minutes after midnight). */
 async function feedDay(zip: JSZip, short: string, ymd: string) {
   const read = (n: string) => feedFile(zip, n);
-  const active = await servicesOn(zip, ymd);
+  const optional = async (n: string) => (zip.file(n) ? read(n) : []);
+  const active = servicesOn(await optional('calendar.txt'), await optional('calendar_dates.txt'), ymd);
   const routeIds = new Set((await read('routes.txt')).filter(r => r.route_short_name === short).map(r => r.route_id));
   const trips = new Map((await read('trips.txt')).filter(t => routeIds.has(t.route_id) && active.has(t.service_id)).map(t => [t.trip_id, t]));
   const mins = (t: string) => { const [h, m, s] = t.split(':').map(Number); return h * 60 + m + (s || 0) / 60; };

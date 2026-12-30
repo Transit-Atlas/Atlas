@@ -1,0 +1,97 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { UNEVEN_LINE_CARDS } from '../../shared/lastStopLines';
+import { ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
+import fixtures from '../../shared/__tests__/fixtures/other-routes-buses-7226.json';
+import { CODE_EXCEPTIONS } from './codeExceptions';
+import { NAMED_LISTS, namesMatchingNothing, routeOffThatDay } from './namedCardRows';
+
+const names = [...ROWS_KEPT_AS_MAIN, ...UNEVEN_LINE_CARDS];
+const f = (properties: Record<string, unknown>) => ({ properties });
+const row = { routeId: '181', directionId: 1, headsign: 'SHORT HILLS HILTON HOTEL VIA VAUXHALL', day: 'Sunday' };
+const line = { routeId: '239', directionId: 0, headsign: 'HOBOKEN', day: 'Weekday' };
+
+describe('a card named by hand that matches nothing is listed (CIV-6775)', () => {
+  it('is quiet while the row and the line are in the file', () => {
+    expect(namesMatchingNothing({ kind: 'line', names }, 'njt', [f(row), f(line)])).toEqual([]);
+  });
+  it.each([
+    ['a new destination', { ...row, headsign: 'SHORT HILLS' }], ['a new route ID', { ...row, routeId: '182' }], ['another direction', { ...row, directionId: 0 }],
+    ['another day', { ...row, day: 'Saturday' }], ['only a stop', { ...row, stopId: '9' }],
+  ])('names the row after %s', (_, changed) => {
+    expect(namesMatchingNothing({ kind: 'line', names }, 'njt', [f(changed), f(line)])).toEqual(['njt::181::1|SHORT HILLS HILTON HOTEL VIA VAUXHALL|Sunday|midday']);
+  });
+  it('the lines left off by name are on the exceptions list, for the same agencies', () => {
+    const listed = CODE_EXCEPTIONS.filter(e => e.file === 'shared/lastStopLines.ts' && e.link === 'CIV-6775').map(e => e.agency);
+    expect(listed.sort()).toEqual([...new Set([...UNEVEN_LINE_CARDS].map(k => k.split('::')[0]))].sort());
+  });
+});
+
+describe('the other lists of names (CIV-7589)', () => {
+  const samtrans = { routeId: '138', routeShortName: '138', directionId: 0, headsign: 'Hillsdale', day: 'Weekday', headwayByPeriod: { midday: 30 } };
+  const card = (name: string) => ({ kind: 'card' as const, names: [name] });
+
+  it('a card is found by its short name, and missed once that changes', () => {
+    const list = card('samtrans::138::0|Weekday|pmPeak');
+    expect(namesMatchingNothing(list, 'samtrans', [f(samtrans)])).toEqual([]);
+    for (const change of [{ routeShortName: '138X' }, { directionId: 1 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'samtrans', [f({ ...samtrans, ...change })])).toEqual(['samtrans::138::0|Weekday|pmPeak']);
+  });
+  it('a card named with its route ids is missed once one of them leaves it or takes a new id', () => {
+    const list = card('mtd-champaign::3 LAVENDER+LAVENDER ALT::0|Weekday|midday');
+    const real = fixtures['champaign-3'] as unknown as Array<{ properties: Record<string, unknown> }>;
+    expect(namesMatchingNothing(list, 'mtd-champaign', real)).toEqual([]);
+    expect(namesMatchingNothing(list, 'mtd-champaign', real.filter(r => r.properties.routeId === 'LAVENDER'))).toHaveLength(1);
+    expect(namesMatchingNothing(list, 'mtd-champaign', real.map(r => (r.properties.routeId === 'LAVENDER ALT' ? f({ ...r.properties, routeId: 'LAVENDER LATE' }) : r)))).toHaveLength(1);
+  });
+  it('a route is found by its id, and a card by its day', () => {
+    expect(namesMatchingNothing({ kind: 'route', names: ['indigo::6'] }, 'indigo', [f({ routeId: '6' })])).toEqual([]);
+    expect(namesMatchingNothing({ kind: 'route', names: ['indigo::6'] }, 'indigo', [f({ routeId: '60', routeShortName: '6' })])).toEqual(['indigo::6']);
+    expect(namesMatchingNothing({ kind: 'short', names: ['carta::XP1'] }, 'carta', [f({ routeId: '1256', routeShortName: 'XP1' })])).toEqual([]);
+    expect(namesMatchingNothing({ kind: 'short', names: ['carta::XP1'] }, 'carta', [f({ routeId: 'XP1', routeShortName: 'XP10' })])).toEqual(['carta::XP1']);
+    const list = { kind: 'day' as const, names: ['smat::30::Weekday::amPeak'] };
+    expect(namesMatchingNothing(list, 'smat', [f({ routeId: 'x', routeShortName: '30', day: 'Weekday' })])).toEqual([]);
+    expect(namesMatchingNothing(list, 'smat', [f({ routeId: 'x', routeShortName: '30', day: 'Sunday' })])).toEqual(['smat::30::Weekday::amPeak']);
+  });
+  it('a route list line is found by its route id and day', () => {
+    const list = { kind: 'list' as const, names: ['colts::41|Weekday|amPeak'] };
+    expect(namesMatchingNothing(list, 'colts', [f({ routeId: '41', day: 'Weekday' })])).toEqual([]);
+    for (const change of [{ routeId: '42' }, { day: 'Sunday' }]) expect(namesMatchingNothing(list, 'colts', [f({ routeId: '41', routeShortName: '41', day: 'Weekday', ...change })])).toEqual(['colts::41|Weekday|amPeak']);
+  });
+  it('the stop line kept at its first platform is missed once its route, direction or day changes (CIV-7668)', () => {
+    const list = NAMED_LISTS.find(l => l.list === 'KEEPS_FIRST_PLATFORM')!, gs = { routeId: 'GS', routeShortName: 'GS', directionId: 1, headsign: 'Federal Center', day: 'Weekday' };
+    expect(namesMatchingNothing(list, 'rtd-denver', [f(gs)])).toEqual([]);
+    for (const change of [{ routeId: 'GS2' }, { directionId: 0 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'rtd-denver', [f({ ...gs, ...change })])).toEqual(['rtd-denver::GS::1|Weekday|amPeak']);
+  });
+  it('a row named by its direction is found where the card draws it from a sister route (NJ Transit 163S)', () => {
+    const own = { routeId: '56', routeShortName: '163S', directionId: 1, headsign: 'UPPER RIDGEWOOD', day: 'Weekday' }, sister = { routeId: '55', routeShortName: '163', directionId: 0, headsign: 'NEW YORK', day: 'Weekday' };
+    const list = { kind: 'way' as const, names: ['njt::163S::Weekday::late::0'] };
+    expect(namesMatchingNothing(list, 'njt', [f(own), f(sister)])).toEqual([]);
+    expect(namesMatchingNothing(list, 'njt', [f(own)])).toEqual(['njt::163S::Weekday::late::0']);
+  });
+  it('a row named by its direction, and by its sign, is missed once either changes (CIV-7057)', () => {
+    const own = { routeId: '103', routeShortName: '103', directionId: 1, headsign: 'Decatur & Blue Diamond', day: 'Weekday' };
+    const plain = 'rtcsnv::103::Weekday::overnight::1', signed = `${plain}::decatur & blue diamond`, noName = 'cape-cod::::Saturday::evening::0';
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f(own)])).toEqual([]);
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f({ ...own, headsign: 'Elsewhere' })])).toEqual([signed]);
+    expect(namesMatchingNothing({ kind: 'way', names: [plain, signed] }, 'rtcsnv', [f({ ...own, directionId: 0 })])).toEqual([plain, signed]);
+    expect(namesMatchingNothing({ kind: 'way', names: [noName] }, 'cape-cod', [f({ routeId: 'x', routeShortName: null, directionId: 0, day: 'Saturday' })])).toEqual([]);
+    expect(routeOffThatDay('way', noName, 'cape-cod', [f({ routeId: 'x', routeShortName: null, directionId: 0, day: 'Weekday' })])).toBe(true);
+  });
+  it('a route with no service that day is told apart from a name gone stale', () => {
+    const t3 = 't3-transit::76424|Saturday|midday', weekday = { routeId: '76424', routeShortName: '23', day: 'Weekday' };
+    expect(routeOffThatDay('list', t3, 't3-transit', [f(weekday)])).toBe(true);
+    expect(routeOffThatDay('list', t3, 't3-transit', [f({ ...weekday, routeId: '80000' })])).toBe(false);
+    expect(routeOffThatDay('list', t3, 't3-transit', [f(weekday), f({ ...weekday, day: 'Saturday' })])).toBe(false);
+    expect(routeOffThatDay('line', 'njt::181::1|SHORT HILLS|Sunday|midday', 'njt', [f({ ...row, headsign: 'ELSEWHERE' })])).toBe(false);
+    expect(routeOffThatDay('day', 'smat::30::Weekday::amPeak', 'smat', [f({ routeId: 'x', routeShortName: '30', day: 'Sunday' })])).toBe(true);
+    expect(routeOffThatDay('card', 'samtrans::138::0|Saturday|pmPeak', 'samtrans', [f(samtrans)])).toBe(true);
+    expect(routeOffThatDay('route', 'indigo::6', 'indigo', [])).toBe(false);
+  });
+  it('every list of cards in shared/ that names a part of the day is checked', () => {
+    const period = /'[a-z0-9-]+::[^'\n]*(?:\||::)(?:amPeak|midday|pmPeak|evening|late|overnight)'/;
+    const found = readdirSync('shared').filter(n => n.endsWith('.ts')).flatMap(n => readFileSync(`shared/${n}`, 'utf8').split(/^(?=(?:export )?const )/m)
+      .filter(part => period.test(part)).map(part => /const (\w+)/.exec(part)![1]));
+    expect(found.length).toBeGreaterThan(5);
+    expect(found.filter(name => !NAMED_LISTS.some(l => l.list === name))).toEqual([]);
+  });
+});

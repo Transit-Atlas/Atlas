@@ -38,9 +38,8 @@ function serviceAccount(): ServiceAccount | null {
 }
 
 function propertyId(): string | null {
-  const fromEnv = process.env.GA4_PROPERTY_ID;
-  const fromFile = existsSync(PROPERTY_FILE) ? readFileSync(PROPERTY_FILE, 'utf8').match(/^\s*(?:export\s+)?GA4_PROPERTY_ID\s*=\s*['"]?(\d+)/m)?.[1] : undefined;
-  const id = fromEnv ?? fromFile ?? null;
+  const fromFile = () => (existsSync(PROPERTY_FILE) ? readFileSync(PROPERTY_FILE, 'utf8').match(/^\s*(?:export\s+)?GA4_PROPERTY_ID\s*=\s*['"]?(\d+)/m)?.[1] : undefined);
+  const id = process.env.GA4_PROPERTY_ID ?? fromFile() ?? null; // set but blank: none, and the file isn't read (src/test/noRealStorage.ts)
   return id && /^\d+$/.test(id) ? id : null;
 }
 

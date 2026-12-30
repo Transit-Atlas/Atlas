@@ -15,7 +15,9 @@ export function readRecord(item: string): AskRecord | null {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as AskRecord : null;
 }
 
-export interface BranchChange { commit: string; /** The files that can show on the site. */ files: string[]; /** Those that can change a figure. */ figures: string[]; /** The site files' diff against main, with no context lines. */ diff: string; commits: BranchCommit[]; items: string[]; patch: string }
+export const branchExists = (branch: string): boolean => { try { git('rev-parse', '--verify', '--quiet', `${branch}^{commit}`); return true; } catch { return false; } };
+
+export interface BranchChange { commit: string; /** The files that can show on the site. */ files: string[]; /** Those that can change a figure. */ figures: string[]; /** The site files' diff against main, with no context lines. */ diff: string; commits: BranchCommit[]; items: string[]; /** The items a `Part of:` line names. */ umbrellas: string[]; patch: string }
 
 /**
  * What `git diff` reads for the branch's own change: where it left main against its tip. A branch that merged main while main
@@ -51,7 +53,7 @@ export function branchChange(branch: string, given: string): BranchChange {
   const showing = new Set(own.length ? own : touching('--merges', '--full-history'));
   const commits = git('log', '--format=%h%x01%B%x00', `main..${branch}`).split('\0').map(c => c.trim()).filter(Boolean)
     .map(c => { const [sha, message] = c.split('\x01'); return { sha, message, canShow: showing.has(sha) }; });
-  return { commit: git('rev-parse', branch).trim(), files, figures: all.filter(canMoveFigures), diff, commits, items: itemsOf(given, subjects, partOf(messages)), patch: createHash('sha256').update(lines).digest('hex').slice(0, 16) };
+  return { commit: git('rev-parse', branch).trim(), files, figures: all.filter(canMoveFigures), diff, commits, items: itemsOf(given, subjects, partOf(messages)), umbrellas: partOf(messages), patch: createHash('sha256').update(lines).digest('hex').slice(0, 16) };
 }
 
 /**
@@ -65,6 +67,15 @@ export function builtOnChecked(branch: string, item: string, checked: string): b
 
 /** The item a branch is named after ("ux/civ-6750-with-main"), as the merge is given it. */
 export const itemOfBranch = (branch: string): string | null => branch.match(/\bciv-\d+/i)?.[0].toUpperCase() ?? null;
+
+/**
+ * CIV-7314: a branch's own item, the one the merge is given or the one in its name, can't be marked "Part of:". The gate would then ask
+ * only for whatever other item a commit mentions, and the branch's own review would never be looked for. Null when it isn't.
+ */
+export function ownIsUmbrella(branch: string, given: string | null, change: Pick<BranchChange, 'umbrellas'>): string | null {
+  const own = [given, itemOfBranch(branch)].find(i => i && change.umbrellas.includes(i));
+  return own ? `${own} is this branch's own item, but a commit marks it "Part of:", so its review would be skipped. If the branch builds one part of it, name the branch after the part's item and merge it as that one; if not, take the line out` : null;
+}
 
 /**
  * CIV-6949: the change a record must be of to count for this branch: the branch as it is now, or, for another item the branch was built
@@ -86,6 +97,32 @@ export function carriedRecord(record: AskRecord, branch: string, at: string): { 
   if (branchChange(record.commit, record.item).patch !== now.patch) return { refused: `the branch's own lines changed since ${short(record.commit)}: run ask-check again` };
   if (record.commit === now.commit && record.patch === now.patch) return { refused: `nothing to carry: the check is already of ${short(now.commit)}` };
   return { record: { ...record, branch, commit: now.commit, patch: now.patch, carried: [...(record.carried ?? []), { from: record.commit, to: now.commit, at }] } };
+}
+
+/** The branch's own changed lines in one file, without line numbers or blob ids, which move when main is merged in. */
+const ownLines = (range: string[], file: string): string =>
+  git('diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', ...range, '--', file).split('\n').filter(l => !/^(@@|index )/.test(l)).join('\n');
+
+/**
+ * CIV-7905: the figure files whose own lines changed since the commit that was checked. The check's patch holds only site files, so a
+ * change in mcp/ or pipeline/ alone leaves it as it was, and the check would carry on with nobody told.
+ */
+export function figuresSince(checked: string, branch: string): string[] {
+  const was = changeRange(checked), now = changeRange(branch);
+  return [...new Set([was, now].flatMap(range => git('diff', '--name-only', '--no-renames', ...range).split('\n')))]
+    .filter(file => canMoveFigures(file) && !canShow(file) && ownLines(was, file) !== ownLines(now, file)).sort();
+}
+
+/**
+ * What the merge, --status and --carry say when figure files changed after the reviewer looked, or ''. It stops nothing. It is measured
+ * from the commit that was read, not from the last one the check was carried to, or a second carry would hide what the first one said.
+ */
+export function unseenFigures(record: AskRecord, branch: string, later?: { commit: string } | null): string {
+  if (record.patch === MERGED) return '';
+  const seen = later?.commit ?? record.carried?.[0]?.from ?? record.commit;
+  let files: string[];
+  try { git('cat-file', '-e', `${seen}^{commit}`); files = figuresSince(seen, branch); } catch { return `whether figure files changed since the review can't be told: ${seen.slice(0, 7)} can't be read in git`; }
+  return files.length ? `changed since the review of ${seen.slice(0, 7)}, not reviewed: ${files.slice(0, 5).join(', ')}${files.length > 5 ? ` and ${files.length - 5} more` : ''}` : '';
 }
 
 /** An item that is already on main, checked as main is now. Throws when no commit on main names it. */

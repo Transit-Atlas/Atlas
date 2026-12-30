@@ -29,7 +29,11 @@ describe('routes_by_hours reads the first trip route_frequency gives (#2284)', (
     expect(src.match(/routeFirstDeparture\(/g)).toHaveLength(1);
     expect(src).toMatch(/routesByHours\([^)]*routeServiceSpan\(/);
     // CIV-7012: service is that span with its breaks added.
-    expect(src).toMatch(/const span = allNight \? null : [^\n]*routeServiceSpan\(/);
+    // CIV-7740: that span is lineHours', which reads the same path, and the lists read the hours the build makes with it.
+    expect(src).toMatch(/const \{ span: hours, [^\n]* \} = await lineHours\(a, r, found, dayType,/);
+    expect(src).toMatch(/const span = hours && [^\n]*withoutListedTrips\(hours, oneStopSpans\) : hours;/);
+    expect(readFileSync(join(import.meta.dirname, 'lineHours.ts'), 'utf8')).toMatch(/const given = [^\n]*readServiceSpan\(slug, found, day\)/);
+    expect(readFileSync(join(import.meta.dirname, 'splitBuild.ts'), 'utf8')).toMatch(/hoursOf\(\(await lineHours\(/);
     expect(src).toMatch(/const service = span && \{ \.\.\.span,/);
     expect(src).toMatch(/service: allNight \? [^\n]* : service,/);
   });

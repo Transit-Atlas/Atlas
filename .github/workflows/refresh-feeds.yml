@@ -35,6 +35,19 @@ on:
         type: choice
         options: [as-set, hold, dry-run]
         default: as-set
+      # CIV-6242: rehearse a coming refresh, such as January 4's.
+      run_at:
+        description: 'Run as of another day, an ISO UTC time (e.g. 2027-01-04T06:00:00Z). no-write runs only.'
+        required: false
+        type: string
+      wrong_service:
+        description: 'Only for a second release in one day: the Linear item (CIV-123) saying the live map shows service that does not run.'
+        required: false
+        type: string
+      fail_downloads:
+        description: 'Space-separated agency slugs whose download fails, to rehearse it. no-write runs only.'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -43,6 +56,10 @@ permissions:
 # everything was reviewed on until the date math is timezone independent.
 env:
   TZ: America/Toronto
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
+  # CIV-7818: the release check at publish reads the live agency files the one before the upload downloaded.
+  ATLAS_RELEASE_READS: /tmp/release-reads
 
 # Never run two data releases at once: overlapping runs could publish tiles
 # and agency data from different builds. Queue instead of cancelling, so a
@@ -105,6 +122,12 @@ jobs:
           esac
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # CIV-7610: "Re-run" builds a new release and sends every file again, so it stops here when an earlier try got as far as the upload.
+      - name: Stop a rerun of a run that already uploaded its release
+        if: ${{ env.MODE == 'write' && github.run_attempt != '1' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/refuse-uploaded-rerun.sh
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
@@ -115,6 +138,27 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # CIV-7610: one release a day (pipeline/releaseDayLimit.ts), asked before anything is downloaded or written.
+      - name: Check no release went out today
+        if: env.MODE == 'write'
+        env:
+          WRONG_SERVICE: ${{ inputs.wrong_service }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AGENCIES_INPUT: ${{ inputs.agencies }}
+          STARTED_BY: ${{ github.actor }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          args=()
+          # Only the weekly refresh refresh-monday.yml starts, with GitHub's own token, goes whatever went out before it. A full
+          # refresh a person starts counts like any other release.
+          if [ -z "${AGENCIES_INPUT// /}" ] && [ "$STARTED_BY" = "github-actions[bot]" ]; then args+=(--weekly-refresh);
+          elif [ -z "${AGENCIES_INPUT// /}" ]; then args+=(--full-run --unfinished-rebuild); fi
+          [ -z "$WRONG_SERVICE" ] || args+=(--wrong-service "$WRONG_SERVICE")
+          npm run release-day-limit -- "${args[@]}"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
@@ -135,8 +179,15 @@ jobs:
       # CIV-6050 (as rebuild-release.yml, #1380): the date is read once, after the tests (which fake their own), so a late run that
       # crosses midnight Toronto reads one day, and one week, for every agency (shared/runClock.ts).
       - name: Fix the run date
+        env:
+          RUN_AT_INPUT: ${{ inputs.run_at }}
         run: |
           run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [ -n "$RUN_AT_INPUT" ]; then
+            [ "$MODE" = "no-write" ] || { echo "run_at is for no-write runs only"; exit 1; }
+            [[ "$RUN_AT_INPUT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "run_at must look like 2027-01-04T06:00:00Z"; exit 1; }
+            run_at="$RUN_AT_INPUT"
+          fi
           echo "ATLAS_RUN_AT=$run_at" >> "$GITHUB_ENV"
           echo "Run date fixed at $run_at"
 
@@ -179,6 +230,7 @@ jobs:
           # CIV-4139: no-write skips every R2 upload and delete (pipeline/r2.ts) and lists them for the artifact.
           SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
           ATLAS_NO_WRITE: ${{ env.MODE == 'no-write' && '1' || '' }}
+          ATLAS_REHEARSE_FAILED_DOWNLOADS: ${{ env.MODE == 'no-write' && inputs.fail_downloads || '' }}
           ATLAS_NO_WRITE_LOG: ${{ env.MODE == 'no-write' && format('{0}/no-write-skipped.tsv', runner.temp) || '' }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -187,7 +239,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ env.MODE == 'write' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ env.MODE == 'write' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
 
       # CIV-3979 (Ryan picked "1" on CIV-3975): an agency the gate holds for the publisher (a line's calendar ends before
@@ -204,6 +255,18 @@ jobs:
           report=$(ls -t tmp/release-diff/refresh-*.json 2>/dev/null | head -1)
           if [ -z "$report" ]; then echo "No release gate report from this refresh."; exit 0; fi
           npx tsx scripts/ops/publisher-email-issues.ts "$report"
+
+      # CIV-7321: an agency id the config leaves out gained routes, or the feed has one the config doesn't name (Breckenridge
+      # lost three routes that way). One issue per agency and id, updated by later runs and never filed again. Its count is kept only once the issue exists. Nothing is held or added.
+      - name: Report agency ids a config leaves out
+        id: agency-ids
+        # CIV-7769: a no-write run changes the configs in its own checkout the same way and files nothing.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          ISSUES_TOKEN: ${{ env.MODE == 'write' && secrets.ATLAS_INTERNAL_ISSUES_TOKEN || '' }}
+          KEEP_ONLY: ${{ env.MODE != 'write' && '--keep-only' || '' }}
+        run: npx tsx scripts/ops/agency-id-issues.ts $KEEP_ONLY
 
       # CIV-4026: feed watch. For each agency the gate held because routes would drop (and didn't already sort to the
       # publisher above), Claude reads the new feed's routes, trips and calendars and explains the loss: a clear
@@ -239,12 +302,23 @@ jobs:
       # into the pull request (CIV-2975). A failed build must not lose the refreshed metadata itself.
       # CIV-6414: a new agency had no city list until a chat ran backfill-cities by hand (search and the list read it).
       # Its stops are on R2 once the refresh wrote them, so fill every missing list here; existing lists are left alone.
+      # A no-write run fills them in its own checkout only (CIV-7769).
       - name: Fill missing agency city lists
-        if: env.MODE == 'write'
-        run: npx tsx scripts/feeds/backfill-cities.ts --write --missing || echo "::warning::city lists not filled; agencies without one keep none until the next refresh"
+        env: # Read-only keys: the public address refuses GitHub's machines (CIV-7837).
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/feeds/backfill-cities.ts --write --missing || echo "::warning::Some city lists not filled (the step names them); those agencies keep none until the next refresh"
 
       - name: Regenerate the agency index and catalogs
         run: npm run build:agency-data || echo "::warning::index/catalog rebuild failed; the refresh PR may fail check:agency-index"
+
+      # CIV-7769: the map build refuses a list that changed since the refresh. A no-write run builds no map, so it asks here: the
+      # steps above changed the list on December 28 and only the real refresh found out.
+      - name: Check the map build would take the agency list (no-write)
+        if: env.MODE == 'no-write'
+        run: npx tsx scripts/ops/refresh-list-check.ts
 
       # CIV-4715: a feed the refresh newly finds with no end date gets noFeedEnd and its exception note; the exceptions
       # doc lists it, so it is regenerated here and rides in the pull request (else check:agency-exceptions fails).
@@ -397,14 +471,77 @@ jobs:
           sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
           sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
+      # CIV-7610: built and checked here, uploaded only once History and the MCP files have been built too, so a run that fails on
+      # the way sends no release files.
       - name: Rebuild PMTiles vector tiles
         if: env.MODE == 'write'
         # CIV-5150: Node's default ~4 GB heap ran out here (run 48874704251); the runner has 16 GB. The wrapper puts the
         # step's peak memory in the run summary, so a build nearing the limit shows before it fails.
         # CIV-5544: a full rebuild peaked at 7,653 MB of 8 GB, so 12 GB (of the runner's 16), as the refresh step above.
-        run: scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles
+        # CIV-7610: the checks publish makes run here too, before the first upload, so they take the same reviewed holds.
+        run: |
+          allow_args=()
+          for pair in $ALLOW_INPUT; do
+            [[ "$pair" =~ ^[a-z0-9-]+:[a-z-]+$ ]] || { echo "Bad allow value: $pair (expected <slug>:<flag>)"; exit 1; }
+            allow_args+=(--allow "$pair")
+          done
+          scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --build-only "${allow_args[@]}"
         env:
+          ALLOW_INPUT: ${{ inputs.allow }}
           NODE_OPTIONS: --max-old-space-size=12288
+          # CIV-6370: the same repo variable the rebuild job takes; refreshes make most releases, so without it here the switch saved nothing.
+          ATLAS_AGENCY_REUSE: ${{ vars.AGENCY_REUSE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # NOT gated on inputs.agencies: this always processes the entire
+      # atlas-archive/history/ tree (~12k files) regardless of which agencies
+      # were just refreshed -- it's the exact step that crashed on
+      # 2026-07-20/07-27, so a scoped smoke-test run needs it to actually
+      # verify the R2 retry fix rather than skipping the one step that matters.
+      - name: Rebuild history config
+        if: env.MODE == 'write'
+        run: npm run build-history
+        env:
+          ATLAS_HISTORY_V2: '1'
+          ATLAS_HISTORY_PACK: '1' # CIV-7818: files that haven't changed come from one packed copy, not 28,600 reads
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # Atlas Studio MCP files (CIV-1855): built from the agency files the tile step just built, and History. The upload below reads
+      # the same folder. CIV-7162: building and uploading took 9 to 16 minutes; each part is cut off so a hang can't hold the data queue.
+      - name: Build the Atlas Studio MCP files
+        if: env.MODE == 'write'
+        timeout-minutes: 20
+        run: |
+          df -h . # the build's tiles and agency files are still on the disk
+          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only
+        env:
+          # CIV-6257: a second safety; the files are packed one agency at a time, which needs far less.
+          NODE_OPTIONS: --max-old-space-size=8192
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          # CIV-3236: Studio's files from where Studio reads them (releaseMcpFiles step 0).
+          MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-7610: the first release files go up here. A second try sends only what the first one didn't.
+      - name: Upload the release (not public yet)
+        id: upload
+        if: env.MODE == 'write'
+        # Each try has its own limit, so one that hangs still leaves time for the second.
+        timeout-minutes: 40
+        run: timeout -k 30s 18m npm run build-pmtiles -- --upload-built || { echo "::warning::The upload broke off; finishing it."; sleep 60; timeout -k 30s 18m npm run build-pmtiles -- --upload-built; }
+        env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -417,41 +554,28 @@ jobs:
         env:
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
 
-      # NOT gated on inputs.agencies: this always processes the entire
-      # atlas-archive/history/ tree (~12k files) regardless of which agencies
-      # were just refreshed -- it's the exact step that crashed on
-      # 2026-07-20/07-27, so a scoped smoke-test run needs it to actually
-      # verify the R2 retry fix rather than skipping the one step that matters.
-      - name: Rebuild history config
+      # Uploaded to atlas/releases/<id>/mcp/ before the pointer moves: publish-data-release refuses a release whose mcp/manifest.json
+      # is missing (CIV-3988, #2163).
+      - name: Upload the Atlas Studio MCP files
+        id: upload-mcp
         if: env.MODE == 'write'
-        run: npm run build-history
-        env:
-          ATLAS_HISTORY_V2: '1'
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
-          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-
-      # Atlas Studio MCP files (CIV-1855): built from this release's agency files and History, uploaded to
-      # atlas/releases/<id>/mcp/ before the pointer moves. CIV-3988 (#2163): publish-data-release refuses a release whose
-      # mcp/manifest.json is missing, so a failure here holds the release (the step stays non-fatal so the summary runs).
-      - name: Build and upload the Atlas Studio MCP files
-        if: env.MODE == 'write'
-        continue-on-error: true
-        # CIV-7162: normally 9 to 16 minutes. A hung upload held the data queue, and the site deploys behind it, for over 90.
-        # Cut off here, the release has no MCP manifest, so publish refuses it and the live data and hosted MCP stay as they were.
         timeout-minutes: 40
-        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
+        run: timeout -k 30s 18m npx tsx mcp/releaseMcpFiles.ts --upload-built || { echo "::warning::The MCP upload broke off; finishing it."; sleep 60; timeout -k 30s 18m npx tsx mcp/releaseMcpFiles.ts --upload-built; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          # CIV-3236: Studio's files from where Studio reads them (releaseMcpFiles step 0).
           MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-7610: an upload that broke off twice is finished by publish-built-release.yml from these files, not by another full run.
+      - name: Keep the built release when its upload didn't finish
+        # Also when the check of the uploaded tiles failed, which skips the MCP upload: the release is then finished or refused there.
+        if: ${{ always() && steps.upload.outcome != '' && steps.upload.outcome != 'skipped' && steps.upload-mcp.outcome != 'success' }}
+        uses: ./.github/actions/keep-built-release
+        with:
+          config-ref: ${{ steps.refresh-pr.outputs.pull-request-head-sha }}
 
       # Only make the new PMTiles release public after every derived data
       # artifact, including History, has rebuilt successfully.
@@ -511,6 +635,22 @@ jobs:
           name: pending-release
           path: tmp/pending-release
           retention-days: 7
+
+      # CIV-7507: what each agency runs on each of the next weeks' dates, one file in the live release's mcp/ folder, made from the saved
+      # timetables (the archive is only read). After the release is public, so it can't hold one.
+      # Running out of time or failing means no new table this time, said in the log; answers about "now" then say Atlas can't tell.
+      - name: Make the table of what each date runs
+        if: env.MODE == 'write'
+        continue-on-error: true
+        timeout-minutes: 13
+        run: nice -n 10 npx tsx mcp/releaseServiceDates.ts --minutes 10
+        env:
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
       # publish-data-release has just regenerated shared/data/agency-pages*.json from the new
       # release (read-only against the public R2 URL, no extra secrets). Agency pages are
@@ -764,7 +904,7 @@ jobs:
           path: ${{ runner.temp }}/no-write
           retention-days: 30
 
-      # CIV-6236: these four may fail without stopping the release, and only the run page showed it. One issue, which closes
+      # CIV-6236: these five may fail without stopping the release, and only the run page showed it. One issue, which closes
       # itself when they work again. This step may not fail quietly.
       - name: Say which side reports of this refresh failed
         if: ${{ !cancelled() && env.MODE == 'write' }}
@@ -773,6 +913,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEPS: |
             ${{ steps.publisher-emails.outcome }} File publisher emails for feeds the gate held
+            ${{ steps.agency-ids.outcome }} Report agency ids a config leaves out
             ${{ steps.feed-watch.outcome }} Feed watch (explain dropped routes)
             ${{ steps.expired-report.outcome }} Report agencies on expired timetables
             ${{ steps.link-suggestions.outcome }} Suggest newer links for agencies on expired timetables

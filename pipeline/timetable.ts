@@ -20,8 +20,9 @@ import { readStopTimes } from './stopTimesView.js';
 /**
  * `week` is the read week processing used (its reference date and each calendar day's active services), so an agency's
  * timetable is read on the same days as its map, an expired feed's own week included. Without it, stopToStop's own read.
+ * `dates` is the real date that week read each day on (ServiceWeek.dates), kept as datesRead (CIV-7293).
  */
-export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; byDay: ReadonlyMap<DayName, ReadonlySet<string>> } = serviceDays(gtfs), flaggedLegs: readonly WatchedLeg[] = []): Timetable {
+export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; byDay: ReadonlyMap<DayName, ReadonlySet<string>>; dates?: Readonly<Record<DayName, string | null>> } = serviceDays(gtfs), flaggedLegs: readonly WatchedLeg[] = []): Timetable {
   const { referenceDate, byDay } = week;
   const place = placeOf(gtfs);
   const duplicates = nearDuplicateTripIds(gtfs, byDay);
@@ -47,6 +48,9 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   const wi = pickRepresentativeWeekday(counts, counts.filter(c => c > 0).length >= ROUTE_FULL_WEEK_MIN_WEEKDAYS);
   const days: Record<DayType, DayName | null> = { Weekday: wi == null ? null : WEEKDAYS[wi], Saturday: 'Saturday', Sunday: 'Sunday' };
   for (const k of ['Saturday', 'Sunday'] as const) if (!trips.some(t => byDay.get(k)?.has(t.service_id))) days[k] = null;
+  // With no weekday trips there is no representative weekday, so the first weekday read stands for it.
+  const { dates } = week;
+  const datesRead = dates && [{ Weekday: wi == null ? WEEKDAYS.map(d => dates[d]).find(d => d) ?? null : dates[WEEKDAYS[wi]], Saturday: dates.Saturday, Sunday: dates.Sunday }];
 
   const places: string[] = [], placeIdx = new Map<string, number>();
   const routes: Array<[string, string]> = [], routeIdx = new Map<string, number>();
@@ -114,5 +118,5 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       }
     }
   }
-  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), ...(estimated.length ? { estimated } : {}) };
+  return { v: TIMETABLE_VERSION, referenceDate, days, ...(datesRead ? { datesRead } : {}), places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), ...(estimated.length ? { estimated } : {}) };
 }

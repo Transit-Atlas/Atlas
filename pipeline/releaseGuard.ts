@@ -27,7 +27,10 @@ export interface ReleaseManifest {
   generatedAt: string;
   routeArtifactSchemaVersion: number;
   tileRulesVersion: number;
+  /** The code that put the release together. Not how old each agency's file is: an agency not rebuilt keeps its older file (CIV-7370). */
   codeVersion?: string;
+  /** CIV-7370: how many agencies' files each version of the code built, as published (pipeline/releaseCodeVersions.ts); absent before it. */
+  agenciesByCode?: Array<{ commit: string | null; date: string | null; agencies: number }>;
   pmtilesKey: string;
   overviewPmtilesKey: string;
   agencyPrefix: string;
@@ -35,6 +38,8 @@ export interface ReleaseManifest {
   sourcePrefix?: string;
   /** CIV-6370: slug -> the earlier release holding that agency's files (shared/agencyReuse.ts); absent: all in this one. */
   agencyReuse?: Record<string, string>;
+  /** CIV-7775: set when the release holds its agencies' timetables (shared/releaseTimetable.ts). */
+  agencyTimetables?: number;
 }
 
 // CIV-5078: the tile rules fingerprint (what tells a change to bump TILE_RULES_VERSION) hashes what the rules do, not
@@ -232,31 +237,36 @@ export interface ReleaseFileCheckOptions {
 }
 
 /**
- * Whether `url` exists in the public bucket: false on 404, true on 2xx. A 429,
- * 5xx or network error is retried with backoff (honouring Retry-After) before
- * it throws, so one throttled request out of hundreds can't abort a publish
- * after the release has already uploaded.
+ * Asks the public bucket for `url`: the answer on 2xx, null on 404. A 429, 5xx or network error is retried with backoff
+ * (honouring Retry-After) before it throws, so one throttled request out of hundreds can't abort a publish after the
+ * release has already uploaded.
  */
-export async function releaseFileExists(url: string, options: ReleaseFileCheckOptions = {}): Promise<boolean> {
+export async function askReleaseFile(url: string, method: 'GET' | 'HEAD', options: ReleaseFileCheckOptions = {}): Promise<Response | null> {
   const { retries = 4, fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = options;
+  const couldNot = `Could not ${method === 'HEAD' ? 'check' : 'read'} ${url}`;
   for (let attempt = 0; ; attempt++) {
     let failure: string;
     let retryAfterMs: number | null = null;
     try {
-      const response = await fetchImpl(url, { method: 'HEAD', cache: 'no-store' });
-      if (response.status === 404) return false;
-      if (response.ok) return true;
-      if (response.status !== 429 && response.status < 500) throw new Error(`Could not check ${url}: HTTP ${response.status}`);
+      const response = await fetchImpl(url, { method, cache: 'no-store' });
+      if (response.status === 404) return null;
+      if (response.ok) return response;
+      if (response.status !== 429 && response.status < 500) throw new Error(`${couldNot}: HTTP ${response.status}`);
       failure = `HTTP ${response.status}`;
       const retryAfter = Number(response.headers.get('retry-after'));
       if (Number.isFinite(retryAfter) && retryAfter > 0) retryAfterMs = retryAfter * 1000;
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith('Could not check')) throw error;
+      if (error instanceof Error && error.message.startsWith(couldNot)) throw error;
       failure = error instanceof Error ? error.message : String(error);
     }
-    if (attempt >= retries) throw new Error(`Could not check ${url} after ${retries + 1} attempts: ${failure}`);
+    if (attempt >= retries) throw new Error(`${couldNot} after ${retries + 1} attempts: ${failure}`);
     await sleep(retryAfterMs ?? 1000 * 2 ** attempt);
   }
+}
+
+/** Whether `url` exists in the public bucket. */
+export async function releaseFileExists(url: string, options: ReleaseFileCheckOptions = {}): Promise<boolean> {
+  return await askReleaseFile(url, 'HEAD', options) !== null;
 }
 
 function sortKeys(value: object): Record<string, unknown> {

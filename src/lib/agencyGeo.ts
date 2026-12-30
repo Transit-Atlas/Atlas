@@ -119,6 +119,8 @@ const inflight = new Map<string, Promise<GeoJSON.FeatureCollection>>();
 // A hung/crashed worker (fails to boot, CSP-blocked, module error outside its own
 // try/catch) must not leave a request pending forever with nothing to reject it.
 const WORKER_REQUEST_TIMEOUT_MS = 20_000;
+/** Once the worker says it has started on a file, that file's own time limit counts, and then the worker's time to work through it. */
+const WORKER_READING_TIMEOUT_MS = AGENCY_FETCH_TIMEOUT_MS + WORKER_REQUEST_TIMEOUT_MS;
 
 let worker: Worker | null = null;
 /** Collections the worker already normalized (CIV-4935), so the main thread doesn't do it a second time. */
@@ -127,7 +129,7 @@ const normalizedByWorker = new WeakSet<GeoJSON.FeatureCollection>();
 const partial = new Map<string, { data: GeoJSON.FeatureCollection; received: number }>();
 const pendingRequests = new Map<
   string,
-  { resolve: (data: GeoJSON.FeatureCollection) => void; reject: (err: any) => void }
+  { resolve: (data: GeoJSON.FeatureCollection) => void; reject: (err: any) => void; reading: () => void }
 >();
 
 function getWorker(): Worker | null {
@@ -135,10 +137,11 @@ function getWorker(): Worker | null {
   if (!worker) {
     worker = new Worker(new URL('./geoWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent) => {
-      const { slug, key: sentKey, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
+      const { slug, key: sentKey, reading, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
       const key: string = sentKey ?? slug;
       const req = pendingRequests.get(key);
       if (!req) return;
+      if (reading) { req.reading(); return; }
       if (success && parts > 1) {
         // CIV-4935: a big agency arrives in parts (geoWorker.ts); resolve once the last one is in.
         if (part === 0) {
@@ -184,14 +187,17 @@ function registerPendingRequest(
   resolve: (data: GeoJSON.FeatureCollection) => void,
   reject: (err: any) => void,
 ): void {
-  const timeoutId = setTimeout(() => {
+  const giveUp = () => {
     if (pendingRequests.delete(key)) {
       reject(new Error(`${key} worker request timed out`));
     }
-  }, WORKER_REQUEST_TIMEOUT_MS);
+  };
+  let timeoutId = setTimeout(giveUp, WORKER_REQUEST_TIMEOUT_MS);
   pendingRequests.set(key, {
     resolve: (data) => { clearTimeout(timeoutId); resolve(data); },
     reject: (err) => { clearTimeout(timeoutId); reject(err); },
+    // A slow connection's download is not a hung worker: given up on at 20 seconds, the TTC's routes were asked for again and could fail for good.
+    reading: () => { clearTimeout(timeoutId); timeoutId = setTimeout(giveUp, WORKER_READING_TIMEOUT_MS); },
   });
 }
 
@@ -217,15 +223,27 @@ function normalizeAgencyFeatures(data: GeoJSON.FeatureCollection): void {
  * as they are (the colours fall back to the route-level values).
  */
 const sectionsApplied = new WeakSet<GeoJSON.FeatureCollection>();
-export async function attachAgencySections(data: GeoJSON.FeatureCollection, sectionsUrl: string, dataVer: string): Promise<GeoJSON.FeatureCollection> {
+export async function attachAgencySections(data: GeoJSON.FeatureCollection, sections: Promise<AgencySections | null>): Promise<GeoJSON.FeatureCollection> {
   if (sectionsApplied.has(data)) return data;
   sectionsApplied.add(data);
+  const read = await sections;
+  if (read) {
+    try { data.features = applyAgencySections(data.features, read); }
+    catch { /* a damaged sections file: the routes stay as they came, on route-level colours */ }
+  }
+  return data;
+}
+
+/**
+ * The agency's sections file, or null when it can't be read (the colours then fall back to route-level values).
+ * CIV-7722: asked for together with the routes, not after them. The routes wait for it (CIV-7546), so asking late kept the
+ * agency card on "No routes loaded yet" for that much longer.
+ */
+export async function readAgencySections(sectionsUrl: string, dataVer: string): Promise<AgencySections | null> {
   try {
     const r = await fetch(withVersionParam(sectionsUrl, dataVer), { cache: 'default', signal: agencyFetchSignal() });
-    if (!r.ok) return data;
-    data.features = applyAgencySections(data.features, await r.json() as AgencySections);
-  } catch { /* the colours fall back to route-level values */ }
-  return data;
+    return r.ok ? await r.json() as AgencySections : null;
+  } catch { return null; }
 }
 
 /**
@@ -302,6 +320,9 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
 
   let pending = inflight.get(agency.slug);
   if (!pending) {
+    const sections = FEATURES.segmentColours
+      ? readAgencySections(release ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, '-sections') : arts.sectionsUrl, dataVer)
+      : null;
     const w = getWorker();
 
     if (w) {
@@ -310,13 +331,9 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           agency.slug,
           (data) => {
             if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
-            lruSet(cache, agency.slug, data);
             resolve(data);
           },
-          (err) => {
-            inflight.delete(agency.slug);
-            reject(err);
-          },
+          reject,
         );
         w.postMessage({
           type: 'geo',
@@ -325,15 +342,12 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           name: agency.name,
           weekVer: dataVer,
         });
-      }).finally(() => {
-        inflight.delete(agency.slug);
       });
     } else {
       const idbKey = `${agency.slug}-${dataVer}`;
       pending = idbGet<GeoJSON.FeatureCollection>(idbKey).then(async cached => {
         if (cached) {
           normalizeAgencyFeatures(cached);
-          lruSet(cache, agency.slug, cached);
           return cached;
         }
         const r = await fetch(withVersionParam(fetchUrl, dataVer), { cache: 'default', signal: agencyFetchSignal() });
@@ -344,25 +358,22 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           if (p) p.agencyName = agency.name;
         }
         normalizeAgencyFeatures(data);
-        lruSet(cache, agency.slug, data);
         idbSet(idbKey, data);
         return data;
       }).catch(err => {
-        inflight.delete(agency.slug);
         // CIV-5466: an agency's route file the visitor asked for didn't load; an aborted request (a new view) isn't a failure.
         if ((err as Error)?.name !== 'AbortError') reportLoadFailure('data');
         throw err;
-      }).finally(() => {
-        inflight.delete(agency.slug);
       });
     }
 
-    if (FEATURES.segmentColours) {
-      const sectionsUrl = release
-        ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, '-sections')
-        : arts.sectionsUrl;
-      pending = pending.then(data => attachAgencySections(data, sectionsUrl, dataVer));
-    }
+    if (sections) pending = pending.then(data => attachAgencySections(data, sections));
+    // CIV-7546: kept only once its sections are on it. A reader that came between the two got the routes without them, and
+    // the map kept each route's one colour where its parts differ, since the sections were added to data it had already read.
+    pending = pending.then(data => {
+      lruSet(cache, agency.slug, data);
+      return data;
+    }).finally(() => inflight.delete(agency.slug));
     inflight.set(agency.slug, pending);
   }
 
@@ -377,22 +388,26 @@ const dayCache = new Map<string, GeoJSON.FeatureCollection>();
 export const agencyGeoDayOnly = (data: GeoJSON.FeatureCollection): DayType | null => dayOnly.get(data) ?? null;
 
 /**
- * Asks the worker for some of an agency's day files; resolves with what it read, normalized, with the beta's section
- * colours put back on its routes (as fetchAgencyGeo does for the whole file).
+ * Asks the worker for some of an agency's day files; resolves with what it read, normalized.
  */
 function fetchDayParts(agency: AgencyGeoSource, key: string, parts: Array<[string, string]>, release: DataRelease): Promise<GeoJSON.FeatureCollection> | null {
   const w = getWorker();
   if (!w) return null;
   const dataVer = release.releaseId;
-  const read = new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
+  return new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
     registerPendingRequest(key, data => {
       if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
       resolve(data);
     }, reject);
     w.postMessage({ type: 'geo-days', slug: agency.slug, key, name: agency.name, weekVer: dataVer, parts });
   });
-  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), dataVer)) : read;
 }
+
+/** The beta's section colours for routes read from day files, as fetchAgencyGeo reads them for the whole file (CIV-7673). Null where they're off. */
+const readDaySections = (agency: AgencyGeoSource, release: DataRelease) =>
+  FEATURES.segmentColours ? readAgencySections(dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), release.releaseId) : null;
+const withDaySections = (data: GeoJSON.FeatureCollection, sections: Promise<AgencySections | null> | null) =>
+  sections ? attachAgencySections(data, sections) : data;
 
 /** The release to read an agency's day files from, or null when it has none (or the agency is read another way). */
 async function dayFilesRelease(agency: AgencyGeoSource) {
@@ -412,6 +427,10 @@ export async function fetchAgencyGeoForDay(agency: AgencyGeoSource, day: DayType
   if (whole) return whole;
   const release = await dayFilesRelease(agency);
   if (!release) return fetchAgencyGeo(agency);
+  // CIV-7546: the whole data is on its way (a link to the agency reads it whole) and holds this day too. Reading the day's files beside it
+  // downloaded those routes twice, and in a release whose sections file can't be matched to one day it drew them in their one route colour.
+  const coming = lruGet(cache, agency.slug) ?? inflight.get(agency.slug);
+  if (coming) return coming;
   const held = dayCache.get(agency.slug);
   if (held && dayOnly.get(held) === day) return held;
   const key = `${agency.slug}@${day}`;
@@ -422,7 +441,8 @@ export async function fetchAgencyGeoForDay(agency: AgencyGeoSource, day: DayType
       [dataReleaseAgencyDayUrl(release, agency.slug, day), day.toLowerCase()],
     ], release);
     if (!read) return fetchAgencyGeo(agency);
-    pending = read.then(data => {
+    const sections = readDaySections(agency, release);
+    pending = read.then(data => withDaySections(data, sections)).then(data => {
       dayOnly.set(data, day);
       dayCache.set(agency.slug, data);
       return data;
@@ -449,9 +469,11 @@ export async function fetchAgencyGeoOtherDays(agency: AgencyGeoSource): Promise<
     const others = DAY_TYPES.filter(d => d !== day);
     const read = fetchDayParts(agency, key, others.map(d => [dataReleaseAgencyDayUrl(release, agency.slug, d), d.toLowerCase()]), release);
     if (!read) return fetchAgencyGeo(agency);
+    const sections = readDaySections(agency, release);
     pending = read.then(rest => {
       const { shared, days } = splitAgencyDays(held as unknown as Parameters<typeof splitAgencyDays>[0]);
-      const data = joinAgencyDays(shared, [days[day], rest as never]) as unknown as GeoJSON.FeatureCollection;
+      return withDaySections(joinAgencyDays(shared, [days[day], rest as never]) as unknown as GeoJSON.FeatureCollection, sections);
+    }).then(data => {
       lruSet(cache, agency.slug, data);
       dayCache.delete(agency.slug);
       return data;

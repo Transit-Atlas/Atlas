@@ -72,7 +72,7 @@ export default function RouteListRow({
       disabled={disabled}
       onMouseEnter={onHoverChange ? () => setHovered(true) : undefined}
       onMouseLeave={onHoverChange ? () => setHovered(false) : undefined}
-      className={`${stacked || subtitle ? 'items-start' : ''} ${className ?? ''}`.trim()}
+      className={`${stacked || subtitle ? 'items-start' : ''} ${stacked ? '' : 'narrow-large-text:flex-wrap narrow-large-text:gap-y-1'} ${className ?? ''}`.trim()}
     >
       {stacked ? (
         <div className="min-w-0 flex-1">
@@ -81,7 +81,8 @@ export default function RouteListRow({
         </div>
       ) : (
         <>
-          <div className="min-w-0 flex-1">
+          {/* CIV-7578: at very large text the figure goes under the name when both don't fit; a lone chevron stays beside it. */}
+          <div className="min-w-0 flex-1 narrow-large-text:basis-28">
             {label}
             {sub}
           </div>

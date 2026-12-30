@@ -10,7 +10,7 @@ import { annotateShortTurnVariants } from './shape-selection.js';
 import { stampWorstDirectionHeadways, stampRouteIrregularDirection } from './worst-direction.js';
 import { combineRowNightDirections } from './terminalReadings.js';
 import { runStretchShadowPass, type StretchShadowContext } from './stretchShadowPass.js';
-import { markTemporaryRoutes, temporaryWeekdays } from './temporaryService.js';
+import { markTemporaryRoutes, temporaryLinesByDay } from './temporaryService.js';
 import { buildCorridorFeatures, buildTripsLookup, feedEndDates, markBookedRoutes, resultFeedQuality } from './resultExtras.js';
 import { buildStopsIndex, type buildStopFeatures } from './stopFeatures.js';
 import { simplifyLine } from './geometry.js';
@@ -130,7 +130,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     tripsJson: JSON.stringify(tripsLookup),
     stopsMetaJson: JSON.stringify(stopsMeta),
     // Read on processing's own week, so an expired feed's timetable is read on the week its map shows.
-    timetableJson: JSON.stringify(buildTimetable(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay }, watchedSpeedLegs(gtfs, options?.slug))),
+    timetableJson: JSON.stringify(buildTimetable(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay, dates: riderWeek?.week.dates }, watchedSpeedLegs(gtfs, options?.slug))),
     ...(estimatedStops ? { estimatedStops } : {}),
     featureCount: mainFeatures.length,
     center,
@@ -142,7 +142,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     listingEnd: riderWeek?.listingEnd?.date ?? null,
     referenceDate: refDate,
     unusualWeek: riderWeek?.unusual ?? null,
-    temporaryWeekdays: temporaryWeekdays(temporaryService),
+    temporaryLines: temporaryLinesByDay(temporaryService),
     serviceWeekStart: riderWeek ? riderWeek.week.weekStart ?? riderWeek.week.dates.Monday ?? null : null,
     feedVersion: feedInfo?.feed_version ?? null,
     shapeAnomalies: gtfs.shapeAnomalies,

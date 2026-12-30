@@ -1,16 +1,17 @@
 import React from 'react';
 import { HOVER_TRANSITION, LIST_ROW_DIM, PANEL_SECTION_HEAD } from '../../styles';
+import { SEARCH_RESULTS_PROPS } from '../../utils/searchRegion';
 import Panel, { PanelBody } from '../ui/Panel';
 import { routeLabels } from '../../../shared/format';
 import { agencyNames } from '../../../shared/agencyName';
 import { splitRouteKey } from '../../../shared/routeKey';
 import type { RouteLabel } from '../../../shared/routeFacts';
 import RouteListRow from '../RouteListRow';
-import { compareSideListText, IRREGULAR_PERIOD_SHORT_LABEL, listEdgeText, routeListHeadwayText, type ListRangeFlags, type RouteListDisplay } from '../../../shared/effectiveHeadway';
+import { compareSideListText, listEdgeText, routeListHeadwayText, routeListNoNumberText, type ListRangeFlags, type RouteListDisplay } from '../../../shared/effectiveHeadway';
 import ListRow from '../ui/ListRow';
 import PanelEmpty from '../ui/PanelEmpty';
 import { CardDivider, HeadwayBadge, LimitedBadge } from './cardUi';
-import { stoppedRouteText, LIMITED_SERVICE_LABEL, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
+import { stoppedRouteText, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
 import { HEADWAY_NO_SERVICE_FROM } from '../../../shared/rules/limits';
 
 // Reusable/helper interfaces for route snippets
@@ -36,6 +37,8 @@ export interface SuggestedRoute {
   headway?: number | null;
   limited?: boolean;
   noRegular?: boolean;
+  /** CIV-6775: the card's trips in place of "Irregular" (routeListDisplay). */
+  tripsText?: string;
   /** Lower end of a shared-stretch range (display only). */
   sharedHeadway?: number;
   /** CIV-2909: a range wider than 4x shown because its slow line has its own number. */
@@ -79,7 +82,7 @@ export const stoppedRouteRight = (agencyName: string, backOn: string) => (
   <span className={`${LIST_ROW_DIM} ${STACKED_RIGHT}`}>{agencyNames(agencyName).name}{SEP}{stoppedRouteText(backOn)}</span>
 );
 
-export function routeRowRight(agencyName: string, headway?: number | null, stacked = false, limited = false, sharedHeadway?: number | null, noRegular = false, compare?: RouteListDisplay['compare'], edgeText?: string, colorHeadway?: number, /** CIV-2909, CIV-2967: how the range is read */ range: ListRangeFlags = {}) {
+export function routeRowRight(agencyName: string, headway?: number | null, stacked = false, limited = false, sharedHeadway?: number | null, noRegular = false, compare?: RouteListDisplay['compare'], edgeText?: string, colorHeadway?: number, /** CIV-2909, CIV-2967: how the range is read */ range: ListRangeFlags & Pick<RouteListDisplay, 'tripsText'> = {}) {
   const agency = agencyNames(agencyName).name;
   // #1292: on its own line (stacked) a long value wraps to a second line instead of being cut off: "every 9 min from…"
   // hid the time that explains it. Beside the name (not stacked) the row keeps its one-line truncation.
@@ -119,7 +122,7 @@ export function routeRowRight(agencyName: string, headway?: number | null, stack
       <span className={`${LIST_ROW_DIM} ${layout}`}>
         {agency}
         {SEP}
-        <LimitedBadge secondLine label={noRegular ? IRREGULAR_PERIOD_SHORT_LABEL : LIMITED_SERVICE_LABEL} />
+        <LimitedBadge secondLine label={routeListNoNumberText(range)} />
       </span>
     );
   }
@@ -140,7 +143,7 @@ export const SearchSuggestionsPanel: React.FC<SearchSuggestionsPanelProps> = ({
   return (
     // The sidebar caps its height to the space below the search bar (above the bottom pills);
     // the panel shrinks to that cap and its list scrolls inside it instead of running off screen.
-    <Panel className="min-h-0" data-testid="search-suggestions-panel">
+    <Panel {...SEARCH_RESULTS_PROPS} className="min-h-0" data-testid="search-suggestions-panel">
       <PanelBody className="overscroll-contain" data-testid="search-suggestions-scroll">
       {recentSearches.length > 0 && (
         <>

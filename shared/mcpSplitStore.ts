@@ -9,6 +9,8 @@
  * store reads a folder on disk (tests, the build check), an R2 binding, static assets or a URL.
  */
 import type { DayType } from './rules/days';
+import type { ServiceDateTable } from './serviceDates';
+import { unpackOrdinaryDays, type OrdinaryDaysFile } from './ordinaryDays';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { StudioVehiclesFile } from './studioVehicles';
 import type { HistoryNetwork } from './historyNetwork';
@@ -149,6 +151,9 @@ export const splitPaths = {
   routeNameText: 'rank/route-names.json',
   places: 'places.json',
   stoppedRoutes: 'stopped-routes.json',
+  serviceDates: 'service-dates.json',
+  ordinaryDays: 'ordinary-days.json',
+  routeLastDays: 'route-last-days.json',
   historyIndex: (slug: string) => `history/${slug}/index.json`,
   historyRoute: (slug: string, i: number) => `history/${slug}/${i}.json`,
   historyNetwork: (slug: string) => `history/${slug}/network.json`,
@@ -216,7 +221,10 @@ export function urlReader(base: string, init?: RequestInit, get: typeof fetch = 
   }, async (path, offset, length) => rangeAt(fromOf(await readManifest(), path), path, offset, length));
 }
 
-/** The store over a reader. Each file is read once per store; a new release is a new store. */
+/** How long the table of what each date runs is kept before it is read again. */
+const SERVICE_DATES_KEPT_MS = 15 * 60_000;
+
+/** The store over a reader. Each file but service-dates.json is read once per store; a new release is a new store. */
 export function splitStore(read: SplitRead): AtlasStore {
   // A one-time read (the manifest) is kept once it succeeds. One that failed, or that an ended request started and so
   // can't be awaited in a Worker, is read again: before, a failed manifest read stayed failed for the store's whole life
@@ -248,6 +256,7 @@ export function splitStore(read: SplitRead): AtlasStore {
       return start(path) as Promise<T | null>;
     }
   };
+  let dates: { at: number; table: ServiceDateTable | null } | null = null;
   const manifest = once(async () => { const m = await get<SplitManifest>(splitPaths.manifest); if (!m) throw new Error('This release has no MCP files.'); return m; });
   return {
     async catalog() { return ((await get<McpAgency[]>(splitPaths.catalog)) ?? []).filter(a => agencyShows(a.slug, 'map', 'public')); },
@@ -259,7 +268,16 @@ export function splitStore(read: SplitRead): AtlasStore {
       return stops ? stops.map(([id, name, lon, lat, routeIds, parent, routePeriodBits]): McpStop => ({ id, name, lon, lat, routeIds, ...(parent ? { parent } : {}), ...(routePeriodBits ? { routePeriodBits } : {}) })) : null;
     },
     async stoppedRoutes(slug) { return (await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes))?.[slug] ?? null; },
+    async ordinaryDays(slug) { const lines = (await get<OrdinaryDaysFile>(splitPaths.ordinaryDays))?.[slug]; return lines ? unpackOrdinaryDays(lines) : null; },
+    async routeLastDays(slug) { return (await get<Record<string, Record<string, string>>>(splitPaths.routeLastDays))?.[slug] ?? null; },
     async agenciesWithStopped() { return new Set(Object.keys((await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes)) ?? {})); },
+    // CIV-7507: the daily job sends this one after the release's other files, with nothing else changed, so it is read again every so often. A read that fails keeps the last one.
+    async serviceDates() {
+      if (dates && Date.now() - dates.at < SERVICE_DATES_KEPT_MS) return dates.table;
+      memo.delete(splitPaths.serviceDates);
+      try { dates = { at: Date.now(), table: await get<ServiceDateTable>(splitPaths.serviceDates) }; } catch (e) { if (!dates) throw e; }
+      return dates.table;
+    },
     async index() { return null; },
     async historyIndex(slug) { return get<Array<[string, string | null]>>(splitPaths.historyIndex(slug)); },
     async historyRoute(slug, i) { return get<McpHistoryRoute>(splitPaths.historyRoute(slug, i)); },

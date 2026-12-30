@@ -7,27 +7,28 @@ import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
-import { placesNamed } from '../places';
+import { placesNamed, plainText, sameRegion } from '../places';
 import { headwayEvery } from '../../shared/headwayText';
 import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
-import { branchNamesStop } from '../../shared/format';
+import { branchNamesPlace, branchNamesStop, endStopPlace } from '../../shared/format';
 import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
-import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
+import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M, STOP_IN_CITY_AGENCIES } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
 import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
 import { withoutUndrawnTwins } from '../../shared/undrawnStopTwins';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
+import { type NoServiceDay, noServiceThatDay } from './noServiceDay';
 import { allNightServiceOf, findRoute, routeAskedFor, routeIdNames, routeList, routeWithRows, type SpanOf } from './routes';
 import { store } from './state';
 import { cardRows } from './cardRows';
 import { hasEstimatedClockTime } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
-import { rowReadStop } from '../../shared/measuringStop';
+import { directionReadStop } from '../../shared/measuringStop';
 import { routeSpanEstimatedMinutes, type RouteEstimates } from '../../shared/routeEstimatedMinutes';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
@@ -195,6 +196,23 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   return { stops, seeds: closest, corner: null, overlap: closest.length > 0 };
 }
 
+/**
+ * CIV-5279: "Union Station, Toronto", a stop and then its city, as routes_near finds it (placeStops) at an agency serving that
+ * city, the city's own agencies first. Only stops whose names hold the whole place, at one site; null otherwise.
+ */
+export async function stopInCity(query: string): Promise<{ lat: number; lon: number; stop: string; agency: string } | null> {
+  const comma = query.indexOf(',');
+  const stop = query.slice(0, comma).trim(), city = comma > 0 ? placesNamed(query.slice(comma + 1))[0] : undefined;
+  if (!stop || !city) return null;
+  const inCity = (c: string) => { const parts = c.split(',').map(p => p.trim()); return plainText(parts[0]) === plainText(city.name) && sameRegion(parts[parts.length - 1], city.region); };
+  const serving = (await availableAgencies()).filter(a => (a.cities ?? []).some(inCity)).sort((x, y) => Number(inCity(y.cities![0])) - Number(inCity(x.cities![0])));
+  for (const a of cutList(serving, STOP_IN_CITY_AGENCIES).rows) {
+    const { seeds, overlap } = await placeStops(a, stop);
+    if (seeds.length && !overlap && stopSites(seeds).length === 1) return { lat: seeds[0].lat, lon: seeds[0].lon, stop: seeds[0].name, agency: a.name };
+  }
+  return null;
+}
+
 /** Stops grouped into sites: each stop within STATION_STOPS_MAX_APART_M of another in its group (oneStationName's distance). */
 export function stopSites<S extends { lat: number; lon: number }>(stops: readonly S[]): S[][] {
   const groups: S[][] = [];
@@ -214,6 +232,9 @@ export function stopSites<S extends { lat: number; lon: number }>(stops: readonl
 // The name is kept from when only Weekday was read; w and spanOf are the caller's day's (see routesNear).
 const weekdayServiceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typeof routeList>>[number], spanOf: SpanOf) =>
   runsThroughNight(w.night) ? allNightServiceOf(agency, w) : spanOf(w);
+
+/** CIV-7293: the words for a route with no hours that day: that it has no service then, where the schedule shows it. */
+const noHoursText = (none: NoServiceDay | null, day: DayType): string => (none ? MCP_ANSWER_NOTES.nearNoServiceThatDay(day, none.never ? null : none.date) : MCP_ANSWER_NOTES.nearNoHours(day));
 
 export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf, day: DayType = 'Weekday') {
   const onDay = new Map((await routeList(agency, day)).map(r => [r.name, r]));
@@ -235,13 +256,14 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
     }
   }
   const info = new Map([...routeNames.values()].map(v => [v.name, v]));
+  const routeIdsOf = (name: string) => [...routeNames].filter(([, v]) => v.name === name).map(([id]) => id);
   // CIV-5866: every route found is listed (there is no limit here), and the total with the shown count says so, so
   // an answer can relay completeness instead of leaving it to be guessed from the list's length.
   const routes = (await Promise.all([...byRoute.entries()].map(async ([name, at]) => {
     const w = onDay.get(name);
     const closest = [...at.entries()].sort((x, y) => x[1] - y[1]);
     // Atlas-Internal#2120: a route in the day's list with no trips on it (Roam X on weekdays) has no span to give.
-    const hours = (w ? await weekdayServiceOf(agency, w, spanOf) : null) ?? MCP_ANSWER_NOTES.nearNoHours(day);
+    const hours = (w ? await weekdayServiceOf(agency, w, spanOf) : null) ?? noHoursText(w ? null : await noServiceThatDay(agency, routeIdsOf(name), day), day);
     const dayService = day === 'Weekday' ? { weekdayService: hours } : { service: hours };
     return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: cutList(closest, 4, x => x[1]).rows.map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
   }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
@@ -522,7 +544,7 @@ export async function stopById(agency: CatalogAgency, stopId: string): Promise<M
  */
 export async function routeEstimatedTimes(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<RouteEstimates> {
   const cards = cardRows(rows);
-  const stops = new Set(cards.map(p => rowReadStop(p as never)).filter((s): s is string => !!s));
+  const stops = new Set(cards.map(p => directionReadStop(p as never)).filter((s): s is string => !!s));
   const edgesFile = stops.size ? await store.stopEdges?.(agency.slug).catch(() => null) : null;
   return {
     all: [...stops].some(id => stopTimesEstimated(edgesFile, id)),
@@ -567,7 +589,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   const stopNames = new Map(((await store.stops(agency.slug)) ?? []).map(s => [s.id, s.name] as const));
   // CIV-6764: a row can end at the stop's own station record, which is this stop too.
   const atIds = new Set(at.flatMap(s => (s.parent ? [s.id, s.parent] : [s.id])));
-  const endTowards = (b: { endStopId?: string }) => (b.endStopId && !atIds.has(b.endStopId) ? stopNames.get(b.endStopId) ?? null : null);
+  const endTowards = (b: { endStopId?: string }) => { const end = b.endStopId && !atIds.has(b.endStopId) ? stopNames.get(b.endStopId) : null; return end ? endStopPlace(end) : null; };
   // CIV-5730 (Atlas-Internal#1801): each route's periods with trips at these stops, as the app's stop card passes them, so a
   // route with trips here but no number in the period gets its no-number row (MiWay 307 at Kipling Platform 11, weekday AM).
   const routePeriodBitsByAgency = { [agency.slug]: stopRoutePeriodBits(at) };
@@ -584,8 +606,10 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
       for (const b of sr.branches) {
         const key = `${b.directionId}::${b.headsign ?? ''}`;
         // #2233: a headsign naming this stop is a loop back here, so the row names no destination and says so.
-        const here = branchNamesStop(b.headsign, sr.shortName, sr.longName, name);
-        const d = r.destinations.get(key) ?? r.destinations.set(key, { towards: here ? null : towardsName(b.headsign, sr.shortName, sr.longName) ?? endTowards(b), ...(here ? { loopsBackHere: true } : {}), direction: b.directionId, periods: {} }).get(key)!;
+        const here = b.loopsHere === true || branchNamesStop(b.headsign, sr.shortName, sr.longName, name);
+        // CIV-7795: a sign that gives only the route's name or a direction names no place, so the row goes toward its last stop, as on the card.
+        const end = branchNamesPlace(b.headsign, sr.shortName, sr.longName) ? null : endTowards(b);
+        const d = r.destinations.get(key) ?? r.destinations.set(key, { towards: here ? null : end ?? towardsName(b.headsign, sr.shortName, sr.longName), ...(here ? { loopsBackHere: true } : {}), direction: b.directionId, periods: {} }).get(key)!;
         const hw = stopRowHeadway(b, period);
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
@@ -653,6 +677,9 @@ export async function agencyPlacesOf(slug: string): Promise<Array<[number, numbe
   return thinPlacePoints(placePoints((stops ?? []).map(s => [s.lat, s.lon] as const), (features ?? []) as Array<{ geometry?: { type?: string; coordinates?: unknown } | null }>));
 }
 
+/** The most agencies whose places are made from their files when each one is a paid read. */
+const PLACES_FROM_FILES_MAX = 25;
+
 /**
  * Each agency's place points by slug: the split release's ready-made file, or, for a store with route files and no such
  * file (tests, opt-in disk folders), made from them. A split release built before the file has none, so every agency
@@ -660,6 +687,8 @@ export async function agencyPlacesOf(slug: string): Promise<Array<[number, numbe
  */
 async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[number, number]>>> {
   if (store.agencyPlaces) return (await store.agencyPlaces()) ?? {};
+  // CIV-7818: a script's own copy of the release reader without agencyPlaces opened every agency's files, 651 paid reads a run.
+  if (slugs.length > PLACES_FROM_FILES_MAX && !store.freeReads) throw new Error(`This store can't give each agency's places, so it would open the stops of all ${slugs.length} agencies, a paid read each. Pass the places reader through from the release's own store.`);
   const out: Record<string, Array<[number, number]>> = {};
   for (const slug of slugs) {
     const points = await agencyPlacesOf(slug);
@@ -678,6 +707,7 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   const winner = exactAgencies.length > 1 ? caseExactOwnNameWinner(query, exactAgencies, a => meta.get(a.slug)?.shortName ?? '') : null;
   const exactAgency = winner ?? exactAgencies[0] ?? null;
   const places = exactAgency ? [] : placesNamed(query);
+  const spot = exactAgency || places.length ? null : await stopInCity(query);
   let centre: [number, number] | null = null, centredOn = '', near = query;
   const notes: string[] = [];
   if (exactAgency) {
@@ -692,6 +722,8 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
     if (others.length) notes.push(`"${query}" is also ${cutList(others, 4).rows.map(o => `${o.name}, ${o.region}`).join('; ')}. This used the largest; name the state or province to choose another.`);
     const agency = await findAgency(query, all).catch(() => null);
     if (agency) notes.push(`"${query}" also matches the agency ${agency.name}; to measure from its area instead, give its full name.`);
+  } else if (spot) {
+    centre = [spot.lat, spot.lon]; centredOn = `the stop ${spot.stop} (${spot.agency})`;
   } else {
     const anchor = await findAgency(query, all);
     const byCity = all.find(a => (a.cities ?? []).some(c => c.toLowerCase().split(',')[0] === q));

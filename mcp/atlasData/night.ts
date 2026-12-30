@@ -19,6 +19,10 @@ export function nightGradeOf(rows: RouteRows['rows']): NightServiceFrequency | n
   return routeNightGrade(all.filter(row => rowPassesNightGrade(row, NIGHT_GRADE_WIDEST)));
 }
 
+/** CIV-7341: whether the map marks the graded route's night service as on part of the route, as its card does. */
+export const nightOnPartOfRoute = (rows: RouteRows['rows']): boolean =>
+  nightGradeOf(rows) != null && rows.some(row => (row as { nightServicePartOfRoute?: boolean }).nightServicePartOfRoute === true);
+
 /** #1867: whether a route runs all night, by the Night Service rule night_service lists routes by (its night grade at the Overnight view's 60). */
 export const runsThroughNight = (night: NightServiceFrequency | null | undefined): boolean => night != null && night <= OVERNIGHT_NIGHT_GRADE;
 

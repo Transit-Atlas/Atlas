@@ -32,20 +32,23 @@ import { basename, join, resolve } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { LIVE_ARCHIVE_SLUGS, isRecordingNow, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
-import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
+import { recordedSlots } from '../../shared/liveSlotFiles';
+import { s3ArchiveDayStore } from '../live/liveArchiveStore';
 import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type WatchNames, type HealthRow } from '../studioLiveWatch';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { localDate } from '../../shared/liveAgencyConfig';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
 import { analyseArchivedAgency, matchReportFile, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, cannotReachGoodDays, goodDaysCeiling, readTtcLaneResult, studioAnalysedEntry, type StudioAnalysed, failedBuiltBefore, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
+import { STUDIO_LIVE_POINTER, packStudioFiles, studioFilePlaces, studioLiveRunPrefix, type StudioLivePack, acceptStudioLiveBuild, cannotReachGoodDays, goodDaysCeiling, readTtcLaneResult, studioAnalysedEntry, type StudioAnalysed, failedBuiltBefore, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
 import { LIVE_FILE_LIMITS } from '../../shared/rules/live';
 import { liveFileOverLimit } from '../lib/liveFileLimits';
 import { LIVE_GAPS_FILE_PERIODS, liveGapsFileName, packRouteGaps, type LiveGapsFile } from '../../shared/liveGapsFile';
+import { storedBody } from '../../pipeline/compressedFiles';
+import { partText, s3Text } from '../../shared/storedText';
 import { LIVE_NETWORK_BANDS, liveNetworkBandFileName, liveNetworkFigures, liveNetworkLines, liveNetworkLinesFileName } from '../../shared/liveNetworkFile';
 
 const { opt, dryRun, days, work, log, only } = liveRunOptions(process.argv.slice(2), 'studio-live', { '--run-id': 'value' });
@@ -58,7 +61,7 @@ requireEnv('R2_ARCHIVE_BUCKET_NAME');
 const PRIVATE = privateLiveBucketName();
 
 async function getText(key: string): Promise<string | null> {
-  try { return await (await s3.send(new GetObjectCommand({ Bucket: PRIVATE, Key: key }))).Body!.transformToString(); }
+  try { return await s3Text(await s3.send(new GetObjectCommand({ Bucket: PRIVATE, Key: key }))); }
   catch (e) { if ((e as { name?: string }).name === 'NoSuchKey') return null; throw e; }
 }
 async function listKeys(prefix: string, bucket = PRIVATE): Promise<string[]> {
@@ -297,11 +300,12 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const lastDays = new Map<string, string>();
   const healthBySlug = new Map<string, HealthRow[]>();
   const listFailed: string[] = [];
+  const dayLists: Parameters<typeof recordedSlots>[4] = new Map();
   for (const slug of recorders) {
     try {
       const { timeZone, serviceDayEndHour } = loadLiveAgencyConfig(slug);
       const lastDay = lastServiceDay(now, timeZone, serviceDayEndHour);
-      const keys = (await Promise.all(watchFolders(lastDay).map(d => listKeys(`${LIVE_V2_PREFIX}/${slug}/${d}/`, LIVE_V2_BUCKET)))).flat();
+      const keys = (await Promise.all(watchFolders(lastDay).map(d => recordedSlots(slug, d, async prefix => (await listKeys(prefix, LIVE_V2_BUCKET)).map(key => ({ key, size: 0 })), s3ArchiveDayStore(s3, PRIVATE).getV2, dayLists)))).flat().map(o => o.key);
       minutesBySlug.set(slug, serviceDayMinutes(keys, timeZone, serviceDayEndHour, lastDay));
       lastDays.set(slug, lastDay);
       const matchFile = matchReportFile(work, slug);
@@ -359,18 +363,48 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files.`);
 }
 
+/** An agency's files as the joined ones hold them: compressed one by one when the switch says so (CIV-7760). */
+function* joinable(files: readonly string[]): Generator<{ body: Buffer; br?: boolean }> {
+  for (const f of files) { const { Body, ContentEncoding } = storedBody(readFileSync(f)); yield { body: Buffer.from(Body as Buffer), br: ContentEncoding === 'br' }; }
+}
+
 if (dryRun) {
   const dir = join(work, 'dry-run');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'current.json'), JSON.stringify(pointer, null, 2));
   console.log('Dry run: nothing uploaded.');
+  // CIV-7705: the joined files on the day's real ones, whatever the switch says: each must read back as it was written.
+  let packs = 0, wrong = 0;
+  for (const b of Object.values(built)) {
+    const bodies = [...packStudioFiles(joinable(b.files))];
+    packs += bodies.length;
+    const places = studioFilePlaces({ files: b.files.map(f => basename(f)), packs: bodies.map(p => p.pack) });
+    const byFile = new Map(bodies.map(p => [p.pack.file, p.body]));
+    for (const f of b.files) {
+      const { file, part } = places.get(basename(f))!;
+      if (partText(byFile.get(file)!.subarray(part!.offset, part!.offset + part!.length), part!) !== readFileSync(f, 'utf8')) wrong++;
+    }
+  }
+  console.log(`Dry run: ${fileCount} files would go up as ${packs} joined ones; ${wrong} of them read back differently.`);
+  if (wrong) process.exit(1);
 } else if (!Object.keys(built).length) {
   console.log('Nothing new to upload; the pointer is unchanged.');
 } else {
   const prefix = studioLiveRunPrefix(runId);
+  let objects = 0;
   try {
-    for (const [slug, b] of Object.entries(built)) for (const f of b.files) {
-      await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${prefix}${slug}/${basename(f)}`, Body: readFileSync(f), ContentType: 'application/json' }));
+    // CIV-7705: joined, about 12 to 20 objects a day in place of about 3,000. On only once every reader can open them.
+    if (process.env.STUDIO_LIVE_PACKED === '1') for (const [slug, b] of Object.entries(built)) {
+      const packs: StudioLivePack[] = [];
+      for (const { pack, body } of packStudioFiles(joinable(b.files))) {
+        await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${prefix}${slug}/${pack.file}`, Body: body, ContentType: 'application/octet-stream' }));
+        packs.push(pack);
+        objects++;
+      }
+      pointer.agencies[slug].packs = packs;
+    } else for (const [slug, b] of Object.entries(built)) for (const f of b.files) {
+      objects++;
+      await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${prefix}${slug}/${basename(f)}`, ...storedBody(readFileSync(f)), ContentType: 'application/json' }));
     }
   } catch (e) {
     appendFileSync(log, `\nupload: ${(e as Error).stack ?? e}\n`);
@@ -389,7 +423,7 @@ if (dryRun) {
   // Runs no agency points at any more go, except the newest few (a manual undo can point back at one).
   const stale = runsToPrune(await listKeys('studio-live/runs/'), pointer);
   await deleteKeys(stale);
-  console.log(`Uploaded ${fileCount} files and switched the pointer; removed ${stale.length} old files.`);
+  console.log(`Uploaded ${fileCount} files in ${objects} writes and switched the pointer; removed ${stale.length} old files.`);
 }
 // CIV-5681: the private log (agency names, reasons, stacks) is kept in the private bucket with its run, so a kept or failed
 // agency can be traced afterwards; the job's work dir is gone when it ends. Publish runs only; never in the public log.

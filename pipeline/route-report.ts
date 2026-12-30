@@ -16,6 +16,7 @@
  *     or clustered implausible jumps (an interleaved sub-path, Nancy Réseau Stan) -- usually
  *     auto-repaired by excising the detour, flagged for manual review on the rare case it can't be
  */
+import '../shared/count-reads.mjs';
 import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { getAgencyDataUrl, PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../shared/config.js';

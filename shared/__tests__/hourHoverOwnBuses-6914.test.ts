@@ -67,7 +67,7 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
     expect(ownTripsWords(readCardAtMapStop(row({ departuresByHour: { 12: 1 }, stopOwnDepartures: { 17626: { midday: 6 } } })), 'evening')).toBe('Irregular');
   });
   it('never reads the chosen part’s words at an hour with no service (NJ Transit 167 at 3 AM read midday’s)', () => {
-    expect(reads(hovered, 3)).toBe('Irregular');
+    expect(String(reads(hovered, 3)).replace(/\u2060/g, '').replace(/\u00a0/g, ' ')).toBe('No trips from 2–6 AM'); // CIV-7057: the direction has no bus then
   });
   describe('rows named from where their trips start (SEPTA 26 Saturday, NJ Transit 1 weekday)', () => {
     // SEPTA 26 Saturday to Pulaski: 1 trip before 6 AM, at Olney Av (16739); One & Olney (30999) has trips from 9 AM only.
@@ -134,7 +134,7 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
       period: 'midday' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     };
     const shown = shownRouteCard(route, input), words = 'No trips from 9 AM–3 PM';
-    const kept = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => keptRow(r, 'midday', 'Irregular', words)) })) };
+    const kept = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => keptRow(r, 'midday', 'Irregular', { words })) })) };
     const [hovered] = withHoveredParts(route, input, kept).groups[0].rows;
     expect(reads(hovered, 12)).toBe(words);
     for (const [part, hour] of [['amPeak', 7], ['late', 23]] as const) expect(reads(hovered, hour)).toBe(reads(cardIn(d, part).shown, null));

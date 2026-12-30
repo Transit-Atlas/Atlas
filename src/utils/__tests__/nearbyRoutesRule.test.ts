@@ -87,7 +87,7 @@ describe('Nearby routes rule (CIV-3338)', () => {
     const card = readFileSync(resolve(__dirname, '../../components/Interval/panels/StopCard.tsx'), 'utf8');
     expect(card).toContain('nearbyConnections.map(');
     expect(card).not.toMatch(/ShowMore|slice\(0,/);
-    expect(card).toContain('limitedLabel={IRREGULAR_PERIOD_SHORT_LABEL}');
+    expect(card).toContain('limitedLabel={routeListNoNumberText({ tripsText })}');
   });
 });
 
@@ -95,7 +95,7 @@ describe('Nearby routes rule (CIV-3338)', () => {
 describe('Near you reads the stop card rule (CIV-3356)', () => {
   const src = readFileSync(resolve(__dirname, '../../hooks/useNearbyRoutes.ts'), 'utf8');
   it('useNearbyRoutes returns applyNearbyRoutesRule\'s list', () => {
-    expect(src).toMatch(/import \{ applyNearbyRoutesRule \} from '\.\.\/utils\/nearbyRoutesRule'/);
+    expect(src).toMatch(/import \{ applyNearbyRoutesRule(?:, \w+)* \} from '\.\.\/utils\/nearbyRoutesRule'/);
     expect(src).toMatch(/return applyNearbyRoutesRule\(/);
   });
   it('and types no distance or count of its own', () => {

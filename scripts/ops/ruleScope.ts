@@ -37,7 +37,9 @@ export function scopeProblem(r: Rule): string | null {
   const scope = SCOPE.exec(next)?.[1];
   if (scope === undefined) return 'has no Scope: line straight after What:';
   const parts = scope.split('·').map(p => p.trim());
-  return parts.length === 4 && parts.every(Boolean) && /^not: *\S/.test(parts[3]) ? null : 'needs all four parts: screens · agencies or routes · days and parts of the day · not: what it leaves out';
+  if (parts.length === 4 && parts.every(Boolean) && /^not: *\S/.test(parts[3])) return null;
+  const last = parts.length === 4 && parts.every(Boolean) && !parts[3].startsWith('not:') ? ' (the last one doesn\'t start with "not:")' : '';
+  return `needs all four parts: screens · agencies or routes · days and parts of the day · not: what it leaves out${last}`;
 }
 
 /** How the list of older rules names one: the titles are private, so this public repo holds only their hashes. */

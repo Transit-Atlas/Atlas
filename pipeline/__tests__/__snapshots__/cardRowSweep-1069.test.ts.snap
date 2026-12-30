@@ -210,6 +210,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 }
 `;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > cta-orange-midway: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > drt-900-pulse: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -492,6 +499,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > nyct-subway-s-weekday: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `null`;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > octranspo-62-weekday: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > octranspo-86-weekday: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -720,6 +734,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 `;
 
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > synthetic-skip-stop-express: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > thebus-40-kapolei: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
   "holes": [],
@@ -1133,6 +1154,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 `;
 
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > wmata-yellow-weekend: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > ycat-5-out-of-order: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
   "holes": [],

@@ -1,8 +1,10 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
+import type { TimetablePointer } from '../shared/releaseTimetable.js';
+import { keptOnDisk } from './releaseReadsOnDisk.js';
 import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../shared/rules/paths.js';
-import { agencyPrefixFor, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { agencyPrefixFor } from '../shared/agencyReuse.js';
 import { agencyReuseError } from './releaseGuard.js';
 
 /** Cache a summary reader so each live artifact is fetched and parsed once per run. */
@@ -42,10 +44,10 @@ export async function liveBaselinePrefixesBySlug(
   return slug => (pointer ? [agencyPrefixFor(pointer, slug), 'atlas'] : ['atlas']);
 }
 
-async function liveBaselinePointer(
+export async function liveBaselinePointer(
   get: (key: string) => Promise<string | null>,
   onNoRelease: (reason: string) => void = reason => console.warn(`[release diff] ${reason}; comparing against atlas/<slug>.json.`),
-): Promise<AgencyFilePointer | null> {
+): Promise<TimetablePointer | null> {
   let raw: string | null;
   try {
     raw = await get(RELEASE_POINTER_KEY);
@@ -57,9 +59,9 @@ async function liveBaselinePointer(
     onNoRelease('no atlas/release.json');
     return null;
   }
-  let pointer: Partial<AgencyFilePointer> | null;
+  let pointer: Partial<TimetablePointer> | null;
   try {
-    pointer = JSON.parse(raw) as Partial<AgencyFilePointer> | null;
+    pointer = JSON.parse(raw) as Partial<TimetablePointer> | null;
   } catch {
     pointer = null;
   }
@@ -72,7 +74,7 @@ async function liveBaselinePointer(
     onNoRelease(`atlas/release.json: ${agencyReuseError(pointer)}`);
     return null;
   }
-  return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse };
+  return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse, agencyTimetables: pointer!.agencyTimetables, sourcePrefix: pointer!.sourcePrefix };
 }
 
 /**
@@ -126,10 +128,17 @@ export async function readLiveSummary(
   return null;
 }
 
-/** GET a key from the public bucket; null on 404. */
+/**
+ * CIV-7901: hidden and staged agencies, for the duplicate check. A release doesn't hold them, so only their working copies are asked
+ * for, as publishing does (releaseGateRun.ts, which says it itself: a publish can run it beside an older copy of this file).
+ */
+export const hiddenPeerReader = (get: (key: string) => Promise<string | null>): ((slug: string) => Promise<ArtifactSummary | null>) =>
+  cachedSummaryReader(slug => readLiveSummary(slug, get, ['atlas']));
+
+/** GET a key from the public bucket; null on 404. A map update keeps a release's agency files it has read (keptOnDisk, CIV-7818). */
 export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) => Promise<string | null> {
   const base = baseUrl.replace(/\/$/, '');
-  return async key => {
+  return keptOnDisk(async key => {
     for (let attempt = 0; ; attempt++) {
       try {
         const response = await fetch(`${base}/${key}`, { cache: 'no-store' });
@@ -141,7 +150,7 @@ export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) 
       }
       await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
     }
-  };
+  });
 }
 
 /**
