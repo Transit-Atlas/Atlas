@@ -62,7 +62,8 @@ function onChangeMorning(t: number, raw: string, today: string): RunTrip | null 
 
 function tripFor(t: number, raw: string): RunTrip {
   const today = local(t).date, before = feedForDate(FEEDS, prevDate(today));
-  if (before && before !== feedForDate(FEEDS, today)) return onChangeMorning(t, raw, today) ?? { tripId: prefixedId(FEEDS, null, raw), date: serviceDateOf(t), number: raw };
+  // With one timetable loaded nothing changes, not even the morning after its last day.
+  if (FEEDS.length > 1 && before && before !== feedForDate(FEEDS, today)) return onChangeMorning(t, raw, today) ?? { tripId: prefixedId(FEEDS, null, raw), date: serviceDateOf(t), number: raw };
   const trip = tripOn(today, raw);
   return trip ? { ...trip, date: nearestDate(t, trip) } : { tripId: prefixedId(FEEDS, feedForDate(FEEDS, today), raw), date: serviceDateOf(t), number: raw };
 }

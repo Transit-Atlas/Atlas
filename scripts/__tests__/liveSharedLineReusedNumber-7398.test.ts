@@ -144,3 +144,14 @@ describe('a split overnight run more than an hour late, on a day the timetable d
     expect(matched).toBe('4/4');
   }, 60_000);
 });
+
+describe('one timetable loaded, the morning after its last day', () => {
+  it("keeps last night's run more than an hour late on its trip", () => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398z-'));
+    const old = feed(root, 'old', OLD, { sh: [0, 4040] }, [{ id: 'day', start: 11 * 60, stops: [0, 1, 2, 3, 4], shape: 'sh' }, { id: 'owl', start: 29 * 60 + 40, stops: [0, 1, 2, 3, 4], shape: 'sh' }]);
+    const archive = new Map<string, { ts: number; v: unknown[] }[]>();
+    drive(archive, 'b0', '2026-11-29', 11 * 60, () => 'day'); drive(archive, 'b1', '2026-11-30', 7 * 60 + 10, () => 'owl');
+    expect(analyse(root, 'one', [old], archive).unmatched).toEqual([]);
+    expect(matched).toBe('2/2');
+  }, 60_000);
+});
