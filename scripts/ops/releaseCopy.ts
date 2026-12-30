@@ -76,8 +76,13 @@ const passing = (error: unknown): boolean => { const status = statusOf(error); r
 
 const MCP_END = releaseMcpPrefix('').slice(releasePrefixOf({ releaseId: '' }).length);
 const FOLDERS = [releaseMcpPrefix, releaseAgenciesPrefix].map(folder => new RegExp(`^${folder('[^/]+')}(?=/)`));
+/**
+ * CIV-7961: the table of what each date runs is written after the rebuild's manifest, by a step of its own (mcp/releaseServiceDates.ts). So it is no
+ * part of the build that manifest finished: judged with it, every whole build looked half done. It is never kept or listed, and storage is asked for it.
+ */
+const isDatesTable = (key: string): boolean => key.endsWith(`${MCP_END}/${splitPaths.serviceDates}`);
 /** The release folder a key is in (its MCP files or its agencies' files): the only files kept. All are on the public address already. */
-export const releaseFolderOf = (key: string): string | null => FOLDERS.map(rule => rule.exec(key)?.[0]).find(Boolean) ?? null;
+export const releaseFolderOf = (key: string): string | null => (isDatesTable(key) ? null : FOLDERS.map(rule => rule.exec(key)?.[0]).find(Boolean) ?? null);
 const isMcp = (folder: string): boolean => folder.endsWith(MCP_END);
 /** The file written after everything in a folder: its time names the build a list is of. Null for the timetables, which have none. */
 const markerOf = (folder: string): string | null => {
@@ -291,7 +296,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
       if (!stopped) f.ready = cover(folder, same);
       return;
     }
-    const files = await list(folder);
+    const files = new Map([...await list(folder)].filter(([key]) => !isDatesTable(key)));
     const etags = new Map([...files].map(([key, file]) => [key, file.etag]));
     if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
     // A rebuild sends its manifest last (mcp/releaseMcpFiles.ts), so in the live release a file newer than that is from one
