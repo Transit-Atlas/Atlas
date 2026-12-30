@@ -165,7 +165,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [viewTimezone, setViewTimezone] = useState<string | null>(null);
   const {
     maxHeadway, setMaxHeadway,
-    selectedAgencies, setSelectedAgenciesByUser,
+    selectedAgencies, setSelectedAgenciesByUser, addAgencyToLink,
     agencyUrlRuleRef, agencySelectionUserChangedRef,
     selectedModes, setSelectedModes,
     period, setPeriod, periodSetting, setPeriodNow,
@@ -450,7 +450,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
 
   const { clearMapSelection, closeAgencyCard, dismissMapSelection } = useSelectionClearing({ setSelectedRoute, setSelectedStop, setDisambiguationRoutes, setHoveredBranch, setOnDemandStopAgencySlug, onAgencyCardClose, clearUserLocation, onMapDismiss });
 
-  const { missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard } = useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setOnDemandStopAgencySlug });
+  const { missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard } = useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setSelectedStop, setOnDemandStopAgencySlug, onMovedRoute: addAgencyToLink });
 
   useSelectionDismissEffects({ selectedRoute, selectedStop, disambiguationRoutes, selectedAgencySlug, onDemandStopAgencySlug, externalPanelOpen, setSearchFocused, dismissMapSelection });
 

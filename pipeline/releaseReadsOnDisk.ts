@@ -9,23 +9,34 @@ import { dirname, join } from 'node:path';
 import { releaseAgenciesPrefix } from '../shared/rules/paths.js';
 
 const AGENCY_FILE = new RegExp(`^${releaseAgenciesPrefix('release-[a-z0-9]+')}/[A-Za-z0-9._-]+\\.json$`);
+const WORKING_COPY = /^atlas\/(?!release\.json$)[a-z0-9-]+\.json$/;
 let copies = 0;
 
-export function keptOnDisk(get: (key: string) => Promise<string | null>, dir = process.env.ATLAS_RELEASE_READS): (key: string) => Promise<string | null> {
+type Get = (key: string) => Promise<string | null>;
+/** Reads through copies on disk of the files `keeps` names. A missing file is asked for again, unless `missingToo`: it is then an empty file. */
+function throughDisk(get: Get, dir: string | undefined, keeps: RegExp, missingToo: boolean): Get {
   if (!dir) return get;
   return async key => {
-    if (!AGENCY_FILE.test(key)) return get(key);
+    if (!keeps.test(key)) return get(key);
     const file = join(dir, key);
-    try { return readFileSync(file, 'utf8'); } catch { /* not read yet */ }
+    try { return readFileSync(file, 'utf8') || null; } catch { /* not read yet */ }
     const text = await get(key);
-    if (text === null) return null; // a missing file is asked for again
+    if (!text && !missingToo) return text;
     try {
       mkdirSync(dirname(file), { recursive: true });
       // Whole or not at all: a run cut off part-way leaves no half file for the next check.
       const part = `${file}.${process.pid}-${++copies}`;
-      writeFileSync(part, text);
+      writeFileSync(part, text ?? '');
       renameSync(part, file);
     } catch { /* no room: the next check reads storage */ }
     return text;
   };
 }
+
+export const keptOnDisk = (get: Get, dir = process.env.ATLAS_RELEASE_READS): Get => throughDisk(get, dir, AGENCY_FILE, false);
+
+/**
+ * CIV-7901: a dry run with a switched feed runs the release check twice, and each time read every hidden agency's working copy, most of
+ * which don't exist. For a dry run only: a run that publishes can write these files between its checks, so it always reads storage.
+ */
+export const keptWorkingCopies = (get: Get, dir = process.env.ATLAS_RELEASE_READS): Get => throughDisk(get, dir, WORKING_COPY, true);

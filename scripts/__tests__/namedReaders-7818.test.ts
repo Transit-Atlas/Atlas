@@ -44,6 +44,11 @@ describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => 
     const job = (id: number) => run(id, 'Worker checks (cloud)', '.github/workflows/worker-check-tag.yml', `wcheck/job-made-up-${id}`);
     const got = await jobReads([job(1), job(2)], DAY, async id => zip(jobReadsText(id * 1000, 5, { answered: 9, stopped: null, problems: [] })));
     expect(got).toMatchObject({ jobs: [{ job: "The chats' own cloud jobs", runs: 2, read: 3000, list: 10 }], unread: 0, checks: 0 });
+    const kinds = jobReadsText(12, 5, undefined, [], undefined, { kinds: { other: 2, 'agency files': 10 }, again: 3 });
+    expect(kinds).toContain('Asked for again and answered from memory: 3 files.');
+    expect(readsInLog(`${at} ${kinds}`, DAY)).toEqual({ read: 12, write: 0, list: 5, kinds: { 'agency files': 10, other: 2 } });
+    // CIV-7901: a branch from before the line was reworded.
+    expect(readsInLog(`${at} R2 reads by this job: 17, and 8 listings. From earlier jobs' copy instead: 9 files.`, DAY)).toMatchObject({ read: 17, list: 8 });
   });
 
   it('sets them beside the requests to Atlas\'s own storage, not another project\'s', () => {

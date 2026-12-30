@@ -61,6 +61,8 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/gate/gate.ts': 'the MCP answer gate reads its committed frozen snapshot and pins and builds them in its own tmp folder (a check run in CI and the daily deploy, CIV-3199); no reader imports it',
   'mcp/gate/gateFiles.ts': 'readPins reads the gate\'s committed pin files (one per answer, CIV-5200), for gate.ts and the tests only; no reader imports it (checked below)',
   'mcp/localCallLog.ts': 'appends the local MCP server\'s own call log on this Mac (_reports/mcp-calls) and totals it for the MCP page; writes what was asked, reads no Live or MCP data',
+  'src/test/noRealStorage.ts': 'tests only: the list of addresses a test was refused (CIV-7888)',
+  'src/test/refusedAtEnd.ts': 'tests only: the same list, read when a run ends (CIV-7888)',
   'shared/onDemand/onDemandServiceAreasShared.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
   'shared/onDemand/onDemandExport.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
   'shared/onDemand/onDemandSources.ts': 'the on-demand registry\'s pipeline export, never imported by the app',

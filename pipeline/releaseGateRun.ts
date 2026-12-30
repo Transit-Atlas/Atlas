@@ -29,6 +29,8 @@ import {
   writeGateReport,
   type GateCandidate,
 } from './releaseDiff.js';
+import { routeIdOfSignature } from './releaseDiffRules.js';
+import { shownElsewhere, shownInRelease, type ShownOnceAgency } from './shownOnce.js';
 import { releaseFileExists, type ReleaseManifest } from './releaseGuard.js';
 import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
 import { agencyFileKey, agencyPrefixFor } from '../shared/agencyReuse.js';
@@ -106,10 +108,14 @@ export async function runReleaseGate({ manifest, currentRelease, indexAgencies, 
         ?? configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
       pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
       usualAfterEnd: usualAfterEndBySlug.get(slug) ?? null,
+      shownElsewhere: shownElsewhere(slug, indexAgencies as unknown as ShownOnceAgency[]),
     },
     // CIV-3282: another agency's stops under this slug are held (wrong-place).
     home: homeOf(indexAgencies.find(a => a.slug === slug)),
   })), 6);
+  // CIV-7883: an agency held or not built in this release has older files, which may lack a route its config says it shows.
+  const linesBySlug = new Map(candidates.map(c => [c.slug, new Set(c.next.routeSignatures.map(routeIdOfSignature))]));
+  for (const { service } of candidates) if (service?.shownElsewhere) service.shownElsewhere = shownInRelease(service.shownElsewhere, slug => linesBySlug.get(slug));
   const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
     candidates,
     getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes(slug))),

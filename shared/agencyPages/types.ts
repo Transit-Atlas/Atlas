@@ -32,6 +32,8 @@ export interface AgencyPageRoute {
   runDays?: DayName[];
   /** #1249: periods where the route runs but the filter finds no regular cadence (the map list says "Irregular"). */
   noRegular?: Array<AgencyPageColumn>;
+  /** CIV-7749: of those, the periods that say so only because the route has a trip or two then (RouteListDisplay.tripsOnly). */
+  fewTrips?: Array<AgencyPageColumn>;
   /** Lower end of a shared-stretch range per period, where alternating branches combine (display only). */
   shared?: Partial<Record<AgencyPageColumn, number>>;
   /** #1292: a period whose value is a late start or early end: the card's reading of it ("every 9 min from 7:12 AM"). */

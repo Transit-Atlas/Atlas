@@ -357,7 +357,7 @@ export interface LostLine {
    * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal');
    * CIV-6064: or it runs again later in this feed ('later'; CIV-6050: in an ordinary week, about as live has it); CIV-6050: or
    * the live file itself has none of its trips this week ('same-file'), or it was out already and this file ends too soon to
-   * say ('still-out').
+   * say ('still-out'); CIV-7883: or it is one of two agencies' shared routes and the other shows it ('shown-elsewhere').
    * Listed, not held.
    */
   pass?: string;
@@ -465,6 +465,8 @@ export function lostLines(liveOutput: ArtifactSummary, next: ArtifactSummary, se
     out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week or the ordinary weeks around it`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
   };
   for (const line of missing) {
+    const elsewhere = service?.shownElsewhere?.[line];
+    if (elsewhere) { out.push({ line, text: `${line} left out here on purpose, shown under ${elsewhere}`, pass: 'shown-elsewhere' }); continue; }
     const ids = live.lineRouteIds?.[line] ?? [line];
     const sameId = ids.find(id => newLineByRouteId.has(id));
     if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }

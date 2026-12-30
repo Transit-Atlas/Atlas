@@ -22,6 +22,13 @@ export const isCodeCheck = (run: Pick<LoggedRun, 'path' | 'head_branch'>): boole
 
 const LINE = /^\S+Z Storage reads by \S+: ([\d,]+)(?: \(([^)]*)\))?; ([\d,]+) writes, ([\d,]+) lists\s*$/;
 const num = (s: string) => Number(s.replaceAll(',', ''));
+/** Adds a line's kinds (`agency files 12, other 3`) to a job's. */
+function addKinds(to: Record<string, number>, said: string | undefined): void {
+  for (const part of said?.split(/, (?=\D)/) ?? []) {
+    const [, kind, n] = /^(.*) ([\d,]+)$/.exec(part) ?? [];
+    if (kind) to[kind] = (to[kind] ?? 0) + num(n);
+  }
+}
 /** A run's lines on `day` (UTC), added up; null when it has none. */
 export function readsInLog(text: string, day: string): Omit<JobReads, 'job' | 'runs'> | null {
   const sum = { read: 0, write: 0, list: 0, kinds: {} as Record<string, number> };
@@ -29,15 +36,12 @@ export function readsInLog(text: string, day: string): Omit<JobReads, 'job' | 'r
   for (const line of text.split('\n')) {
     if (!line.startsWith(day)) continue;
     const chat = CHAT_JOB_READS.exec(line.slice(line.indexOf(' ') + 1));
-    if (chat) { any = true; sum.read += Number(chat[1]); sum.list += Number(chat[2] ?? 0); continue; }
+    if (chat) { any = true; sum.read += Number(chat[1]); sum.list += Number(chat[3] ?? 0); addKinds(sum.kinds, chat[2]); continue; }
     const m = LINE.exec(line);
     if (!m) continue;
     any = true;
     sum.read += num(m[1]); sum.write += num(m[3]); sum.list += num(m[4]);
-    for (const part of m[2]?.split(/, (?=\D)/) ?? []) {
-      const [, kind, n] = /^(.*) ([\d,]+)$/.exec(part) ?? [];
-      if (kind) sum.kinds[kind] = (sum.kinds[kind] ?? 0) + num(n);
-    }
+    addKinds(sum.kinds, m[2]);
   }
   return any ? sum : null;
 }
