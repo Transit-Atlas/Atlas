@@ -2,7 +2,6 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildRouteStopMetric, type RouteLabel } from './routeFacts';
 import { periodEdgeText, type PeriodEdge } from './effectiveHeadway';
 import { stopBranchReading } from './branchReadings';
-import { routeCardSharedStretchEdge } from './routeCardRows';
 import { noNumberRowLabel } from './noticeCopy';
 import { isLongWait } from './oneLongWait';
 import { waitFitsEvery, type StopOffPace } from './stopEdges';
@@ -143,26 +142,5 @@ export function dropUnservedRows(routeMap: RouteMap, period: TimePeriod): void {
     const final = kept.length < all.length && routeLine(kept) !== routeLine(all) ? all : kept;
     for (const [key, b] of entry.branches) if (!final.includes(b)) entry.branches.delete(key);
     if (entry.branches.size === 0) routeMap.delete(name);
-  }
-}
-
-/**
- * CIV-1251 row 8: the Shared stretch row's time where the route card shows it (routeCardSharedStretchEdge, the card's own
- * decision), at a stop on the shared stretch (two or more of the direction's destinations serve it), so the same time is
- * never on two lines.
- */
-export function stampSharedEdges(routeMap: RouteMap, directionFeaturesByKey: Map<string, ShapeProperties[]>, headsignsAtStop: Map<string, Set<string>>, period: TimePeriod): void {
-  const sharedEdgeByKey = new Map<string, ReturnType<typeof routeCardSharedStretchEdge>>();
-  // CIV-7588: no slowdown on the line at a stop where the direction's buses don't run it (NJ Transit 113 at 16650, weekday evening).
-  const offPace = new Set([...routeMap.values()].flatMap(e => [...e.branches.values()].filter(b => b.sharedOffPace != null).map(b => b.dirKey)));
-  for (const entry of routeMap.values()) {
-    for (const b of entry.branches.values()) {
-      if (!sharedEdgeByKey.has(b.dirKey)) {
-        const features = directionFeaturesByKey.get(b.dirKey) ?? [];
-        sharedEdgeByKey.set(b.dirKey, (headsignsAtStop.get(b.dirKey)?.size ?? 0) >= 2 ? routeCardSharedStretchEdge(features, b.directionId, period) : undefined);
-      }
-      const edge = sharedEdgeByKey.get(b.dirKey);
-      if (edge && !b.overnightCard && !(edge.then != null && offPace.has(b.dirKey))) b.sharedEdge = { text: periodEdgeText(edge), every: edge.every, ...(edge.est?.length ? { estimated: edge.est } : {}) };
-    }
   }
 }
