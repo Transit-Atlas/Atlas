@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { processAgencyFeeds } from '../agencyFeeds.js';
+import { stampFree } from '../agencyReusePlan.js';
 import { leavingHoursIn } from '../../shared/leavingHours';
 import { emptyAgencyStopEdges } from '../../shared/stopEdges';
 
@@ -47,4 +48,18 @@ it('marks every stop-edges file whose counts leave out the buses that end, and n
     expect(Object.keys(rest).sort()).toEqual(['edges', ...(goesOn ? [] : ['fewBuses']), 'leaving', 'version']);
   }
   expect(emptyAgencyStopEdges()).toEqual({ version: 1, edges: {} });
+});
+
+// CIV-7591: an agency's files are reused only while they match, so a mark that changed between builds would send every agency's files again each time.
+it('writes the same stop-edges file, mark included, in a later build by another commit', async () => {
+  const zip = await feed();
+  const build = async (at: string, commit: string, run: string) => {
+    vi.setSystemTime(new Date(at)); vi.stubEnv('GITHUB_SHA', commit); vi.stubEnv('GITHUB_RUN_ID', run);
+    return stampFree((await processAgencyFeeds(zip, [], { slug: 'example' } as never)).stopEdgesJson!);
+  };
+  try {
+    const first = await build('2027-02-03T17:00:00Z', 'a'.repeat(40), '1');
+    expect(JSON.parse(first).ownLeaving).toBe(true);
+    expect(await build('2027-02-10T18:30:00Z', 'b'.repeat(40), '2')).toBe(first);
+  } finally { vi.unstubAllEnvs(); vi.setSystemTime(new Date('2027-02-03T17:00:00Z')); }
 });
