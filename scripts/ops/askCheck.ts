@@ -8,8 +8,9 @@
  * Records live in the git folder every worktree shares (<git common dir>/ask-checks), never in a commit.
  */
 
+import { notElsewhere } from './askCheckElsewhere';
 import { decidedProblem, liveProblem, picturesDir, type DecidedOutcome, type LiveOutcome } from './askCheckProof';
-import { readHisWords, ryanQuotes, SENTENCE_END, unquoted, WHY_OURS, type OtherQuote } from './ryanWords';
+import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
 import { flat, readMissedWords } from './ryanWordsMissed';
 
 export { ryanQuotes };
@@ -69,27 +70,18 @@ function notHisWords(words: string, option: string | undefined, record: AskRecor
   return null;
 }
 
-/**
- * CIV-7858: every sentence of the item with these words, in quotation marks or not, for a quote the reviewer found to be his. None where
- * the words also run over two sentences or lines, since that place belongs to no one sentence.
- */
-function sentencesWith(words: string, source: string): string[] {
-  const w = flat(words), times = (text: string) => w ? [...flat(text).matchAll(new RegExp(`(?<!\\S)${w}(?!\\S)`, 'g'))].length : 0;
-  const all = source.split('\n').flatMap(line => {
-    const cuts = [...unquoted(line).matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + m[0].length);
-    return [0, ...cuts].map((from, i) => line.slice(from, cuts[i]));
-  });
-  const found = all.filter(s => times(s) > 0);
-  return found.reduce((n, s) => n + times(s), 0) === times(source) ? found : [];
-}
-
 /** CIV-7687: why his words can't be set aside as being about another item, or null. Only the item's own text can point there. */
 function notAbout(q: Judged, record: AskRecord): string | null {
   if (q.result === 'FAIL') return 'it was judged as not met here';
   if (q.about === record.item) return 'that is this item';
   // The same words can be given twice, once about that item and once about this one: every sentence has to point there, and only there.
-  const given = readHisWords(record.source).his.filter(h => plain(h.words) === plain(q.words)).flatMap(h => h.sentences);
-  const sentences = given.length || !record.notTaken?.some(n => n.his === true && n.words === q.words) ? given : sentencesWith(q.words, record.source);
+  const sentences = readHisWords(record.source).his.filter(h => plain(h.words) === plain(q.words)).flatMap(h => h.sentences);
+  // CIV-7858: one the reviewer found to be his has no sentences there; the item's text is read for it, and held to more.
+  if (!sentences.length && record.notTaken?.some(n => n.his === true && n.words === q.words)) {
+    const why = notElsewhere(q.words, q.about!, { id: record.item, title: record.title, source: record.source });
+    if (why) return why;
+    return q.saw.trim() ? null : '"saw" doesn\'t say why it asks nothing here';
+  }
   const named = sentences.map(s => s.match(/\b(?:CIV|RYN)-\d+\b/g) ?? []);
   if (!named.length || named.some(n => !n.includes(q.about!))) return 'a sentence that gives it as his doesn\'t name that item';
   if (named.some(n => n.includes(record.item))) return 'a sentence that gives it as his names this item too';
