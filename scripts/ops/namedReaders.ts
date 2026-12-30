@@ -29,12 +29,15 @@ function addKinds(to: Record<string, number>, said: string | undefined): void {
     if (kind) to[kind] = (to[kind] ?? 0) + num(n);
   }
 }
+/** A timetable cloud-job-feeds.ts saved for a chat's job. From a checkout older than the counter (December 28) it is the only sign of that read. */
+const SAVED_FEED = /^\S+Z tmp\/feeds\/\S+\.zip is \S+\.zip\s*$/, FEEDS_COUNTED = 'Storage reads by cloud-job-feeds.ts: ';
 /** A run's lines on `day` (UTC), added up; null when it has none. */
 export function readsInLog(text: string, day: string): Omit<JobReads, 'job' | 'runs'> | null {
   const sum = { read: 0, write: 0, list: 0, kinds: {} as Record<string, number> };
-  let any = false;
+  let any = false, savedFeeds = 0;
   for (const line of text.split('\n')) {
     if (!line.startsWith(day)) continue;
+    if (SAVED_FEED.test(line)) { savedFeeds++; continue; }
     const chat = CHAT_JOB_READS.exec(line.slice(line.indexOf(' ') + 1));
     if (chat) { any = true; sum.read += Number(chat[1]); sum.list += Number(chat[3] ?? 0); addKinds(sum.kinds, chat[2]); continue; }
     const m = LINE.exec(line);
@@ -43,6 +46,7 @@ export function readsInLog(text: string, day: string): Omit<JobReads, 'job' | 'r
     sum.read += num(m[1]); sum.write += num(m[3]); sum.list += num(m[4]);
     addKinds(sum.kinds, m[2]);
   }
+  if (savedFeeds && !text.includes(FEEDS_COUNTED)) { any = true; sum.read += savedFeeds; addKinds(sum.kinds, `timetable zips ${savedFeeds}`); }
   return any ? sum : null;
 }
 
