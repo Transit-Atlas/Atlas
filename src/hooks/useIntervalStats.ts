@@ -231,11 +231,11 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layers, mapFilterCache]);
 
-  const stats = useMemo(() => {
+  const { stats, matchingRoutes } = useMemo(() => {
     // Do not publish a catalog-wide count while the map has not reported its first viewport.
     // Agency layers can arrive before MapLibre emits moveend, which used to make the badge
     // briefly count every loaded route instead of only routes in view (#382).
-    if (allFeatures.length === 0 || !deferredBounds) return null;
+    if (allFeatures.length === 0 || !deferredBounds) return { stats: null, matchingRoutes: undefined };
     // Scope both counts to the viewport so "on screen" and coverage stay meaningful when zoomed in.
     // Use bbox-only intersection (cached) — full vertex scans on every pan were a main-thread
     // hitch. Badge may slightly over-count L-shaped routes whose box overlaps the view.
@@ -274,13 +274,15 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
       ...(Number.isFinite(maxHeadway) ? { matchingAnyFrequency: inViewWithout({ maxHeadway: Infinity }) } : {}),
       ...(modes.size ? { matchingAnyMode: inViewWithout({ maxHeadway: Infinity, modes: new Set() }) } : {}),
     };
-    return {
+    // One entry for each route the filters keep, for the count a search narrows (CIV-8041).
+    const matchingRoutes = [...new Map(visibleRoutesOnly.map(f => { const p = f.properties as unknown as ShapeProperties; return [routeKey(p), p] as const; })).values()];
+    return { matchingRoutes, stats: {
       total: new Set(routesOnly.map(f => routeKey(f.properties as unknown as ShapeProperties))).size,
-      matching: new Set(visibleRoutesOnly.map(f => routeKey(f.properties as unknown as ShapeProperties))).size,
+      matching: matchingRoutes.length,
       ...emptyView,
       limitedService: limitedServiceByKey.size,
       limitedServiceRoutes: [...limitedServiceByKey.values()],
-    };
+    } };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allFeatures, visibleFeatures, deferredBounds, day, maxHeadway, cardIrregular]);
 
@@ -320,5 +322,5 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [agencies, day, hideLimitedService, hideSpan, modes, maxHeadway, period, hoveredBranch, selectedRoute]);
 
-  return { stats, searchMatches, searchMatchResults, searchStopMatchResults, matchesQuery, q, filteredLayers, mapFilteredLayers, routesForStop, tileFilter };
+  return { stats, matchingRoutes, searchMatches, searchMatchResults, searchStopMatchResults, matchesQuery, q, filteredLayers, mapFilteredLayers, routesForStop, tileFilter };
 }

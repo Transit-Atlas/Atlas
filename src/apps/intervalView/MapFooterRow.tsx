@@ -26,7 +26,7 @@ import { countText, percentText } from '../../../shared/numberText';
 import type { IntervalProps } from './intervalProps';
 import { useResearchCounts } from './useMapViewState';
 
-export function MapFooterRow({ footerRowRef, compareActive, contextMetric, contextYear, liveOverlay, agencies, drawnAgencySlugs, onInfoOpen, countsRowShown, isLoading, isTilesLoading, isBasemapLoading, onDemandFailedInFooter, stats, researchCounts, researchEmptyNotice, filtersEmptyShown = false, failedSlugs, phoneErrorsInRow, loadedCount, requestedCount, listedMapErrors, setListedMapErrors, phoneMapErrors, frequentServiceView, frequentServiceFrequency, nightServiceView, nightServiceFrequency, countsReady, showMapContext, mapContextRouteCount, mapContextAgencyCount, mapContextOpen, mapContextView, setMapContextView, setMapContextOpen, showMatchPercentage }: {
+export function MapFooterRow({ footerRowRef, compareActive, contextMetric, contextYear, liveOverlay, agencies, drawnAgencySlugs, onInfoOpen, countsRowShown, isLoading, isTilesLoading, isBasemapLoading, onDemandFailedInFooter, stats, searchedRouteCount, researchCounts, researchEmptyNotice, filtersEmptyShown = false, failedSlugs, phoneErrorsInRow, loadedCount, requestedCount, listedMapErrors, setListedMapErrors, phoneMapErrors, frequentServiceView, frequentServiceFrequency, nightServiceView, nightServiceFrequency, countsReady, showMapContext, mapContextRouteCount, mapContextAgencyCount, mapContextOpen, mapContextView, setMapContextView, setMapContextOpen, showMatchPercentage }: {
   footerRowRef: React.RefObject<HTMLDivElement | null>;
   compareActive: boolean;
   contextMetric: ContextMetric | null;
@@ -41,6 +41,8 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   isBasemapLoading: boolean;
   onDemandFailedInFooter: boolean;
   stats: ReturnType<typeof useIntervalStats>['stats'];
+  /** The routes of that count a typed search leaves on the map (CIV-8041). */
+  searchedRouteCount: number | null;
   researchCounts: ReturnType<typeof useResearchCounts>['researchCounts'];
   researchEmptyNotice: ReturnType<typeof useResearchCounts>['researchEmptyNotice'];
   /** CIV-5801: N147 is on the map, so the phones' N39 line stays away. */
@@ -206,8 +208,8 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                     </button>
                   ) : (
                     <>
-                      <span className={MAP_BADGE_COUNT}>{countText(stats.matching)}</span>
-                      <span className={MAP_BADGE_LABEL}>{plural(stats.matching, 'route')}</span>
+                      <span className={MAP_BADGE_COUNT}>{countText(searchedRouteCount ?? stats.matching)}</span>
+                      <span className={MAP_BADGE_LABEL}>{plural(searchedRouteCount ?? stats.matching, 'route')}</span>
                     </>
                   )}
                 </div>
