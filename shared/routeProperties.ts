@@ -185,6 +185,27 @@ export interface RouteProperties {
    * departures floor counts trips where the rider boards, not at their origin (RIPTA 60's 06:46 at stop 1340 leaves at 5:5x).
    */
   stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>>;
+  /**
+   * CIV-7626: the same count at the stops only a branch joined to the row serves (on no stopOrder): {} where every bus ends there. Read only
+   * to leave the row off a stop card in a part of the day with none; its figures and words there stay as they were.
+   */
+  stopBranchDepartures?: Record<string, Partial<Record<PeriodKey, number>>>;
+  /**
+   * CIV-7567: the row's 2 to 6 AM buses at a stop, on the day whose night they belong to (CIV-7522): the first's and last's minutes of the service day and
+   * how many, or 0. Only where they aren't the day's own list's (pipeline/stopNightDepartures.ts). null: not known, or an hour of a Saturday or Sunday holds two mornings' buses; the row stays, without a number of its own. Read by the stop card's rows only.
+   */
+  stopNightDepartures?: Record<string, readonly [number, number, number] | 0 | null>;
+  /**
+   * CIV-7567: the build counted this row's 2 to 6 AM buses by night, so a stop missing from stopNightDepartures has the day's own count. Without it
+   * (a file built before, or one put back) the stop card reads the night as it did before: SEPTA 63 lost lines at stops where buses leave.
+   */
+  nightsCounted?: true;
+  /**
+   * CIV-7567 (Strategy, 2026-12-30): at a stop with a 2 to 6 AM bus of the route the row's way, the last stops (stations where they have one) of those
+   * buses that the row's own trips don't go to; [] where they go to all of them. Only where a row that way has no
+   * such bus of its own. Read only by dropUnservedRows.
+   */
+  stopNightsElsewhere?: Record<string, string[]>;
   /** #2121: the row's own period values at each stop, from the same trips; read only where stopOwnDepartures kept a row. */
   stopOwnPeriodHeadways?: Record<string, Partial<Record<PeriodKey, number>>>;
   stopPositions?: number[];

@@ -22,7 +22,7 @@ describe('publishStopData keeps overlays lone-free (CIV-4659)', () => {
       departurePooled: null, ownMember: null, childToParent: new Map(), stopSharersFor: () => new Map(), poolKey: 'k', departureMetricMap: new Map(),
       stopDepsBySharedMember: new Map(), drawnPatternStops: () => [], stopGrade: () => null,
       stopDeparturesToward: (_ids: readonly string[], published: unknown) => { towardArgs.push(structuredClone(published)); return null; },
-      readStop: () => ({}), absorbedStopValues: () => {}, setPublishedStopTiers: () => {},
+      readStop: () => ({}), absorbedStopValues: () => new Map(), setPublishedStopTiers: () => {},
     } as unknown as StopDataPublishContext;
     publishStopData(ctx);
     return { props: feature.properties as Record<string, unknown>, towardArgs };

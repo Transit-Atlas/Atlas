@@ -27,6 +27,7 @@ import type { ValidationReport } from './validation.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import type { ProcessResult } from './process-core.js';
 import { readStopTimes } from './stopTimesView.js';
+import { signNightsOf, stampStopNightDepartures, type StopNightContext } from './stopNightDepartures.js';
 
 type Week = ReturnType<typeof readServiceWeek>;
 
@@ -46,6 +47,9 @@ export interface ResultAssemblyContext extends Omit<StretchShadowContext, 'headl
   leavingBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
   /** The periods one may leave in at a time the feed leaves blank (the same). */
   uncountedBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  /** CIV-7567: what each destination's overnight buses at a stop are counted by (stopNightDepartures.ts). */
+  tripGroupByTripId: StopDepIndex['tripGroupByTripId'];
+  absorbedShapesOf: StopNightContext['absorbedShapesOf'];
 }
 
 export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
@@ -130,6 +134,9 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
 
   // Read on processing's own week, so an expired feed's timetable is read on the week its map shows.
   const timetable = timetableWithNights(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay, dates: riderWeek?.week.dates }, watchedSpeedLegs(gtfs, options?.slug));
+  const signNights = signNightsOf(ctx.tripGroupByTripId);
+  const leaving = leavingHoursByStop(timetable, ctx.leavingBits, ctx.childToParent, stopsById, ctx.uncountedBits, signNights);
+  stampStopNightDepartures(signNights, { slots: featureStopHeadwaySlots, headsignOf: ctx.featureMetricHeadsign, absorbedShapesOf: ctx.absorbedShapesOf, childToParent: ctx.childToParent });
 
   return {
     geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features: mainFeatures, runningTimes: runningTimesJson(runningTimes), ...(runningTimePatterns.size ? { runningTimePatterns: runningTimePatternsJson(runningTimePatterns) } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.length ? { anchorWeekRoutes } : {}), ...(ordinaryService ? { ordinaryService } : {}), ...(stopped.length ? { stoppedRoutes: stopped } : {}), ...(stacked.length ? { stackedTimetables: stacked } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(gtfs.letterBranchMerges?.length ? { letterBranches: gtfs.letterBranchMerges } : {}) }),
@@ -139,7 +146,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     stopsMetaJson: JSON.stringify(stopsMeta),
     timetableJson: JSON.stringify(timetable.published.timetable),
     ...(estimatedStops ? { estimatedStops } : {}),
-    leaving: leavingHoursByStop(timetable, ctx.leavingBits, ctx.childToParent, stopsById, ctx.uncountedBits),
+    leaving,
     featureCount: mainFeatures.length,
     center,
     timezone,

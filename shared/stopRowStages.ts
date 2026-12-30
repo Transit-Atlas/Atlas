@@ -16,9 +16,12 @@ import { stopPeriodFigure, stopRowHeadway, stopRowNumber, stopRowRangeLow, stopR
 const TOWARD_MORE_OFTEN_BY = 0.8;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-export type Branch = { stopId?: string; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true };
+export type Branch = { stopId?: string; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; /** `served` before a night's own buses and a branch's own stops were read. */ listed: number; /** Every pattern's buses here are counted, and none leave in the period (CIV-7626, CIV-7567). */ noBus?: boolean; /** Overnight, listed in place of one of those (CIV-7567). */ inPlace?: true; /** Where night buses go from here that its own don't (stopNightsElsewhere). */ nightsElsewhere?: readonly string[]; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true };
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 export type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
+
+/** A route's names and agency on the card, by agency::number. */
+export type RouteHeads = Map<string, Omit<RouteMap extends Map<string, infer E> ? E : never, 'branches'>>;
 
 /**
  * CIV-6931: a row left with a bare number gets its own from / until (Branch.ownEdge), only where those words give the same number and the row
@@ -78,7 +81,7 @@ export function applyBranchReadings(routeMap: RouteMap, directionFeaturesByKey: 
   const noNumberWord = noNumberRowLabel({ nightView: false });
   for (const entry of routeMap.values()) {
     for (const b of entry.branches.values()) {
-      const reading = b.stopId ? stopBranchReading(directionFeaturesByKey.get(b.dirKey), b.stopId, period, b.offPace) : null;
+      const reading = b.stopId && !b.inPlace ? stopBranchReading(directionFeaturesByKey.get(b.dirKey), b.stopId, period, b.offPace) : null;
       if (!reading) continue;
       if (reading.leftOut) { b.paceLeftOut = b.offPaceWaits; b.slowdownWords = true; }
       // CIV-6520: a row read on its own path keeps its count of the few buses that leave this stop (The Bus P76 at 3000851, weekday evening: "1 trip from 7–8 PM").
@@ -112,7 +115,7 @@ export function poolOneDestinationRows(routeMap: RouteMap, headsignsAtStop: Map<
       // fifth-shorter rule above (CIV-3852) changes it. A row merged from several patterns doesn't: the stop's own counts are per
       // pattern, so it read one pattern's buses (RIPTA 20 at Elmwood & Reservoir: every 30/40/30 while its trips there run every
       // 15/20/15; CIV-3852, #2109).
-      if (b.ownTripsAtStop && b.patterns === 1) continue;
+      if ((b.ownTripsAtStop && b.patterns === 1) || b.inPlace) continue;
       if (b.patterns > 1 && !b.periodText && !b.overnightCard && only?.size === 1 && only.has(b.headsign ?? '')) {
         // #2109 (CIV-3852): only the departures that go to this destination where the data says which those are (short turns
         // before it left out); older data reads every trip at the stop.
@@ -123,26 +126,56 @@ export function poolOneDestinationRows(routeMap: RouteMap, headsignsAtStop: Map<
 }
 
 /**
+ * CIV-7567 (Strategy, 2026-12-30): "a line whose own count is 0 that night still stays, as it is today, where a bus of the route that people can board
+ * leaves the stop that way that night, no line on the card names the place where that bus ends, and the route has no line without a destination
+ * on the card". LA Metro 51 at 5506, Saturday: Avalon Station's line is all that shows the 2:22 and 3:22 AM buses to Avalon / Florence.
+ */
+export function hidesNightBuses(b: Pick<Branch, 'directionId' | 'nightsElsewhere'>, left: readonly Branch[]): boolean {
+  const unnamed = left.filter(x => x.directionId === b.directionId && x.nightsElsewhere).reduce((ends, x) => ends.filter(end => x.nightsElsewhere!.includes(end)), b.nightsElsewhere ?? []);
+  return left.length > 0 && unnamed.length > 0;
+}
+
+/**
  * CIV-3861: a destination none of whose patterns has trips at the stop in the period gets no row (Ryan, 2026-11-03: a route
  * with no trips here in the period is left off the card). Older data passes the route's own service check: Sonoma County 20
  * at Santa Rosa Transit Mall read "every 60" late and overnight with no buses. The other rows read exactly as before, and so
  * does every Shared stretch line: where leaving a row off would change or drop a direction's line (the card's, with its two-row
  * test, or the route's), the rows stay as they are (CTA 146 toward Solidarity Dr at Roosevelt, midday, keeps "every 10").
+ * CIV-7626, CIV-7567: never a row whose own buses are counted here and none leave (CTA 24, 53, 60: "Irregular"). Returns the routes that lost their
+ * last row this way, each with the rows it would have kept: none where the card wouldn't have listed it (Wichita 77).
  */
-export function dropUnservedRows(routeMap: RouteMap, period: TimePeriod): void {
+export function dropUnservedRows(routeMap: RouteMap, period: TimePeriod, heads: RouteHeads): RouteMap {
+  const dropped: RouteMap = new Map();
   const directionLine = (list: Branch[]) => (list.length > 1 ? stopRouteLineHeadway(list as StopBranch[], period) : null);
   const routeLine = (list: Branch[]) => (list.length > 0 ? stopRouteLineHeadway(list as StopBranch[], period) : null);
-  for (const [name, entry] of routeMap) {
-    const all = [...entry.branches.values()];
-    if (!all.some(b => b.served === 0)) continue;
+  const served = (all: Branch[], by: 'served' | 'listed' = 'served'): Branch[] => {
+    if (all.length > 0 && !all.some(b => b[by] === 0)) return all;
     const kept = all.filter(b => {
-      if (b.served > 0) return true;
+      if (b[by] > 0) return true;
       const dir = all.filter(x => x.directionId === b.directionId);
-      const dirServed = dir.filter(x => x.served > 0);
+      const dirServed = dir.filter(x => x[by] > 0);
       return directionLine(dir) !== directionLine(dirServed) || routeLine(dir) !== routeLine(dirServed);
     });
-    const final = kept.length < all.length && routeLine(kept) !== routeLine(all) ? all : kept;
+    return kept.length < all.length && routeLine(kept) !== routeLine(all) ? all : kept;
+  };
+  for (const [name, entry] of routeMap) {
+    const hasOwnRow = () => [...entry.branches.values()].some(b => b.rKey.startsWith(`${entry.agencySlug}::`));
+    const had = hasOwnRow(), asDrawn = new Map(entry.branches);
+    const idle = [...entry.branches].filter(([, b]) => b.served === 0 && b.noBus), left = [...entry.branches.values()].filter(b => b.served !== 0 || !b.noBus);
+    for (const [key, b] of idle) {
+      if (hidesNightBuses(b, left)) b.served = b.listed;
+      else entry.branches.delete(key);
+    }
+    if (entry.branches.size === 0 && asDrawn.size > 0) {
+      const rows = served([...asDrawn.values()], 'listed');
+      dropped.set(name, { ...entry, branches: new Map([...asDrawn].filter(([, b]) => rows.includes(b))) });
+    }
+    // Where another agency's rows under the same number are all that is left, the line takes that agency's name (Bee-Line 1 and Metro-North at Tarrytown).
+    const other = [...entry.branches.values()][0];
+    if (had && other && !hasOwnRow()) Object.assign(entry, heads.get(`${other.rKey.split('::')[0]}::${name}`));
+    const final = served([...entry.branches.values()]);
     for (const [key, b] of entry.branches) if (!final.includes(b)) entry.branches.delete(key);
     if (entry.branches.size === 0) routeMap.delete(name);
   }
+  return dropped;
 }

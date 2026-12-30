@@ -1,6 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { stretchRowWithoutOwnTrips } from './ownDepartures';
+import { ownOvernightTripsAt, readsNightCounts } from './stopOvernightOwn';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 
 /** The stop card's own-trips tests for one row at a stop and its siblings (moved from stopRoutes for its size cap). */
@@ -51,8 +52,11 @@ export function keptByOwnTripsAtStop(p: ShapeProperties, period: PeriodKey, sibl
  * their own value published there, but which reads no service of its own on the route card (a variant pattern): SEPTA 98 at stop
  * 246, weekday midday, has 12 buses toward Norristown Transit Center, all on a variant, and the card listed only Blue Bell.
  * Read after every other feature, and only where its direction has no served row.
+ * CIV-7567: overnight, any such destination with a bus here, since the direction's other rows with no bus are left off: CTA 4 at stop
+ * 18241, weekday, listed State & Washington ("every 33 min", none go there then), never the 7 buses to Columbus & Randolph.
  */
 export function variantOwnTripsRow(p: ShapeProperties, period: TimePeriod, siblingIds: Set<string>): boolean {
-  return period !== 'all' && period !== 'overnight' && p.stretchRole === 'variant'
+  if (period === 'overnight') return readsNightCounts(p, period) && [...siblingIds].some(id => ownOvernightTripsAt(p, period, id) && !noRowBusesLeave(p, id));
+  return period !== 'all' && p.stretchRole === 'variant'
     && !fewOwnTripsAtStop(p, period, siblingIds) && keptByOwnTripsAtStop(p, period as PeriodKey, siblingIds);
 }

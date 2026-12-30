@@ -33,8 +33,8 @@ export interface TimetableWeek { referenceDate: string; byDay: ReadonlyMap<DayNa
 
 /** CIV-7449: the lists a trip is on, for the shared night function (serviceNight.ts): the published day types' own bits, then the real Monday and Friday. */
 export const LIST_BIT = { ...DAY_BIT, Monday: 8, Friday: 16 } as const satisfies Record<TripList, number>;
-/** Trips as the timetable holds them, with what only the build reads: each trip's lists (LIST_BIT), and where one has only closed stops left. */
-export interface ListedTrips { timetable: Timetable; lists: number[]; closedFrom: Map<number, number> }
+/** Trips as the timetable holds them, with what only the build reads: each trip's lists (LIST_BIT), where one has only closed stops left, and its ID in the feed. */
+export interface ListedTrips { timetable: Timetable; lists: number[]; closedFrom: Map<number, number>; ids?: string[] }
 
 /**
  * The published timetable, and beside it the trips it has no room for that a night needs: those of the real Monday that set off before
@@ -74,7 +74,7 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
 
   const newSet = () => ({
     places: [] as string[], placeIdx: new Map<string, number>(), routes: [] as Array<[string, string]>, routeIdx: new Map<string, number>(), headsigns: [] as string[], headsignIdx: new Map<string, number>(),
-    out: [] as Timetable['trips'], lists: [] as number[],
+    out: [] as Timetable['trips'], lists: [] as number[], ids: [] as string[],
     // CIV-7449: where a trip has only closed stops left, by trip.
     closedFrom: new Map<number, number>(),
     // CIV-3557: legs a reported feed problem names (watchedTripFlags.ts), as [trip, from position, to position, minutes, km].
@@ -134,6 +134,7 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
       for (const v of visits) flat.push(idx(placeIdx, v.place, () => places.push(v.place)), v.dep! + shift, v.arr! + shift);
       out.push(km == null ? [r, h, mask, flat] : [r, h, mask, flat, km]);
       set.lists.push(lists);
+      set.ids.push(t.trip_id);
       tripDirections.push(Number.isFinite(dir) ? dir : 0);
       visits.forEach((v, pos) => { if ((childrenOf.get(v.place)?.size ?? 0) > 1) (childStops[v.stop] ??= []).push(out.length - 1, pos); });
       visits.forEach((v, pos) => { if (v.noPickup && pos < visits.length - 1) noPickup.push(out.length - 1, pos); });
@@ -147,7 +148,7 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
       }
     }
   }
-  const listed = ({ places, routes, headsigns, out, flagged, childStops, noPickup, estimated, tripDirections, lists, closedFrom }: ReturnType<typeof newSet>): ListedTrips => ({ lists, closedFrom, timetable:
+  const listed = ({ places, routes, headsigns, out, flagged, childStops, noPickup, estimated, tripDirections, lists, ids, closedFrom }: ReturnType<typeof newSet>): ListedTrips => ({ lists, ids, closedFrom, timetable:
     { v: TIMETABLE_VERSION, referenceDate, days, ...(datesRead ? { datesRead } : {}), places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), ...(estimated.length ? { estimated } : {}) } });
   const runs = (day: DayName) => trips.some(t => byDay.get(day)?.has(t.service_id));
   const feedDays = new Set<TripList>([...(days.Weekday ? ['Weekday' as const] : []), ...(['Saturday', 'Sunday', 'Monday', 'Friday'] as const).filter(runs)]);
