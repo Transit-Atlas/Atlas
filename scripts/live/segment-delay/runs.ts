@@ -1,4 +1,5 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): runs. Runs when the entry imports it; code moved verbatim.
+import { studyTrace } from './study-trace.js';
 import type { SwapOutcome } from '../../../shared/routeMetrics.js';
 import { speedStretches, speedTraversals, type SpeedStretch, type SpeedTraversal } from '../../../shared/liveSpeed.js';
 import { readFileSync, readdirSync } from 'fs';
@@ -213,6 +214,7 @@ for (const [key, samples] of runs) {
     // Terminal "passes" are layover arrivals, so the arrival moment would fake early cars.
     const deps = stopTimes.departures.flat();
     const firstDeparture = deps[0];
+    studyTrace({ date: runDate, rawTripId, vehicleId, run, projected, pattern, times, deps, base: serviceDayStart(runDate) });
     if (firstDeparture && times.length) {
       const svcDate = runDate;
       const base = serviceDayStart(svcDate);

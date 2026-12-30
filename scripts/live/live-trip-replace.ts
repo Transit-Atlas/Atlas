@@ -15,7 +15,7 @@
  */
 import '../../shared/count-reads.mjs';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { CopyObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
@@ -164,6 +164,7 @@ const line = (c: ReturnType<typeof compareDay>) => {
 
 type Say = (line: string) => void;
 
+const TARGETS: { date: string; tripId: string; vehicleId: string | null; at: number; stop: string; kind: string }[] = [];
 /** Study only: where each thing a day lost went. Counts, clock times and places in a trip; no names or ids. */
 export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: ReadonlyMap<string, TripRecordDay>): string[] {
   const id = (t: { route: string; tripId: string }) => `${t.route}|${t.tripId}`, out: string[] = [];
@@ -216,6 +217,11 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
     const [from, to] = reached(n), loose = was.unmatched.some(u => u.vehicleId === n.vehicleId && u.firstT <= to && u.lastT >= from), other = was.trips.some(t => t.vehicleId === n.vehicleId && reached(t)[0] <= to && reached(t)[1] >= from);
     out.push(`new trip: ${n.stops.length} stops ${clock(from)} to ${clock(to)}, ${Math.round(n.stops[0]?.[2] ?? 0)} s late at its first; the saved day had its bus ${loose ? 'on a run without a timetable trip' : other ? 'on another trip' : 'nowhere'} then`);
   }
+  if (process.env.LIVE_STUDY_TARGETS) for (const [k, ts] of a) {
+    const pairs = ownRuns(ts, b.get(k) ?? []), put = (t: TripRecordTrip, s: readonly [string, number, number], kind: string) => TARGETS.push({ date: was.date, tripId: t.tripId, vehicleId: t.vehicleId, at: s[1], stop: s[0], kind });
+    for (const t of ts.filter(t => !pairs.some(p => p[0] === t))) if (t.stops.length < 3) put(t, t.stops[0], 'trip gone');
+    for (const [t, n] of pairs) { const has = new Set(n.stops.map(s => s[0])); for (const s of t.stops) if (!has.has(s[0])) put(t, s, 'stop gone'); }
+  }
   if (lostStops.size) out.unshift(`lost with nothing gained: ${lostStops.size} different stops on ${new Set([...lostStops.keys()].map(x => x.split('|')[0])).size} routes; the most at one stop ${Math.max(...lostStops.values())}`);
   return [...[...kinds].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} x ${k}`), ...out.slice(0, 40)];
 }
@@ -231,6 +237,7 @@ export async function compare(store: Store, slug: string, dir: string, say: Say)
     say(`${o.date}: ${line(c)}`);
     if (c.smaller) for (const l of traceLosses(parse(await store.get(o.key)), next, now)) say(`${o.date} why: ${l}`);
   }
+  if (process.env.LIVE_STUDY_TARGETS) { writeFileSync(process.env.LIVE_STUDY_TARGETS, JSON.stringify(TARGETS.slice(0, 60))); say(`${TARGETS.length} lost stops and one-stop trips to follow`); }
   say(`${old.length} saved days compared, ${smaller} that lost something, ${old.filter(o => !now.has(o.date)).length} with no new file; code ${codeOf(now, old.map(o => o.date))}`);
 }
 

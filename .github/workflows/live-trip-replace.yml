@@ -26,6 +26,10 @@ on:
         description: 'The agencies'' numbers, as a list.'
         required: false
         default: '[1,2,3,4,5,6,7,8,9,10,11,12,13]'
+      follow:
+        description: 'study only: follow each lost stop through the code'
+        type: boolean
+        default: false
       codes:
         description: 'replace: number:code for each agency, from the compare run.'
         required: false
@@ -57,6 +61,7 @@ jobs:
         n: ${{ fromJSON(inputs.agencies) }}
     env:
       N: ${{ matrix.n }}
+      FOLLOW: ${{ inputs.follow }}
       MODE: ${{ inputs.mode }}
       CODES: ${{ inputs.codes }}
       SMALLER: ${{ inputs.smaller }}
@@ -102,7 +107,13 @@ jobs:
           if [ "$days" -gt 56 ]; then echo "agency $N: its old days span $days days, and at most 56 can be built at once; nothing was built or replaced"; exit 1; fi
           LABEL="agency $N" DAYS="$days" THROUGH="$last" TRIP_RECORD_AGAIN=1 bash scripts/live/live-trip-record.sh "$agency" < /dev/null
           if [ "$MODE" = compare ]; then
+            export LIVE_STUDY_TARGETS="$RUNNER_TEMP/targets.json" LIVE_STUDY_OUT="$RUNNER_TEMP/followed.txt"; : > "$LIVE_STUDY_OUT"
             npx tsx scripts/live/live-trip-replace.ts compare "$N" --new "$LIVE_DATA/trips-out"
+            # Study branch only: the recordings and timetables are here, so the analysis runs again and follows each lost stop.
+            if [ "$FOLLOW" = true ]; then
+              LIVE_SET_ASIDE_REPORT="$LIVE_DATA/review/timetable-match.json" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS=1 bash scripts/live/live-analyze.sh all --agency "$agency" --days "$((days + 1))" > "$RUNNER_TEMP/again.log" 2>&1 || echo "agency $N: the second analysis failed"
+              sed "s/^/agency $N follow: /" "$LIVE_STUDY_OUT"
+            fi
           else
             code="$(tr ',' '\n' <<< "$CODES" | sed -n "s/^$N://p")"
             npx tsx scripts/live/live-trip-replace.ts replace "$N" --new "$LIVE_DATA/trips-out" --code "$code" --smaller "$SMALLER"
