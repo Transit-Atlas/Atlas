@@ -7,7 +7,7 @@ import type { LeavingHoursByStop } from '../../../shared/leavingHours';
 import { stopRoutePeriodBit } from '../../../shared/stopRoutePeriods';
 import { buildStopRoutes, stopRoutePeriodBits } from '../../../shared/stopRoutes';
 
-const build = (file: string, slug: string, route: string, stops: string[], period: 'overnight' | 'late', day: 'Weekday' | 'Saturday' | 'Sunday' = 'Weekday', hours?: LeavingHoursByStop, change?: (row: Record<string, any>) => void) => {
+const build = (file: string, slug: string, route: string, stops: string[], period: 'overnight' | 'late', day: 'Weekday' | 'Saturday' | 'Sunday' = 'Weekday', hours?: LeavingHoursByStop, change?: (row: Record<string, any>) => void, partOfStation = false) => {
   const { features, leaving } = JSON.parse(readFileSync(resolve(__dirname, 'fixtures', file), 'utf8')) as { features: GeoJSON.Feature[]; leaving?: LeavingHoursByStop };
   const saved = hours ?? leaving;
   if (change) for (const f of features) change(f.properties!);
@@ -16,7 +16,7 @@ const build = (file: string, slug: string, route: string, stops: string[], perio
   return buildStopRoutes({
     siblingIdsByAgency: { [slug]: new Set(stops) }, routesByAgency: { [slug]: ids },
     routePeriodBitsByAgency: { [slug]: stopRoutePeriodBits(points as never) },
-    layers: { [slug]: { type: 'FeatureCollection', features } as GeoJSON.FeatureCollection }, day, period, ...(saved ? { leavingByAgency: { [slug]: { hours: saved, stationOf: (id: string) => points.find(p => p.stopId === id)?.parentStation } } } : {}),
+    layers: { [slug]: { type: 'FeatureCollection', features } as GeoJSON.FeatureCollection }, day, period, ...(saved || partOfStation ? { leavingByAgency: { [slug]: { hours: saved, stationOf: (id: string) => points.find(p => p.stopId === id)?.parentStation } } } : {}),
   }).filter(r => r.shortName === route).flatMap(r => (r.noNumber ? [['the route', r.noNumber.text.replace(/\u2060/g, '').replace(/\u00a0/g, ' ')]] : r.branches.map(b => [b.headsign, b.rowHeadway ?? b.tripsText?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ') ?? null])));
 };
 
@@ -73,6 +73,16 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
   it('OC Transpo 75 at 3011_stn, Saturday, never lists Cambrian, and keeps Barrhaven Centre', () => {
     const signs = build('octranspo-75-3011_stn-saturday-7567.json', 'octranspo', '75', ['3011_stn', '9944', '9947'], 'overnight', 'Saturday').map(([sign]) => sign);
     expect(signs).toEqual(['Barrhaven Centre']);
+  });
+  // The file counts Barrhaven Centre's buses there on the station's record and on no bay, and a bay's card doesn't read that record: the line went from 17
+  // bays' cards while its buses ran. Where the station has none either, it still goes.
+  it.each([
+    ['Lincoln Fields', '3014_stn', ['160', '2452', '4042', '5520', '9487', '10159', '10160', '10161', '10162']],
+    ["Tunney's Pasture", '3011_stn', ['9942', '9943', '9944', '9945', '9946', '9947', '9948', 'NA998']],
+  ] as const)('OC Transpo 75 at a bay of %s keeps the destination whose buses only the station\'s record counts', (_, station, bays) => {
+    const signs = (change?: (p: Record<string, any>) => void) => build('octranspo-75-bays-weekday-7567.json', 'octranspo', '75', [...bays], 'overnight', 'Weekday', undefined, change, true).map(([sign]) => sign);
+    expect(signs()).toContain('Barrhaven Centre');
+    expect(signs(p => { if (p.headsign === 'Barrhaven Centre') p.stopOwnDepartures[station].overnight = 0; })).not.toContain('Barrhaven Centre');
   });
   it('CTA 62 at 326, Sunday, keeps the route\'s own line', () => {
     expect(build('cta-62-326-sunday-7567.json', 'cta', '62', ['326'], 'overnight', 'Sunday')).toEqual([['the route', 'Irregular']]);

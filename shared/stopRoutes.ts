@@ -154,6 +154,17 @@ function inPlaceWords(p: ShapeProperties, stopId: string, siblingIds: ReadonlySe
 }
 
 /**
+ * CIV-7567: whether the row's buses in the period are counted on the station's own record, which this card doesn't read. The file doesn't say
+ * which bay they leave from, so a bay's own 0 proves nothing: OC Transpo 75 to Barrhaven Centre, weekday 2 to 6 AM, has 6 buses at
+ * Lincoln Fields and none on any bay, and its line went from all 9 bays' cards.
+ */
+function busesOnStationOnly(p: ShapeProperties, period: TimePeriod, station: string | null | undefined, siblingIds: ReadonlySet<string>): boolean {
+  if (!station || siblingIds.has(station) || period === 'all') return false;
+  const night = nightTripsAt(p, period, station);
+  return night === null || (night ?? ownTripsAtStop(p, station, period as PeriodKey) ?? branchTripsAtStop(p, station, period as PeriodKey) ?? 0) > 0;
+}
+
+/**
  * CIV-5405: the data counts the row's own buses at the stop, or its first and last bus there, and has none in the period at any of
  * the stop's points the row serves. Firm, unlike noTripsAtStopInPeriod's older-data guess, so no words keep the row: CTA 125 to
  * Mies Van Der Rohe & Pearson at stop 4626, weekday midday, read "every 16 min until 9:33 AM" where only Chestnut's buses come.
@@ -163,9 +174,10 @@ function inPlaceWords(p: ShapeProperties, stopId: string, siblingIds: ReadonlySe
  * "every 42 min" for three destinations from 2 to 6 AM, and none of their buses come after 11:23 PM. A night's last buses can be on the next
  * day's list, so nightTripsAt is read first: SEPTA 63 to Overbrook Rail Station at 24439, Sunday, has four from 4:22 AM.
  */
-function noOwnTripsHere(p: ShapeProperties, period: TimePeriod, siblingIds: ReadonlySet<string>): boolean {
+function noOwnTripsHere(p: ShapeProperties, period: TimePeriod, siblingIds: ReadonlySet<string>, stationOf?: (stopId: string) => string | null | undefined): boolean {
   if (period === 'all' || (period === 'overnight' && !readsNightCounts(p, period))) return false;
   const here = [...siblingIds].filter(id => p.stopHeadways?.[id] != null || p.stopBranchDepartures?.[id] != null);
+  if (stationOf && here.length > 0 && !noOwnTripsByDay(p, period, siblingIds) && here.some(id => busesOnStationOnly(p, period, stationOf(id), siblingIds))) return false;
   return here.length > 0 && here.every(id => !stopRowKeptAsMain(p, period, id) && (nightTripsAt(p, period, id) !== undefined ? nightTripsAt(p, period, id) : ownTripsAtStop(p, id, period as PeriodKey) ?? branchTripsAtStop(p, id, period as PeriodKey) ?? p.stopPeriodEdges?.[id]?.[period as PeriodKey]?.[2]) === 0);
 }
 
@@ -396,6 +408,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   for (const [slug, fc] of Object.entries(layers)) {
     const siblingIds = siblingIdsByAgency[slug] || new Set<string>();
     if (siblingIds.size === 0) continue;
+    const stationAt = leavingByAgency?.[slug]?.stationOf;
 
     // Get all routeIds served by any sibling stop in this agency directly from currentStop.routesByAgency
     const routeIds = routesByAgency[slug] || new Set<string>();
@@ -454,7 +467,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       if (skip != null) continue;
       // CIV-7591: none of its buses leave here, so there is no line: Dayton 16 to Downtown at 3068, weekday 3-7 PM, read "Irregular" for one that ends.
       // Overnight it stays for now: the destinations whose buses do come are listed in its place (CIV-7567).
-      if (p !== published && period !== 'overnight' && noOwnTripsHere(p, period, siblingIds) && ![...(lone.get(loneKey(slug, p))?.minutes ?? [])].some(m => isHourInPeriod(Math.floor(m / 60), period as PeriodKey))) continue;
+      if (p !== published && period !== 'overnight' && noOwnTripsHere(p, period, siblingIds, stationAt) && ![...(lone.get(loneKey(slug, p))?.minutes ?? [])].some(m => isHourInPeriod(Math.floor(m / 60), period as PeriodKey))) continue;
       const ownAtStop = stopRowSkipReason(published, period, { routeIds, day, periodText, keepLine, trips }) === 'ownless-row';
       if (ownAtStop && !late.has(f)) { late.add(f); queue.push(f); continue; }
 
@@ -522,7 +535,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       const tripsText = period === 'all' ? undefined : inPlace ? inPlaceWords(p, matchingStopId, siblingIds, [...(lone.get(loneKey(slug, p))?.minutes ?? [])], leavingByAgency?.[slug], published) : noNumberWords(p, matchingStopId, period, siblingIds, [...(lone.get(loneKey(slug, p))?.minutes ?? [])], published);
       const namesTrips = tripsText !== noNumberRowLabel({ nightView: false });
       const named = periodText || (keepLine && namesTrips) || (period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined);
-      const servedAt = (row: ShapeProperties, sId: string, kept = false) => !noOwnTripsHere(row, period, siblingIds) && (named || kept || !noTripsAtStopInPeriod(row, sId, period));
+      const servedAt = (row: ShapeProperties, sId: string, kept = false) => !noOwnTripsHere(row, period, siblingIds, stationAt) && (named || kept || !noTripsAtStopInPeriod(row, sId, period));
       const listedStop = asPublished?.matchingStopId ?? matchingStopId;
       const served = servedAt(p, matchingStopId, match.kept) && (!asPublished || servedAt(published, listedStop)) ? 1 : 0;
       const listed = !inPlace && !noOwnTripsByDay(published, period, siblingIds) && (named || !noTripsAtStopInPeriod(published, listedStop, period, false)) ? 1 : 0;
@@ -613,7 +626,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       read.add(p);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
-      const noBus = !served && existing?.noBus !== false && noOwnTripsHere(p, period, siblingIds);
+      const noBus = !served && existing?.noBus !== false && noOwnTripsHere(p, period, siblingIds, stationAt);
       const elsewhere = period === 'overnight' ? [...siblingIds].flatMap(id => p.stopNightsElsewhere?.[id] ?? []) : [];
       // One of its patterns going there is enough to name it.
       const nightsElsewhere = !(period === 'overnight' && [...siblingIds].some(id => p.stopNightsElsewhere?.[id])) ? existing?.nightsElsewhere : existing?.nightsElsewhere ? elsewhere.filter(end => existing.nightsElsewhere!.includes(end)) : elsewhere;
