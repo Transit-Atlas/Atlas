@@ -33,6 +33,11 @@ describe('the periods a row\'s trips leave stops in (CIV-6822)', () => {
     expect(mark([row('Monday')], [['t']], ['t'], trip('t', [880, 895, 905]))).toEqual([['midday']]);
     expect(mark([row('Monday')], [['t']], ['t'], trip('t', [880, 905, 910], [2]))).toEqual([['midday']]);
   });
+  it('counts no stop that only lets riders off: the last RTC 550 to Sainte-Foy takes no one after 8:38 AM and calls until 9:06 (CIV-7013)', () => {
+    const lastBus = (offOnly: number[]) => trip('t', [487, 518, 540, 544, 546]).map((st, i) => ({ ...st, ...(offOnly.includes(i) ? { pickup_type: '1', drop_off_type: '0' } : {}) }));
+    expect(mark([row('Monday')], [['t']], ['t'], lastBus([2, 3, 4]))).toEqual([['amPeak']]);
+    expect(mark([row('Monday')], [['t']], ['t'], lastBus([2, 4]))).toEqual([['amPeak', 'midday']]); // boards at 9:04, the stop before the last
+  });
   it('moves a frequency-based trip to each of its starts', () => {
     expect(mark([row('Monday')], [['t__freq_0', 't__freq_1']], ['t__freq_0', 't__freq_1'], trip('t', [0, 10, 20]), { t__freq_0: 895, t__freq_1: 1200 })).toEqual([['midday', 'pmPeak', 'evening']]);
   });
