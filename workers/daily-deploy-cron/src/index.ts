@@ -22,7 +22,7 @@
  * CIV-6370: every other timed workflow starts here too, at its time (src/timedJobs.ts): GitHub's scheduler stalled again
  * for 17+ hours from 23:06 UTC on 2026-12-17.
  *
- * CIV-7965: a start GitHub fails to answer is tried again within the minute; one it refuses (the workflow is switched off, the
+ * CIV-7965: a deploy between mornings (or a check) GitHub fails to answer is tried again within the minute; one it refuses (the workflow is switched off, the
  * token is bad) is not. The watch above starts, or reports, any job here that still has no run half an hour after its time.
  *
  * Secret (wrangler secret put GITHUB_DISPATCH_TOKEN): a fine-grained token for Transit-Atlas/Atlas with Actions: read and
@@ -66,6 +66,9 @@ function headers(env: Env): HeadersInit {
 
 /** Waits before the second and third tries of a start GitHub failed to answer (CIV-7965). */
 export const RETRY_WAITS_MS = [10_000, 30_000] as const;
+/** The only jobs tried again here: a second run of one does no harm. The rest, the Monday refresh and the morning deploy
+ * among them, get one try, because GitHub could have started the run and lost the answer; the watch starts a missed one. */
+const TRY_AGAIN: ReadonlySet<string> = new Set([DEPLOY_BETWEEN, UPTIME_CHECK, SCHEDULE_WATCH]);
 type Wait = (ms: number) => Promise<void>;
 const sleep: Wait = ms => new Promise(done => { setTimeout(done, ms); });
 
@@ -79,15 +82,15 @@ async function startedSince(env: Env, workflow: string, since: number, fetcher: 
 }
 
 /**
- * Starts a workflow on main. A failure on GitHub's side (no answer, 5xx, a rate limit) is tried again, after checking the
- * failed try started nothing. Throws on any other answer but 204, and when the last try fails, so the cron run shows as
+ * Starts a workflow on main. For the TRY_AGAIN jobs, a failure on GitHub's side (no answer, 5xx, a rate limit) is tried
+ * again, after checking the failed try started nothing. Throws on any other answer but 204, and when the last try fails, so the cron run shows as
  * failed in Cloudflare; the watch (scripts/ops/schedule-watch.ts) then starts the job or reports it.
  */
 async function dispatch(env: Env, workflow: string, inputs: Record<string, string> | undefined, fetcher: typeof fetch, wait: Wait = sleep): Promise<void> {
   if (!env.GITHUB_DISPATCH_TOKEN) throw new Error('GITHUB_DISPATCH_TOKEN is not set');
   const began = Date.now() - 5_000; // GitHub's clock may be a little behind
   let problem = '';
-  for (let tries = 0; tries <= RETRY_WAITS_MS.length; tries++) {
+  for (let tries = 0; tries <= (TRY_AGAIN.has(workflow) ? RETRY_WAITS_MS.length : 0); tries++) {
     if (tries > 0) {
       await wait(RETRY_WAITS_MS[tries - 1]);
       const started = await startedSince(env, workflow, began, fetcher);
@@ -113,7 +116,7 @@ async function dispatch(env: Env, workflow: string, inputs: Record<string, strin
   throw new Error(problem);
 }
 
-export const dispatchDailyDeploy = (env: Env, fetcher: typeof fetch = fetch, wait?: Wait) => dispatch(env, DAILY_DEPLOY, undefined, fetcher, wait);
+export const dispatchDailyDeploy = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, DAILY_DEPLOY, undefined, fetcher);
 
 /** A real check (dry_run false): a dispatched run defaults to a dry run, which posts nothing. */
 export const dispatchUptimeCheck = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, UPTIME_CHECK, { dry_run: 'false' }, fetcher);
@@ -122,7 +125,7 @@ export const dispatchUptimeCheck = (env: Env, fetcher: typeof fetch = fetch) => 
 export const dispatchRefreshMonday = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, REFRESH_MONDAY, { dry_run: 'false' }, fetcher);
 
 /** For real (dry_run false): a dispatched run defaults to a dry run, which deploys nothing. */
-export const dispatchDeployBetween = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, DEPLOY_BETWEEN, { dry_run: 'false' }, fetcher);
+export const dispatchDeployBetween = (env: Env, fetcher: typeof fetch = fetch, wait?: Wait) => dispatch(env, DEPLOY_BETWEEN, { dry_run: 'false' }, fetcher, wait);
 
 /** For real (dry_run false): a dispatched run defaults to a dry run, which starts and posts nothing. */
 export const dispatchScheduleWatch = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, SCHEDULE_WATCH, { dry_run: 'false' }, fetcher);

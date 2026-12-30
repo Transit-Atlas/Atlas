@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CRON_QUIET_HOURS, MISSED_GRACE_MINUTES, SCHEDULE_ISSUE_TITLE, WATCHED_JOBS, cronQuiet, jobsToStart, scheduleIssueBody, startMissed, watchMarks, type Run } from '../ops/schedule-watch';
-import worker, { SCHEDULE_WATCH_MINUTE, dispatchDailyDeploy, dispatchScheduleWatch, workflowsFor } from '../../workers/daily-deploy-cron/src/index';
+import worker, { SCHEDULE_WATCH_MINUTE, dispatchDeployBetween, dispatchScheduleWatch, workflowsFor } from '../../workers/daily-deploy-cron/src/index';
 import { TIMED_JOBS, lastDue } from '../../workers/daily-deploy-cron/src/timedJobs';
 
 const at = (h: number, m = 0, day = 17) => Date.UTC(2026, 11, day, h, m);
@@ -161,7 +161,7 @@ describe('a missed start reports itself (CIV-7965)', () => {
         if (next instanceof Error) throw next;
         return next;
       }) as unknown as typeof fetch;
-      const error = await dispatchDailyDeploy({ GITHUB_DISPATCH_TOKEN: 't' }, fetcher, async ms => { waits.push(ms); }).then(() => null, (e: Error) => e.message);
+      const error = await dispatchDeployBetween({ GITHUB_DISPATCH_TOKEN: 't' }, fetcher, async ms => { waits.push(ms); }).then(() => null, (e: Error) => e.message);
       return { calls, waits, error };
     };
     const none = () => answer(200, { total_count: 0 });
@@ -184,12 +184,12 @@ describe('a missed start reports itself (CIV-7965)', () => {
   });
 
   // The one way a retry could do harm: the failed answer hid a start that worked. A pretend GitHub starts the run, then
-  // answers 502 or drops the call; the real cron handler, then the watch half an hour later, must leave it at one run.
+  // answers 502, drops the call, or leaves the run out of its list; the real cron handler, then the watch half an hour later, must leave it at one run.
   describe('a start whose answer was lost is never repeated', () => {
     afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
     const monday = (h: number) => Date.UTC(2027, 0, 4, h, 5);
     const cases = [[refresh, monday(6)], [morning, monday(10)], [between, monday(17)]] as const;
-    const fire = async (workflow: string, due: number, lose: 'answer' | 'call' | 'both the answer and the list') => {
+    const fire = async (workflow: string, due: number, lose: 'answer' | 'call' | 'both the answer and the list' | 'answer, and the list is late') => {
       vi.useFakeTimers({ now: due });
       const begun: Run[] = [];
       vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -200,25 +200,31 @@ describe('a missed start reports itself (CIV-7965)', () => {
           return answer(502);
         }
         const since = Date.parse(new URL(url).searchParams.get('created')!.slice(2));
-        return lose === 'both the answer and the list' ? answer(503) : answer(200, { total_count: begun.filter(r => Date.parse(r.created_at) >= since).length });
+        return lose === 'both the answer and the list' ? answer(503) : answer(200, { total_count: lose === 'answer, and the list is late' ? 0 : begun.filter(r => Date.parse(r.created_at) >= since).length });
       });
       const done = Promise.resolve(worker.scheduled({ scheduledTime: due } as ScheduledController, { GITHUB_DISPATCH_TOKEN: 't' })).then(() => 'ok', () => 'failed');
       await vi.advanceTimersByTimeAsync(60_000);
       return { begun, cron: await done };
     };
 
-    it.each(cases)('%s: one run when the answer or the call is lost', async (workflow, due) => {
-      for (const lose of ['answer', 'call'] as const) {
+    const watched = (workflow: string, seen: Run[], due: number) => jobsToStart(WATCHED_JOBS.filter(j => j.workflow === workflow), runs({ [workflow]: seen }), due + 30 * 60_000);
+
+    it.each(cases)('%s: one run whichever way the answer is lost, and the watch leaves it at one', async (workflow, due) => {
+      for (const lose of ['answer', 'call', 'both the answer and the list'] as const) {
         const { begun, cron } = await fire(workflow, due, lose);
-        expect([lose, begun.length, cron]).toEqual([lose, 1, 'ok']);
+        const seenItRun = workflow === between && lose !== 'both the answer and the list';
+        expect([lose, begun.length, cron]).toEqual([lose, 1, seenItRun ? 'ok' : 'failed']);
+        expect(watched(workflow, begun, due)).toEqual([]);
       }
+      expect(watched(workflow, [], due)).toHaveLength(1);
     });
 
-    it.each(cases)('%s: still one run when GitHub cannot list its runs either, and the watch sees it', async (workflow, due) => {
-      const { begun, cron } = await fire(workflow, due, 'both the answer and the list');
-      expect([begun.length, cron]).toEqual([1, 'failed']);
-      expect(jobsToStart(WATCHED_JOBS.filter(j => j.workflow === workflow), runs({ [workflow]: begun }), due + 30 * 60_000)).toEqual([]);
-      expect(jobsToStart(WATCHED_JOBS.filter(j => j.workflow === workflow), runs({}), due + 30 * 60_000)).toHaveLength(1);
+    // Only a job tried once is safe from a list that lags: the Worker must not ask GitHub's list and try again.
+    it('one run of every other job when the list is late too; only the deploy between mornings may repeat', async () => {
+      for (const { workflow, hours, minute, weekday } of WATCHED_JOBS.filter(j => j.workflow !== between && j.monthDay === undefined)) {
+        const { begun } = await fire(workflow, Date.UTC(2027, 0, 4 + ((weekday ?? 1) + 6) % 7, hours[0], minute), 'answer, and the list is late');
+        expect([workflow, begun.length]).toEqual([workflow, 1]);
+      }
     });
   });
 });
