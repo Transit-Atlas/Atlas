@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { ranDirectly } from '../lib/ranDirectly.ts';
 import { ruleKey, rulesIn, scopeProblem } from './ruleScope.ts';
 import { statusProblems } from './ruleStatus.ts';
+import { decidedProblems } from './decidedBy.ts';
 
 const DIR = 'docs/product/decisions';
 
@@ -32,6 +33,12 @@ export function statusLineProblems(internalDir) {
   return readdirSync(dir).filter(f => /^(rules-.+|\d{4}-\d\d)\.md$/.test(f)).flatMap(f => statusProblems(f, readFileSync(join(dir, f), 'utf8')));
 }
 
+/** CIV-7759: "<file>:<line> <what is wrong>" for each new decision that doesn't say who made it. */
+export function decidedByProblems(internalDir) {
+  const dir = join(internalDir, DIR);
+  return readdirSync(dir).filter(f => /^\d{4}-\d\d\.md$/.test(f)).flatMap(f => decidedProblems(f, readFileSync(join(dir, f), 'utf8')));
+}
+
 if (ranDirectly(import.meta.url)) {
   const { read, problems } = ruleScopeProblems(resolve(process.argv[2] || '.'));
   // A folder or format change that hides the rules must not look like a pass.
@@ -40,7 +47,7 @@ if (ranDirectly(import.meta.url)) {
     const [, file, line, what] = /^(\S+\.md):(\d+) (.*)$/.exec(p) ?? [];
     console.log(file ? `::error file=${DIR}/${file},line=${line}::${file}, line ${line}: this rule ${what}` : `::error::${p}`);
   }
-  const status = statusLineProblems(resolve(process.argv[2] || '.'));
+  const status = [...statusLineProblems(resolve(process.argv[2] || '.')), ...decidedByProblems(resolve(process.argv[2] || '.'))];
   for (const p of status) {
     const [, file, line, what] = /^(\S+\.md):(\d+) (.*)$/.exec(p);
     console.log(`::error file=${DIR}/${file},line=${line}::${file}, line ${line} ${what}`);
@@ -49,5 +56,5 @@ if (ranDirectly(import.meta.url)) {
     console.log('A rule needs, straight after What::  - Scope: <screens> · <agencies or routes> · <days and parts of the day> · not: <what it leaves out>');
   }
   if (problems.length || status.length) process.exit(1);
-  console.log(`Every new rule's Scope: and Status: lines are right (${read} rules read).`);
+  console.log(`Every new rule's Scope:, Status: and Decided by: lines are right (${read} rules read).`);
 }

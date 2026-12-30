@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { canMoveFigures, canShow, itemsOf, MERGED, partOf, type AskRecord, type BranchCommit } from './askCheck';
+import { recordsDir } from './askCheckProof';
+export { recordsDir };
 
 /** CIV-6029: what ask-check and the merge read from git. Run from any worktree of the repo. */
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 << 20 });
 
-/** The check records' folder: in the git folder all worktrees share, so a worker's check is there for the merge. */
-export const recordsDir = (): string => join(resolve(git('rev-parse', '--path-format=absolute', '--git-common-dir').trim()), 'ask-checks');
 export const recordFile = (item: string): string => join(recordsDir(), `${item}.json`);
 export function readRecord(item: string): AskRecord | null {
   const file = recordFile(item);

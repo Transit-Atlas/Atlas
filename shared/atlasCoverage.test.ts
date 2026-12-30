@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import summaries from './data/agency-pages.json';
 import coverage from './data/atlas-coverage.json';
 import { agencyIndexDescription, atlasCoverage, atlasCoverageBySite, buildAgencyIndexData, listedAgencyCount, listedAgencyPages } from './agencyIndex';
@@ -16,6 +16,11 @@ const agencies = (summaries as unknown as { agencies: AgencyPageSummary[] }).age
 const ROOT = resolve(__dirname, '..');
 
 describe('what Atlas covers (CIV-1724)', () => {
+  // CIV-7917: the coverage file counts what was listed on the day it was built. An agency leaves the list 90 days after its schedule ends, which can fall
+  // between two map updates, so today's clock would fail this with nothing wrong.
+  beforeAll(() => { vi.stubEnv('ATLAS_RUN_AT', (summaries as unknown as { generatedAt: string }).generatedAt); });
+  afterAll(() => { vi.unstubAllEnvs(); });
+
   it('the committed coverage file matches the committed agency page summaries', () => {
     // build-agency-page-summaries writes both; a regeneration that skips this file fails here instead of shipping a stale count.
     expect(coverage).toEqual(atlasCoverageBySite(agencies));
