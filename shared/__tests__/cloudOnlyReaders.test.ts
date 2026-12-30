@@ -63,6 +63,7 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/localCallLog.ts': 'appends the local MCP server\'s own call log on this Mac (_reports/mcp-calls) and totals it for the MCP page; writes what was asked, reads no Live or MCP data',
   'src/test/noRealStorage.ts': 'tests only: the list of addresses a test was refused (CIV-7888)',
   'src/test/refusedAtEnd.ts': 'tests only: the same list, read when a run ends (CIV-7888)',
+  'src/test/runTempFolder.ts': 'tests only: the temp folder each run gets and deletes (CIV-8045)',
   'shared/onDemand/onDemandServiceAreasShared.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
   'shared/onDemand/onDemandExport.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
   'shared/onDemand/onDemandSources.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
