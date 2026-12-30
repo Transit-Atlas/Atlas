@@ -106,7 +106,7 @@ describe('routes_at_frequency asked about now', () => {
     data.useStore({ ...base, stops: async () => places.map((id, i) => ({ id, name: `${id} St`, lat: 43.7 + i / 100, lon: -79.4, routeIds: ['A'] })), timetableIndex: async () => (unread === 'index' ? null : index), timetableShard: async (_slug, n) => (unread === 'stops' ? null : shards[n].places) });
     vi.stubEnv('ATLAS_MCP_NOW_AT', String(Date.parse('2026-12-23T03:25:00Z') / 1000));
     const { handlers } = await import('./tools');
-    const res = await handlers.routes_at_frequency({ agency: 'F2', period: 'now', every: 30 }) as { meetingCount: number; meetingNowCount?: number; today?: string; answerMustCover?: string; meeting: Array<{ rightNow: string }>; notThisOftenNow?: Array<{ rightNow: string }>; nowReading?: string };
+    const res = await handlers.routes_at_frequency({ agency: 'F2', period: 'now', every: 30 }) as { meetingCount: number; meetingNowCount?: number; today?: string; answerMustCover?: string; meeting: Array<{ rightNow: string }>; notThisOftenNow?: Array<{ rightNow: string }>; nowReading?: string; figureNote?: string };
     return res;
   };
   it('reads the times where the two readings disagree each way, though each has one direction that passes', async () => {
@@ -146,6 +146,12 @@ describe('routes_at_frequency asked about now', () => {
     const [wait] = (await nowWaits(agency, 'Weekday', 1520, 30, routes)).values();
     expect(wait.meets).toBe(true);
     expect(wait.now).toMatch(/^buses 12 min apart at 1:20 AM toward /);
+  });
+  it('says the last bus left, not the wait its row still gives (NJ Transit 27, 1:20 AM)', async () => {
+    const res = await askedNow([35, 35], [1385, 1385], [0, 1].flatMap(dir => [1230, 1265, 1300, 1335].map((start): [number, number, number] => [dir, start, start + 5])));
+    expect(res.meetingCount).toBe(0);
+    expect(res.notThisOftenNow![0].rightNow).toMatch(/^last bus toward .+ left at 10:20 PM; last bus toward .+ left at 10:20 PM$/);
+    expect(res.figureNote).toContain('never call it a typical-wait count');
   });
   it('keeps the morning\'s first bus apart from the evening\'s last (12:30 AM, last bus at 12:15)', () => {
     const times = [360, 390, 1395, 1425, 1455];

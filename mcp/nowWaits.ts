@@ -103,8 +103,9 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
     const missed = quick.some((r, i) => rowsMissService(r.gap, starts[i].gap));
     // Service that ends around this hour is read from its times too, where that direction would keep the route in the list.
     const ending = quick.some(q => passes(q) && serviceEndsSoon(rows as never, q.directionId, minute));
-    // At night the rows often have no gap to give, and the first stop goes quiet while the last trains still pass the others (CTA Green Line, 1:20 AM), so its times decide only once they're well past.
-    const maybeOut = night && quick.some((r, i) => r.gap == null && starts[i].gap == null && r.times.last != null && r.times.last > minute - LONGEST_RUN_MIN);
+    // The first stop goes quiet while the last buses still pass the others (CTA Green Line, 1:20 AM), and a row can give a wait after they have gone (NJ Transit 27, 1:20 AM:
+    // "longest wait 35 min", its last buses at 1:08 and 1:19). So once no wait is left at the first stop, the figure's own stop says when service ends, unless that was long ago.
+    const maybeOut = quick.some((r, i) => starts[i].gap == null && startsOf(r.directionId).length > 0 && (r.gap != null || (r.times.last != null && r.times.last > minute - LONGEST_RUN_MIN)));
     // Direction by direction: one way passing only on the rows' gaps and the other only at its first stop is no agreement.
     if (!byStart || (!missed && !ending && !maybeOut && quick.every((r, i) => passes(r) === passes(starts[i])))) say(route, quick);
     else doubtful.push({ route, rows: rows as never, quick, starts });
