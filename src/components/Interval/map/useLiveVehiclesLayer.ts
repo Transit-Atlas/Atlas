@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import type { MapboxOverlay } from '@deck.gl/mapbox';
+import type { MapLibreOverlay } from '@deck.gl/maplibre';
 import { useLiveVehiclesMapOverlay } from '../../../context/LiveVehiclesMapOverlay';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { liveVehiclesFingerprint } from '../../../utils/liveVehiclesFingerprint';
@@ -57,7 +57,7 @@ export function liveContextFilter(keys: string[], now: Date = new Date()): mapli
  */
 export function useLiveVehiclesLayer(
   mapRef: React.RefObject<maplibregl.Map | null>,
-  deckOverlayRef: React.RefObject<MapboxOverlay | null>,
+  deckOverlayRef: React.RefObject<MapLibreOverlay | null>,
   mapLoaded: boolean,
 ) {
   const { colorVisionFriendly } = useColorVision();
@@ -66,7 +66,7 @@ export function useLiveVehiclesLayer(
   const lastDeckFpRef = useRef('');
   const cardRefRef = useRef(liveOverlay?.cardRef);
   cardRefRef.current = liveOverlay?.cardRef;
-  const deckEnsurePromiseRef = useRef<Promise<MapboxOverlay | null> | null>(null);
+  const deckEnsurePromiseRef = useRef<Promise<MapLibreOverlay | null> | null>(null);
   // CIV-5331: every vehicle glides to its newest report (shared liveMotion), drawn frame by frame only while one moves.
   const motionRef = useRef<LiveMotion | null>(null);
   motionRef.current ??= new LiveMotion(prefersReducedMotion() ? 0 : undefined);
@@ -74,25 +74,25 @@ export function useLiveVehiclesLayer(
   const onUpdateRef = useRef<((nowMs: number) => void) | null>(null);
   onUpdateRef.current = useLiveFollow(mapRef, mapLoaded, liveOverlay, motionRef);
 
-  // Lazily attach MapboxOverlay the first time Live has vehicles to show.
-  async function ensureDeckOverlay(): Promise<MapboxOverlay | null> {
+  // Lazily attach MapLibreOverlay the first time Live has vehicles to show.
+  async function ensureDeckOverlay(): Promise<MapLibreOverlay | null> {
     if (deckOverlayRef.current) return deckOverlayRef.current;
     if (deckEnsurePromiseRef.current) return deckEnsurePromiseRef.current;
     const map = mapRef.current;
     if (!map) return null;
 
     deckEnsurePromiseRef.current = (async () => {
-      const { MapboxOverlay } = await import('@deck.gl/mapbox');
+      const { MapLibreOverlay } = await import('@deck.gl/maplibre');
       if (deckOverlayRef.current) return deckOverlayRef.current;
       if (!mapRef.current) return null;
-      const deckOverlay = new MapboxOverlay({
+      const deckOverlay = new MapLibreOverlay({
         interleaved: false,
         layers: [],
       });
       mapRef.current.addControl(deckOverlay as unknown as maplibregl.IControl);
       deckOverlayRef.current = deckOverlay;
       if (import.meta.env.DEV) {
-        (window as unknown as { __deckOverlay?: MapboxOverlay }).__deckOverlay = deckOverlay;
+        (window as unknown as { __deckOverlay?: MapLibreOverlay }).__deckOverlay = deckOverlay;
       }
       return deckOverlay;
     })();

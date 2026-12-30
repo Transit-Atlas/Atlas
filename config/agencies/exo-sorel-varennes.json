@@ -76,5 +76,20 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "9daaa4a810929c51",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Varennes, Quebec",
+    "Saint-Amable, Quebec",
+    "Contrecoeur, Quebec",
+    "Sorel-Tracy, Quebec",
+    "Verchères, Quebec",
+    "Sainte-Julie, Quebec",
+    "Longueuil, Quebec",
+    "Boucherville, Quebec",
+    "Montréal, Quebec",
+    "Repentigny, Quebec",
+    "Saint-Hubert, Quebec",
+    "Le Vieux-Longueuil, Quebec",
+    "Mercier–Hochelaga-Maisonneuve, Quebec"
+  ]
 }

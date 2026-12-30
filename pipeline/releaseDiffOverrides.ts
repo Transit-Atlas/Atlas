@@ -44,9 +44,17 @@ export function activeGateApprovals(approvals: GateApproval[], todayYmd: string)
   return approvals.filter(a => a.expires.replaceAll('-', '') >= todayYmd);
 }
 
+/** CIV-7937: one line per entry past its expiry. The gate already ignores it; the line can come out of the file. */
+export function expiredGateApprovalLines(approvals: GateApproval[], todayYmd: string): string[] {
+  const active = new Set(activeGateApprovals(approvals, todayYmd));
+  return approvals.filter(a => !active.has(a)).map(a => `Gate approval expired, ignored: ${a.slug}:${a.flag} (${a.linear}, expired ${a.expires}). Remove its line from config/gate-approvals.json, or renew it with Ryan's OK if its data isn't live.`);
+}
+
 /** `--allow` and `--allow-drop` from argv plus the approvals file's active entries on the run's date (CIV-5222). */
 export function gateOverridesForRun(argv: string[], todayYmd: string = pipelineRunDateYmd()): ReturnType<typeof parseGateOverrides> {
-  return withGateApprovals(parseGateOverrides(argv), activeGateApprovals(readGateApprovals(), todayYmd));
+  const approvals = readGateApprovals();
+  for (const line of expiredGateApprovalLines(approvals, todayYmd)) console.warn(line);
+  return withGateApprovals(parseGateOverrides(argv), activeGateApprovals(approvals, todayYmd));
 }
 
 /** The run's overrides with the active approvals added (CIV-5222); a pair already passed with --allow stays as it was. */

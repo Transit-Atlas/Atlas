@@ -19,7 +19,8 @@ import { inflateRawSync } from 'node:zlib';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { parseCsv } from '../../pipeline/parseGtfs.js';
 import { r2Get } from '../../pipeline/r2.js';
-import { liveBaselinePrefixesBySlug, publicBucketGetter } from '../../pipeline/releaseDiff.js';
+import { liveBaselinePointer, livePrefixesOf, publicBucketGetter } from '../../pipeline/releaseDiff.js';
+import { readsWhereHeld } from '../../pipeline/releaseReadsOnDisk.js';
 import {
   configCenter,
   configNames,
@@ -122,11 +123,12 @@ interface Row extends AgencyPlace {
 // CIV-7838: from storage itself where its keys are set (the weekly job), since the public address refuses GitHub's machines at times.
 const get = process.env.R2_ACCESS_KEY_ID ? r2Get : publicBucketGetter(R2_PUBLIC_URL);
 // Without the live release's record the check would read another set of files, so it stops instead.
-const prefixesFor = await liveBaselinePrefixesBySlug(get, reason => { throw new Error(reason); });
+const live = await liveBaselinePointer(get, reason => { throw new Error(reason); });
+const prefixesFor = livePrefixesOf(live);
 
 const rows = await mapWithConcurrency(configs, 8, async (config): Promise<Row> => {
   const hidden = !agencyShowsPublicly(config);
-  const row: Row = { slug: config.slug, hidden, ...await agencyPlace(config.slug, configCenter(config.center), prefixesFor(config.slug), get) };
+  const row: Row = { slug: config.slug, hidden, ...await agencyPlace(config.slug, configCenter(config.center), prefixesFor(config.slug), readsWhereHeld(live, get)) };
   if (checkNames) {
     if (typeof config.feedUrl !== 'string' || config.feedApiKeyEnvVar || /\{[A-Z_]+\}/.test(config.feedUrl)) {
       row.nameUnchecked = 'no public feed URL';

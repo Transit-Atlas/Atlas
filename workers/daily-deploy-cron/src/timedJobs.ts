@@ -21,6 +21,8 @@ export interface TimedJob {
   weekday?: number;
   /** Day of the month; a monthly job. */
   monthDay?: number;
+  /** The watch starts a missed one only this long after its time (default CATCH_UP_HOURS, scripts/ops/schedule-watch.ts). */
+  catchUpHours?: number;
 }
 
 export const CRON_MINUTES = [5, 20, 35, 50] as const;
@@ -59,9 +61,9 @@ const onDay = (job: TimedJob, d: Date) =>
   (job.weekday === undefined || d.getUTCDay() === job.weekday) && (job.monthDay === undefined || d.getUTCDate() === job.monthDay);
 
 /** The jobs due at this cron time. */
-export function timedJobsAt(ms: number): TimedJob[] {
+export function timedJobsAt(ms: number, jobs: readonly TimedJob[] = TIMED_JOBS): TimedJob[] {
   const d = new Date(ms);
-  return TIMED_JOBS.filter(j => j.minute === d.getUTCMinutes() && j.hours.includes(d.getUTCHours()) && onDay(j, d));
+  return jobs.filter(j => j.minute === d.getUTCMinutes() && j.hours.includes(d.getUTCHours()) && onDay(j, d));
 }
 
 /** A job's latest time at or before `ms` (looks back up to 40 days, enough for a monthly job). */

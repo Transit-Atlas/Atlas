@@ -27,6 +27,8 @@ import { releaseAgenciesPrefix, releaseMcpPrefix, releasePrefixOf } from '../../
 import type { StoredObject } from './cloudJobData.js';
 
 export const SHARED_FILES = 'cloud-job-release-files';
+/** CIV-7773: dry runs keep theirs apart: a whole copy of what they read of the live release's agency files. A cloud job after agency files looks there first. */
+export const DRY_RUN_FILES = 'dry-run-release-files';
 export const SHARED_TIMETABLES = 'cloud-job-timetable-files';
 /** Where the agencies' timetables are: a folder to this file, though much else is in it. */
 export const TIMETABLES = 'atlas';
@@ -76,8 +78,13 @@ const passing = (error: unknown): boolean => { const status = statusOf(error); r
 
 const MCP_END = releaseMcpPrefix('').slice(releasePrefixOf({ releaseId: '' }).length);
 const FOLDERS = [releaseMcpPrefix, releaseAgenciesPrefix].map(folder => new RegExp(`^${folder('[^/]+')}(?=/)`));
+/**
+ * CIV-7961: the table of what each date runs is written after the rebuild's manifest, by a step of its own (mcp/releaseServiceDates.ts). So it is no
+ * part of the build that manifest finished: judged with it, every whole build looked half done. It is never kept or listed, and storage is asked for it.
+ */
+const isDatesTable = (key: string): boolean => key.endsWith(`${MCP_END}/${splitPaths.serviceDates}`);
 /** The release folder a key is in (its MCP files or its agencies' files): the only files kept. All are on the public address already. */
-export const releaseFolderOf = (key: string): string | null => FOLDERS.map(rule => rule.exec(key)?.[0]).find(Boolean) ?? null;
+export const releaseFolderOf = (key: string): string | null => (isDatesTable(key) ? null : FOLDERS.map(rule => rule.exec(key)?.[0]).find(Boolean) ?? null);
 const isMcp = (folder: string): boolean => folder.endsWith(MCP_END);
 /** The file written after everything in a folder: its time names the build a list is of. Null for the timetables, which have none. */
 const markerOf = (folder: string): string | null => {
@@ -92,6 +99,11 @@ export interface KeptFile extends StoredObject { file: string; size: number }
 interface Entry { key: string; md5: string; ContentType?: string; ContentEncoding?: string }
 /** An earlier job's files: `load` puts them in the folder it is given; `size` is what they take packed. */
 export interface Part { size: number; load(into: string): Promise<void> }
+/** Dry runs' copies, newest first, up to the first whole one: each passes on what it was given, so an older one adds nothing. A run of a few agencies leaves a small one. */
+export function upToWhole<T extends { size: number }>(newestFirst: readonly T[]): T[] {
+  const most = Math.max(0, ...newestFirst.map(p => p.size));
+  return newestFirst.slice(0, newestFirst.findIndex(p => p.size * 2 >= most) + 1);
+}
 
 const isTimetable = (key: string): boolean => key.endsWith(`${TIMETABLE_SUFFIX}.json`);
 /**
@@ -117,7 +129,7 @@ export interface CopySource {
   written(key: string): Promise<string | null>;
   /** The list an earlier job kept under this name (listName), as it was written; null when there is none. */
   kept?(name: string): Promise<string | null>;
-  /** Earlier jobs' files under one name (SHARED_FILES or SHARED_TIMETABLES), newest first. */
+  /** Earlier jobs' files under one name (SHARED_FILES, DRY_RUN_FILES or SHARED_TIMETABLES), newest first. */
   parts(name: string): Promise<Part[]>;
   /** Saves a whole file from R2. */
   download(key: string, to: string): Promise<StoredObject>;
@@ -178,28 +190,33 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
   /** Fetches earlier jobs' files, newest first, until the folder is covered. One folder at a time. */
   function cover(folder: string, etags: Map<string, string>): Promise<void> {
     turn = turn.then(async () => {
-      const name = folder === TIMETABLES ? SHARED_TIMETABLES : SHARED_FILES;
-      const asked = waiting.get(name) ?? parts(name).then(all => all.slice(0, MOST_PARTS));
-      waiting.set(name, asked);
-      const left = await asked;
+      const names = folder === TIMETABLES ? [SHARED_TIMETABLES] : isMcp(folder) ? [SHARED_FILES] : [DRY_RUN_FILES, SHARED_FILES];
       const covered = () => [...etags].filter(([key, etag]) => index.has(at(key, md5Of(etag) ?? ''))).length >= etags.size * COVERED;
-      while (left.length && !covered()) {
-        const part = left.shift()!;
-        if (room() < KEEP_FREE + part.size * (1 + UNPACKED)) { problem("no room for an earlier job's files"); continue; }
-        // Its own folder, so a later one never rewrites a file already checked.
-        const into = join(shared, String(loads++));
-        mkdirSync(into);
-        try {
-          await part.load(into);
-          readIndexes(into);
-        } catch (error) {
-          problem(`an earlier job's files not read (${why(error)})`);
-          rmSync(into, { recursive: true, force: true });
-        }
+      for (const name of names) {
+        if (covered()) break;
+        const asked = waiting.get(name) ?? parts(name).then(all => all.slice(0, MOST_PARTS));
+        waiting.set(name, asked);
+        await asked.then(left => fetchParts(left, covered)).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
       }
       if (carry && folder !== TIMETABLES) carryOn(etags);
-    }).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
+    }).catch(error => problem(`earlier jobs' files not used (${why(error)})`));
     return turn;
+  }
+  async function fetchParts(left: Part[], covered: () => boolean): Promise<void> {
+    while (left.length && !covered()) {
+      const part = left.shift()!;
+      if (room() < KEEP_FREE + part.size * (1 + UNPACKED)) { problem("no room for an earlier job's files"); continue; }
+      // Its own folder, so a later one never rewrites a file already checked.
+      const into = join(shared, String(loads++));
+      mkdirSync(into);
+      try {
+        await part.load(into);
+        readIndexes(into);
+      } catch (error) {
+        problem(`an earlier job's files not read (${why(error)})`);
+        rmSync(into, { recursive: true, force: true });
+      }
+    }
   }
 
   interface Folder {
@@ -291,7 +308,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
       if (!stopped) f.ready = cover(folder, same);
       return;
     }
-    const files = await list(folder);
+    const files = new Map([...await list(folder)].filter(([key]) => !isDatesTable(key)));
     const etags = new Map([...files].map(([key, file]) => [key, file.etag]));
     if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
     // A rebuild sends its manifest last (mcp/releaseMcpFiles.ts), so in the live release a file newer than that is from one

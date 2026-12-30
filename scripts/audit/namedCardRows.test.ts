@@ -62,6 +62,14 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(namesMatchingNothing(list, 'rtd-denver', [f(gs)])).toEqual([]);
     for (const change of [{ routeId: 'GS2' }, { directionId: 0 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'rtd-denver', [f({ ...gs, ...change })])).toEqual(['rtd-denver::GS::1|Weekday|amPeak']);
   });
+  it('a stop card line is missed once its route\'s id or day changes, or it no longer calls at the stop (CIV-7449)', () => {
+    const name = 'metrohouston::237|11605|Weekday|overnight', list = NAMED_LISTS.find(l => l.list === 'KEPT_STOP_LINES')!;
+    const route = { routeId: '237', routeShortName: '237', directionId: 1, headsign: 'DOWNTOWN', day: 'Weekday' }, stop = { stopId: '11605', stopName: 'Baytown Park & Ride', routeIds: ['237'] };
+    expect(namesMatchingNothing(list, 'metrohouston', [f(route), f(stop)])).toEqual([]);
+    for (const change of [{ routeId: '238' }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'metrohouston', [f({ ...route, ...change }), f(stop)])).toEqual([name]);
+    for (const change of [{ stopId: '11606' }, { routeIds: ['236'] }]) expect(namesMatchingNothing(list, 'metrohouston', [f(route), f({ ...stop, ...change })])).toEqual([name]);
+    expect(routeOffThatDay('stop', name, 'metrohouston', [f({ ...route, day: 'Saturday' })])).toBe(true);
+  });
   it('a row named by its direction is found where the card draws it from a sister route (NJ Transit 163S)', () => {
     const own = { routeId: '56', routeShortName: '163S', directionId: 1, headsign: 'UPPER RIDGEWOOD', day: 'Weekday' }, sister = { routeId: '55', routeShortName: '163', directionId: 0, headsign: 'NEW YORK', day: 'Weekday' };
     const list = { kind: 'way' as const, names: ['njt::163S::Weekday::late::0'] };

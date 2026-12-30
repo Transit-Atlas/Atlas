@@ -165,7 +165,8 @@ for (const [key, samples] of runs) {
     runsMatched++;
     if (FEEDS.length > 1) {
       const day = measuredOn.get(runDate) ?? measuredOn.set(runDate, { own: 0, other: 0 }).get(runDate)!, own = feedForDate(FEEDS, runDate)?.key;
-      if (trip._feed === own && drawnBy.get(pattern) === own) day.own++; else day.other++;
+      // The night before the first timetable begins has none of its own to be measured on; a day of the window without one is headways.ts's to stop on.
+      if (!own || (trip._feed === own && drawnBy.get(pattern) === own)) day.own++; else day.other++;
     }
     // Off-route stretches (detours), for labelling untimed stops.
     const off = tripOffRoute.get(tripId) ?? [];
