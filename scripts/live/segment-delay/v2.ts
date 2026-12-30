@@ -6,7 +6,7 @@ import { stationOrLoop } from '../../../shared/mainStretch.js';
 import { LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC } from '../../../shared/rules/live.js';
 import { LIVE, hourOf, serviceDayStart } from './setup.js';
 import { tripOutcomeOf } from '../../../shared/routeMetrics.js';
-import { activeServices, patternOf, patterns, stopsById, stopsOf, timesByTrip, tripById, trips, tripsPerShape } from './gtfs.js';
+import { activeServices, ownPatternOf, patterns, stopsById, ownStopsOf, timesByTrip, tripById, trips, tripsPerShape } from './gtfs.js';
 import { feedSorted, holds, nearCarhouse, outages, passagesAt, scheduleKeyForDate, serviceDateOf, shortTurnEvents, snapshotQuality, snapshotTimes, tripOffRoute, tripOutcomes, tripPings, unlistedRuns, vehicleRuns } from './runs.js';
 import { dates, nextStop, segGeom, terminalStops } from './headways.js';
 
@@ -87,8 +87,8 @@ for (const { svcDate, trip, base } of tripInstanceList) {
     const t = (passByTrip.get(`${trip.trip_id}|${st}`) ?? []).find(x => x >= lo && x <= hi);
     if (t != null) passT.set(st, t);
   }
-  const pattern = patternOf(trip);
-  const ownStops = stopsOf(trip);
+  const pattern = ownPatternOf(trip);
+  const ownStops = ownStopsOf(trip);
   const stopAlong = stopIds.map(st => {
     const stop = ownStops.get(st);
     return pattern && stop ? projectOntoShape(pattern.shape, Number(stop.stop_lat), Number(stop.stop_lon))?.along ?? 0 : 0;
@@ -120,7 +120,7 @@ for (const { svcDate, trip, base } of tripInstanceList) {
       && (!nearCarhouse(r.last.lat, r.last.lon) || nextGap <= 300)) {
       // Actual reversal: the next trip moves forward along *its own* (opposite) route.
       const nextTrip = tripById.get(next.tripId);
-      const nextPattern = nextTrip ? patternOf(nextTrip) : null;
+      const nextPattern = nextTrip ? ownPatternOf(nextTrip) : null;
       // (within its first 15 minutes: it may lay over first)
       const nextAlongs = nextPattern ? next.samples.filter(x => x.t <= next.first.t + 900)
         .map(x => projectOntoShape(nextPattern.shape, x.lat, x.lon))

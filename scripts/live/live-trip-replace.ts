@@ -25,7 +25,7 @@ import { tripRecordKey, type TripRecordDay, type TripRecordTrip } from '../../sh
 import { DEFAULT_LIVE_ARCHIVE_BUCKET as Bucket, LIVE_TRIP_RECORD_IN_REPORT_REFRESH, LIVE_TRIP_RECORD_PREFIX } from '../../shared/rules/live';
 
 /** When CIV-7262 reached main. Saving was paused from December 25 until then, so every day saved earlier has the old start times. */
-export const SAVED_BEFORE = Date.parse('2026-12-26T23:59:55Z');
+export const SAVED_BEFORE = Date.parse('2026-12-30T00:00:00Z');
 /** Outside trips/, so nothing that reads the trip record sees a copy. */
 export const COPIES_PREFIX = 'trips-before-civ-7398/';
 const copyKey = (key: string) => COPIES_PREFIX + key.slice(LIVE_TRIP_RECORD_PREFIX.length);

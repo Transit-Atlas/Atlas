@@ -41,7 +41,7 @@ function once<T>(make: () => T): () => T {
 }
 
 /** CIV-7398, study branch only, never merged: off, so a compare shows what CIV-7262's start rule changes and what it doesn't. */
-const START_RULE_ON = true as boolean;
+const START_RULE_ON = process.env.LIVE_STUDY_START_RULE !== 'off';
 
 /**
  * CIV-7262 (#2291): a bus that pulls in and parks a little past its line's first stop crosses the departure point before it waits,
