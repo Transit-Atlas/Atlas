@@ -1,7 +1,7 @@
 /**
  * CIV-7913: a cloud job that starts a process for each agency asked storage for the same small file each time: the release pointer, 335
- * times in one job. The public address would answer those from its own copy for five minutes, so the job's data server does too, a file
- * that doesn't exist included. For this job only, in memory; a release's own files and timetables are kept on disk instead (releaseCopy.ts).
+ * times in one job. The public address keeps no copy of these files, so each one was a billed read. The job's data server keeps
+ * each for five minutes, as long as our files let a browser keep them, a file that doesn't exist included. For this job only, in memory; a release's own files and timetables are kept on disk instead (releaseCopy.ts).
  * A request that asks for the newest (wantsNewest) always goes to storage: a count reads the pointer before and after to see a new release.
  */
 import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
