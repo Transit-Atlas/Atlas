@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import summaries from './data/agency-pages.json';
 import coverage from './data/atlas-coverage.json';
 import { agencyIndexDescription, atlasCoverage, atlasCoverageBySite, buildAgencyIndexData, listedAgencyCount, listedAgencyPages } from './agencyIndex';
@@ -12,15 +12,18 @@ import { BETA_BUILD } from './config';
 import { countText } from './numberText';
 import type { AgencyPageSummary } from './agencyPages';
 
+// CIV-7917: the coverage file counts what was listed on the day it was built. An agency leaves the list 90 days after its schedule ends, which can fall
+// between two map updates, so today's clock would fail this with nothing wrong. Hoisted: agencyPagesData makes its list as it is imported.
+await vi.hoisted(async () => {
+  const { readFileSync: read } = await import('node:fs');
+  vi.stubEnv('ATLAS_RUN_AT', JSON.parse(read('shared/data/agency-pages.json', 'utf8')).generatedAt);
+});
+afterAll(() => { vi.unstubAllEnvs(); });
+
 const agencies = (summaries as unknown as { agencies: AgencyPageSummary[] }).agencies;
 const ROOT = resolve(__dirname, '..');
 
 describe('what Atlas covers (CIV-1724)', () => {
-  // CIV-7917: the coverage file counts what was listed on the day it was built. An agency leaves the list 90 days after its schedule ends, which can fall
-  // between two map updates, so today's clock would fail this with nothing wrong.
-  beforeAll(() => { vi.stubEnv('ATLAS_RUN_AT', (summaries as unknown as { generatedAt: string }).generatedAt); });
-  afterAll(() => { vi.unstubAllEnvs(); });
-
   it('the committed coverage file matches the committed agency page summaries', () => {
     // build-agency-page-summaries writes both; a regeneration that skips this file fails here instead of shipping a stale count.
     expect(coverage).toEqual(atlasCoverageBySite(agencies));
