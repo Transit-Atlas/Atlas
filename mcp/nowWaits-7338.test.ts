@@ -89,7 +89,7 @@ describe('routes_at_frequency asked about now', () => {
     expect(res.notThisOftenNow[0]).toMatchObject({ route: 'B' });
     expect(res.notThisOftenNow[0].rightNow).toMatch(/^last bus toward .+ left at 10:01 PM/);
   });
-  /** One route at a small agency, asked at 10:25 PM: its rows' longest wait and last bus each way, and each trip's start and time at the direction's read stop (2083 south, 2048 north). */
+  /** One route at a small agency, asked at 10:25 PM: its rows' longest wait and last bus each way, and each trip's start and time at the direction's read stop (2083 south, 2048 north; -1 where it doesn't call there). */
   const askedNow = async (longest: [number, number], lasts: [number, number], trips: Array<[dir: number, start: number, at: number, again?: number]>, serviceDates?: ServiceDateTable, unread?: 'stops' | 'index') => {
     const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ properties: { directionId: number } & Record<string, unknown> }> };
     const every = (min: number) => ({ 20: min, 21: min, 22: min });
@@ -98,7 +98,7 @@ describe('routes_at_frequency asked about now', () => {
     const places = ['S0', '2083', 'S1', '2048', 'End'];
     const timetable: Timetable = {
       v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places, routes: [['A', 'A']], headsigns: ['South', 'North'], tripDirections: trips.map(([dir]) => dir),
-      trips: trips.map(([dir, start, at, again]) => [0, dir, 1, [dir * 2, start, start, dir * 2 + 1, at, at, ...(again ? [dir * 2 + 1, again, again] : []), 4, (again ?? at) + 10, (again ?? at) + 10]] as Timetable['trips'][number]),
+      trips: trips.map(([dir, start, at, again]) => [0, dir, 1, [dir * 2, start, start, ...(at < 0 ? [] : [dir * 2 + 1, at, at]), ...(again ? [dir * 2 + 1, again, again] : []), 4, (again ?? Math.max(at, start)) + 10, (again ?? Math.max(at, start)) + 10]] as Timetable['trips'][number]),
     };
     const { index, shards } = splitTimetable(timetable), data = await import('./atlasData');
     const agency = { slug: 'fixture2', name: 'Fixture Two', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.65, -79.43] as [number, number] };
@@ -152,6 +152,33 @@ describe('routes_at_frequency asked about now', () => {
     expect(res.meetingCount).toBe(0);
     expect(res.notThisOftenNow![0].rightNow).toMatch(/^last bus toward .+ left at 10:20 PM; last bus toward .+ left at 10:20 PM$/);
     expect(res.figureNote).toContain('never call it a typical-wait count');
+  });
+  it('never takes a stop two late trips call at for the whole direction (MBTA SL3 toward South Station, CIV-7978)', async () => {
+    // Every 10 min each way all evening. Southbound, only the last two trips call at the stop the figure names; northbound, every one does.
+    const all = Array.from({ length: 24 }, (_, i) => 1200 + i * 10), late = all.slice(-2);
+    const res = await askedNow([14, 40], [1500, 1500], [...all.map((t): [number, number, number] => [0, t, late.includes(t) ? t + 5 : -1]), ...all.map((t): [number, number, number] => [1, t, t + 5])]);
+    expect(res.meetingCount).toBe(1);
+    expect(res.meeting[0].rightNow).toContain('longest wait 14 min toward ');
+    expect(res.meeting[0].rightNow).not.toMatch(/first bus/);
+  });
+  it('says when the buses set off, where few of them call at the figure\'s stop and no wait is left (CIV-7978)', async () => {
+    // Five trips early in the evening and one at 11:20 PM, the only one that calls there: "first bus at 11:25 PM" was wrong.
+    const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1140, 1160, 1400].map((t): [number, number, number] => [dir, t, t === 1400 ? t + 5 : -1]));
+    const res = await askedNow([12, 12], [1500, 1500], trips);
+    expect(res.meetingCount).toBe(0);
+    expect(res.notThisOftenNow![0].rightNow).toMatch(/^one more bus toward .+, at 11:20 PM; one more bus toward .+, at 11:20 PM$/);
+  });
+  it('never says the last bus has left while more set off later from elsewhere (MBTA 4, CIV-7978)', async () => {
+    // Four of six call at the stop, all by 7:05 PM, and the row's own hours end there. Two more set off at 10:40 and 11:20 PM.
+    const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1140, 1360, 1400].map((t): [number, number, number] => [dir, t, t < 1200 ? t + 5 : -1]));
+    const res = await askedNow([12, 12], [1145, 1145], trips);
+    expect(JSON.stringify(res)).not.toMatch(/last bus/);
+    expect(JSON.stringify(res)).toMatch(/next bus toward South at 10:40 PM; next bus toward North at 10:40 PM/);
+  });
+  it('never says the first bus is still to come hours after buses set off (MBTA 351, CIV-7978)', async () => {
+    const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1360, 1380, 1400, 1420].map((t): [number, number, number] => [dir, t, t > 1200 ? t + 5 : -1]));
+    const res = await askedNow([12, 12], [1500, 1500], trips);
+    expect(JSON.stringify(res)).not.toMatch(/first bus/);
   });
   it('gives no wait for now where trains calling twice at the stop would fill the gap (CTA Purple Line at Howard, 6:30 PM)', async () => {
     // Each way: trips that pass the stop, turn and pass it again an hour on, every 10 min until 10:10 PM. After that only the second calls are left.
