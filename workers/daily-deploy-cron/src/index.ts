@@ -22,12 +22,15 @@
  * CIV-6370: every other timed workflow starts here too, at its time (src/timedJobs.ts): GitHub's scheduler stalled again
  * for 17+ hours from 23:06 UTC on 2026-12-17.
  *
+ * CIV-7965: a start GitHub fails to answer is tried again within the minute; one it refuses (the workflow is switched off, the
+ * token is bad) is not. The watch above starts, or reports, any job here that still has no run half an hour after its time.
+ *
  * Secret (wrangler secret put GITHUB_DISPATCH_TOKEN): a fine-grained token for Transit-Atlas/Atlas with Actions: read and
  * write, nothing else. No HTTP route: only the cron starts a run.
  */
 
 import { CODE_REPO } from '../../../shared/codeRepo';
-import { timedJobsAt } from './timedJobs';
+import { timedJobsAt, type TimedJob } from './timedJobs';
 
 interface Env {
   GITHUB_DISPATCH_TOKEN: string;
@@ -50,7 +53,7 @@ export const DAILY_DEPLOY_UTC = { hour: 10, minute: 5 };
 const SCHEDULE_WATCH = 'schedule-watch.yml';
 export const SCHEDULE_WATCH_MINUTE = 35;
 
-const workflowUrl = (workflow: string) => `https://api.github.com/repos/${CODE_REPO}/actions/workflows/${workflow}/dispatches`;
+const workflowUrl = (workflow: string) => `https://api.github.com/repos/${CODE_REPO}/actions/workflows/${workflow}`;
 
 function headers(env: Env): HeadersInit {
   return {
@@ -61,18 +64,56 @@ function headers(env: Env): HeadersInit {
   };
 }
 
-/** Starts a workflow on main. Throws on any answer but GitHub's 204, so the cron run shows as failed in Cloudflare. */
-async function dispatch(env: Env, workflow: string, inputs: Record<string, string> | undefined, fetcher: typeof fetch): Promise<void> {
-  if (!env.GITHUB_DISPATCH_TOKEN) throw new Error('GITHUB_DISPATCH_TOKEN is not set');
-  const response = await fetcher(workflowUrl(workflow), {
-    method: 'POST',
-    headers: { ...headers(env), 'Content-Type': 'application/json' },
-    body: JSON.stringify(inputs ? { ref: 'main', inputs } : { ref: 'main' }),
-  });
-  if (response.status !== 204) throw new Error(`GitHub answered ${response.status} for ${workflow}: ${(await response.text()).slice(0, 300)}`);
+/** Waits before the second and third tries of a start GitHub failed to answer (CIV-7965). */
+export const RETRY_WAITS_MS = [10_000, 30_000] as const;
+type Wait = (ms: number) => Promise<void>;
+const sleep: Wait = ms => new Promise(done => { setTimeout(done, ms); });
+
+/** Whether a run started by hand or from here since `since` exists; null when GitHub doesn't say. */
+async function startedSince(env: Env, workflow: string, since: number, fetcher: typeof fetch): Promise<boolean | null> {
+  try {
+    const created = encodeURIComponent(`>=${new Date(since).toISOString()}`);
+    const response = await fetcher(`${workflowUrl(workflow)}/runs?event=workflow_dispatch&per_page=1&created=${created}`, { headers: headers(env) });
+    return response.ok ? ((await response.json()) as { total_count: number }).total_count > 0 : null;
+  } catch { return null; }
 }
 
-export const dispatchDailyDeploy = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, DAILY_DEPLOY, undefined, fetcher);
+/**
+ * Starts a workflow on main. A failure on GitHub's side (no answer, 5xx, a rate limit) is tried again, after checking the
+ * failed try started nothing. Throws on any other answer but 204, and when the last try fails, so the cron run shows as
+ * failed in Cloudflare; the watch (scripts/ops/schedule-watch.ts) then starts the job or reports it.
+ */
+async function dispatch(env: Env, workflow: string, inputs: Record<string, string> | undefined, fetcher: typeof fetch, wait: Wait = sleep): Promise<void> {
+  if (!env.GITHUB_DISPATCH_TOKEN) throw new Error('GITHUB_DISPATCH_TOKEN is not set');
+  const began = Date.now() - 5_000; // GitHub's clock may be a little behind
+  let problem = '';
+  for (let tries = 0; tries <= RETRY_WAITS_MS.length; tries++) {
+    if (tries > 0) {
+      await wait(RETRY_WAITS_MS[tries - 1]);
+      const started = await startedSince(env, workflow, began, fetcher);
+      if (started) return;
+      if (started === null) continue; // GitHub is still not answering: a blind second start could run the job twice
+    }
+    let response: Response;
+    try {
+      response = await fetcher(`${workflowUrl(workflow)}/dispatches`, {
+        method: 'POST',
+        headers: { ...headers(env), 'Content-Type': 'application/json' },
+        body: JSON.stringify(inputs ? { ref: 'main', inputs } : { ref: 'main' }),
+      });
+    } catch (error) {
+      problem = `GitHub did not answer for ${workflow}: ${String(error)}`;
+      continue;
+    }
+    if (response.status === 204) return;
+    const text = (await response.text()).slice(0, 300);
+    problem = `GitHub answered ${response.status} for ${workflow}: ${text}`;
+    if (response.status < 500 && response.status !== 429 && !/rate limit/i.test(text)) break;
+  }
+  throw new Error(problem);
+}
+
+export const dispatchDailyDeploy = (env: Env, fetcher: typeof fetch = fetch, wait?: Wait) => dispatch(env, DAILY_DEPLOY, undefined, fetcher, wait);
 
 /** A real check (dry_run false): a dispatched run defaults to a dry run, which posts nothing. */
 export const dispatchUptimeCheck = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, UPTIME_CHECK, { dry_run: 'false' }, fetcher);
@@ -86,24 +127,38 @@ export const dispatchDeployBetween = (env: Env, fetcher: typeof fetch = fetch) =
 /** For real (dry_run false): a dispatched run defaults to a dry run, which starts and posts nothing. */
 export const dispatchScheduleWatch = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, SCHEDULE_WATCH, { dry_run: 'false' }, fetcher);
 
-/** Which workflows a cron firing at this time starts. */
-export function workflowsFor(scheduledTime: number): string[] {
-  const at = new Date(scheduledTime);
-  const daily = at.getUTCHours() === DAILY_DEPLOY_UTC.hour && at.getUTCMinutes() === DAILY_DEPLOY_UTC.minute;
-  const bank = at.getUTCDay() === MCP_BANK_UTC.weekday && at.getUTCHours() === MCP_BANK_UTC.hour && at.getUTCMinutes() === MCP_BANK_UTC.minute;
-  const refresh = at.getUTCHours() === REFRESH_MONDAY_UTC.hour && at.getUTCMinutes() === REFRESH_MONDAY_UTC.minute;
-  const sinceMorning = (at.getUTCHours() - DAILY_DEPLOY_UTC.hour + 24) % 24;
-  const between = at.getUTCMinutes() === DAILY_DEPLOY_UTC.minute && sinceMorning >= DEPLOY_GAP_HOURS && sinceMorning <= 24 - DEPLOY_GAP_HOURS;
-  const watch = at.getUTCMinutes() === SCHEDULE_WATCH_MINUTE;
-  return [UPTIME_CHECK, ...(watch ? [SCHEDULE_WATCH] : []), ...(between ? [DEPLOY_BETWEEN] : []), ...(refresh ? [REFRESH_MONDAY] : []), ...(daily ? [DAILY_DEPLOY] : []), ...(bank ? [MCP_BANK_WEEKLY] : []), ...timedJobsAt(scheduledTime).map(j => j.workflow)];
+const REAL = { dry_run: 'false' };
+const everyHour = Array.from({ length: 24 }, (_, h) => h);
+
+/**
+ * The jobs with their times in this file, beside TIMED_JOBS. The watch covers these too (CIV-7965): the deploy between
+ * mornings missed five starts in a row on 2026-12-28 and nothing said so, and a missed morning deploy or Monday refresh
+ * would have gone the same way.
+ */
+export const OWN_JOBS: readonly TimedJob[] = [
+  {
+    workflow: DEPLOY_BETWEEN, inputs: REAL, minute: DAILY_DEPLOY_UTC.minute,
+    hours: everyHour.filter(h => { const since = (h - DAILY_DEPLOY_UTC.hour + 24) % 24; return since >= DEPLOY_GAP_HOURS && since <= 24 - DEPLOY_GAP_HOURS; }),
+  },
+  { workflow: REFRESH_MONDAY, inputs: REAL, minute: REFRESH_MONDAY_UTC.minute, hours: [REFRESH_MONDAY_UTC.hour] },
+  // Not started late in the day: from 16:05 UTC the deploy between mornings takes over.
+  { workflow: DAILY_DEPLOY, minute: DAILY_DEPLOY_UTC.minute, hours: [DAILY_DEPLOY_UTC.hour], catchUpHours: 5 },
+  { workflow: MCP_BANK_WEEKLY, minute: MCP_BANK_UTC.minute, hours: [MCP_BANK_UTC.hour], weekday: MCP_BANK_UTC.weekday },
+];
+
+/** What a cron firing at this time starts: the uptime check every time, the watch hourly, and the jobs due. */
+function startsAt(scheduledTime: number): Pick<TimedJob, 'workflow' | 'inputs'>[] {
+  const watch = new Date(scheduledTime).getUTCMinutes() === SCHEDULE_WATCH_MINUTE;
+  return [{ workflow: UPTIME_CHECK, inputs: REAL }, ...(watch ? [{ workflow: SCHEDULE_WATCH, inputs: REAL }] : []), ...timedJobsAt(scheduledTime, OWN_JOBS), ...timedJobsAt(scheduledTime)];
 }
+
+/** Which workflows a cron firing at this time starts. */
+export const workflowsFor = (scheduledTime: number): string[] => startsAt(scheduledTime).map(j => j.workflow);
 
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    const timed = new Map(timedJobsAt(controller.scheduledTime).map(j => [j.workflow, j]));
-    const results = await Promise.allSettled(workflowsFor(controller.scheduledTime).map(async workflow => {
-      const job = timed.get(workflow);
-      await (job ? dispatch(env, workflow, job.inputs, fetch) : workflow === DAILY_DEPLOY ? dispatchDailyDeploy(env) : workflow === DEPLOY_BETWEEN ? dispatchDeployBetween(env) : workflow === REFRESH_MONDAY ? dispatchRefreshMonday(env) : workflow === MCP_BANK_WEEKLY ? dispatch(env, MCP_BANK_WEEKLY, undefined, fetch) : workflow === SCHEDULE_WATCH ? dispatchScheduleWatch(env) : dispatchUptimeCheck(env));
+    const results = await Promise.allSettled(startsAt(controller.scheduledTime).map(async ({ workflow, inputs }) => {
+      await dispatch(env, workflow, inputs, fetch);
       console.log(`started ${workflow} on main`);
     }));
     const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
