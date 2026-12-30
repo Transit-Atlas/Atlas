@@ -14,7 +14,7 @@ describe('a compare row reads as the card shows it', () => {
   it('a row with a number never carries trip words or "Irregular" beside it (BART Yellow, weekday late: "every 20")', () => {
     expect(words({ tripsText: 'Irregular' }, 20, 'late')).toEqual(['every 20 min']);
   });
-  it('a shared stretch is never added to a row (Bee-Line 60 at 351: its own line, then the row's)', () => {
+  it('a shared stretch is never added to a row (Bee-Line 60 at 351: its own line, then the destination)', () => {
     const edge = 'every 30 min from 7:36 AM';
     expect(words({ periodText: edge, tripsText: 'Irregular', sharedEdge: { text: edge, every: 30 } }, null, 'amPeak')).toEqual([edge, edge]);
   });

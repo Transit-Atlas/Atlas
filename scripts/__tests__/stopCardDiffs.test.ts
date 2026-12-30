@@ -14,9 +14,9 @@ const collection = { type: 'FeatureCollection', features: [{ type: 'Feature', pr
 type Read = { every: number | null; trips?: string };
 const card = (at: (stop: string) => Read, asked: string[] = []): StopCardCode => ({
   open: (_layers: unknown, selected: string) => ({ id: selected.split('::')[1], cardSiblingIdsByAgency: {} }),
-  reader: (_layers: unknown, stop: { id: string }) => (_day: string, period: string) => { asked.push(`${stop.id}|${period}`); return { stop, period }; },
-  lines: (stop: { id: string }, _card: unknown, period: string) => {
-    if (period !== 'midday') return [];
+  reader: (_layers: unknown, stop: { id: string }) => (day: string, period: string) => { asked.push(`${stop.id}|${day}|${period}`); return { day }; },
+  lines: (stop: { id: string }, card: { day: string }, period: string) => {
+    if (card.day !== 'Weekday' || period !== 'midday') return [];
     const { every, trips } = at(stop.id);
     return [{ route: { shortName: '110' }, lines: [{ kind: 'destination', label: 'Downtown', directionId: 0, headway: every, limited: every == null, limitedLabel: trips, estimated: false, branch: { headsign: 'Downtown' } }] }];
   },

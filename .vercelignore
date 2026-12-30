@@ -11,6 +11,9 @@ pipeline/
 scripts/*
 !scripts/build-agency-catalog.ts
 # CIV-5884: the build rebuilds History's agency list from the published history-config.json first.
+!scripts/audit/
+scripts/audit/*
+!scripts/audit/stopCardDiffs.ts
 !scripts/build/
 scripts/build/*
 !scripts/build/build-history-agency-list.ts
