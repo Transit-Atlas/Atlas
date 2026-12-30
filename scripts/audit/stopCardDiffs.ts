@@ -97,6 +97,7 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
   const add = (to: Map<string, Set<string>>, stop: string, route: string) => (to.get(stop) ?? to.set(stop, new Set()).get(stop)!).add(route);
   for (const f of all) {
     const p = f.properties;
+    p.agencySlug = slug; // As the app's loader and the MCP stamp it: the lines kept by name read it.
     if (f.geometry?.type === 'Point' && p.stopId != null) {
       const id = String(p.stopId);
       (points.get(id) ?? points.set(id, []).get(id)!).push(f);
