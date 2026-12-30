@@ -180,7 +180,8 @@ interface DataTableProps<T> {
   alignTop?: boolean;
   /**
    * CIV-7916 (Ryan, 2026-12-29): the first column stays at the left while the others scroll under it, on the page's own
-   * background. On a phone it is PINNED_COLUMN_REM wide, so there is room left for the columns that move.
+   * background. On a phone it is PAGE_NAME_COLUMN_REM wide, so a whole column still fits beside it at 320px,
+   * and at most widths the next one is cut off at the edge, which shows there is more (CIV-973).
    */
   pinFirst?: boolean;
   /** CIV-5993: smaller gaps between the columns, for a table in a sidebar card; heads and cells alike. */
@@ -199,8 +200,6 @@ interface DataTableProps<T> {
 export const FIXED_FIRST_COLUMN_REM = 16;
 /** Width of every other column in a fixed-layout table. */
 export const FIXED_COLUMN_REM = 8;
-/** Width of a pinned first column on a phone (`pinFirst`): one whole column still fits beside it on the narrowest, 320px. */
-export const PINNED_COLUMN_REM = 9;
 /** Width of a short figure column in a `page` table (a count, a percentage, minutes): the area page's mode columns and the Live tables' figures. */
 export const PAGE_FIGURE_COLUMN_REM = 5.5;
 /**
@@ -310,7 +309,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
   // The right-aligned figure columns of a `page` table.
   const figure = (i: number) => end && i > 0 && !words(i);
   // Phones: the default fixed widths, whatever the columns ask for from sm up.
-  const phoneWidths = columns.map((_, i) => (i > 0 ? FIXED_COLUMN_REM : pinFirst ? PINNED_COLUMN_REM : FIXED_FIRST_COLUMN_REM));
+  const phoneWidths = columns.map((_, i) => (i > 0 ? FIXED_COLUMN_REM : pinFirst ? PAGE_NAME_COLUMN_REM : FIXED_FIRST_COLUMN_REM));
   const pin = (i: number) => (pinFirst && i === 0 ? ' sticky left-0 z-[1] bg-[var(--bg-app)]' : '');
   // A linked row's highlight reaches a little past the text on both sides, as in card lists.
   const rowEdge = (i: number) => (rowHref || rowHover || rowCurrent ? (i === 0 ? ' pl-2' : '') + (i === columns.length - 1 ? ' pr-2' : '') : '');
