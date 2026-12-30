@@ -33,6 +33,16 @@ function throughDisk(get: Get, dir: string | undefined, keeps: RegExp, missingTo
   };
 }
 
+/**
+ * CIV-7950: reads a release's agency files where `pointer` has each one. A reader that takes an agency's folder and adds the file
+ * names itself (readLiveSummary: the route file, then its stops) would miss a file the pointer names on its own (shared/agencyReuse.ts).
+ * It is here because publishing a release an older commit built takes this file from the newest commit, and shared/agencyReuse.ts not.
+ */
+export const readsWhereHeld = (pointer: { agencyReuse?: Readonly<Record<string, string>> } | null | undefined, get: Get): Get => key => {
+  const holder = AGENCY_FILE.test(key) ? pointer?.agencyReuse?.[key.slice(key.lastIndexOf('/') + 1)] : undefined;
+  return get(holder ? `${releaseAgenciesPrefix(holder)}/${key.slice(key.lastIndexOf('/') + 1)}` : key);
+};
+
 export const keptOnDisk = (get: Get, dir = process.env.ATLAS_RELEASE_READS): Get => throughDisk(get, dir, AGENCY_FILE, false);
 
 /**

@@ -14,6 +14,7 @@ import '../../shared/count-reads.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { publicBucketGetter, readLiveSummary } from '../../pipeline/releaseDiffBaseline.js';
+import { readsWhereHeld } from '../../pipeline/releaseReadsOnDisk.js';
 import { summarizeArtifact } from '../../pipeline/releaseDiffSummary.js';
 import { publicCatalogSlugs } from '../../pipeline/releaseGuard.js';
 import { runWithConcurrency } from '../../pipeline/utils.js';
@@ -61,7 +62,7 @@ async function main() {
       if (key === `${prefix}/${slug}.json`) seen.text = body;
       return body;
     };
-    const summary = await readLiveSummary(slug, capture, [prefix]);
+    const summary = await readLiveSummary(slug, readsWhereHeld(pointer, capture), [prefix]);
     return { summary, feed: seen.text ? feedIdentity(JSON.parse(seen.text) as { builtFrom?: unknown }) : null };
   };
   const inputs = await runWithConcurrency(slugs.map(slug => async () => {

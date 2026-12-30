@@ -32,6 +32,7 @@ import {
 import { routeIdOfSignature } from './releaseDiffRules.js';
 import { shownElsewhere, shownInRelease, type ShownOnceAgency } from './shownOnce.js';
 import { releaseFileExists, type ReleaseManifest } from './releaseGuard.js';
+import { readsWhereHeld } from './releaseReadsOnDisk.js';
 import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
 import { agencyFileKey, agencyPrefixFor } from '../shared/agencyReuse.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
@@ -97,7 +98,7 @@ export async function runReleaseGate({ manifest, currentRelease, indexAgencies, 
   const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(slug => async () => ({
     slug,
     // A snapshot missing from the new release counts as empty output.
-    next: await readLiveSummary(slug, getNext, [agencyPrefixFor(manifest, slug)]) ?? summarizeArtifact('{"features":[]}', null),
+    next: await readLiveSummary(slug, readsWhereHeld(manifest, getNext), [agencyPrefixFor(manifest, slug)]) ?? summarizeArtifact('{"features":[]}', null),
     service: {
       // CIV-6671: the first calendar service date, as the refresh's hold and gate read it; feed_info's start where none is recorded.
       start: publishServiceStart(configField(slug, 'lastServiceStart'), configField(slug, 'lastFeedStart')),
@@ -118,7 +119,7 @@ export async function runReleaseGate({ manifest, currentRelease, indexAgencies, 
   for (const { service } of candidates) if (service?.shownElsewhere) service.shownElsewhere = shownInRelease(service.shownElsewhere, slug => linesBySlug.get(slug));
   const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
     candidates,
-    getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes(slug))),
+    getLive: cachedSummaryReader(slug => readLiveSummary(slug, readsWhereHeld(currentRelease, getPublic), livePrefixes(slug))),
     // Visible peers are the release's own agencies; hidden and staged agencies
     // (read from atlas/<slug>.json) are peers whose matches only warn.
     registry: (indexAgencies as unknown as Array<ShowsEntry & { slug: string }>).filter(a => !agencyShowsPublicly(a)),

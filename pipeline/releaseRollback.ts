@@ -9,7 +9,7 @@
  */
 import { manifestShapeError, releasePrefixOf, type ReleaseManifest } from './releaseGuard.js';
 
-import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
+import { RELEASE_POINTER_KEY, releaseAgenciesPrefix } from '../shared/rules/paths.js';
 import { agencyFileKey } from '../shared/agencyReuse.js';
 export { RELEASE_POINTER_KEY };
 
@@ -49,6 +49,8 @@ export function rollbackFileKeys(target: ReleaseManifest, agencySlugs: readonly 
     target.overviewPmtilesKey,
     // CIV-6370: each agency where the target holds it (its agencyReuse), so a pruned holder stops the rollback.
     ...agencySlugs.map(slug => agencyFileKey(target, slug)),
+    // CIV-7950: and each file it names on its own, which another release may have lost.
+    ...Object.entries(target.agencyReuse ?? {}).filter(([name]) => name.endsWith('.json')).map(([name, holder]) => `${releaseAgenciesPrefix(holder)}/${name}`),
   ];
 }
 

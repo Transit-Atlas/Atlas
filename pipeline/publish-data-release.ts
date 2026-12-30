@@ -49,6 +49,7 @@ import {
   RELEASE_STAMP_FIELD,
   releasePrefixOf,
   releasePublishError,
+  reuseTakingFrom,
   type ReleaseManifest,
 } from './releaseGuard.js';
 import { assertKnownFlags } from './cliFlags.js';
@@ -102,8 +103,8 @@ const agencyStamps: Record<string, unknown> = {};
 // CIV-6370: an agency the manifest takes from an earlier release is read there and carries that release's stamp.
 const agencyStampHolders: Record<string, string> = {};
 for (const slug of sampleAgencySlugs()) {
-  const holder = agencyHolder(manifest, slug);
   const sample = async (suffix: string, optional: boolean) => {
+    const holder = agencyHolder(manifest, slug, suffix);
     const file = await fetchJson(agencyFileKey(manifest, slug, suffix));
     if (!file && optional) return;
     agencyStamps[`${slug}${suffix}`] = file ? file[RELEASE_STAMP_FIELD] : 'missing';
@@ -178,7 +179,7 @@ const { kept, keptFrom, blocked: stillBlocked } = await runReleaseGate({
   manifest, currentRelease, indexAgencies, includedSlugs, overrides, base, getPublic, getNext: getPublic, source: 'publish-data-release',
 });
 if (kept.length) {
-  manifest.agencyReuse = { ...(manifest.agencyReuse ?? {}), ...Object.fromEntries(kept.map(slug => [slug, agencyHolder(keptFrom!, slug)])) };
+  manifest.agencyReuse = reuseTakingFrom(manifest.agencyReuse, kept, keptFrom!);
   console.log(`Kept on live files (future-start): ${kept.map(slug => `${slug} from ${manifest.agencyReuse![slug]}`).join(', ')}`);
 }
 if (stillBlocked.length) {
