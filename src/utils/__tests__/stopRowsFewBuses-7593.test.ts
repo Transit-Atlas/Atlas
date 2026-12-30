@@ -49,8 +49,8 @@ describe('a stop card row with 1 or 2 buses gives its trips, not a wait (CIV-759
     expect(at('another')).toBe('every 30 min until 4:42 PM, then every 77 min');
     expect(at(`t${SAVED['the-rapid 33|Central Station'][8441].pmPeak[0]}`)).toBe('2 trips from 5–7 PM');
   });
-  it('Pace 411 at 411v0005 keeps its number: 3 buses to the garage, which has no line, are counted here though they only let people off (CIV-7277)', () => {
-    expect(row('pace-bus 411', ['411v0005'], 'Weekday', 'pmPeak', 'Village Crossing/Jewel-Osco')).toBe('every 30 min until 4:21 PM');
+  it('Pace 411 at 411v0005: 1 bus to Village Crossing; the 3 to the garage, which has no line, only let people off there', () => {
+    expect(row('pace-bus 411', ['411v0005'], 'Weekday', 'pmPeak', 'Village Crossing/Jewel-Osco')).toBe('1 trip from 3–4 PM');
   });
   it('LA Metro 62 to Civic Center / Ibex beside stop 13597: its own words count 4 trips, so it keeps its number', () => {
     expect(row('lacmta 62', ['40', '278', '2456', '4686', '5138', '7345', '13597', '13598', '13600', '13971', '15694', '15710', '19022', '104710', '140995'], 'Saturday', 'evening', 'Civic Center / Ibex')).toBe('every 57 min from 8:20 PM');
@@ -186,6 +186,11 @@ describe('buses under a sign with no line on the card (unshownBusesHere)', () =>
     expect(unshownBusesHere([ends({})], [['16924']], 'late')).toBe(2);
     expect(unshownBusesHere([ends({ arriveOnlyStops: ['16924'] })], [['16924']], 'late')).toBe(0);
     expect(unshownBusesHere([ends({ dropOffOnlyStops: ['16924'] })], [['16924']], 'late')).toBe(0);
+  });
+  it('saved buses that let nobody off after the stop never leave it (SEPTA 113 to Chester 9th-Highland at 24978, weekday late: 11:34 PM and 12:03 AM)', () => {
+    const chester = (leaving: number[]) => p('Chester 9th-Highland', [1414, 1443], { stopLeavingValues: { a: { trips: leaving[2] ? { late: leaving[2] } : {}, edges: { late: leaving } } }, ...(leaving[2] ? {} : { stopOwnDepartures: { a: {} } }) });
+    expect(unshownBusesHere([chester([0, 0, 0])], [['a']], 'late')).toBe(0);
+    expect(unshownBusesHere([chester([1414, 1443, 2])], [['a']], 'late')).toBe(2);
   });
 });
 

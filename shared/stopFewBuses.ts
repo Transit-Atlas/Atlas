@@ -8,6 +8,7 @@ import { edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { MIN_SCHEDULE_DEPARTURES, TWO_BUS_WAIT_TOLERANCE_MIN } from './rules/frequency';
 import { loneEdgeRange } from './stopEdgeWords';
 import type { StopPeriodEdge } from './stopEdges';
+import { leavingWhereOthersEnd } from './stopLeavingValues';
 import { stopRowHeadway, type StopBranch } from './stopRowFigures';
 
 /**
@@ -19,10 +20,11 @@ import { stopRowHeadway, type StopBranch } from './stopRowFigures';
 /**
  * The row's 1 or 2 buses at the card's stops as the build saved them (pipeline/fewBuses.ts): first, last and count, each trip once however many
  * of the card's stops or the row's patterns it serves. Null where none were saved: 3 or more leave, none do, or their times aren't known.
+ * None at a stop where all its buses only end or let nobody off after (CIV-7591): SEPTA 113 to Chester 9th-Highland at 24978, weekday late.
  */
 export function savedBusesHere(rows: readonly ShapeProperties[], cardStops: Iterable<string>, period: PeriodKey): StopPeriodEdge | null {
   const stops = [...cardStops], minutes = new Map<string, number>();
-  for (const bus of rows.flatMap(p => stops.flatMap(id => p.stopFewBuses?.[id]?.[period] ?? []))) minutes.set(bus.trip, Math.min(bus.minute, minutes.get(bus.trip) ?? Infinity));
+  for (const bus of rows.flatMap(p => stops.flatMap(id => leavingWhereOthersEnd(p, period, id) === 0 ? [] : p.stopFewBuses?.[id]?.[period] ?? []))) minutes.set(bus.trip, Math.min(bus.minute, minutes.get(bus.trip) ?? Infinity));
   const times = [...new Set(minutes.values())];
   return times.length ? [Math.min(...times), Math.max(...times), times.length] : null;
 }
@@ -99,8 +101,8 @@ export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly 
 }
 
 /**
- * The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's. Where the
- * file doesn't mark a stop as one its buses only end at, a few lines keep their number for buses nobody can board (Pace 411 to its garage at 411v0005, weekday PM peak).
+ * The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's: none where they only end or
+ * let people off (Pace 411 to its garage at 411v0005, weekday PM peak).
  */
 export function unshownBusesHere(rows: readonly ShapeProperties[], stops: readonly (readonly string[])[], period: PeriodKey): number {
   const bySign = new Map<string, ShapeProperties[]>();
