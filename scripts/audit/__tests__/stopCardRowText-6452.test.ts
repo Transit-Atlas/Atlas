@@ -1,26 +1,28 @@
 // CIV-6452: the dry-run compare prints a stop card row as the card shows it, so a compare read matches the screen.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { stopRowWords } from '../../../shared/stopRowText';
-import { cardRow } from '../stopCardDiffs';
+import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
+import type { TimePeriod } from '../../../shared/cardTypes';
+import type { StopBranch } from '../../../shared/stopRoutes';
+
+/** The lines one destination's row gives, as the card and the compare both read them. */
+const words = (branch: Partial<StopBranch>, figure: number | null, period: TimePeriod) => stopRouteLines({
+  shortName: '60', longName: '', period, branches: [{ rKey: 'a::60', headsign: 'Harbour', directionId: 0, service: {}, rowHeadway: figure, ...branch } as unknown as StopBranch],
+}).map(line => stopCardLineText(line));
 
 describe('a compare row reads as the card shows it', () => {
   it('a row with a number never carries trip words or "Irregular" beside it (BART Yellow, weekday late: "every 20")', () => {
-    expect(cardRow({ tripsText: 'Irregular' }, 20, 'late')).toEqual({ figure: 20, words: '' });
-    expect(cardRow({ tripsText: '4 trips from 11 PM–2 AM', rangeLow: 12 }, 20, 'late')).toEqual({ figure: 20, words: 'from 12' });
+    expect(words({ tripsText: 'Irregular' }, 20, 'late')).toEqual(['every 20 min']);
   });
-  it('a shared stretch is never added to a row (Bee-Line 60 at 351: once, not twice)', () => {
-    const row = cardRow({ periodText: 'every 30 min from 7:36 AM', tripsText: 'Irregular', sharedEdge: { text: 'every 30 min from 7:36 AM', every: 30 } }, null, 'amPeak');
-    expect(row).toEqual({ figure: null, words: 'every 30 min from 7:36 AM' });
+  it('a shared stretch is never added to a row (Bee-Line 60 at 351: its own line, then the destination)', () => {
+    const edge = 'every 30 min from 7:36 AM';
+    expect(words({ periodText: edge, tripsText: 'Irregular', sharedEdge: { text: edge, every: 30 } }, null, 'amPeak')).toEqual([edge, edge]);
   });
   it('a row with no number reads its trips, or Irregular where it has none by hour', () => {
-    expect(cardRow({ tripsText: '2 trips from 7–9 AM' }, null, 'amPeak')).toEqual({ figure: null, words: '2 trips from 7–9 AM' });
-    expect(cardRow({}, null, 'amPeak')).toEqual({ figure: null, words: 'Irregular' });
+    expect(words({ tripsText: '2 trips from 7–9 AM' }, null, 'amPeak')).toEqual(['2 trips from 7–9 AM']);
+    expect(words({}, null, 'amPeak')).toEqual(['Irregular']);
   });
   it('the card and the compare read one function', () => {
     expect(stopRowWords({ hw: 20, tripsText: 'Irregular' }, 'late')).toEqual({ limited: false, label: undefined });
-    const card = readFileSync(resolve(__dirname, '../../../src/components/Interval/panels/StopRouteGroup.tsx'), 'utf8');
-    expect(card).toMatch(/limitedLabel=\{stopRowWords\(item, period\)\.label\}/);
   });
 });

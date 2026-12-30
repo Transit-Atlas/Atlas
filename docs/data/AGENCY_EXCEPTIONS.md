@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1367 config exceptions across 421 agencies (363 with reason, link and date); 213 in code.
+1368 config exceptions across 421 agencies (365 with reason, link and date); 213 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -25,7 +25,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 19 | 20 | 5 | 5 | 5 |
+| Feed preprocessing fix | `preprocess` | 19 | 21 | 7 | 7 | 7 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Entries left out on Saturday | `saturdayEntriesLeftOut` | 1 | 1 | 1 | 1 | 1 |
@@ -1428,7 +1428,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | mnr | mnr-bus-pairs | — | — | — |
 | mountain-line | mountain-line-frequency-fix | — | — | — |
 | niagara | nrt-cleanup | — | — | — |
-| santafetrails | santafe-pickup-schedule | — | — | — |
+| santafetrails | santafe-pickup-schedule | Since December 27, 2026 the feed times only 99 of its 274 stops, so the other 175 would leave the map. Weekend Pick-Up trips: #1076 | CIV-7636 | 2026-12-30 |
+| santafetrails | interpolate-untimed-stops | Since December 27, 2026 the feed times only 99 of its 274 stops, so the other 175 would leave the map. Weekend Pick-Up trips: #1076 | CIV-7636 | 2026-12-30 |
 | siskiyou | siskiyou-route5-pm-trip | — | — | — |
 | st-george | st-george-labels | — | — | — |
 | wvu-prt | wvu-prt-line | — | — | — |

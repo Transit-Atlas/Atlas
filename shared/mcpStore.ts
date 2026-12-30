@@ -18,7 +18,7 @@ import type { HistoryNetwork } from './historyNetwork';
 import type { TimetableIndex } from './timetable';
 
 /** One public agency as the catalog lists it. */
-export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; /** The agency's own time zone (its catalog meta), so end-date wording reads its local date. */ timezone?: string | null; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null; /** CIV-6870: most of its usual weekday routes are on a temporary schedule until `temporaryUntil` (AgencyCatalogEntry's fields); both or neither. */ temporaryService?: boolean; temporaryUntil?: string; /** CIV-7090: the date its file lists most of its routes to, YYYYMMDD (AgencyCatalogEntry's field). */ listingEndedOn?: string | null; center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
+export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; /** The agency's own time zone (its catalog meta), so end-date wording reads its local date. */ timezone?: string | null; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null; /** CIV-6870: most of its usual weekday routes are on a temporary schedule until `temporaryUntil` (AgencyCatalogEntry's fields); both or neither. */ temporaryService?: boolean; temporaryUntil?: string; temporaryWeekend?: import('./feedAvailability').TemporaryWeekend; /** CIV-7090: the date its file lists most of its routes to, YYYYMMDD (AgencyCatalogEntry's field). */ listingEndedOn?: string | null; center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
 
 /** A route line from an agency's published route file (GeoJSON LineString), before the map's own normalisation. */
 export interface McpFeature { geometry: { type: string } | null; properties: Record<string, unknown> }
@@ -52,6 +52,8 @@ export interface PeriodFigure {
   period: string; hours: string; waitMinutes: number | null; shown: string; meaning?: string; warning?: string; filter?: RouteFilterReading;
   /** CIV-5687: a list row's schedule where directions end at different times inside the period, with both ends (shown names one direction's). Absent otherwise, and in files built before it. */
   schedule?: string;
+  /** CIV-7718: when the buses leave each way, in minutes, where a list gives the route's trips instead of its wait, so the list tests their waits. Absent otherwise, and never in an answer. */
+  leaves?: Array<{ at: number[] }>;
 }
 
 /** CIV-6783: a bus that runs only part of the route, before its first full-route bus (Decatur 52): when it leaves and its stop count. */
@@ -152,6 +154,8 @@ export interface AtlasStore {
   summaries?(slug: string, day: DayType): Promise<RouteSummary[] | null>;
   /** One route's rows on a day, already normalised as the map normalises them. */
   routeRows?(slug: string, day: DayType, key: string): Promise<Array<Record<string, unknown>> | null>;
+  /** routeRows and timetableShard for an answer that reads many of them and needs a little of each: nothing is kept, since a Worker has 128 MB for everything it holds (CIV-7338: the TTC's 175 routes are 50 MB). */
+  unkept?: { routeRows: NonNullable<AtlasStore['routeRows']>; timetableShard: NonNullable<AtlasStore['timetableShard']> };
   /** The names of the stops one route's rows use, by stop id. */
   stopNames?(slug: string, day: DayType, key: string): Promise<Record<string, string> | null>;
   /** #1778: the parent station of each stop one route's rows use that has one, by stop id (empty on files built before it). */

@@ -212,3 +212,17 @@ export function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string
 export function isOffPace(offPace: readonly StopOffPace[] | undefined, words: string | undefined): boolean {
   return words != null && (offPace?.some(o => words.startsWith(periodEdgeText({ until: o.until, every: o.every, then: o.then }))) ?? false);
 }
+
+/**
+ * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
+ * trip count. The row's raw headway is no guide: AVTA 785 weekday evening and CATA 08 Sunday AM peak carry one but read "Irregular"
+ * and "2 trips from 8–9 AM" (dry run 49164540608). Read only where a stand-in exists, so other rows pay nothing.
+ * Nor at a stop that counts the row's own buses (ownTrips a number, or null for 1 or 2: stopOwnTripsFigure). The pipeline read a
+ * late start or early end from those buses (stopOwnEdgeText); where it found none, another stop's clock time is wrong here. GO 41 at
+ * stop 00312, weekday late, said "until 12:59 AM" where its last bus is at 1:00 AM (CIV-6061); at stop 00144 it says "2 trips".
+ */
+export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod, ownTrips: number | null | undefined): boolean {
+  if (period === 'all' || p.rowSubstituteEdge?.[period as PeriodKey] == null) return false;
+  if (ownTrips !== undefined) return false;
+  return rowTrips(p, period).value != null;
+}

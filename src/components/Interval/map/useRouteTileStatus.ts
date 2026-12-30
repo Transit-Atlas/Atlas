@@ -48,37 +48,40 @@ export function useRouteTileStatus(
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
 
-    const checkRouteTiles = () => {
-      const detailedSourceFeatures = map.querySourceFeatures('atlas-pmtiles', { sourceLayer: 'routes' });
-      const overviewSourceFeatures = map.querySourceFeatures('atlas-overview-pmtiles', { sourceLayer: 'routes' });
-      const sourceFeatures = [...overviewSourceFeatures, ...detailedSourceFeatures];
+    const tilesHoldRoutes = () => ['atlas-overview-pmtiles', 'atlas-pmtiles']
+      .some(source => map.querySourceFeatures(source, { sourceLayer: 'routes' }).length > 0);
+    /** Returns whether the tiles have any route. */
+    const checkRouteTiles = (): boolean => {
       const renderedLayers = ['overview-routes-layer', 'routes-layer'].filter(layer => map.getLayer(layer));
       const renderedFeatures = renderedLayers.length > 0
         ? map.queryRenderedFeatures(undefined, { layers: renderedLayers })
         : [];
+      // CIV-7755: a route on screen came from the tiles, so they have routes. Only with none on screen are the tiles
+      // themselves read: that unpacks every route in every loaded tile, over a second on a phone as the Map opens.
+      const available = renderedFeatures.length > 0 || tilesHoldRoutes();
       const agencySlugs = new Set(
         renderedFeatures
           .map(feature => String(feature.properties?.agencySlug ?? ''))
           .filter(Boolean),
       );
-      if (sourceFeatures.length > 0 && (map.isSourceLoaded('atlas-pmtiles') || map.isSourceLoaded('atlas-overview-pmtiles') || renderedFeatures.length > 0)) {
+      if (available && (map.isSourceLoaded('atlas-pmtiles') || map.isSourceLoaded('atlas-overview-pmtiles') || renderedFeatures.length > 0)) {
         markAtlasLatest('network-data-ready', {
           source: 'pmtiles',
-          sourceFeatureCount: sourceFeatures.length,
           renderedFeatureCount: renderedFeatures.length,
           zoom: map.getZoom(),
         });
       }
-      setPmtilesRoutesAvailable(sourceFeatures.length > 0);
+      setPmtilesRoutesAvailable(available);
       setPmtilesRouteAgencies(previous => {
         const previousKey = previous ? [...previous].sort().join('|') : '';
         const nextKey = [...agencySlugs].sort().join('|');
         return previousKey === nextKey ? previous : agencySlugs;
       });
+      return available;
     };
 
     // 'sourcedata' fires for every tile that lands, many times a second while panning, and each check
-    // deserialises every loaded route tile. Coalesce those bursts; moveend still checks at once.
+    // reads every route on screen. Coalesce those bursts; moveend still checks at once.
     let sourceDataTimer: number | undefined;
     const checkRouteTilesSoon = () => {
       if (sourceDataTimer !== undefined) return;
@@ -95,17 +98,9 @@ export function useRouteTileStatus(
     map.on('idle', checkRouteTilesWhenFree);
     map.on('moveend', checkRouteTiles);
     const fallbackTimer = window.setTimeout(() => {
-      const sourceFeatures = [
-        ...map.querySourceFeatures('atlas-overview-pmtiles', { sourceLayer: 'routes' }),
-        ...map.querySourceFeatures('atlas-pmtiles', { sourceLayer: 'routes' }),
-      ];
-      if (sourceFeatures.length === 0) {
-        setPmtilesRoutesAvailable(false);
-        setPmtilesRouteAgencies(new Set());
-        onTileLoadingChangeRef.current?.(false);
-      } else {
-        checkRouteTiles();
-      }
+      if (checkRouteTiles()) return;
+      setPmtilesRouteAgencies(new Set());
+      onTileLoadingChangeRef.current?.(false);
     }, 5000);
 
     return () => {

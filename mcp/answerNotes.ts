@@ -5,6 +5,7 @@
  * notes from being typed inline in mcp.
  */
 import { headwayAmount, headwayEvery, headwayEveryList, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
+import { clockTime } from '../shared/timeText';
 import { STUDIO_MINUTE_RANGE, STUDIO_TARGETS } from '../shared/studioVehicles';
 import { BASELINE_STOPS, CUTOFF_LIMITS, LIVE_MIN_SAMPLE, LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC, LIVE_STALE_SEC } from '../shared/rules/live';
 import { countOf, joinList } from '../shared/overflowText';
@@ -215,7 +216,7 @@ export const MCP_ANSWER_NOTES = {
   // routes_at_frequency
   shownSlower: (minutes: number, onMap: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their schedule reads "Irregular" or nothing that often. If you name them, give their schedule. rank_agencies and compare_agencies count them, as the map does, so they give this agency ${onMap} (routesMeetingOnMap).`,
   // #1891: rank_agencies gave TransLink 3 routes at 5 minutes where routes_at_frequency listed 1, and neither said why.
-  countedAsMap: 'routesMeeting counts the routes Atlas\'s map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked. If the two differ, say so and that this is why.',
+  countedAsMap: 'routesMeeting counts the routes Atlas\'s map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked and, asked about now, one that doesn\'t run this often at this minute under notThisOftenNow. If the two differ, say so and that this is why.',
   noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).`,
   someTripsOnly: 'routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service. One whose schedule there gives an "every" figure runs that often for only part of these hours: say so, not that it has no regular frequency.',
   leftOutByRule: (minutes: number) => `These routes' typical wait is ${headwayOrBetter(minutes)}, but some of their waits in this part of the day run longer, so the map's every-${minutes} filter leaves them out. Name them when you answer.`,
@@ -367,12 +368,25 @@ export const MCP_ANSWER_NOTES = {
   // CIV-6644 (#1757, #1822, #1828): a list answer names every group it must cover, with each count, before the rows, so a
   // route in a second list (left out by the map's rule, part of the period) is not dropped.
   mustCover: (groups: readonly { count: number; what: string }[]) => `Your answer must name every route in these groups, each with its count: ${groups.filter(g => g.count > 0).map(g => `${g.count} ${g.what}`).join('; ')}. Check your answer against these counts before you give it.`,
+  /** CIV-7530 (Strategy, 2026-12-25): beside a schedule line's end, where trips of its direction start after it from other stops. */
+  laterFromOtherStops: (vehicles: string, given: ReadonlyArray<{ towards: readonly string[]; last: number }>) => {
+    // Two ways whose buses show one place are said once, with the later last (Winnipeg 74: both to Polo Park).
+    const ways = given.filter((w, i) => !given.some((o, j) => j !== i && joinList([...o.towards]) === joinList([...w.towards]) && (o.last > w.last || (o.last === w.last && j < i))));
+    const toward = (t: readonly string[]) => (t.length ? `toward ${joinList([...t])}` : '');
+    const leave = `Other ${vehicles} on this route leave later from other stops`;
+    return ways.length === 1 ? `${[leave, toward(ways[0].towards)].filter(Boolean).join(', ')}; the last leaves at ${clockTime(ways[0].last)}.`
+      : `${leave}: ${ways.map(w => `the last ${[toward(w.towards), `at ${clockTime(w.last)}`].filter(Boolean).join(' ')}`).join(', and ')}.`;
+  },
+  /** CIV-7530 (Strategy, 2026-12-27): a line whose wait doesn't fit when its buses leave gives its trips instead, never the wait with no times. */
+  tripsLeave: (n: number, first: number, last: number) => `${n} ${n === 1 ? 'trip' : 'trips'} ${clockTime(first) === clockTime(last) ? `at ${clockTime(first)}` : `from ${clockTime(first)} to ${clockTime(last)}`}`,
+  /** The same where no trip starts in that part of the day; `until` is when the last one already on its way ends. */
+  noTripsStart: (vehicles: string, from: number, to: number, until: number | null) => `no trips start from ${clockTime(from)} to ${clockTime(to)}${until == null ? '' : `; ${vehicles} already on their way run until ${clockTime(until)}`}`,
   giveEveryRow: (n: number, what: string) => `Give all ${n} ${what} listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.`,
   // CIV-5967 (Ryan, 2026-12-15, picked 1; format: "Starts at X Then every X minutes from X to X").
   scheduleFirst: "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the earlier bus or buses in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",
   standardsFigures: (typical: string) => `figures are each tested part of the day's schedule in plain words, in the order they were tested: give those first. The first figure in each why line is ${typical}, the one the standard is tested on.`,
   // CIV-5869: each count names its wait basis beside its headline, so a History count and today's count are not relayed as one measure (TTC AM peak: network_history's 84 of 172 for 2026 read against routes_at_frequency's 100 of 187 today).
-  routesAtFrequencyFigure: (typical: string) => `Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. The wait on it is ${typical}, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are listed as left out by the rule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.`,
+  routesAtFrequencyFigure: (typical: string, now = false) => `Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. The wait on it is ${typical}, ${now ? "for the whole part of the day. meeting isn't counted on that here but on the wait around this time, so never call it a typical-wait count or compare it with network_history's counts for past years." : "and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are listed as left out by the rule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years."}`,
   networkHistoryFigure: (grade: string) => `${grade} Each year's routes meeting the bar and routes with a frequency are counted on that slowest-wait basis, from the routes History holds that year only: give them as History's counts for that year, never as today's totals or as the same measure as routes_at_frequency's typical-wait count for today.`,
   historyFigure: (grade: string, older: boolean) => `${grade}${older ? ' Except the schedules named as read the older way.' : ''} The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's answer does.`,
   // #1707: a value a tool can't use is an error that names the argument and what it takes, never replaced or clamped.
@@ -674,6 +688,9 @@ export const MCP_ANSWER_NOTES = {
   newDay: (day: string, key: string) => `Before 6 AM "now" is still the previous day's service, but ${day}'s own first trips already run: ${key} gives this hour from ${day}'s schedule. Give both, each with its day.`,
   // Atlas-Internal#1825: two cities' "right now", one with no part of the day.
   ...TODAY_NOTES,
+  // CIV-7338 (Atlas-Internal#2310): the evening's "every 30 min" beside a route whose last bus had left.
+  nowReading: (every: number, period: string, unread: readonly string[]) => `The routes counted as meeting ${headwayOrBetter(every)} are the ones whose wait around this time meets it, in at least one direction. Give each one's wait in the words here, with its direction and hours, and beside it the figure for ${period}. "Longest wait" is the longest gap between departures in the hours it names, never "every N min". Routes that run this often over ${period} but not now are listed apart: say so, with their wait or when their service ended. This can leave out a route that does run this often now, so never say no other route does.${unread.length ? ` For ${unread.length} of the routes counted (${unread.join(', ')}), Atlas has only the figure for ${period}, not for this time: say so.` : ''}`,
+  nowWholePeriod: (period: string) => `These counts are for ${period}, not for this minute: some of the routes counted may have ended or run less often now. Say so. routes_at_frequency gives one agency's routes right now.`,
   nowSay: 'Give the local time, the day and the part of the day with its hours, for each agency asked about.',
   /** CIV-7155: routes_near, where no route listed shows service now and Atlas lacks the day's figures for some. */
   nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run.${nextPart(n.next.label)}`,

@@ -1,4 +1,5 @@
 import { assertPublishFlagsSet } from './publishFlags.js';
+import { isZipBuffer } from './downloadFeed.js';
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
@@ -37,7 +38,8 @@ import { agencyStretches, type RouteLineFeature } from './combinedStretches.js';
 import { applyOnDemandRoutes } from './onDemandRoutes.js';
 import type { EndedRoute } from './seasonalPause.js';
 import { addLineService, type LineService } from './ordinaryService.js';
-import { agencyTemporaryService } from './temporaryService.js';
+import type { TemporaryWeekend } from '../shared/feedAvailability.js';
+import { agencyTemporaryService, agencyTemporaryWeekend, type TemporaryLines } from './temporaryService.js';
 import type { StoppedRoute } from './stoppedRoutes.js';
 import { lineKeyOf } from './dropGuard.js';
 import type { StackedTimetables } from './stackedTimetables.js';
@@ -166,6 +168,8 @@ export interface AgencyFeedResult extends ProcessResult {
   resumeDate?: string | null;
   /** CIV-6069: most of the agency's usual weekday lines are on a temporary schedule this week, and its last day where they share one; null when not. */
   temporaryService?: { until: string } | null;
+  /** CIV-7694: the same for its Saturday and Sunday, each with its last day (agencyTemporaryWeekend); null when neither is. */
+  temporaryWeekend?: TemporaryWeekend | null;
   /** Feature count contributed by each supplemental feed, in input order, and the reference date it was read at. */
   supplementalFeatureCounts: Array<{ url: string; featureCount: number; referenceDate: string; serviceWeekStart: string | null }>;
   /**
@@ -302,10 +306,6 @@ export function supplementalArchiveStem(slug: string, index: number): string {
   return `${slug}--supplemental-${index + 1}`;
 }
 
-export function isZipBuffer(buf: Buffer): boolean {
-  return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b;
-}
-
 /**
  * Fetch every configured supplemental feed. Fails closed: if any part is
  * unavailable the caller must not publish a main-only artifact.
@@ -380,8 +380,8 @@ export async function processAgencyFeeds(
   const routeLastDates: Record<string, string> = { ...(primaryCollection.routeLastDates ?? {}) };
   // CIV-6050: each line's trips this week and in the feeds' ordinary weeks, summed for a line in several feeds.
   const ordinaryService: Record<string, LineService> = { ...(primaryCollection.ordinaryService ?? {}) };
-  // CIV-6069: the lines on a temporary weekday schedule; the main feed's win.
-  const temporaryWeekdays: Record<string, string> = { ...(primary.temporaryWeekdays ?? {}) };
+  // CIV-6069: the lines on a temporary schedule, by day type; the main feed's win.
+  const temporaryLines: TemporaryLines = { ...primary.temporaryLines };
   // CIV-6292: the routes out for a break, less any line another feed runs this week (below).
   const stopped = [...(primaryCollection.stoppedRoutes ?? [])];
   // CIV-6325: every feed's own; two feeds' timetables never replace each other.
@@ -430,7 +430,7 @@ export async function processAgencyFeeds(
     for (const id of suppCollection.anchorWeekRoutes ?? []) anchorWeekRoutes.add(id);
     for (const [id, date] of Object.entries(suppCollection.routeLastDates ?? {})) if (date > (routeLastDates[id] ?? '')) routeLastDates[id] = date;
     for (const [line, service] of Object.entries(suppCollection.ordinaryService ?? {})) ordinaryService[line] = ordinaryService[line] ? addLineService(ordinaryService[line], service) : service;
-    for (const [line, until] of Object.entries(supp.temporaryWeekdays ?? {})) if (!(line in temporaryWeekdays)) temporaryWeekdays[line] = until;
+    for (const [day, lines] of Object.entries(supp.temporaryLines ?? {}) as Array<[keyof TemporaryLines, Record<string, string>]>) temporaryLines[day] = { ...lines, ...temporaryLines[day] };
     stopped.push(...(suppCollection.stoppedRoutes ?? []));
     stacked.push(...(suppCollection.stackedTimetables ?? []));
     directionSplits.push(...(supp.directionSplits ?? []));
@@ -495,7 +495,8 @@ export async function processAgencyFeeds(
     timetableJson: storedJson(timetable),
     featureCount,
     resumeDate: earliestResumeDate(resumingRoutes),
-    temporaryService: agencyTemporaryService(temporaryWeekdays, ordinaryService),
+    temporaryService: agencyTemporaryService(temporaryLines.Weekday ?? {}, ordinaryService),
+    temporaryWeekend: agencyTemporaryWeekend(temporaryLines, ordinaryService),
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,

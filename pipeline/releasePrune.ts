@@ -89,7 +89,7 @@ export function assertDeletableKeys(keys: string[], plan: PrunePlan): void {
 /**
  * CIV-6370: the keys of pruned releases that a kept release still serves. A release's MCP manifest names, in `reuse`, the
  * earlier release that holds each unchanged file group (shared/mcpSplitStore.ts mcpReuseGroup), so that group's files stay
- * when the rest of their release goes. `reuse` is each kept (or newer) release's MCP manifest's map, group -> holder id.
+ * when the rest of their release goes. CIV-7923: it may name a single file the same way, by its path. `reuse` is each kept (or newer) release's MCP manifest's map, group -> holder id.
  */
 export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Record<string, string>> | undefined>): Set<string> {
   const served = new Set<string>();
@@ -99,7 +99,7 @@ export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Re
     const id = releaseIdOfKey(key);
     const m = id ? /^atlas\/releases\/[^/]+\/mcp\/(.+)$/.exec(key) : null;
     const group = m ? mcpReuseGroup(m[1]) : null;
-    if (id && group && served.has(`${id}\u0000${group}`)) kept.add(key);
+    if (id && group && (served.has(`${id}\u0000${group}`) || served.has(`${id}\u0000${m![1]}`))) kept.add(key);
   }
   return kept;
 }
@@ -108,16 +108,15 @@ export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Re
  * CIV-6370 phase 2: the agency files of pruned releases that a kept (or newer) release still serves. A release manifest's
  * `agencyReuse` names the earlier release whose agencies/ folder holds each unchanged agency (shared/agencyReuse.ts), so
  * that agency's files stay when the rest of their release goes. `agencyReuse` is each such manifest's map, slug -> holder.
+ * CIV-7950: it may name one file by its name instead, which then stays where that says and not where the rest of its agency is.
  */
 export function agencyKeysStillServed(keys: string[], agencyReuse: ReadonlyArray<Readonly<Record<string, string>> | undefined>): Set<string> {
-  const served = new Set<string>();
-  for (const map of agencyReuse) for (const [slug, holder] of Object.entries(map ?? {})) served.add(`${holder}\u0000${slug}`);
   const kept = new Set<string>();
   for (const key of keys) {
     const id = releaseIdOfKey(key);
     const m = id ? /^atlas\/releases\/[^/]+\/agencies\/([^/]+)$/.exec(key) : null;
     const slug = m ? agencySlugOfFile(m[1]) : null;
-    if (id && slug && served.has(`${id}\u0000${slug}`)) kept.add(key);
+    if (id && slug && agencyReuse.some(map => (map?.[m![1]] ?? map?.[slug]) === id)) kept.add(key);
   }
   return kept;
 }

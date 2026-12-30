@@ -28,6 +28,8 @@ export function kindOf(key) {
   if (/^atlas\/releases\/[^/]+\/agencies\//.test(key)) return 'agency files';
   if (/\.zip$/.test(key)) return 'timetable zips';
   if (/(^|\/)(history|trip-duration)\//.test(key)) return 'History';
+  if (key === 'atlas/release.json') return 'release pointer';
+  if (/^atlas\/[^/]+\.json$/.test(key)) return 'working copies';
   return 'other';
 }
 

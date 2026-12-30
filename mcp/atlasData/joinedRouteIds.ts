@@ -11,7 +11,7 @@ import { DAY_BIT, type TimetableIndex } from '../../shared/timetable';
  * and most of whose trips start and end where that card's own trips do that way. A number alone isn't enough: Fort McMurray files another school's
  * bus as a second 401AM.
  */
-export function withJoinedRouteIds(list: RouteSummary[], t: Pick<TimetableIndex, 'routes' | 'trips' | 'ends' | 'tripEnds' | 'tripDirections'> | null | undefined, day: DayType): RouteSummary[] {
+export function withJoinedRouteIds<R extends Pick<RouteSummary, 'shortName' | 'routeIds'>>(list: R[], t: Pick<TimetableIndex, 'routes' | 'trips' | 'ends' | 'tripEnds' | 'tripDirections'> | null | undefined, day: DayType): R[] {
   const { ends, tripEnds, tripDirections: dirs } = t ?? {};
   if (!t || !ends || !tripEnds || !dirs) return list;
   const own = new Set(list.flatMap(r => r.routeIds)), key = (n: string | null | undefined) => (n ?? '').trim().toLowerCase();
@@ -22,7 +22,7 @@ export function withJoinedRouteIds(list: RouteSummary[], t: Pick<TimetableIndex,
     const e = byId.get(id) ?? byId.set(id, { number: key(number), from: new Set(), to: new Set(), pairs: [] }).get(id)!;
     e.from.add(`${dirs[i]}|${from}`); e.to.add(`${dirs[i]}|${to}`); e.pairs.push([`${dirs[i]}|${from}`, `${dirs[i]}|${to}`]);
   });
-  const extra = new Map<RouteSummary, string[]>();
+  const extra = new Map<R, string[]>();
   for (const [id, e] of byId) {
     if (!e.number || own.has(id)) continue;
     const cards = list.filter(r => key(r.shortName) === e.number);

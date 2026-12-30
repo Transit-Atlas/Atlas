@@ -25,8 +25,11 @@ export interface SplitManifest { releaseId: string; builtAt: string; agencies: s
   /**
    * CIV-6370: the file groups (mcpReuseGroup) this release did not upload because an earlier release already holds them
    * with the same content, each with the id of the release whose mcp/ folder holds them. Readers fetch those groups there.
+   * CIV-7923: a file's own path may be named too, where another release than its group's holds it; it comes before the group's.
    */
   reuse?: Record<string, string>;
+  /** CIV-7923: of a group in `reuse`, the files this release holds itself, or doesn't have, by their path in the group's folder. Never read from the holder. */
+  ownFiles?: Record<string, string[]>;
   /** CIV-6370 fix 3: the per-route files sit in one pack file per agency (mcpPackOf); readers take each by its byte range. */
   packs?: boolean }
 
@@ -34,7 +37,9 @@ export interface SplitManifest { releaseId: string; builtAt: string; agencies: s
 export const MCP_READS_REUSE = 'mcp-reuse';
 /** CIV-6370 fix 3: what /health lists once the hosted MCP reads pack files (a manifest's `packs`); releases pack only then. */
 export const MCP_READS_PACKS = 'mcp-packs-by-content';
-export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE, MCP_READS_PACKS];
+/** CIV-7923: what /health lists once the hosted MCP reads a manifest's `ownFiles`; releases share part of a group only then. */
+export const MCP_READS_OWN_FILES = 'mcp-reuse-own-files';
+export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE, MCP_READS_PACKS, MCP_READS_OWN_FILES];
 
 /**
  * CIV-6370 fix 3 (Ryan's R2 bill: about 40.8k per-route files and 4.0k History route files a release): the files kept in
@@ -124,6 +129,13 @@ export function mcpReuseGroup(path: string): string | null {
   return /^rank\/labels\/[^/]+\.json$/.test(path) ? path : null;
 }
 
+/** The release a file is read from when that isn't the manifest's own: the holder of its group, unless the file is one of the release's own (CIV-7923). */
+export function mcpHolderOf(m: Pick<SplitManifest, 'reuse' | 'ownFiles'> | null | undefined, path: string): string | null {
+  const group = mcpReuseGroup(path), holder = group ? m?.reuse?.[group] : undefined, alone = group ? m?.reuse?.[path] : undefined;
+  if (alone) return alone;
+  return holder && !m!.ownFiles?.[group!]?.includes(path.slice(group!.length + 1)) ? holder : null;
+}
+
 /** CIV-6370: a release's mcp base with another release's id in its place; null when the base isn't a release's mcp folder. */
 export function otherReleaseMcpBase(base: string, releaseId: string): string | null {
   const m = /^(.*\/releases\/)[^/]+(\/mcp)\/?$/.exec(base);
@@ -210,8 +222,7 @@ export function urlReader(base: string, init?: RequestInit, get: typeof fetch = 
     return p;
   };
   const fromOf = (m: SplitManifest | null, path: string) => {
-    const group = mcpReuseGroup(path);
-    const holder = group ? m?.reuse?.[group] : undefined;
+    const holder = mcpHolderOf(m, path);
     return (holder ? otherReleaseMcpBase(base, holder) : null) ?? base;
   };
   return packAware(async path => {
@@ -256,6 +267,8 @@ export function splitStore(read: SplitRead): AtlasStore {
       return start(path) as Promise<T | null>;
     }
   };
+  /** A file read without keeping it, or the kept one where another answer has read it. */
+  const pass = async <T>(path: string): Promise<T | null> => (memo.has(path) ? get<T>(path) : (await read(path)) as T | null);
   let dates: { at: number; table: ServiceDateTable | null } | null = null;
   const manifest = once(async () => { const m = await get<SplitManifest>(splitPaths.manifest); if (!m) throw new Error('This release has no MCP files.'); return m; });
   return {
@@ -290,6 +303,10 @@ export function splitStore(read: SplitRead): AtlasStore {
     async timetableShard(slug, n) { return (await get<TimetableShard>(splitPaths.timetableShard(slug, n)))?.places ?? null; },
     async summaries(slug, day) { return get<RouteSummary[]>(splitPaths.summary(slug, day)); },
     async routeRows(slug, day, key) { return (await get<SplitRows>(splitPaths.rows(slug, day, key)))?.rows ?? null; },
+    unkept: {
+      async routeRows(slug, day, key) { return (await pass<SplitRows>(splitPaths.rows(slug, day, key)))?.rows ?? null; },
+      async timetableShard(slug, n) { return (await pass<TimetableShard>(splitPaths.timetableShard(slug, n)))?.places ?? null; },
+    },
     async stopNames(slug, day, key) { return (await get<SplitRows>(splitPaths.rows(slug, day, key)))?.names ?? null; },
     async stopParents(slug, day, key) { return (await get<SplitRows>(splitPaths.rows(slug, day, key)))?.parents ?? {}; },
     async routeNames(slug) { return get<Array<[string, string, string | null, string]>>(splitPaths.routeNames(slug)); },

@@ -35,6 +35,8 @@ export interface CardLine {
   headsign: string | null;
   words: string;
   stop: string | null;
+  /** The stops its card reads, the opened one first, where that is more than one (a station's platforms, CIV-7684). */
+  cardStops?: string[];
   /** The stop is the row's own stretch's, so no bus of the row there is a finding, not a gap in the check. */
   ownStop: boolean;
   /** The direction shows this one line, so every bus of the direction at the stop is its bus. */

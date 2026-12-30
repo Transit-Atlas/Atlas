@@ -1,3 +1,4 @@
+import '../../src/test/savedReads';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import archiver, { parseTripUpdates, parseVehiclePositions } from '../gtfs-rt-archiver/src/index';
 import { packRun, snapshotFor, writeSnapshot } from '../gtfs-rt-archiver/src/v2';

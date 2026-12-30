@@ -36,7 +36,7 @@ import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type Calend
 import { agencyUploadList } from '../runArtifacts.js';
 import { unchangedSkipper } from '../unchangedUploads.js';
 import { endedLiveCopy, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
-import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive, refreshLiveListed } from './state.js';
+import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readHiddenPeer, readRefreshLive, refreshLiveListed } from './state.js';
 import { shownElsewhere } from '../shownOnce.js';
 import { shownOnceZips } from './settleShownOnce.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
@@ -385,6 +385,7 @@ export async function refreshAgency(
       home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>), feedAgencyNames: await peekAgencyNames(buf, agency.agencyId) },
     }],
     getLive: readRefreshLive,
+    getHiddenLive: readHiddenPeer,
     liveListed: await refreshLiveListed(),
     registry: gateRegistry,
     todayYmd: expiryToday,
@@ -511,6 +512,7 @@ export async function refreshAgency(
       listingEnd: primary.listingEnd,
       resumeDate: primary.resumeDate,
       temporaryService: primary.temporaryService,
+      temporaryWeekend: primary.temporaryWeekend,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,

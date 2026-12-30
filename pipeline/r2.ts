@@ -50,6 +50,8 @@ export function privateLiveBucketName(): string {
 export function requireEnv(key: string): string {
   const v = process.env[key];
   if (v) return v;
+  // Set only in tests (src/test/noRealStorage.ts, CIV-7888): a test that gets here forgot to mock storage, whoever swallows this error.
+  (globalThis as { atlasStorageAsked?: (key: string) => void }).atlasStorageAsked?.(key);
   if (R2_WRITE_KEYS.has(key)) {
     throw new Error(
       `Missing env var: ${key}. Refusing to talk to R2 without write keys. ` +

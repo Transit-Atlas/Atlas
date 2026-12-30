@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes } from '../../../../shared/stopRoutes';
-import { stopBranchLabel, stopRouteListed } from '../panels/stopRouteListed';
+import { stopBranchLabel, stopRouteListed } from '../../../../shared/stopCardLines';
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, unknown>>;
 const fixture = JSON.parse(readFileSync(join(__dirname, '../../../utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Feature[] };

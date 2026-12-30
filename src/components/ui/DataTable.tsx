@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type Key, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type Key, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { useOpenPath } from './AppLink';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { CURSOR_POINTER, HOVER_TRANSITION } from '../../styles';
@@ -178,6 +178,12 @@ interface DataTableProps<T> {
    * cells are vertically centred.
    */
   alignTop?: boolean;
+  /**
+   * CIV-7916 (Ryan, 2026-12-29): the first column stays at the left while the others scroll under it, on the page's own
+   * background. On a phone it is PAGE_NAME_COLUMN_REM wide, so a whole column still fits beside it at 320px,
+   * and at most widths the next one is cut off at the edge, which shows there is more (CIV-973).
+   */
+  pinFirst?: boolean;
   /** CIV-5993: smaller gaps between the columns, for a table in a sidebar card; heads and cells alike. */
   smallGaps?: boolean;
   /** Current sort, for the sortable columns' arrow and aria-sort. */
@@ -237,8 +243,24 @@ export type DataTableLayout = 'content' | 'fixed' | 'fill' | 'page';
 /** A table row's current-row marker: SELECTION_ACTIVE's tint, its left edge drawn inside the row (a row has no border box). */
 const SELECTION_ROW = 'bg-[var(--selection-active-bg)] shadow-[inset_2px_0_0_var(--selection-active-border)]';
 
+/** A pinned column's fade over what slides under it: ScrollX's right-hand one turned round, shown while the box is scrolled away from its start. */
+const PINNED_FADE = "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:hidden after:w-10 after:bg-gradient-to-r after:from-[var(--bg-app)] after:to-transparent after:content-[''] in-data-moved:after:block";
+/** The fades' width in pixels (`w-10`, 2.5rem). */
+const fadePx = () => 2.5 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+
+/** Scrolls a header reached by keyboard clear of the pinned column and the fades: a browser takes one behind the pinned column for visible. */
+function clearOfPin({ currentTarget: header }: FocusEvent<HTMLElement>) {
+  // A tap focuses the header too, and must sort, not move the tables under the finger.
+  if (!header.matches(':focus-visible')) return;
+  const table = header.closest('table'), box = table?.parentElement;
+  if (!table || !box) return;
+  const at = header.getBoundingClientRect(), fade = fadePx();
+  const over = at.left - table.rows[0].cells[0].getBoundingClientRect().right - fade, past = at.right - box.getBoundingClientRect().right + fade;
+  if (over < 0 || past > 0) box.scrollLeft += past > 0 ? Math.min(past, over) : over;
+}
+
 /** Plain data table. Wrap it in an overflow-x-auto element where it may be wider than its container. */
-export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant = 'compact', caption, layout = 'content', narrowFit = false, rowHref, rowHover = false, rowCurrent, rowMuted, rowTitle, rowDetail, rowGroupLabel, alignTop = false, smallGaps = false, sort: givenSort, onSort: givenOnSort }: DataTableProps<T>) {
+export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant = 'compact', caption, layout = 'content', narrowFit = false, rowHref, rowHover = false, rowCurrent, rowMuted, rowTitle, rowDetail, rowGroupLabel, alignTop = false, smallGaps = false, sort: givenSort, onSort: givenOnSort, pinFirst = false }: DataTableProps<T>) {
   const openPath = useOpenPath();
   // CIV-4628: a table the page doesn't sort sorts itself by any column whose values can be read.
   // Values come from a column's `sortValue`, else from each cell's text as drawn, so a link, route badge or period cell
@@ -303,7 +325,9 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
   // The right-aligned figure columns of a `page` table.
   const figure = (i: number) => end && i > 0 && !words(i);
   // Phones: the default fixed widths, whatever the columns ask for from sm up.
-  const phoneWidths = columns.map((_, i) => (i === 0 ? FIXED_FIRST_COLUMN_REM : FIXED_COLUMN_REM));
+  const phoneWidths = columns.map((_, i) => (i > 0 ? FIXED_COLUMN_REM : pinFirst ? PAGE_NAME_COLUMN_REM : FIXED_FIRST_COLUMN_REM));
+  // Once the table has been swiped, the times fade out beside the pinned column as they do at the right edge (ScrollX): cut off sharply, "24 min" read "4 min".
+  const pin = (i: number) => (pinFirst && i === 0 ? ` sticky left-0 z-[1] bg-[var(--bg-app)] ${PINNED_FADE}` : '');
   // A linked row's highlight reaches a little past the text on both sides, as in card lists.
   const rowEdge = (i: number) => (rowHref || rowHover || rowCurrent ? (i === 0 ? ' pl-2' : '') + (i === columns.length - 1 ? ' pr-2' : '') : '');
   const totalRem = widths.reduce((a, b, i) => a + (columns[i].grow ? 0 : b), 0);
@@ -357,11 +381,11 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
         <tr className={v.headRow}>
           {columns.map((col, i) => (
             sortableCols.has(col.key) && onSort ? (
-              <th key={col.key} scope="col" className={`${v.th}${padOf(i)}${rowEdge(i)}${hide(i)}${end ? ' align-bottom' : ''}`} aria-sort={sort?.key === col.key ? (sort.reversed ? 'ascending' : 'descending') : 'none'}>
+              <th key={col.key} scope="col" className={`${v.th}${pin(i)}${padOf(i)}${rowEdge(i)}${hide(i)}${end ? ' align-bottom' : ''}`} aria-sort={sort?.key === col.key ? (sort.reversed ? 'ascending' : 'descending') : 'none'}>
                 {/* In a `page` table a figure column's header ends at the column's right edge and may wrap, so its arrow goes
                     before the words, in the line of text, and takes no room until the column is sorted. */}
                 {figure(i) ? (
-                  <button type="button" onClick={() => onSort(col.key)} className="font-[inherit] hover:underline text-left sm:text-right">
+                  <button type="button" onClick={() => onSort(col.key)} onFocus={pinFirst && i > 0 ? clearOfPin : undefined} className="font-[inherit] hover:underline text-left sm:text-right">
                     {(() => {
                       const arrow = sort?.key === col.key && <span aria-hidden="true" className="mr-1 inline-block text-[0.7em] align-[0.1em]">{sort.reversed ? '▲' : '▼'}</span>;
                       if (typeof col.header !== 'string') return <>{arrow}{col.header}</>;
@@ -371,14 +395,14 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
                     })()}
                   </button>
                 ) : (
-                <button type="button" onClick={() => onSort(col.key)} className={`inline-flex items-center gap-1 font-[inherit] hover:underline${end ? ' text-left' : ''}`}>
+                <button type="button" onClick={() => onSort(col.key)} onFocus={pinFirst && i > 0 ? clearOfPin : undefined} className={`inline-flex items-center gap-1 font-[inherit] hover:underline${end ? ' text-left' : ''}`}>
                   {col.header}
                   {/* A self-sorting table keeps no room for the arrow until it sorts, so its headers stay as wide as before. */}
                   {(!self || sort?.key === col.key) && <span aria-hidden="true" className={`text-[0.7em] ${sort?.key === col.key ? '' : 'invisible'}`}>{sort?.key === col.key && sort.reversed ? '▲' : '▼'}</span>}
                 </button>
                 )}
               </th>
-            ) : <th key={col.key} scope="col" className={`${v.th}${padOf(i)}${rowEdge(i)}${hide(i)}${end ? ' align-bottom' : ''}`}>{col.header}</th>
+            ) : <th key={col.key} scope="col" className={`${v.th}${pin(i)}${padOf(i)}${rowEdge(i)}${hide(i)}${end ? ' align-bottom' : ''}`}>{col.header}</th>
           ))}
         </tr>
       </thead>
@@ -407,7 +431,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
               // A tight table keeps a plain figure ("1,234", "Dec 9") on one line; drawn content (tags, pills) wraps
               // in its narrow column, as CIV-3190's two Live tags stack.
               const oneLine = tight && end && narrowCol(i) && (typeof content === 'string' || typeof content === 'number');
-              const className = `${v.td}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight && fixedAt !== 'all' ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}${/\btruncate\b/.test(col.className ?? '') ? '' : wrapInCell}`;
+              const className = `${v.td}${pin(i)}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight && fixedAt !== 'all' ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}${/\btruncate\b/.test(col.className ?? '') ? '' : wrapInCell}`;
               return col.rowHeader
                 ? <th key={col.key} scope="row" className={className}>{content}</th>
                 : <td key={col.key} className={className}>{content}</td>;

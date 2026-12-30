@@ -162,7 +162,9 @@ scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/askCheck-6029.test.ts
+scripts/__tests__/askCheckProof-7759.test.ts
 scripts/__tests__/askCheckShort-7314.test.ts
+scripts/__tests__/askedAgain-7913.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/blindChecks-7839.test.ts
@@ -205,6 +207,7 @@ scripts/__tests__/hangRetry-6344.test.ts
 scripts/__tests__/guardTimeout-7390.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/hiddenFailures-6103.test.ts
+scripts/__tests__/hiddenPeerReader-7901.test.ts
 scripts/__tests__/historyAgencyListBuild-5884.test.ts
 scripts/__tests__/historyRebuildMatrix-5857.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
@@ -226,6 +229,7 @@ scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/liveTripRecordWholeDays-7398.test.ts
 scripts/__tests__/liveTripRecordWorkflow-5823.test.ts
+scripts/__tests__/liveTripReplace-7398.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mapVisible-7197.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
@@ -311,7 +315,6 @@ scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/__tests__/agencyPlace-7838.test.ts
 scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
 scripts/audit/__tests__/cardTimetableImports-7187.test.ts
-scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
@@ -634,6 +637,11 @@ scripts/__tests__/releaseCopy-7613.test.ts
 scripts/__tests__/releaseTimetables-7775.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts
 scripts/__tests__/devReleaseFiles-7770.test.ts
+scripts/__tests__/liveOtherDaysNumber-7398.test.ts
+scripts/__tests__/liveSharedLineReusedNumber-7398.test.ts
+scripts/__tests__/liveWindowTimetable-7398.test.ts
+scripts/__tests__/liveOwnTimetableLine-7398.test.ts
+scripts/__tests__/livePiecesByTimetable-7398.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts

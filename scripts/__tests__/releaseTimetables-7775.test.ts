@@ -117,6 +117,7 @@ const KNOWN: Record<string, string> = {
   'scripts/audit/check-sign-directions.ts': 'pairs it with the shared route file, never a release',
   'scripts/ops/add-timetables.ts': 'writes it, beside the shared route file',
   'scripts/ops/addTimetables.ts': 'the address add-timetables.ts writes',
+  'scripts/ops/releaseCopy.ts': 'only tells one by its name: a release may have none for an agency, so its list is not short for that',
   'shared/agencyReuse.ts': 'the suffix',
   'shared/mcpSplitStore.ts': 'the names in a local folder',
   'shared/releaseTimetable.ts': 'the one function',
