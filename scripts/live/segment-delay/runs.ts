@@ -12,7 +12,7 @@ import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
 import { serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
 import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
-import { activeServices, excludedTripIds, patternFor, ownPatternOf, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
+import { activeServices, excludedTripIds, drawnBy, patternFor, ownPatternOf, pieceHeads, pieceNumbers, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
 // --- archived positions ---
@@ -20,6 +20,18 @@ const files = readdirSync(ARCHIVE).filter(f => f.startsWith(`${ROUTE}-`) && f.en
 export const runs = new Map<string, PositionSample[]>();
 export const snapshotTimes: number[] = [];
 export const snapshotQuality: { ts: number; vehicles: number; newest: number }[] = [];
+/** GTFS service date: trips after midnight (before the service-day end, 6 a.m., CIV-5478) belong to the previous day. */
+export const serviceDateOf = (t: number) => { const l = local(t); return serviceDateAtLocal(l.date, l.hour, LIVE.serviceDayEndHour); };
+/** CIV-7398: the number a report's run goes by, in the day's own timetable, or the next morning's (tripIdFor). One list for every timetable joined a trip as the newest one joins that number. */
+function runTripNumber(raw: string, t: number): string {
+  if (!pieceNumbers.has(raw)) return raw;
+  for (const date of [serviceDateOf(t), local(t).date]) {
+    const id = prefixedId(FEEDS, feedForDate(FEEDS, date), raw), head = pieceHeads.get(id);
+    if (head) return head;
+    if (tripById.has(id)) return raw;
+  }
+  return raw;
+}
 for (const f of files) {
   for (const line of readFileSync(join(ARCHIVE, f), 'utf8').split('\n')) {
     if (!line) continue;
@@ -28,7 +40,7 @@ for (const f of files) {
     snapshotQuality.push({ ts: snap.ts, vehicles: snap.v.length, newest: snap.v.reduce((m, v) => Math.max(m, v[4] ?? 0), 0) });
     for (const [id, rawTrip, lat, lon, t] of snap.v) {
       // CIV-5412: reports on a later piece of a split run belong to the run's first piece (gtfs.ts joins the pieces).
-      const k = `${id}|${pieceHeadRaw.get(rawTrip) ?? rawTrip}`;
+      const k = `${id}|${runTripNumber(rawTrip, t ?? snap.ts)}`;
       const l = runs.get(k) ?? [];
       l.push({ t: t ?? snap.ts, lat, lon });
       runs.set(k, l);
@@ -68,8 +80,6 @@ export function scheduleKeyForDate(date: string): string | null {
   return dateOk.get(date)!;
 }
 
-/** GTFS service date: trips after midnight (before the service-day end, 6 a.m., CIV-5478) belong to the previous day. */
-export const serviceDateOf = (t: number) => { const l = local(t); return serviceDateAtLocal(l.date, l.hour, LIVE.serviceDayEndHour); };
 /**
  * #1858: a run's service date comes from its own trip, not the clock alone. A trip timetabled before the service-day
  * end (the TTC's first 501/504 cars at 03:51) belongs to the day it starts, so a car out before the day's end on it was put on
@@ -153,6 +163,8 @@ for (const [key, samples] of runs) {
   const k = `${runServiceDate(first.t, id)}|${id}`;
   (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
 }
+/** CIV-7398: per service date, the trips measured on that day's own timetable (its trip, its line and its stops), and on another one. */
+const measuredOn = new Map<string, { own: number; other: number }>();
 const ranByAnother = (date: string, tripId: string, vehicle: string) => [...(vehiclesOnTrip.get(`${date}|${tripId}`) ?? [])].some(v => v !== vehicle);
 for (const [key, samples] of runs) {
   const rawTripId = key.split('|')[1];
@@ -189,6 +201,10 @@ for (const [key, samples] of runs) {
     tripPings.set(tripId, tp);
     if (!pattern || run.length < 2) continue;
     runsMatched++;
+    if (FEEDS.length > 1) {
+      const day = measuredOn.get(runDate) ?? measuredOn.set(runDate, { own: 0, other: 0 }).get(runDate)!, own = feedForDate(FEEDS, runDate)?.key;
+      if (trip._feed === own && drawnBy.get(pattern) === own) day.own++; else day.other++;
+    }
     // Off-route stretches (detours), for labelling untimed stops.
     const off = tripOffRoute.get(tripId) ?? [];
     // Consecutive off-shape pings only (no merging strays minutes apart), and not
@@ -339,6 +355,12 @@ for (const [key, samples] of runs) {
       passagesAt.set(k, l);
     }
   }
+}
+if (measuredOn.size) {
+  const days = [...measuredOn].sort(([a], [b]) => (a < b ? -1 : 1));
+  console.log(`timetables: ${days.map(([date, n]) => `${date} on the one from ${feedForDate(FEEDS, date)?.start ?? 'none'} (${n.own} trips)`).join(', ')}`);
+  const wrong = days.filter(([, n]) => n.other > 0);
+  if (wrong.length) throw new Error(`Measured on another day's timetable (CIV-7398): ${wrong.map(([date, n]) => `${date} ${n.other} of ${n.own + n.other} trips`).join(', ')}`);
 }
 
 // CIV-5312 (CIV-5409): a date where most runs fit another service day's trip ran another day's timetable: those runs are

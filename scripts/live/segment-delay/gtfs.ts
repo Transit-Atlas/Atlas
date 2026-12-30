@@ -87,8 +87,10 @@ for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 // trip here, by the rule the map's pipeline joins them with (shared/splitTripChains.ts, CIV-4682/CIV-5111): its stop
 // times end to end under the first piece's id, the shared stop one stop time (the first piece's arrival, the next one's
 // departure), and its line the pieces' lines end to end. A vehicle's reports on any piece are one run on that trip.
-/** A later piece's id as the live feed knows it -> its run's first piece's (runs.ts keys runs by it). */
-export const pieceHeadRaw = new Map<string, string>();
+/** A later piece's trip id -> its run's first piece's id as the live feed knows it. By timetable: the next one can use the same number for another run's piece. */
+export const pieceHeads = new Map<string, string>();
+/** The later pieces' numbers as the live feed knows them, from every timetable. */
+export const pieceNumbers = new Set<string>();
 const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pieces' shapes, in order
 {
   const chains = splitTripChains(trips.map(t => ({ trip_id: t.trip_id, route_id: t.route_id, service_id: t.service_id, block_id: t.block_id, direction_id: t.direction_id })), id => timesByTrip.get(id)?.map(x => ({ stopId: x.stopId, arr: x.arr, dep: x.dep })));
@@ -100,7 +102,8 @@ const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pi
       const end = rows[rows.length - 1], start = own[0];
       rows = [...rows.slice(0, -1), { ...end, dep: start.dep, tp: end.tp || start.tp }, ...own.slice(1).map((x, i) => ({ ...x, seq: end.seq + i + 1 }))];
       absorbed.add(id);
-      pieceHeadRaw.set(rawTripIdOf(tripById.get(id)!), rawTripIdOf(tripById.get(head)!));
+      pieceHeads.set(id, rawTripIdOf(tripById.get(head)!));
+      pieceNumbers.add(rawTripIdOf(tripById.get(id)!));
     }
     timesByTrip.set(head, rows);
     pieceShapes.set(head, ids.map(id => tripById.get(id)!.shape_id));
@@ -168,7 +171,9 @@ function buildPattern(id: string, line: string, trip: Record<string, string> | u
     stops.push({ stopId: st.stopId, along: p.along });
     last = p.along;
   }
-  return { id, directionId: Number(trip.direction_id), shape, stops };
+  const pattern = { id, directionId: Number(trip.direction_id), shape, stops };
+  drawnBy.set(pattern, timetableOfLine.get(line) ?? '');
+  return pattern;
 }
 /** A pattern as the newest timetable that has it draws it: for figures over the whole window. A trip is measured on ownPatternOf. */
 export function patternFor(shapeId: string): Pattern | null {
@@ -181,6 +186,9 @@ export function patternFor(shapeId: string): Pattern | null {
 /** The stops as a trip's own timetable places them. */
 export const ownStopsOf = (trip: Record<string, string>): ReadonlyMap<string, Record<string, string>> => stopsByFeed.get(trip._feed) ?? stopsById;
 const ownPatterns = new Map<string, Pattern | null>();
+/** CIV-7398: which timetable drew a pattern's line, for the check that a day is measured on its own (runs.ts). */
+export const drawnBy = new WeakMap<Pattern, string>();
+const timetableOfLine = new Map(trips.map(t => [t._ownShape ?? t.shape_id, t._feed ?? '']));
 /**
  * CIV-7398: the pattern a trip's vehicle is measured on, drawn by the trip's own timetable. A new timetable redraws lines and moves stops, and
  * measuring the days before it on its line lost stop times (Durham, December 17 to 20, 2026: 198). It keeps the id patternFor
