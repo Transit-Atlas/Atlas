@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import type { PeriodKey } from '../../shared/config';
 import { attachStopEdges, extractStopEdges, type AgencyStopEdges } from '../../shared/stopEdges';
-import { buildStopRoutes, stopRowHeadway } from '../../shared/stopRoutes';
+import { buildStopRoutes, stopRouteDirectionGap, stopRowHeadway } from '../../shared/stopRoutes';
 import { packThreeBusHours, threeBusHoursAt } from '../../shared/stopThreeHours';
 import { processGtfsBuffer } from '../process-core';
 import { threeBusHours } from '../threeBusHours';
@@ -67,5 +67,8 @@ describe('the hours a row\u2019s 3 buses leave a stop (CIV-6924)', () => {
     };
     expect(line(built.edges)).toBe('3 trips from 3\u20137 PM');
     expect(line({ ...built.edges, threeBuses: undefined })).toBe(90);
+    // What a live gap is judged against stays.
+    const gap = (saved: AgencyStopEdges) => stopRouteDirectionGap(buildStopRoutes({ siblingIdsByAgency: { tarta: new Set(['3665']) }, routesByAgency: { tarta: new Set(['1000']) }, layers: { tarta: { type: 'FeatureCollection', features: attachStopEdges(built.features, saved, ['3665']) } } as never, day: 'Saturday', period: 'pmPeak', branchReadings: true })[0].branches, 'pmPeak');
+    expect([gap(built.edges), gap({ ...built.edges, threeBuses: undefined })]).toEqual([90, 90]);
   });
 });

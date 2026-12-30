@@ -197,10 +197,11 @@ export function stopRouteDirectionGap(branches: readonly StopBranch[], period: T
 }
 
 function stopRouteDirectionFigure(branches: readonly StopBranch[], period: TimePeriod): number | null {
-  if (branches.length === 1) return numberBeforeTest(branches[0], period);
+  // CIV-6924: a row that says its 3 trips still has the wait it had, which a live gap is judged against.
+  if (branches.length === 1) return numberBeforeTest(branches[0], period) ?? branches[0].numberAsTrips ?? null;
   const line = stopRouteLineHeadway(branches, period);
   if (line != null) return line;
-  const pooled = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
+  const pooled = branches.map(b => stopCardFigure(b, period, 'line-pool') ?? b.numberAsTrips).filter((hw): hw is number => hw != null);
   return pooled.length ? Math.min(...pooled) : null;
 }
 
