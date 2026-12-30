@@ -4,12 +4,15 @@
  * place in the list, because the log is public: counts only.
  *
  *   days <n>                                  "<slug> <first day> <last day> <days>" of the agency's days saved before SAVED_BEFORE, for the shell only
- *   compare <n> --new <dir>                   each saved day beside the new one, and the agency's code for `replace`. Writes nothing.
- *   copy <n>                                  copies each of those saved files to COPIES_PREFIX and checks every copy
+ *   compare <n> --new <dir> [--hold ...]      each saved day beside the new one, and the agency's code for `replace`. Writes nothing.
+ *   copy <n> [--hold ...]                     copies each of those saved files to COPIES_PREFIX and checks every copy
  *   replace <n> --new <dir> --code <code> [--smaller <n>:<day>,...]
  *                                             replaces them, only when the new days are the compared ones (the code), every saved file has
  *                                             its checked copy, and each day that would lose a trip is named in --smaller
  *   restore <n>                               puts the copies back
+ *
+ * --hold <n>:<day>,... leaves those days out of compare, copy and replace, and out of the code, so a code belongs to one set of days.
+ * They are still built with the rest: a day can read differently when fewer days are read with it.
  *
  * Nothing here deletes. A replaced day is newer than SAVED_BEFORE and isn't its copy, so a second run leaves it alone.
  */
@@ -30,6 +33,7 @@ export const SAVED_BEFORE = Date.parse('2026-12-26T23:59:55Z');
 export const COPIES_PREFIX = 'trips-before-civ-7398/';
 const copyKey = (key: string) => COPIES_PREFIX + key.slice(LIVE_TRIP_RECORD_PREFIX.length);
 
+type Say = (line: string) => void;
 export interface Saved { key: string; etag: string; at: number }
 export interface Store {
   list(prefix: string): Promise<Saved[]>;
@@ -68,6 +72,14 @@ export async function oldDays(store: Store, slug: string): Promise<(Saved & { da
   const copies = new Map((await store.list(`${COPIES_PREFIX}${slug}/`)).map(c => [c.key, c.etag]));
   return (await store.list(`${LIVE_TRIP_RECORD_PREFIX}${slug}/`)).map(o => ({ ...o, date: dayOf(o.key) }))
     .filter(o => o.date && (o.at < SAVED_BEFORE || sameTag(o.etag, copies.get(copyKey(o.key)) ?? ''))).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/** The days still to do: every old day but the held ones. A held day that isn't one of them is a slip in the command. */
+async function daysToDo(store: Store, slug: string, held: ReadonlySet<string>, say: Say) {
+  const old = await oldDays(store, slug), unknown = [...held].filter(d => !old.some(o => o.date === d));
+  if (unknown.length) throw new Error(`${unknown.join(', ')} can't be held: not one of the old days; nothing was written`);
+  if (held.size) say(`${held.size} days held: ${[...held].sort().join(', ')}`);
+  return old.filter(o => !held.has(o.date));
 }
 
 function newDays(dir: string, slug: string): Map<string, TripRecordDay> {
@@ -163,10 +175,8 @@ const line = (c: ReturnType<typeof compareDay>) => {
     + `starts moved ${c.startsMoved}, ${c.startsLater} later, middle ${c.middleMove} s${c.aside ? `; ${c.aside} routes set aside` : ''}${c.smaller ? `; SMALLER${c.fewer.length ? `: ${c.fewer.map(r => `#${r.place} -${r.by}`).join(', ')}` : ''}` : ''}`;
 };
 
-type Say = (line: string) => void;
-
-export async function compare(store: Store, slug: string, dir: string, say: Say) {
-  const old = await oldDays(store, slug), now = newDays(dir, slug);
+export async function compare(store: Store, slug: string, dir: string, say: Say, held: ReadonlySet<string> = new Set()) {
+  const old = await daysToDo(store, slug, held, say), now = newDays(dir, slug);
   let smaller = 0;
   for (const o of old) {
     const next = now.get(o.date);
@@ -178,8 +188,8 @@ export async function compare(store: Store, slug: string, dir: string, say: Say)
   say(`${old.length} saved days compared, ${smaller} that lost something, ${old.filter(o => !now.has(o.date)).length} with no new file; code ${codeOf(now, old.map(o => o.date))}`);
 }
 
-export async function copy(store: Store, slug: string, say: Say) {
-  const old = await oldDays(store, slug);
+export async function copy(store: Store, slug: string, say: Say, held: ReadonlySet<string> = new Set()) {
+  const old = await daysToDo(store, slug, held, say);
   let made = 0;
   for (const o of old) {
     const to = copyKey(o.key), there = await store.etag(to);
@@ -190,8 +200,8 @@ export async function copy(store: Store, slug: string, say: Say) {
   say(`${old.length} saved days have a checked copy, ${made} made now`);
 }
 
-export async function replace(store: Store, slug: string, dir: string, code: string, allowed: ReadonlySet<string>, say: Say) {
-  const old = await oldDays(store, slug), now = newDays(dir, slug), dates = old.map(o => o.date);
+export async function replace(store: Store, slug: string, dir: string, code: string, allowed: ReadonlySet<string>, say: Say, held: ReadonlySet<string> = new Set()) {
+  const old = await daysToDo(store, slug, held, say), now = newDays(dir, slug), dates = old.map(o => o.date);
   if (codeOf(now, dates) !== code) throw new Error('the new days are not the ones that were compared; nothing was replaced');
   // Everything that could stop the agency is checked before its first file changes.
   for (const o of old) {
@@ -233,10 +243,13 @@ async function main() {
   const client = liveArchiveClient();
   if (!client) throw new Error('no R2 keys');
   const store = s3Store(client), say: Say = l => console.log(`agency ${n}${/^\d{4}-/.test(l) ? ' ' : ': '}${l}`);
+  /** This agency's days in a list of number:day. */
+  const mine = (list = '') => new Set(list.split(',').filter(x => x.startsWith(`${n}:`)).map(x => x.slice(n.length + 1)));
+  const held = mine(args.hold);
   if (mode === 'days') { const old = await oldDays(store, slug); console.log(slug, old[0]?.date ?? '-', old.at(-1)?.date ?? '-', old.length); }
-  else if (mode === 'compare') await compare(store, slug, args.new, say);
-  else if (mode === 'copy') await copy(store, slug, say);
-  else if (mode === 'replace') await replace(store, slug, args.new, args.code, new Set((args.smaller ?? '').split(',').filter(x => x.startsWith(`${n}:`)).map(x => x.slice(n.length + 1))), say);
+  else if (mode === 'compare') await compare(store, slug, args.new, say, held);
+  else if (mode === 'copy') await copy(store, slug, say, held);
+  else if (mode === 'replace') await replace(store, slug, args.new, args.code, mine(args.smaller), say, held);
   else if (mode === 'restore') await restore(store, slug, say);
   else throw new Error('first argument is days, compare, copy, replace or restore');
 }
