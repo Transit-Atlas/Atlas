@@ -179,6 +179,11 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
       const has = new Set(n.stops.map(s => s[0])), at = t.stops.map((s, i) => (has.has(s[0]) ? -1 : i)).filter(i => i >= 0);
       const where = at.every(i => i === t.stops.length - 1) ? 'its last' : at.every(i => i === 0) ? 'its first' : at.length ? 'inside' : 'a second call';
       const timed = at.map(i => t.stops[i][1]), near = timed.length && n.stops.some(s => !t.stops.some(x => x[0] === s[0]) && timed.some(x => Math.abs(x - s[1]) < 120));
+      if (gained === 0) for (const i of at) {
+        const [, when, late] = t.stops[i], after = t.stops.filter(x => x[1] > when).sort((x, y) => x[1] - y[1])[0], before = t.stops.filter(x => x[1] < when).length;
+        const gap = after ? after[1] - when : -1, band = (x: number) => (x < -600 ? 'over 10 min early' : x < -120 ? '2-10 min early' : x <= 300 ? 'about on time' : 'over 5 min late');
+        add(`lost stop with nothing gained: ${before ? 'not first in time' : 'first in time'}, ${after ? `the next stop ${gap > 600 ? 'over 10 min' : gap > 300 ? '5-10 min' : 'under 5 min'} later and ${band(after[2])}` : 'nothing after it'}; the lost one was ${band(late)}; the trip keeps ${n.stops.length} of ${t.stops.length > 5 ? 'its many' : t.stops.length} stops`.replace(/keeps \d+ of its many/, 'keeps the rest of its many'));
+      }
       add(`kept trip lost ${lost > 3 ? '4+' : lost} gained ${gained > 3 ? '4+' : gained}: ${where}${near ? ', a new stop within 2 min of it' : ''}`);
     }
     for (const t of ts.filter(t => !pairs.some(p => p[0] === t))) {
@@ -186,7 +191,7 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
       const loose = [...all].flatMap(([d, x]) => x.unmatched.filter(u => id(u) === k).map(u => `${d} ${clock(u.firstT)}-${clock(u.lastT)}`));
       const same = there.filter(({ o }) => o.vehicleId === t.vehicleId && reached(o)[0] <= to + 1800 && reached(o)[1] >= from - 1800);
       const next = now.trips.filter(o => o.vehicleId === t.vehicleId && reached(o)[0] <= to + 600 && reached(o)[1] >= from - 600);
-      out.push(`gone trip: ${t.stops.length} stops ${clock(from)} to ${clock(to)}, ${Math.round(t.stops[0]?.[2] ?? 0)} s late; kept run ${kept ? `${kept.stops.length} stops ${clock(reached(kept)[0])} to ${clock(reached(kept)[1])}, same bus ${kept.vehicleId === t.vehicleId}` : 'none'}; same bus and time on ${same.map(({ d, o }) => `${d} (${o.stops.length} stops ${clock(reached(o)[0])} to ${clock(reached(o)[1])}, ${Math.round(o.stops[0][2])} s late)`).join(', ') || 'no other day'}; as a run without a timetable trip: ${loose.join(', ') || 'no'}; its bus then on ${next.map(o => `a trip of ${o.stops.length} stops ${clock(reached(o)[0])} to ${clock(reached(o)[1])}`).join(', ') || 'nothing'}`);
+      out.push(`gone trip: ${t.stops.length} stops ${clock(from)} to ${clock(to)}, ${Math.round(t.stops[0]?.[2] ?? 0)} s late; kept run ${kept ? `${kept.stops.length} stops ${clock(reached(kept)[0])} to ${clock(reached(kept)[1])}, same bus ${kept.vehicleId === t.vehicleId}` : 'none'}; the lost run's stop is ${t.stops.length === 1 ? ([...now.trips, ...elsewhere.flatMap(([, x]) => x.trips)].some(o => o.route === t.route && o.stops.length > 5 && o.stops[0][0] === t.stops[0][0]) ? 'the first of other trips on its route' : 'not the first of any trip on its route') : 'one of several'}; same bus and time on ${same.map(({ d, o }) => `${d} (${o.stops.length} stops ${clock(reached(o)[0])} to ${clock(reached(o)[1])}, ${Math.round(o.stops[0][2])} s late)`).join(', ') || 'no other day'}; as a run without a timetable trip: ${loose.join(', ') || 'no'}; its bus then on ${next.map(o => `a trip of ${o.stops.length} stops ${clock(reached(o)[0])} to ${clock(reached(o)[1])}, ${Math.round(o.stops[0]?.[2] ?? 0)} s late at its first${o.stops.length === t.stops.length && o.stops.every((x, i) => x[0] === t.stops[i][0] && Math.abs(x[1] - t.stops[i][1]) < 2) ? ' (THE SAME STOPS AND TIMES, another trip number)' : ''}`).join(', ') || 'nothing'}`);
     }
   }
   // Runs without a timetable trip that this day no longer has.
@@ -198,7 +203,7 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
     const run = elsewhere.find(([, x]) => x.unmatched.some(o => o.tripId === u.tripId && o.vehicleId === u.vehicleId && over(o.firstT, o.lastT)));
     const bus = [...all].some(([, x]) => x.trips.some(o => o.vehicleId === u.vehicleId && over(...(reached(o) as [number, number]))));
     const h = new Date(u.firstT * 1000).getHours();
-    add(`run without a timetable trip gone, seen from ${h < 6 ? 'midnight to 6 AM' : h >= 22 ? '10 PM to midnight' : '6 AM to 10 PM'}, ${u.lastT - u.firstT < 180 ? 'under' : 'over'} 3 min: ${trip ? `now a trip on ${trip[0]}` : run ? `now such a run on ${run[0]}` : bus ? 'its bus was on another trip then' : 'nowhere'}`);
+    add(`run without a timetable trip gone, seen from ${h < 6 ? 'midnight to 6 AM' : h >= 22 ? '10 PM to midnight' : '6 AM to 10 PM'}, ${u.lastT - u.firstT < 180 ? 'under' : 'over'} 3 min: ${trip ? `now a trip on ${trip[0]}` : run ? `now such a run on ${run[0]}` : bus ? 'its bus was on another trip then' : `nowhere (${elsewhere.some(([, x]) => x.trips.some(o => o.tripId === u.tripId)) ? 'its trip number ran on another day here, so the timetable has it' : 'no trip here has its number'}; seen ${Math.round((u.lastT - u.firstT) / 60)} min)`}`);
   }
   return [...[...kinds].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} x ${k}`), ...out.slice(0, 12)];
 }
