@@ -68,6 +68,9 @@ describe('release files for scripts on the Mac (CIV-7778)', () => {
     const root = folder();
     run(root, [[KEY]]);
     expect(run(root, [[KEY]], { folder: 'tmp/civ-1', loose: true }).asked).toEqual([]);
+    // CIV-7771: and for one saved for a later chat, though not a check saved there.
+    expect(run(root, [[KEY]], { folder: '_keep/handoff/civ-1', loose: true }).asked).toEqual([]);
+    expect(run(root, [[KEY]], { folder: '_keep/handoff/civ-1', loose: true, name: 'verify-release.mjs' }).asked).toEqual([KEY]);
     for (const from of ['scripts/live', 'scripts/ops', 'scripts/audit', 'pipeline', 'mcp/gate', '_keep/civ-1', 'tmp/node_modules/x']) expect(run(root, [[KEY]], { folder: from }).asked, from).toEqual([KEY]);
     for (const name of ['live-check.mjs', 'verify-pmtiles-remote.mjs', 'publish-data-release.mjs', 'uptime-check.mjs']) expect(run(root, [[KEY]], { name }).asked, name).toEqual([KEY]);
     expect(run('off', [[KEY]]).asked).toEqual([KEY]);

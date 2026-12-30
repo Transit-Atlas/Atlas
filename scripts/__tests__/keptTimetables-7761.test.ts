@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
-import { jobReadsText, plainRange } from '../ops/cloudJobData';
+import { CHAT_JOB_READS, jobReadsText, plainRange } from '../ops/cloudJobData';
 import { publicTimetableSlugs } from '../ops/publicTimetables';
 import { LIST_AFTER, type Part, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, TIMETABLES, TIMETABLES_AFTER } from '../ops/releaseCopy';
 import { isTileFile, tileFiles, TILES_AFTER } from '../ops/tileFiles';
@@ -132,7 +132,7 @@ describe('cloud jobs share the public timetables (CIV-7761)', () => {
     await new Promise(done => { setTimeout(done, 100); });
     expect(await second.read(names[200])).toBe('refreshed');
     expect(await second.read(names[201])).toBe(`text of ${names[201]}`);
-    expect(second.copy.counts().answered).toBe(2);
+    expect(second.copy.counts()).toMatchObject({ answered: 1, ownAgain: 1 });
   });
 
   it("doesn't wait for more of earlier jobs' files when it has the one asked for", async () => {
@@ -229,6 +229,82 @@ describe("a release's agency files (CIV-7761)", () => {
     expect(await spent(b, async () => { for (let i = 0; i < 4; i++) await one.all(few); })).toBe(5);
     time += LATER;
     expect(await spent(b, () => one.read(few[0]))).toBe(1);
+  });
+});
+
+describe("a list of a release's agency files that lost some (CIV-7771)", () => {
+  const kinds = ['', '-stops', '-day-weekday'], all = slugs.flatMap(slug => kinds.map(kind => `${AGENCIES}/${slug}${kind}.json`));
+  const lost = slugs.at(-1)!, lostFiles = all.filter(k => k.includes(`/${lost}`));
+  function whole() {
+    const b = bucket();
+    b.files.delete(RELEASE_MANIFEST);
+    for (const k of all) b.put(k, `text of ${k}`);
+    b.put(RELEASE_MANIFEST, 'manifest');
+    return b;
+  }
+  /** A listing without some files; `once`: only the first one. */
+  const without = (b: Bucket, gone: string[], once = false): Partial<Source>['list'] => async folder => {
+    b.lists++;
+    const short = !once || b.lists === 1;
+    return new Map([...b.files].filter(([k]) => k.startsWith(`${folder}/`) && !(short && gone.includes(k))).map(([k, f]) => [k, { etag: md5(f.text), written: f.written }]));
+  };
+  const status404 = { $metadata: { httpStatusCode: 404 } };
+
+  it('gives the file from storage when the list lost a whole public agency, lists again, and says so', async () => {
+    const b = whole(), one = job(b, [], { list: without(b, lostFiles, true) });
+    await one.all(all.slice(0, LIST_AFTER + 1));
+    expect(await one.read(lostFiles[0])).toBe(`text of ${lostFiles[0]}`);
+    expect(b.lists).toBe(2);
+    expect(one.copy.counts()).toMatchObject({ stopped: null, problems: [expect.stringContaining('the list was made again')] });
+    // The list it leaves is the whole one.
+    const second = job(b, [one.dir]);
+    await second.all(all);
+    expect([b.lists, second.copy.counts().problems]).toEqual([2, []]);
+  });
+
+  it('gives the file from storage when the list lost one line of an agency, and says the list is uneven', async () => {
+    const b = whole(), one = job(b, [], { list: without(b, [lostFiles[1]], true) });
+    await one.all(all.slice(0, LIST_AFTER + 1));
+    expect(await one.read(lostFiles[1])).toBe(`text of ${lostFiles[1]}`);
+    expect(one.copy.counts().problems).toEqual([expect.stringContaining('more files for some agencies'), expect.stringContaining('the list was made again')]);
+  });
+
+  it('asks storage once for a public agency this release never had, and never for one that is not public', async () => {
+    const b = whole();
+    for (const k of lostFiles) b.files.delete(k);
+    const one = job(b);
+    await one.all(all.slice(0, LIST_AFTER + 1));
+    expect(await spent(b, async () => { for (let i = 0; i < 3; i++) await expect(one.read(lostFiles[0])).rejects.toMatchObject(status404); })).toBe(1);
+    expect(await spent(b, () => expect(one.read(`${AGENCIES}/hidden-one.json`)).rejects.toMatchObject(status404))).toBe(0);
+    expect(await spent(b, () => expect(one.read(`${AGENCIES}/${slugs[0]}-corridors.json`)).rejects.toMatchObject(status404))).toBe(0);
+    expect(one.copy.counts().problems).toEqual([]);
+    // With no list of the public agencies, nothing says whose files could be missing: storage is asked.
+    const blind = job(b, [], { publicSlugs: new Set() });
+    await blind.all(all.slice(0, LIST_AFTER + 1));
+    expect(await spent(b, () => expect(blind.read(`${AGENCIES}/hidden-one.json`)).rejects.toMatchObject(status404))).toBe(1);
+  });
+});
+
+describe('what a job says about its reads (CIV-7771)', () => {
+  it("counts earlier jobs' files apart from its own read again, and the timetables asked for", async () => {
+    const b = bucket(), one = job(b);
+    await one.all(routes);
+    await one.all(routes);
+    expect(one.copy.counts()).toMatchObject({ answered: 0, ownAgain: routes.length });
+    await one.all(names.slice(0, 7));
+    const said = jobReadsText(1, 0, one.copy.counts());
+    expect(said).toContain(`copy instead: 0 files. From what it had already read itself: ${routes.length} files. Timetables asked for: 7.`);
+    expect(CHAT_JOB_READS.exec(said)?.[1]).toBe('1');
+    expect(said).not.toContain('disk');
+    const second = job(b, [one.dir], { room: () => 41.9e9 });
+    await second.all(routes);
+    expect(jobReadsText(1, 0, second.copy.counts())).toContain("Earlier jobs' copies fetched: 1, with 41 GB of disk left.");
+  });
+
+  it('says once that a listing took too long, however many reads it held up', async () => {
+    const b = bucket(), one = job(b, [], { list: () => new Promise(() => undefined), waitMs: 5, waitAllMs: 20 });
+    expect(await one.all(routes)).toEqual(right(b, routes));
+    expect(one.copy.counts().problems).toEqual(["the list or earlier jobs' files took too long, so storage was asked meanwhile"]);
   });
 });
 

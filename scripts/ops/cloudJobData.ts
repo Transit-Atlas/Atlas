@@ -28,10 +28,13 @@ export const CHAT_JOB_READS = /^(?:Storage reads for the files served to this jo
  * CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. CIV-7901: it said "R2 reads by
  * this job", which read as the job's total; branches from before December 29 still say that, so CHAT_JOB_READS takes both.
  */
-export function jobReadsText(reads: number, lists = 0, copy: { answered: number; stopped: string | null; problems: readonly string[]; retried?: ReadonlyArray<readonly [why: string, times: number]> } = { answered: 0, stopped: null, problems: [] },
+export function jobReadsText(reads: number, lists = 0, copy: { answered: number; ownAgain?: number; timetables?: number; handOvers?: number; free?: number; stopped: string | null; problems: readonly string[]; retried?: ReadonlyArray<readonly [why: string, times: number]> } = { answered: 0, stopped: null, problems: [] },
   failed: ReadonlyArray<readonly [key: string, why: string]> = [], tiles: { answered: number; problems: readonly string[] } = { answered: 0, problems: [] }, own: { kinds: Readonly<Record<string, number>>; again: number } = { kinds: {}, again: 0 }): string {
   const problems = [...copy.problems, ...tiles.problems], by = Object.entries(own.kinds).sort((a, b) => b[1] - a[1]).map(([kind, n]) => `${kind} ${n}`).join(', ');
   return `Storage reads for the files served to this job: ${reads}${by && ` (${by})`}, and ${lists} listings. What its scripts read themselves is on their own lines. From earlier jobs' copy instead: ${copy.answered} files.${
+    copy.ownAgain ? ` From what it had already read itself: ${copy.ownAgain} files.` : ''}${
+    copy.timetables ? ` Timetables asked for: ${copy.timetables}.` : ''}${
+    copy.handOvers ? ` Earlier jobs' copies fetched: ${copy.handOvers}, with ${Math.floor((copy.free ?? 0) / 1e9)} GB of disk left.` : ''}${
     tiles.answered ? ` From its own map tile files: ${tiles.answered} parts.` : ''}${
     own.again ? ` Asked for again and answered from memory: ${own.again} files.` : ''}${
     problems.length ? ` The copy was not used for everything: ${problems.join('; ')}.` : ''}${
