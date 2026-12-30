@@ -128,7 +128,7 @@ export function poolOneDestinationRows(routeMap: RouteMap, headsignsAtStop: Map<
  * leaves the stop that way that night, no line on the card names the place where that bus ends, and the route has no line without a destination
  * on the card". LA Metro 51 at 5506, Saturday: Avalon Station's line is all that shows the 2:22 and 3:22 AM buses to Avalon / Florence.
  */
-function hidesNightBuses(b: Branch, left: readonly Branch[]): boolean {
+export function hidesNightBuses(b: Pick<Branch, 'directionId' | 'nightsElsewhere'>, left: readonly Branch[]): boolean {
   const unnamed = left.filter(x => x.directionId === b.directionId && x.nightsElsewhere).reduce((ends, x) => ends.filter(end => x.nightsElsewhere!.includes(end)), b.nightsElsewhere ?? []);
   return left.length > 0 && unnamed.length > 0;
 }

@@ -33,7 +33,7 @@ import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtSto
 import { edgeHasTimes } from './periodEdge';
 import { estimatedMinutesOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { type StopBranch } from './stopRowFigures';
-import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropUnservedRows, guardBroughtRows, outlastsNumber, poolOneDestinationRows, type Branch, type RouteHeads, type RouteMap } from './stopRowStages';
+import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropUnservedRows, guardBroughtRows, hidesNightBuses, outlastsNumber, poolOneDestinationRows, type Branch, type RouteHeads, type RouteMap } from './stopRowStages';
 
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
 
@@ -345,9 +345,12 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   // last trip and at its stops"): each route direction's lone trips at the stop (RouteProperties.stopLoneDepartures), by
   // destination. CIV-4659: the pipeline already counts them in the row's own stop figures (stopPeriodHeadways and the rest), so
   // they join only the trip words a row with no figure reads (StopRouteGroup shows the words only then), never a figure here.
-  const lone = new Map<string, { slug: string; p: ShapeProperties; geometry: GeoJSON.Geometry | null; stopId: string; minutes: Set<number> }>();
+  type LoneTrips = { slug: string; p: ShapeProperties; geometry: GeoJSON.Geometry | null; stopId: string; minutes: Set<number> };
+  const lone = new Map<string, LoneTrips>();
   /** The routes with lone trips on the day's list that are another night's (CIV-7567). */
   const otherNights = new Set<string>();
+  /** Those of them a night bus there goes past, for the card to weigh once its other lines are settled (TTC 334 to Kennedy at 14950, Saturday). */
+  const idleLone: typeof lone = new Map();
   if (period !== 'all') {
     for (const [slug, fc] of Object.entries(layers)) {
       const siblingIds = siblingIdsByAgency[slug] || new Set<string>();
@@ -360,10 +363,12 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           // CIV-7567: the night's own count holds its lone trips too, so where it is 0 the day's list has another night's (SEPTA 68 at 356, Saturday). A
           // bay's can be on its station's record (OC Transpo 75 to Cambrian at Tunney's Pasture, Saturday).
           if (!minutes?.length) continue;
-          if ((nightTripsAt(p, period, sId) ?? nightTripsAt(p, period, leavingByAgency?.[slug]?.stationOf(sId) ?? sId)) === 0) { otherNights.add(buildRouteFacts(p, slug).shortName); continue; }
-          const key = loneKey(slug, p);
-          const entry = lone.get(key) ?? lone.set(key, { slug, p, geometry: f.geometry, stopId: sId, minutes: new Set() }).get(key)!;
-          for (const m of minutes) entry.minutes.add(m);
+          const key = loneKey(slug, p), add = (to: typeof lone) => {
+            const entry = to.get(key) ?? to.set(key, { slug, p, geometry: f.geometry, stopId: sId, minutes: new Set() }).get(key)!;
+            for (const m of minutes) entry.minutes.add(m);
+          };
+          if ((nightTripsAt(p, period, sId) ?? nightTripsAt(p, period, leavingByAgency?.[slug]?.stationOf(sId) ?? sId)) === 0) { otherNights.add(buildRouteFacts(p, slug).shortName); if (period === 'overnight' && p.stopNightsElsewhere?.[sId]?.length) add(idleLone); continue; }
+          add(lone);
         }
       }
     }
@@ -628,21 +633,12 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   }
   // CIV-4537: a stop whose only service for a route's direction is lone trips has no row above; it gets one with no figure that
   // reads those trips ("1 trip from 4–5 AM"), unless the period has none of them.
-  for (const { slug, p, geometry, stopId, minutes } of lone.values()) {
-    const dirId = (p as any).directionId ?? 0;
-    const facts = buildRouteFacts(p, slug);
-    const existing = routeMap.get(facts.shortName);
-    // Only a row with trips here counts: a served-0 row is dropped below, which took the lone trips with it (Kingston 2's
-    // 4:42 AM at St. Lawrence College read "Irregular" overnight).
-    // CIV-5486 (#1700): by destination, not direction: another destination's row at the stop doesn't carry these trips (TTC 320 weekday
-    // at 11902: Eglinton's 4:53 and 5:08 AM lone trips vanished once the Steeles row reached the stop).
-    const own = existing?.branches.get(`${dirId}::${p.headsign ?? ''}`);
-    if (own && own.served > 0) continue;
-    const words = loneTripWords([...minutes], period, noNumberRowLabel({ nightView: false }));
-    if (words === noNumberRowLabel({ nightView: false })) continue;
-    const entry = existing ?? routeEntry(slug, facts);
-    entry.branches.set(`${dirId}::${p.headsign ?? ''}`, {
-      rKey: facts.key,
+  /** A destination's row that reads its lone trips; none where the period has none of them. */
+  const loneRow = ({ slug, p, geometry, stopId, minutes }: LoneTrips): Branch | null => {
+    const dirId = (p as any).directionId ?? 0, words = loneTripWords([...minutes], period, noNumberRowLabel({ nightView: false }));
+    if (words === noNumberRowLabel({ nightView: false })) return null;
+    return {
+      rKey: buildRouteFacts(p, slug).key,
       headsign: p.headsign ?? null,
       ...rowEnd(slug, p, geometry),
       service: { value: null, provenance: 'none' },
@@ -655,13 +651,32 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       patterns: 1,
       served: 1,
       listed: 1,
-    });
+    };
+  };
+  for (const trips of lone.values()) {
+    const { slug, p } = trips, dirId = (p as any).directionId ?? 0;
+    const facts = buildRouteFacts(p, slug);
+    const existing = routeMap.get(facts.shortName);
+    // Only a row with trips here counts: a served-0 row is dropped below, which took the lone trips with it (Kingston 2's
+    // 4:42 AM at St. Lawrence College read "Irregular" overnight).
+    // CIV-5486 (#1700): by destination, not direction: another destination's row at the stop doesn't carry these trips (TTC 320 weekday
+    // at 11902: Eglinton's 4:53 and 5:08 AM lone trips vanished once the Steeles row reached the stop).
+    const own = existing?.branches.get(`${dirId}::${p.headsign ?? ''}`);
+    if (own && own.served > 0) continue;
+    const row = loneRow(trips);
+    if (row) (existing ?? routeEntry(slug, facts)).branches.set(`${dirId}::${p.headsign ?? ''}`, row);
   }
   stampSharedEdges(routeMap, directionFeaturesByKey, headsignsAtStop, period);
   // CIV-1959 B3 (BRANCH_READINGS_ENABLED): a stop on a branch shows its own piece, never the trunk's figure.
   if (branchReadings && period !== 'all') applyBranchReadings(routeMap, directionFeaturesByKey, period);
   poolOneDestinationRows(routeMap, headsignsAtStop, period);
   const dropped = dropUnservedRows(routeMap, period, heads);
+  // CIV-7567: a line read from another night's lone trips stays as it was where it is all that shows a night bus (Strategy, 2026-12-30).
+  const settled = new Map([...routeMap].map(([name, entry]) => [name, [...entry.branches.values()]]));
+  for (const trips of idleLone.values()) {
+    const name = buildRouteFacts(trips.p, trips.slug).shortName, key = `${(trips.p as any).directionId ?? 0}::${trips.p.headsign ?? ''}`, row = loneRow(trips);
+    if (row && settled.has(name) && !routeMap.get(name)!.branches.has(key) && hidesNightBuses(row, settled.get(name)!)) routeMap.get(name)!.branches.set(key, row);
+  }
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
   if (period !== 'all') { dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey); addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
   guardBroughtRows(routeMap, period);

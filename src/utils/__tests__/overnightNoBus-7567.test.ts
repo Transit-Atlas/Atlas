@@ -120,7 +120,7 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
   });
   // CTA 4 at 18241 with a night bus of no row's: the idle line stays only while no line left names where that bus goes (Strategy, 2026-12-30).
   describe('a night bus under a sign with no row', () => {
-    it.each([['cta', '20', '386', 'Sunday', 'Washington & Wabash'], ['lacmta', '51', '5506', 'Saturday', 'Avalon Station'], ['lacmta', '162', '14566', 'Saturday', 'Fallbrook / Ventura']] as const)(
+    it.each([['cta', '20', '386', 'Sunday', 'Washington & Wabash'], ['lacmta', '51', '5506', 'Saturday', 'Avalon Station'], ['lacmta', '162', '14566', 'Saturday', 'Fallbrook / Ventura'], ['ttc', '334', '14950', 'Saturday', 'Kennedy']] as const)(
       '%s %s at %s, %s, keeps its line to %s', (slug, route, stop, day, sign) => {
         const file = `${slug}-${route}-${stop}-${day.toLowerCase()}-7567.json`, signs = (change?: (row: Record<string, any>) => void) => build(file, slug, route, [stop], 'overnight', day, undefined, change).map(([to]) => to);
         expect(signs()).toContain(sign);
