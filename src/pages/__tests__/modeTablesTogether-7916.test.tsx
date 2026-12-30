@@ -45,4 +45,37 @@ describe('the mode tables of an agency page', () => {
       expect(pinned[0].className).toMatch(/\bleft-0\b.*bg-\[var\(--bg-app\)\]/);
     }
   });
+
+  it('fades the times beside the Route column only once swiped', () => {
+    const { tables, boxes } = open();
+    const moved = () => boxes.map(b => b.parentElement!.hasAttribute('data-moved'));
+    for (const table of tables) {
+      for (const row of table.querySelectorAll('tr')) expect(row.children[0].className).toMatch(/after:hidden .*in-data-moved:after:block/);
+    }
+    expect(moved()).toEqual([false, false, false]);
+    swipe(boxes[0], 40);
+    boxes.slice(1).forEach(b => fireEvent.scroll(b));
+    expect(moved()).toEqual([true, true, true]);
+    swipe(boxes[0], 0);
+    boxes.slice(1).forEach(b => fireEvent.scroll(b));
+    expect(moved()).toEqual([false, false, false]);
+  });
+
+  it('bring a header reached by keyboard out from behind the Route column, and in from the right edge', () => {
+    const { tables: [table], boxes: [box] } = open();
+    const at = (el: Element, left: number, right: number) => { el.getBoundingClientRect = () => ({ left, right, width: right - left, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) }); };
+    const [, am, midday] = table.querySelectorAll('thead button');
+    at(box, 0, 350);
+    at(table.querySelector('th')!, 0, 140);
+    box.scrollLeft = 200;
+    at(am, 100, 150); // 80 px short of clearing the column and its 40 px fade
+    fireEvent.focus(am);
+    expect(box.scrollLeft).toBe(120);
+    at(midday, 290, 340);
+    fireEvent.focus(midday);
+    expect(box.scrollLeft).toBe(150);
+    at(midday, 200, 250);
+    fireEvent.focus(midday);
+    expect(box.scrollLeft).toBe(150);
+  });
 });

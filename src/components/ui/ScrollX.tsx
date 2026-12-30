@@ -25,7 +25,8 @@ function scrollTogether(group: ScrollGroup, moved: HTMLElement): void {
 
 /**
  * A box that scrolls sideways when its content (a wide table) is wider than it, with a fade at its right edge while
- * more is to the right, as the route card fades at its bottom (#1188: phone tables looked cut off).
+ * more is to the right, as the route card fades at its bottom (#1188: phone tables looked cut off). `data-moved` says it is
+ * scrolled away from its start, for a pinned column's own fade (DataTable, CIV-7916).
  */
 export default function ScrollX({ className = '', scrollClassName = 'overflow-x-auto', fadeFrom = 'from-[var(--bg-app)]', hideScrollbar = false, together, children }: {
   className?: string;
@@ -41,9 +42,12 @@ export default function ScrollX({ className = '', scrollClassName = 'overflow-x-
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
+  const [moved, setMoved] = useState(false);
   const check = useCallback(() => {
     const el = ref.current;
-    if (el) setMore(el.scrollWidth - el.scrollLeft - el.clientWidth > 8);
+    if (!el) return;
+    setMore(el.scrollWidth - el.scrollLeft - el.clientWidth > 8);
+    setMoved(el.scrollLeft > 0);
   }, []);
   useEffect(() => {
     const el = ref.current;
@@ -64,7 +68,7 @@ export default function ScrollX({ className = '', scrollClassName = 'overflow-x-
   // so the resize observer never fires: check again after every render (CIV-3320).
   useEffect(() => { check(); });
   return (
-    <div className={`relative ${className}`}>
+    <div data-moved={moved || undefined} className={`relative ${className}`}>
       <div ref={ref} onScroll={e => { check(); if (together) scrollTogether(together, e.currentTarget); }} className={scrollClassName} style={hideScrollbar ? { scrollbarWidth: 'none' } : undefined}>{children}</div>
       {more && <div data-scroll-fade aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l ${fadeFrom} to-transparent`} />}
     </div>
