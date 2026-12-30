@@ -35,8 +35,10 @@ function nearestDate(t: number, trip: DayTrip): string {
 /**
  * The rule for a morning the timetable changes (Strategy, 2026-12-30, CIV-7398): a report can belong to last night's service day or today's, and each
  * day is read only in the timetable that covers it. The bus is on the trip with its number, on the day whose times are nearest: zero while the trip
- * is timed to be running, else the time to its start or end; with both running, the nearer start. Once today's service day has begun, last night's trip
- * counts only if it was timed to end no more than MAX_DELAY_SEC before. With neither, the bus is on no trip.
+ * is timed to be running, else the time to its start or end; with both running, the nearer start; a tie is last night's. If a trip's times are nearest
+ * on a day its own timetable doesn't cover, the bus isn't on it. A bus not in service goes by the same steps; without times in the file, it gives way
+ * only to a passenger trip at most MAX_DELAY_SEC from the report. Once today's service day has begun, last night's trip counts only if it was timed to
+ * end no more than MAX_DELAY_SEC before. With neither, the bus is on no trip.
  */
 function onChangeMorning(t: number, raw: string, today: string): RunTrip | null {
   const lastNight = prevDate(today), begun = serviceDateOf(t) === today;
@@ -56,8 +58,9 @@ function onChangeMorning(t: number, raw: string, today: string): RunTrip | null 
     const [timed, untimed] = a.span ? [a, b] : [b, a];
     return timed.span && off(timed.date, timed.span) <= MAX_DELAY_SEC ? timed : untimed;
   }
-  const byTimes = off(a.date, a.span) - off(b.date, b.span) || Math.abs(since(a.date, a.span.from)) - Math.abs(since(b.date, b.span.from));
-  return byTimes <= 0 ? a : b;
+  const away = off(a.date, a.span), byTimes = away - off(b.date, b.span);
+  if (byTimes || away) return byTimes <= 0 ? a : b;
+  return Math.abs(since(a.date, a.span.from)) <= Math.abs(since(b.date, b.span.from)) ? a : b;
 }
 
 function tripFor(t: number, raw: string): RunTrip {

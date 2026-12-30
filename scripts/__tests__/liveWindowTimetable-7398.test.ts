@@ -10,10 +10,11 @@ const lon = (m: number) => -63.6 + m / 80_500;
 const FULL = [0, 1000, 2000, 3000], SHORT = FULL.slice(0, 3);
 const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
 
-function feed(root: string, name: string, dates: string[], counts: { full: number; short: number }, movedM: number): string {
+function feed(root: string, name: string, dates: string[], counts: { full: number; short: number }, movedM: number, late = false): string {
   const dir = join(root, name); mkdirSync(dir);
   const put = (file: string, rows: string[]) => writeFileSync(join(dir, `${file}.txt`), rows.join('\n') + '\n');
   const trips = (['full', 'short'] as const).flatMap(kind => Array.from({ length: counts[kind] }, (_, i) => ({ id: `${name}-${kind}-${i}`, kind, start: 8 * 60 + 20 * i + (kind === 'short' ? 10 : 0) })));
+  if (late) trips.push({ id: 'late', kind: 'full', start: 24 * 60 + 20 });
   put('routes', ['route_id,route_short_name,route_long_name,route_type', '7,7,Seven,3']);
   put('stops', ['stop_id,stop_name,stop_lat,stop_lon', ...FULL.map((m, i) => `s${i},Stop ${i},44.65,${lon(m + (i === 1 ? movedM : 0))}`)]);
   put('shapes', ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', ...FULL.map((m, i) => `full,44.65,${lon(m)},${i}`), ...SHORT.map((m, i) => `short,44.65,${lon(m)},${i}`)]);
@@ -25,16 +26,17 @@ function feed(root: string, name: string, dates: string[], counts: { full: numbe
 }
 
 /** The old timetable's three days, then whatever the newest recording holds, analysed over `days` days. */
-function analyse(newest: 'a day' | 'one night bus' | 'nothing', days: string) {
+function analyse(newest: 'a day' | 'one night bus' | 'nothing', days: string, firstNight = false) {
   const root = mkdtempSync(join(tmpdir(), 'live-7398w-')), archive = join(root, 'archive'), out = join(root, 'halifax-7-segments.json');
   mkdirSync(archive);
-  const old = feed(root, 'old', ['20261127', '20261128', '20261129'], { full: 10, short: 6 }, 0);
+  const old = feed(root, 'old', ['20261127', '20261128', '20261129'], { full: 10, short: 6 }, 0, firstNight);
   const next = feed(root, 'new', ['20261130', '20261201'], { full: 6, short: 12 }, 100);
   for (const [day, name] of [['2026-11-27', 'old'], ['2026-11-28', 'old'], ['2026-11-29', 'old'], ['2026-11-30', 'new']]) {
     const rows = (['full', 'short'] as const).flatMap(kind => Array.from({ length: kind === 'full' ? 7 : 5 }, (_, i) => {
       const ts = Date.parse(`${day}T04:00:00Z`) / 1000 + (8 * 60 + (kind === 'short' ? 10 : 0) + i) * 60;
       return { ts, v: [[kind, `${name}-${kind}-0`, 44.65, lon(i * 500), ts]] };
     }));
+    if (firstNight && day === '2026-11-27') for (let i = 0; i < 7; i++) { const ts = Date.parse(`${day}T04:20:00Z`) / 1000 + i * 60; rows.unshift({ ts, v: [['l', 'late', 44.65, lon(i * 500), ts]] }); }
     const night = Date.parse(`${day}T05:00:00Z`) / 1000; // 1 AM in Halifax: still the night before's service
     const kept = name === 'old' || newest === 'a day' ? rows : newest === 'nothing' ? [] : [{ ts: night, v: [['n', 'old-full-9', 44.65, lon(0), night]] }];
     writeFileSync(join(archive, `7-${day}.jsonl`), kept.sort((a, b) => a.ts - b.ts).map(r => JSON.stringify(r)).join('\n'));
@@ -53,4 +55,9 @@ it('figures over the whole window use the timetable most of its days ran on', ()
 it.each(['one night bus', 'nothing'] as const)("a newest recording with %s isn't a day of the next timetable", newest => {
   // The TTC's December 5 to 19, 2026: the file for the 20th gave the next timetable a share, and 13 routes' paths changed order.
   expect(analyse(newest, '4')).toEqual([[true, 4, 10], [false, 3, 6]]);
+}, 60_000);
+
+it("a night bus out before the first timetable's first day doesn't stop the route", () => {
+  // Recordings that start with November 27: the 12:20 AM bus is on November 26's service day, which no timetable covers.
+  expect(analyse('a day', '4', true)).toEqual([[true, 4, 10], [false, 3, 8]]);
 }, 60_000);

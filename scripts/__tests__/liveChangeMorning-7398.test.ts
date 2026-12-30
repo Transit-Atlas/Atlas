@@ -11,8 +11,8 @@ const lon = (m: number) => -63.6 + m / 79_300;
 const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
 const LIMIT = MAX_STOP_DELAY_SEC / 60, DAY = 24 * 60, SIX = 6 * 60;
 
-/** How a timetable uses the two numbers A and B: not at all, one whole trip, one run in two pieces, or a bus not in service. */
-type Kind = 'none' | 'A' | 'B' | 'A+B' | 'A not in service';
+/** How a timetable uses the two numbers A and B: not at all, one whole trip, one run in two pieces, or a bus not in service, with or without times in the file. */
+type Kind = 'none' | 'A' | 'B' | 'A+B' | 'A not in service' | 'A not in service, no times';
 /** Minutes after midnight of the timetable's own service day (Sunday for the old one, Monday for the new). */
 interface Use { kind: Kind; start: number; long: number }
 const KINDS: Kind[] = ['A', 'B', 'A+B', 'A not in service'];
@@ -22,7 +22,12 @@ const NEW = uses([[20, 8], [5 * 60, 120], [5 * 60 + 20, 8], [5 * 60 + 56, 8], [6
 /** When the bus first reports, and the number it gives early and late in its run. */
 const SEEN = [3 * 60 + 50, 5 * 60 + 22, 5 * 60 + 57, 6 * 60 + 2, 6 * 60 + 45, 7 * 60 + 4, 7 * 60 + 5, 7 * 60 + 31, 9 * 60, 14 * 60 + 2, 22 * 60 + 3, 23 * 60 + 57];
 const GIVES = [['A', 'A'], ['B', 'B'], ['A', 'B']];
-const cases = OLD.flatMap(old => NEW.flatMap(next => SEEN.flatMap(seen => GIVES.map(gives => ({ old, next, seen, gives })))));
+const one = (start: number | null): Use => (start == null ? { kind: 'none', start: 0, long: 0 } : { kind: 'A', start, long: 8 });
+const UNTIMED: Use = { kind: 'A not in service, no times', start: 0, long: 0 };
+/** One number, by its start in each timetable, and when the bus is seen: cases answered by hand below. */
+const BY_HAND: [number | null, number | null, number][] = [[5 * 60 + 30, null, 5 * 60 + 30], [null, 22 * 60, 30], [4 * 60, 22 * 60, 5 * 60], [5 * 60 + 30, 5 * 60 + 45, 5 * 60 + 40], [29 * 60 + 56, 6 * 60 + 40, 6 * 60 + 22]];
+const cases = [...OLD.flatMap(old => NEW.flatMap(next => SEEN.flatMap(seen => GIVES.map(gives => ({ old, next, seen, gives }))))), ...BY_HAND.map(([old, next, seen]) => ({ old: one(old), next: one(next), seen, gives: ['A', 'A'] })),
+  ...[2 * 60, 2 * 60 + 45].flatMap(seen => [{ old: one(27 * 60 + 30), next: UNTIMED, seen, gives: ['A', 'A'] }, { old: UNTIMED, next: one(3 * 60 + 30), seen, gives: ['A', 'A'] }])];
 
 /** A number's trip in one timetable, in minutes of Monday's clock. */
 function trip(u: Use, number: string, shift: number) {
@@ -33,12 +38,16 @@ const away = (t: number, x: { from: number; to: number }, days = 0) => Math.max(
 /** Strategy's rule for one report, as `<timetable>`, or `none`. */
 function right(c: { old: Use; next: Use }, number: string, t: number): string {
   let night = trip(c.old, number, DAY), today = trip(c.next, number, 0);
+  // Out of service with no times: the passenger trip of the other day only within an hour of its times. All such cases here are before 6 AM.
+  if (c.old.kind === UNTIMED.kind) return today && away(t, today) <= LIMIT ? 'new' : 'old';
+  if (c.next.kind === UNTIMED.kind) return night && away(t, night) <= LIMIT ? 'old' : 'new';
   if (night && t >= SIX && t > night.to + LIMIT) night = null; // timed to end over an hour ago
   if (night && away(t, night, 1) < away(t, night)) night = null; // nearer on Monday, which the old timetable doesn't cover
   if (today && away(t, today, -1) < away(t, today)) today = null;
   if (!night || !today) return (night ?? today)?.feed ?? 'none';
   const [n, d] = [away(t, night), away(t, today)];
   if (n !== d) return n < d ? 'old' : 'new';
+  if (n > 0) return 'old'; // a tie, with neither running
   return Math.abs(t - night.from) <= Math.abs(t - today.from) ? 'old' : 'new';
 }
 const DAYS = ['2026-11-29', '2026-11-30', '2026-12-01'], SUNDAY = 0, MONDAY = 1;
@@ -51,7 +60,7 @@ const clockDate = (day: number, t: number) => dateOf(t < SIX ? day - 1 : day);
 /** A number's timetable and service date on a day whose timetable is the day before's too: main's rule since #1858. */
 function plain(u: Use, feed: string, number: string, day: number, t: number): [string, string] {
   if (!trip(u, number, 0)) return ['none', clockDate(day, t)];
-  if (u.kind === 'A not in service') return [feed, clockDate(day, t)];
+  if (u.kind.startsWith('A not')) return [feed, clockDate(day, t)];
   return [feed, Math.abs(t - u.start) <= Math.abs(t + DAY - u.start) ? dateOf(day) : dateOf(day - 1)];
 }
 /** The trips the bus's reports go to, in order, each with its date: one run while its number is a piece of the trip it is already on. */
@@ -81,12 +90,12 @@ beforeAll(async () => {
     const dir = join(root, name); mkdirSync(dir);
     const put = (file: string, rows: string[]) => writeFileSync(join(dir, `${file}.txt`), rows.join('\n') + '\n');
     const trips = ['7,all,day,Downtown,0,whole,'], times: string[] = [];
-    const stops = (id: string, at: number[], ids: number[]) => ids.forEach((s, i) => times.push(`${id},${clock(at[i])},${clock(at[i])},s${s},${i}`));
+    const stops = (id: string, at: number[], ids: number[], timed = true) => ids.forEach((s, i) => { const t = timed ? clock(at[i]) : ''; times.push(`${id},${t},${t},s${s},${i}`); });
     stops('day', [720, 724, 728], [0, 1, 2]);
     cases.forEach((c, i) => {
       const { kind, start, long } = use(c), ends = [start, start + long / 2, start + long];
       if (kind === 'none') return;
-      if (kind !== 'A+B') { trips.push(`7,all,n${i}${kind[0]},${kind.endsWith('service') ? 'Not In Service' : 'Downtown'},0,whole,`); stops(`n${i}${kind[0]}`, ends, [0, 1, 2]); return; }
+      if (kind !== 'A+B') { trips.push(`7,all,n${i}${kind[0]},${kind.startsWith('A not') ? 'Not In Service' : 'Downtown'},0,whole,`); stops(`n${i}${kind[0]}`, ends, [0, 1, 2], kind !== UNTIMED.kind); return; }
       trips.push(`7,all,n${i}A,Downtown,0,a,k${i}`, `7,all,n${i}B,Downtown,0,b,k${i}`);
       stops(`n${i}A`, ends, [0, 1]); stops(`n${i}B`, ends.slice(1), [1, 2]);
     });
@@ -161,6 +170,15 @@ describe('the trip a bus is on, the morning the timetable changes', () => {
     ["stays on last night's split run when the hour passes partway along it", 'A+B', 29 * 60 + 56, 'none', 0, 7 * 60 + 4, ['A', 'B'], ['old A 2026-11-29']],
     ["is on last night's trip timed until 6:30 AM, not today's at 6:40, when first seen partway", 'A', 28 * 60, 'A', 6 * 60 + 40, 6 * 60 + 2, ['A', 'A'], ['old A 2026-11-29']],
     ["is out of service at 6:45 AM where last night's trip ended at 6:04 and today's bus not in service leaves at 6:40", 'A', 29 * 60 + 56, 'A not in service', 6 * 60 + 40, 6 * 60 + 45, ['A', 'A'], ['new A 2026-11-30']],
+    ["is on no trip at 5:30 AM where only the old timetable has the number, at 5:30 AM", 'A', 5 * 60 + 30, 'none', 0, 5 * 60 + 30, ['A', 'A'], ['none A 2026-11-29']],
+    ["is on no trip at 12:30 AM where only the new timetable has the number, at 10 PM", 'none', 0, 'A', 22 * 60, 30, ['A', 'A'], ['none A 2026-11-29']],
+    ["is on no trip at 5 AM where the number is 4 AM in the old timetable and 10 PM in the new", 'A', 4 * 60, 'A', 22 * 60, 5 * 60, ['A', 'A'], ['none A 2026-11-29']],
+    ["is on today's trip at 5:40 AM where the number is 5:30 AM in the old timetable and 5:45 in the new", 'A', 5 * 60 + 30, 'A', 5 * 60 + 45, 5 * 60 + 40, ['A', 'A'], ['new A 2026-11-30']],
+    ["is on last night's trip at 6:22 AM, 18 minutes after its end and 18 before today's starts", 'A', 29 * 60 + 56, 'A', 6 * 60 + 40, 6 * 60 + 22, ['A', 'A'], ['old A 2026-11-29']],
+    ["is left out at 2 AM where last night's passenger trip is at 3:30 AM and today's bus not in service has no times", 'A', 27 * 60 + 30, UNTIMED.kind, 0, 2 * 60, ['A', 'A'], ['new A 2026-11-30']],
+    ["is on last night's passenger trip at 2:45 AM where today's bus not in service has no times", 'A', 27 * 60 + 30, UNTIMED.kind, 0, 2 * 60 + 45, ['A', 'A'], ['old A 2026-11-29']],
+    ["is left out at 2 AM where today's passenger trip is at 3:30 AM and last night's bus not in service has no times", UNTIMED.kind, 0, 'A', 3 * 60 + 30, 2 * 60, ['A', 'A'], ['old A 2026-11-29']],
+    ["is on today's passenger trip at 2:45 AM where last night's bus not in service has no times", UNTIMED.kind, 0, 'A', 3 * 60 + 30, 2 * 60 + 45, ['A', 'A'], ['new A 2026-11-30']],
     ["is on no trip once last night's ended over an hour ago", 'A', 29 * 60 + 56, 'none', 0, 7 * 60 + 5, ['A', 'A'], ['none A 2026-11-30']],
   ])('%s', (_, oldKind, oldStart, newKind, newStart, seen, gives, want) => {
     const i = cases.findIndex(c => c.old.kind === oldKind && c.old.start === oldStart && c.next.kind === newKind && c.next.start === newStart && c.seen === seen && c.gives.join() === gives.join());
