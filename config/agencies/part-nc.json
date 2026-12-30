@@ -64,6 +64,30 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "69d55576e5f5c77c",
   "timetableChangedAt": "20261214",
+  "bareEndTimes": [
+    {
+      "route": "1",
+      "day": "Weekday",
+      "period": "evening",
+      "stopIds": [
+        "7974463"
+      ],
+      "reason": "The time would be 9:34 PM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "1",
+      "day": "Saturday",
+      "period": "evening",
+      "stopIds": [
+        "7974463"
+      ],
+      "reason": "The time would be 9:34 PM, but nobody can board that bus here.",
+      "issue": "CIV-7591",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "cb39754ce38ddf3b",
   "cities": [
     "Greensboro, North Carolina",
