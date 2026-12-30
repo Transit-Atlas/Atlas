@@ -74,6 +74,11 @@ export interface StopBranch {
    * the route row's figure or the stop's pooled one in its place, so a row with too few buses here has no number.
    */
   ownTripsAtStop?: true;
+  /**
+   * CIV-6924 (stopThreeTrips.ts): the number this row gave before it said its trips. Only the route's own line still compares
+   * with it, so no line appears or goes because a row says trips.
+   */
+  numberAsTrips?: number;
 }
 
 /** The stop's own value for a branch in the period: every trip of the direction at the stop, pooled where patterns share it. */
@@ -159,7 +164,7 @@ const numberBeforeTest = (branch: StopBranch, period: TimePeriod): number | null
  * (the route's patterns share the stop, so the route comes more often than any one destination); else none.
  */
 export function stopRouteLineHeadway(branches: readonly StopBranch[], period: TimePeriod): number | null {
-  const numbers = (list: readonly StopBranch[]) => list.map(b => numberBeforeTest(b, period)).filter((hw): hw is number => hw != null);
+  const numbers = (list: readonly StopBranch[]) => list.map(b => numberBeforeTest(b, period) ?? b.numberAsTrips).filter((hw): hw is number => hw != null);
   // CIV-3745: where every row has words, the rows whose words come only from their measuring stop are compared by their
   // numbers, so the line doesn't go just because they gained words (OC Transpo 6 at Elgin / Queen, PM peak).
   const plain = numbers(branches);
