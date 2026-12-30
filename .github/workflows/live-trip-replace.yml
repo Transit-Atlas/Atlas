@@ -92,6 +92,8 @@ jobs:
           if [ -z "${count:-}" ]; then echo "agency $N: its saved days could not be listed"; exit 1; fi
           echo "agency $N: $count days saved with the old start times"
           if [ "$count" = 0 ]; then exit 0; fi
+          # Study branch only (CIV-7398): only the days before the agency's timetable changed, so no newer file's lines are read.
+          case "$N" in 1) last=2026-12-19;; 6) last=2026-12-20;; esac
           export LIVE_DATA="$RUNNER_TEMP/live-data"; mkdir -p "$LIVE_DATA"
           days=$(( ($(date -u -d "$last" +%s) - $(date -u -d "$first" +%s)) / 86400 + 1 ))
           # The timetable step reads at most 56 days at once (scripts/live/live-gtfs-for-window.ts).
