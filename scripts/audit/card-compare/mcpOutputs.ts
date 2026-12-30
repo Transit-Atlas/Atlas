@@ -90,11 +90,12 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
     // Route names come from the file, not from either side's route list, so both sides are asked the same questions.
     const routes = new Set(features.flatMap(f => (f.properties?.routeId && f.properties.stopId == null ? [`${f.properties.routeShortName || f.properties.routeId}|${f.properties.day ?? 'Weekday'}`] : [])));
     for (const key of [...routes].sort()) {
-      const [route, day] = key.split('|');
+      // The day is after the last "|": a route's number can hold one of its own (YRT 098|099).
+      const cut = key.lastIndexOf('|'), route = key.slice(0, cut), day = key.slice(cut + 1);
       await call('route_frequency', { agency: slug, route, day, stops: true });
     }
     for (const [key, { route, stops }] of sampleStops(features)) {
-      const day = key.split('|')[1];
+      const day = key.slice(key.lastIndexOf('|') + 1);
       for (const stop_id of stops) await call('stop_frequency', { agency: slug, stop_id, route, day });
       // CIV-6986: combined_frequency takes stops by name, and reads each route's card there.
       const [from_stop, to_stop] = stops.slice(0, 2).map(id => stopNames.get(id));
