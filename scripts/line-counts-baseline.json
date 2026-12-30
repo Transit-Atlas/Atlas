@@ -1172,7 +1172,7 @@
     "src/context/StudioMapFrame.tsx": 31,
     "src/context/ViewportContext.tsx": 27,
     "src/data/research.ts": 32,
-    "src/hooks/agencyLayerPrune.ts": 73,
+    "src/hooks/agencyLayerPrune.ts": 67,
     "src/hooks/useAgencies.ts": 47,
     "src/hooks/useAgencyData.ts": 384,
     "src/hooks/useAgencyGeo.ts": 31,
