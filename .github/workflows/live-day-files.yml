@@ -8,6 +8,7 @@ name: "Live: one file a day"
 #
 #   gh workflow run live-day-files.yml                    a no-write run: makes the newest day's files, says their sizes, writes nothing
 #   gh workflow run live-day-files.yml -f mode=write      main only
+#   gh workflow run live-day-files.yml -f mode=compare    CIV-7845: old days read from their files and from the packs (read-only keys)
 #
 # Started daily by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts). This repository is public: the log has counts,
 # dates and sizes, never an agency, and nothing is uploaded as an artifact.
@@ -20,13 +21,14 @@ on:
         type: boolean
         default: false
       mode:
-        description: 'no-write makes the newest day and prints its size (read-only keys). write saves the files (main only).'
+        description: 'no-write makes the newest day and prints its size (read-only keys). write saves the files (main only). compare checks saved files against the packs (read-only keys).'
         required: true
         default: no-write
         type: choice
         options:
           - no-write
           - write
+          - compare
 
 permissions:
   contents: read
@@ -40,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
+      COMPARE: ${{ !inputs.scheduled && inputs.mode == 'compare' && '1' || '0' }}
       WRITE: ${{ github.ref == 'refs/heads/main' && (inputs.scheduled || inputs.mode == 'write') && '1' || '0' }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       # The write keys reach this job only for a write run from main; every other run has the read-only keys.
@@ -60,6 +63,7 @@ jobs:
         continue-on-error: true # the last step fails the run, after the issue is opened
         run: |
           if [ "$WRITE" = 1 ]; then npx tsx scripts/live/live-day-files.ts --write --minutes 150
+          elif [ "$COMPARE" = 1 ]; then npx tsx scripts/live/live-day-compare.ts
           else npx tsx scripts/live/live-day-files.ts --days 1; fi
 
       # CIV-7398: a daily run that failed opens one issue in the private issues repo, which updates and closes itself.

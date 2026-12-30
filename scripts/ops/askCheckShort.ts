@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, normalize } from 'node:path';
 import ts from 'typescript';
-import { canMoveFigures, canShow, MERGED, recordProblems, type AskRecord, type Difference } from './askCheck';
+import { canMoveFigures, canShow, MERGED, outcomeBrief, outcomeText, recordProblems, type AskRecord, type Difference } from './askCheck';
 import { builtOnChecked, patchThatCounts, recordsDir } from './askCheckGit';
 
 type Shape = 'wording' | 'named list' | 'fix';
@@ -425,7 +425,7 @@ export function pairProblems(first: AskRecord, short: ShortRecord, since: Since,
   if (short.result === 'FAIL') out.push(`the second review failed${short.saw ? `: ${short.saw}` : ''}`);
   else if (short.result !== 'PASS' || !short.saw.trim()) out.push('the second review isn\'t finished: it needs a result and what was seen');
   // The second review's differences need outcomes just as the first's do.
-  if (short.differences.length || !short.noDifferences) out.push(...recordProblems({ ...first, differences: short.differences, noDifferences: short.noDifferences }, first.patch, isOpen).filter(p => !out.includes(`the first review didn't pass: ${p}`)));
+  if (short.differences.length || !short.noDifferences) out.push(...recordProblems({ ...first, commit: short.commit, at: short.at, carried: undefined, differences: short.differences, noDifferences: short.noDifferences }, first.patch, isOpen).filter(p => !out.includes(`the first review didn't pass: ${p}`)));
   return out;
 }
 
@@ -455,7 +455,7 @@ export function checkProblems(branch: string, item: string, given: string | null
 
 export const shortComment = (s: ShortRecord): string => [
   `Second review, of only what changed from ${s.first.commit.slice(0, 7)} to ${s.commit.slice(0, 7)} (${s.lines.length} line${s.lines.length === 1 ? '' : 's'}, ${s.kind}${s.kind === 'fix' ? ` for "${s.fixes}"` : ''}): ${s.result}. ${s.saw}`.trim(),
-  ...s.differences.map(d => `- Difference: ${d.what}. ${d.outcome && 'open' in d.outcome ? `still open, ${d.outcome.open}` : d.outcome ? `Ryan: "${d.outcome.ryan}"` : 'no outcome'}.`),
+  ...s.differences.map(d => `- Difference: ${d.what}. ${outcomeText(d.outcome)}.`),
 ].join('\n');
 
 /** The second reviewer's brief. Written by the script, never by the builder. */
@@ -485,6 +485,7 @@ ${first.quotes.map((q, i) => `${i + 1}. "${q.words}" (${q.from})`).join('\n')}
 - "reaches": every file those lines can reach, listed for you. Look on screen at what each one shows and put what you saw in "saw". If the lines reach something not listed, ask for a full review.
 - "result": "PASS" or "FAIL" against his words, and "saw": what you saw.
 - "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
+${outcomeBrief()}
 
 Change nothing else in the file. Then reply once, in 10 lines or fewer, in plain words.
 `;
