@@ -65,8 +65,8 @@ function words(r: Reading, mode: string, minute: number): string {
 type NeededRow = Parameters<typeof gapsNow>[0][number] & Parameters<typeof directionReadStop>[0] & { directionId?: unknown };
 /** What this answer reads of a row. A row's file is many times that, and the whole network's at once wouldn't fit in a Worker beside another question's. */
 const needed = (row: object): NeededRow => {
-  const r = row as NonNullable<NeededRow>, refStop = r.stretchMeta?.main?.refStop;
-  return { directionId: r.directionId, headsign: r.headsign, maxGapByHour: r.maxGapByHour, departuresByHour: r.departuresByHour, departureSpan: r.departureSpan, rowPeriodEdgeStop: r.rowPeriodEdgeStop, ...(refStop ? { stretchMeta: { main: { refStop } } } : {}) };
+  const r = row as NonNullable<NeededRow>;
+  return { directionId: r.directionId, headsign: r.headsign, maxGapByHour: r.maxGapByHour, departuresByHour: r.departuresByHour, departureSpan: r.departureSpan, rowPeriodEdgeStop: directionReadStop(r) ?? undefined };
 };
 
 /** `fn` for each item, a few at a time, so no more than those files are held at once. */
