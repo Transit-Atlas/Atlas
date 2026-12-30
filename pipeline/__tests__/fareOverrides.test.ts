@@ -1,8 +1,8 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { FARE_COPY_MS, FARE_OVERRIDES_KEY, loadFareOverrides, manualBaseFareFor } from '../fareOverrides.js';
+import { FARE_COPY_MS, FARE_OVERRIDES_KEY, fareCopyPlace, loadFareOverrides, manualBaseFareFor } from '../fareOverrides.js';
 
 const quiet = () => {};
 const reply = (status: number, body: string, headers: Record<string, string> = {}) =>
@@ -87,6 +87,22 @@ describe('loadFareOverrides (#1367)', () => {
       expect(existsSync(copy)).toBe(false);
       writeFileSync(copy, '{"from":"https://data.example/atlas/fa');
       expect((await load('{"yrt":{"adult":4.25}}')).yrt?.adult).toBe(4.25);
+    });
+
+    it('one just written counts as new, and one from the future (a clock set back) is read again', async () => {
+      const at = Date.now();
+      await load('{"yrt":{"adult":4.25}}');
+      utimesSync(copy, (at + 0.7) / 1000, (at + 0.7) / 1000);
+      await load('{"yrt":{"adult":5}}', { now: () => at });
+      expect(asked).toBe(1);
+      expect((await load('{"yrt":{"adult":5}}', { now: () => at - 60_000 })).yrt?.adult).toBe(5);
+      expect(asked).toBe(2);
+    });
+
+    it('is kept on a Mac only, never in a cloud job', () => {
+      expect(fareCopyPlace('darwin', {})).toContain('atlas-fare-overrides.json');
+      expect(fareCopyPlace('darwin', { CI: 'true' })).toBeNull();
+      expect(fareCopyPlace('linux', {})).toBeNull();
     });
 
     it('a run with R2 keys never uses it', async () => {

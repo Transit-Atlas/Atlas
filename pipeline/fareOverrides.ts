@@ -55,11 +55,17 @@ export function parseFareOverrides(raw: string, source: string): FareOverrides {
   return parsed as FareOverrides;
 }
 
+/** Where the copy is kept: on a Mac only, never in a cloud job or a test. */
+export function fareCopyPlace(platform: string = process.platform, env: Record<string, string | undefined> = process.env): string | null {
+  return platform === 'darwin' && !env.CI && !env.VITEST ? FARE_COPY : null;
+}
+
 /** The kept file, if it is this address's, recent and whole; otherwise null, and the public file is read. */
 function readFareCopy(file: string, url: string, now: number): { overrides: FareOverrides; age: number } | null {
   try {
     const age = now - statSync(file).mtimeMs;
-    if (age < 0 || age >= FARE_COPY_MS) return null;
+    // A file's time has fractions of a millisecond and the clock doesn't, so one just written can look a moment ahead. Further ahead is a clock set back.
+    if (age < -1000 || age >= FARE_COPY_MS) return null;
     const { from, text } = JSON.parse(readFileSync(file, 'utf8')) as { from?: string; text?: string };
     return from === url && text ? { overrides: parseFareOverrides(text, file), age } : null;
   } catch { return null; }
@@ -94,11 +100,11 @@ export async function loadFareOverrides(deps: FareOverridesDeps = {}): Promise<F
   // Keyless local dry run only (process-gtfs --dry-run in a worktree): the public file, but a
   // refusal or network error still fails the run instead of silently using legacy fares.
   const url = `${(deps.publicUrl ?? R2_PUBLIC_URL).replace(/\/$/, '')}/${FARE_OVERRIDES_KEY}`;
-  const copy = deps.copy !== undefined ? deps.copy : process.platform === 'darwin' && !process.env.CI && !process.env.VITEST ? FARE_COPY : null;
+  const copy = deps.copy !== undefined ? deps.copy : fareCopyPlace();
   const now = deps.now ?? Date.now;
   const kept = copy ? readFareCopy(copy, url, now()) : null;
   if (kept) {
-    log(`  fare overrides: ${Object.keys(kept.overrides).length} agencies from this Mac's copy of ${url}, ${Math.round(kept.age / 60_000)} min old (no R2 keys)`);
+    log(`  fare overrides: ${Object.keys(kept.overrides).length} agencies from this Mac's copy of ${url}, ${Math.max(0, Math.round(kept.age / 60_000))} min old (no R2 keys)`);
     return kept.overrides;
   }
   const res = await (deps.fetch ?? fetch)(url);
