@@ -1,11 +1,12 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MAX_STOP_DELAY_SEC } from '../../shared/stopDelay.js';
 
 // CIV-7398: the morning a timetable changes (Sunday, November 29 to Monday, November 30, 2026), every way a trip number can be used in the old
 // timetable, in the new one, and by a bus. The right trip for each comes from Strategy's rule (`right` below), written out apart from the code.
+// The days on either side, and one timetable loaded alone, don't change timetable: there a number is its one trip, on the date its start is nearest.
 const lon = (m: number) => -63.6 + m / 79_300;
 const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
 const LIMIT = MAX_STOP_DELAY_SEC / 60, DAY = 24 * 60, SIX = 6 * 60;
@@ -18,8 +19,8 @@ const KINDS: Kind[] = ['A', 'B', 'A+B', 'A not in service'];
 const uses = (times: [number, number][]): Use[] => [{ kind: 'none', start: 0, long: 0 }, ...KINDS.flatMap(kind => times.map(([start, long]) => ({ kind, start, long })))];
 const OLD = uses([[4 * 60, 8], [22 * 60, 8], [28 * 60, 150], [29 * 60 + 20, 8], [29 * 60 + 56, 8], [30 * 60 + 10, 20]]);
 const NEW = uses([[20, 8], [5 * 60, 120], [5 * 60 + 20, 8], [5 * 60 + 56, 8], [6 * 60 + 40, 8], [14 * 60, 8]]);
-/** When the bus first reports on Monday, and the number it gives early and late in its run. */
-const SEEN = [3 * 60 + 50, 5 * 60 + 22, 5 * 60 + 57, 6 * 60 + 2, 6 * 60 + 45, 7 * 60 + 4, 7 * 60 + 5, 7 * 60 + 31, 9 * 60, 14 * 60 + 2];
+/** When the bus first reports, and the number it gives early and late in its run. */
+const SEEN = [3 * 60 + 50, 5 * 60 + 22, 5 * 60 + 57, 6 * 60 + 2, 6 * 60 + 45, 7 * 60 + 4, 7 * 60 + 5, 7 * 60 + 31, 9 * 60, 14 * 60 + 2, 22 * 60 + 3, 23 * 60 + 57];
 const GIVES = [['A', 'A'], ['B', 'B'], ['A', 'B']];
 const cases = OLD.flatMap(old => NEW.flatMap(next => SEEN.flatMap(seen => GIVES.map(gives => ({ old, next, seen, gives })))));
 
@@ -40,21 +41,40 @@ function right(c: { old: Use; next: Use }, number: string, t: number): string {
   if (n !== d) return n < d ? 'old' : 'new';
   return Math.abs(t - night.from) <= Math.abs(t - today.from) ? 'old' : 'new';
 }
-/** The trips the bus's reports go to, in order: one run while its number is a piece of the trip it is already on. */
-function expected(c: (typeof cases)[number], id: string): string[] {
-  const [first, second] = c.gives, name = (feed: string, number: string) => {
-    if (feed === 'none') return `none ${id}${number}`;
-    const u = feed === 'old' ? c.old : c.next;
-    return `${feed} ${id}${u.kind === 'A+B' ? 'A' : number}`;
+const DAYS = ['2026-11-29', '2026-11-30', '2026-12-01'], SUNDAY = 0, MONDAY = 1;
+type Case = (typeof cases)[number];
+/** The timetables loaded. */
+type Load = 'both' | 'old' | 'new';
+const dateOf = (day: number) => ['2026-11-28', ...DAYS, '2026-12-02'][day + 1];
+/** The service date by the clock alone: before 6 AM is still the night before. */
+const clockDate = (day: number, t: number) => dateOf(t < SIX ? day - 1 : day);
+/** A number's timetable and service date on a day whose timetable is the day before's too: main's rule since #1858. */
+function plain(u: Use, feed: string, number: string, day: number, t: number): [string, string] {
+  if (!trip(u, number, 0)) return ['none', clockDate(day, t)];
+  if (u.kind === 'A not in service') return [feed, clockDate(day, t)];
+  return [feed, Math.abs(t - u.start) <= Math.abs(t + DAY - u.start) ? dateOf(day) : dateOf(day - 1)];
+}
+/** The trips the bus's reports go to, in order, each with its date: one run while its number is a piece of the trip it is already on. */
+function expected(c: Case, id: string, on = MONDAY, load: Load = 'both'): string[] {
+  const [first, second] = c.gives, use = (feed: string) => (feed === 'old' ? c.old : c.next);
+  const decide = (number: string, at: number): [string, string] => {
+    // A bus that changes number just after midnight is already on the next day.
+    const day = on + Math.floor(at / DAY), t = at % DAY;
+    if (load !== 'both' || day !== MONDAY) { const feed = load !== 'both' ? load : day === SUNDAY ? 'old' : 'new'; return plain(use(feed), feed, number, day, t); }
+    const feed = right(c, number, t);
+    return [feed, feed === 'old' ? DAYS[SUNDAY] : feed === 'new' ? DAYS[MONDAY] : clockDate(day, t)];
   };
-  const a = right(c, first, c.seen);
-  if (second === first) return [name(a, first)];
-  if (a !== 'none' && (a === 'old' ? c.old : c.next).kind === 'A+B') return [name(a, first)];
-  return [name(a, first), name(right(c, second, c.seen + 4), second)];
+  const name = ([feed, date]: [string, string], number: string) => `${feed} ${id}${feed !== 'none' && use(feed).kind === 'A+B' ? 'A' : number} ${date}`;
+  const a = decide(first, c.seen);
+  if (second === first || (a[0] !== 'none' && use(a[0]).kind === 'A+B')) return [name(a, first)];
+  return [name(a, first), name(decide(second, c.seen + 4), second)];
 }
 
 const argv = process.argv;
-let got: Map<string, string[]>;
+const LOADS: Load[] = ['both', 'old', 'new'];
+/** With one timetable loaded, only the cases where the other has no such number: it isn't there to matter. */
+const inLoad = (c: Case, load: Load) => load === 'both' || (load === 'old' ? c.next : c.old).kind === 'none';
+const got = new Map<string, string[]>(), key = (load: Load, day: number, i: number) => `${load} b${i}.${day}`;
 beforeAll(async () => {
   const root = mkdtempSync(join(tmpdir(), 'live-7398g-'));
   const feed = (name: string, dates: string[], use: (c: (typeof cases)[number]) => Use) => {
@@ -79,52 +99,75 @@ beforeAll(async () => {
     put('stop_times', ['trip_id,arrival_time,departure_time,stop_id,stop_sequence', ...times]);
     return dir;
   };
-  const feeds = [feed('old', ['20261128', '20261129'], c => c.old), feed('new', ['20261130', '20261201'], c => c.next)];
-  const archive = join(root, 'archive'); mkdirSync(archive);
-  const snaps = new Map<number, unknown[]>(), at = (day: string, min: number, v: [string, string, number]) => {
-    const t = Date.parse(`${day}T04:00:00Z`) / 1000 + min * 60;
-    (snaps.get(t) ?? snaps.set(t, []).get(t)!).push([v[0], v[1], 44.65, lon(v[2]), t]);
-  };
-  for (const day of ['2026-11-29', '2026-11-30']) for (let m = 0; m <= 8; m++) at(day, 720 + m, ['day', 'day', m * 500]);
-  cases.forEach((c, i) => { for (let m = 0; m <= 8; m += 2) at('2026-11-30', c.seen + m, [`b${i}`, `n${i}${c.gives[m < 4 ? 0 : 1]}`, m * 500]); });
-  for (const day of ['2026-11-29', '2026-11-30']) {
-    const from = Date.parse(`${day}T04:00:00Z`) / 1000;
-    writeFileSync(join(archive, `7-${day}.jsonl`), [...snaps].filter(([t]) => t >= from && t < from + 86_400).sort(([a], [b]) => a - b).map(([ts, v]) => JSON.stringify({ ts, v })).join('\n'));
+  const feeds = [feed('old', ['20261128', '20261129'], c => c.old), feed('new', ['20261130', '20261201', '20261202'], c => c.next)];
+  for (const load of LOADS) {
+    const archive = join(root, `archive-${load}`); mkdirSync(archive);
+    const snaps = new Map<number, unknown[]>(), reports: { vehicle: string; raw: string; sample: { t: number; lat: number; lon: number } }[] = [];
+    const at = (day: number, min: number, bus: string, number: string, metres: number) => {
+      const t = Date.parse(`${DAYS[day]}T04:00:00Z`) / 1000 + min * 60;
+      (snaps.get(t) ?? snaps.set(t, []).get(t)!).push([bus, number, 44.65, lon(metres), t]);
+      reports.push({ vehicle: bus, raw: number, sample: { t, lat: 44.65, lon: lon(metres) } });
+    };
+    DAYS.forEach((_, day) => {
+      for (let m = 0; m <= 8; m++) at(day, 720 + m, 'day', 'day', m * 500);
+      cases.forEach((c, i) => { if (inLoad(c, load)) for (let m = 0; m <= 8; m += 2) at(day, c.seen + m, `b${i}.${day}`, `n${i}${c.gives[m < 4 ? 0 : 1]}`, m * 500); });
+    });
+    for (const day of [...DAYS, '2026-12-02']) {
+      const from = Date.parse(`${day}T04:00:00Z`) / 1000;
+      writeFileSync(join(archive, `7-${day}.jsonl`), [...snaps].filter(([t]) => t >= from && t < from + 86_400).sort(([a], [b]) => a - b).map(([ts, v]) => JSON.stringify({ ts, v })).join('\n'));
+    }
+    // The analysis reads its arguments as it loads, so each set of timetables loads it afresh.
+    vi.resetModules();
+    process.argv = [...argv.slice(0, 2), '--agency', 'halifax', '--gtfs', load === 'both' ? feeds.join(',') : feeds[load === 'old' ? 0 : 1], '--archive', archive, '--route', '7', '--out', join(root, 'x-segments.json'), '--days', '5'];
+    const { vehicleRuns } = await import('../live/segment-delay/runs.js');
+    const { tripsOfRuns } = await import('../live/segment-delay/runTrips.js');
+    const { tripById, excludedTripIds, rawTripId_ } = await import('../live/segment-delay/gtfs.js');
+    const { FEEDS } = await import('../live/segment-delay/setup.js');
+    const named = new Map(FEEDS.map((f, i) => [f.key, load !== 'both' ? load : i ? 'new' : 'old']));
+    const dates = new Map<string, string>(), { starts } = tripsOfRuns(reports);
+    for (const { vehicle, sample } of reports) { const run = starts.get(sample); if (run) dates.set(`${vehicle} ${sample.t}`, run.date); }
+    for (const [bus, l] of vehicleRuns) got.set(`${load} ${bus}`, l.sort((a, b) => a.first.t - b.first.t).map(r => {
+      const cut = r.tripId.indexOf(':'), raw = r.tripId.slice(cut + 1), known = tripById.has(r.tripId) || excludedTripIds.has(r.tripId), date = dates.get(`${bus} ${r.first.t}`);
+      return `${known ? `${cut < 0 ? load : named.get(r.tripId.slice(0, cut))} ${tripById.has(r.tripId) ? rawTripId_(r.tripId) : raw}` : `none ${raw}`} ${date}`;
+    }));
   }
-  process.argv = [...argv.slice(0, 2), '--agency', 'halifax', '--gtfs', feeds.join(','), '--archive', archive, '--route', '7', '--out', join(root, 'x-segments.json'), '--days', '3'];
-  const { vehicleRuns } = await import('../live/segment-delay/runs.js');
-  const { tripById, excludedTripIds, rawTripId_ } = await import('../live/segment-delay/gtfs.js');
-  const { FEEDS } = await import('../live/segment-delay/setup.js');
-  const named = new Map(FEEDS.map((f, i) => [f.key, i ? 'new' : 'old']));
-  got = new Map([...vehicleRuns].map(([bus, l]) => [bus, l.sort((a, b) => a.first.t - b.first.t).map(r => {
-    const cut = r.tripId.indexOf(':'), raw = r.tripId.slice(cut + 1);
-    return tripById.has(r.tripId) || excludedTripIds.has(r.tripId) ? `${named.get(r.tripId.slice(0, cut))} ${tripById.has(r.tripId) ? rawTripId_(r.tripId) : raw}` : `none ${raw}`;
-  })]));
 }, 300_000);
 afterAll(() => { process.argv = argv; });
 
 describe('the trip a bus is on, the morning the timetable changes', () => {
-  it('follows the rule for every use of its number', () => {
-    const wrong = cases.flatMap((c, i) => {
-      const want = expected(c, `n${i}`), have = got.get(`b${i}`) ?? [];
+  const check = (load: Load, day: number) => {
+    const mine = cases.map((c, i) => ({ c, i })).filter(({ c }) => inLoad(c, load));
+    const wrong = mine.flatMap(({ c, i }) => {
+      const want = expected(c, `n${i}`, day, load), have = got.get(key(load, day, i)) ?? [];
       return want.join() === have.join() ? [] : [`old ${JSON.stringify(c.old)} new ${JSON.stringify(c.next)} seen ${clock(c.seen)} gives ${c.gives.join(' then ')}: ${have.join(', ')}; should be ${want.join(', ')}`];
     });
-    expect({ cases: cases.length, wrong: wrong.length, first: wrong.slice(0, 12) }).toEqual({ cases: cases.length, wrong: 0, first: [] });
-  });
+    expect({ cases: mine.length, wrong: wrong.length, first: wrong.slice(0, 12) }).toEqual({ cases: mine.length, wrong: 0, first: [] });
+  };
+  it('follows the rule for every use of its number', () => check('both', MONDAY));
+  it.each<[string, Load, number]>([
+    ["the old timetable's last day, with the new one loaded too", 'both', 0],
+    ["the new timetable's second day, with the old one loaded too", 'both', 2],
+    ["the timetable's last day, loaded alone", 'old', 0],
+    ['the morning after its last day, loaded alone', 'old', 1],
+    ['two days after its last day, loaded alone', 'old', 2],
+    ['the day before its first day, loaded alone', 'new', 0],
+    ["the timetable's first day, loaded alone", 'new', 1],
+    ['an ordinary day, loaded alone', 'new', 2],
+  ])('is its number\'s one trip on %s', (_, load, day) => check(load, day));
   // Named cases with the answer written by hand, so a mistake in `right` itself shows too. Times are Monday's clock; the old timetable's day is Sunday.
   it.each<[string, Kind, number, Kind, number, number, string[], string[]]>([
-    ["is on no trip at 3:50 AM where only the old timetable has the number, at 4 AM", 'A', 4 * 60, 'none', 0, 3 * 60 + 50, ['A', 'A'], ['none A']],
-    ["is on last night's trip where both have the number at 5:20 AM", 'A', 29 * 60 + 20, 'A', 5 * 60 + 20, 5 * 60 + 22, ['A', 'A'], ['old A']],
-    ["stays on last night's split run when the hour passes partway along it", 'A+B', 29 * 60 + 56, 'none', 0, 7 * 60 + 4, ['A', 'B'], ['old A']],
-    ["is on last night's trip timed until 6:30 AM, not today's at 6:40, when first seen partway", 'A', 28 * 60, 'A', 6 * 60 + 40, 6 * 60 + 2, ['A', 'A'], ['old A']],
-    ["is out of service at 6:45 AM where last night's trip ended at 6:04 and today's bus not in service leaves at 6:40", 'A', 29 * 60 + 56, 'A not in service', 6 * 60 + 40, 6 * 60 + 45, ['A', 'A'], ['new A']],
-    ["is on no trip once last night's ended over an hour ago", 'A', 29 * 60 + 56, 'none', 0, 7 * 60 + 5, ['A', 'A'], ['none A']],
+    ["is on no trip at 3:50 AM where only the old timetable has the number, at 4 AM", 'A', 4 * 60, 'none', 0, 3 * 60 + 50, ['A', 'A'], ['none A 2026-11-29']],
+    ["is on last night's trip where both have the number at 5:20 AM", 'A', 29 * 60 + 20, 'A', 5 * 60 + 20, 5 * 60 + 22, ['A', 'A'], ['old A 2026-11-29']],
+    ["stays on last night's split run when the hour passes partway along it", 'A+B', 29 * 60 + 56, 'none', 0, 7 * 60 + 4, ['A', 'B'], ['old A 2026-11-29']],
+    ["is on last night's trip timed until 6:30 AM, not today's at 6:40, when first seen partway", 'A', 28 * 60, 'A', 6 * 60 + 40, 6 * 60 + 2, ['A', 'A'], ['old A 2026-11-29']],
+    ["is out of service at 6:45 AM where last night's trip ended at 6:04 and today's bus not in service leaves at 6:40", 'A', 29 * 60 + 56, 'A not in service', 6 * 60 + 40, 6 * 60 + 45, ['A', 'A'], ['new A 2026-11-30']],
+    ["is on no trip once last night's ended over an hour ago", 'A', 29 * 60 + 56, 'none', 0, 7 * 60 + 5, ['A', 'A'], ['none A 2026-11-30']],
   ])('%s', (_, oldKind, oldStart, newKind, newStart, seen, gives, want) => {
     const i = cases.findIndex(c => c.old.kind === oldKind && c.old.start === oldStart && c.next.kind === newKind && c.next.start === newStart && c.seen === seen && c.gives.join() === gives.join());
-    expect(got.get(`b${i}`)?.map(x => x.replace(`n${i}`, ''))).toEqual(want);
+    expect(got.get(key('both', MONDAY, i))?.map(x => x.replace(`n${i}`, ''))).toEqual(want);
   });
   it('covers buses on each timetable and on neither, whole and in pieces', () => {
-    const kinds = new Set(cases.flatMap((c, i) => expected(c, '').map(x => x.split(' ')[0] + (i >= 0 && expected(c, '').length > 1 ? ' two runs' : ''))));
+    const kinds = new Set(cases.flatMap(c => expected(c, '').map((x, _i, l) => x.split(' ')[0] + (l.length > 1 ? ' two runs' : ''))));
     expect([...kinds].sort()).toEqual(['new', 'new two runs', 'none', 'none two runs', 'old', 'old two runs']);
   });
 });
