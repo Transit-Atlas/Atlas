@@ -5,11 +5,11 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **An agency page's tables scroll sideways together, and the Route column stays in place**: on a phone, swiping to the later hours hid which route each time belonged to.
-- **An agency’s page no longer says there’s no newer schedule when Atlas has seen one**: once Kansas City’s schedule ended on January 2, its page would have said so while the next one was waiting to start.
-- **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.
 - **The Pittsburgh area page counts the city’s two inclines**: each is so short that its two stations read as one place, so the page left both out.
+- **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.
+- **An agency page's tables scroll sideways together, and the Route column stays in place**: on a phone, swiping to the later hours hid which route each time belonged to.
 - **The home page’s title says what the map shows, “Atlas: Transit Frequency Map”**: the old one never said transit. The About page’s title no longer says “Atlas” twice.
+- **An agency’s page no longer says there’s no newer schedule when Atlas has seen one**: once Kansas City’s schedule ended on January 2, its page would have said so while the next one was waiting to start.
 - **Near you lists only the routes that stop near you in the part of the day picked**: at Bleecker St on weekday mornings it put New York's 4 train first, though the 4 stops there only late at night.
 - **Atlas Studio ends a route's hours at the last bus people can board there, and says when others leave later from other stops**: some hours stopped at a branch's last bus (Chicago's 28 at 7:02 PM, though it runs past midnight), and others ran on past the last one.
 - **Atlas Studio’s stop answers end with the stop’s own last bus, where a route has one destination there**: TTC 373 at Weston and Aura Lea read “every 30 min from 2 AM to 6 AM” on Saturday, when its last bus leaves at 4:35 AM.
