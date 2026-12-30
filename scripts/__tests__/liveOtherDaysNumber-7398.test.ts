@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -47,5 +47,22 @@ describe("a bus on a number only the other day's timetable has", () => {
     const line = (r: { date: string; tripId: string; vehicleId: string }) => `${r.vehicleId} ${r.tripId} ${r.date}`;
     expect(got.unmatched.map(line).sort()).toEqual(['b1 late 2026-11-29', 'b2 dawn 2026-11-30']);
     expect(got.runs.map(line).sort()).toEqual(['b0 sunday 2026-11-29', 'b3 early 2026-11-30', 'b4 day 2026-11-30']);
+  }, 60_000);
+});
+
+describe('a route the next timetable leaves out', () => {
+  it("is analysed without opening that timetable's whole stop_times.txt, which can be too big to read", () => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398r-'));
+    const old = feed(root, 'old', ['20261128', '20261129'], { sunday: 10 * 60 }), next = feed(root, 'new', ['20261130', '20261201'], {});
+    rmSync(join(next, 'stop_times.txt'));
+    const archive = join(root, 'archive'); mkdirSync(archive);
+    for (const [day, trip] of [['2026-11-29', 'sunday'], ['2026-11-30', 'sunday']]) {
+      const base = Date.parse(`${day}T04:00:00Z`) / 1000 + 10 * 3600;
+      writeFileSync(join(archive, `7-${day}.jsonl`), [0, 1, 2, 3, 4, 5, 6].map(i => JSON.stringify({ ts: base + i * 60, v: [['b0', trip, 44.65, lon(i * 500), base + i * 60]] })).join('\n'));
+    }
+    const obs = join(root, 'obs.json');
+    execFileSync('npx', ['tsx', 'scripts/live/live-segment-delay.ts', '--agency', 'halifax', '--gtfs', `${old},${next}`, '--archive', archive, '--route', '7', '--out', join(root, 'out.json'), '--days', '3', '--obs-out', obs], { cwd: ROOT, stdio: 'pipe' });
+    const got = JSON.parse(readFileSync(obs, 'utf8')) as { runs: { date: string }[] };
+    expect(got.runs.map(r => r.date)).toEqual(['2026-11-29']);
   }, 60_000);
 });

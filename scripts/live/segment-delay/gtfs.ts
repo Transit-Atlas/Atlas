@@ -69,7 +69,10 @@ for (const feed of FEEDS) {
   // the schedule tools' stop; the renames match the feed's own stop_id or its stop_code, as before.
   const feedStops = readCsvFile(join(feed.dir, 'stops.txt'));
   const mapId = new Map(feedStops.map(s => [s.stop_id, mapStopIdOf(s, LIVE.timetableStopCodes)]));
-  for (const st of readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => tripById.has(pre(r.trip_id)))) {
+  // CIV-7398: a timetable without this route has no stop times for it. Asking for them read the whole file, which failed the route where
+  // that is over the 512 MB one string can hold (the TTC's December 20, 2026 timetable leaves out six express routes).
+  const hasRoute = trips.some(t => !MULTI || t._feed === feed.key);
+  for (const st of hasRoute ? readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => tripById.has(pre(r.trip_id))) : []) {
     const list = timesByTrip.get(pre(st.trip_id)) ?? [];
     list.push({ stopId: mapId.get(st.stop_id) ?? st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
     timesByTrip.set(pre(st.trip_id), list);
