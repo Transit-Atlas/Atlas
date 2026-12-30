@@ -6,7 +6,7 @@ import { rowLeavingFrom } from '../stopLeavingValues';
 
 /** Every 60 min until 9:23 PM at the measuring stop M, and marked the same at S, where the 9:23 ends and the last bus people can board is the 8:23. */
 const row = (edges: object) => ({
-  agencySlug: 'x', routeId: '1', day: 'Weekday', measuringStopEdge: { evening: { every: 60, until: 1283 } }, stopPeriodHeadways: { S: { evening: 60 } },
+  agencySlug: 'x', routeId: '1', day: 'Weekday', rowMeasuringStopEdge: { evening: { every: 60, until: 1283 } }, stopPeriodHeadways: { S: { evening: 60 } },
   stopPeriodEdges: { S: { same: ['midday', 'evening'] } }, stopOwnDepartures: { S: { evening: 3 } },
   stopLeavingValues: { S: { trips: { evening: 2 }, periods: { evening: 60 }, edges } },
 }) as unknown as ShapeProperties;
@@ -23,5 +23,6 @@ describe('the "same times" mark where some buses end', () => {
   it('legitimate: where none end then, the marked times still show', () => {
     const p = rowLeavingFrom(row({ midday: [600, 660, 2] }), ['S'], 'evening');
     expect(p.stopPeriodEdges?.S?.same).toEqual(['evening']);
+    expect(rowOwnEdgeAtStop(p, 'evening', 'S', WORDS)?.until).toBe(1283);
   });
 });
