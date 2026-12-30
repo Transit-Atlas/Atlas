@@ -166,7 +166,7 @@ describe('routes_at_frequency asked about now', () => {
     const trips = [0, 1].flatMap(dir => [1080, 1100, 1120, 1140, 1160, 1400].map((t): [number, number, number] => [dir, t, t === 1400 ? t + 5 : -1]));
     const res = await askedNow([12, 12], [1500, 1500], trips);
     expect(res.meetingCount).toBe(0);
-    expect(res.notThisOftenNow[0].rightNow).toMatch(/^one more bus toward .+, at 11:20 PM; one more bus toward .+, at 11:20 PM$/);
+    expect(res.notThisOftenNow![0].rightNow).toMatch(/^one more bus toward .+, at 11:20 PM; one more bus toward .+, at 11:20 PM$/);
   });
   it('never says the last bus has left while more set off later from elsewhere (MBTA 4, CIV-7978)', async () => {
     // Four of six call at the stop, all by 7:05 PM, and the row's own hours end there. Two more set off at 10:40 and 11:20 PM.
