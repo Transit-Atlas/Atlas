@@ -464,6 +464,7 @@ export async function processAgencyFeeds(
   // CIV-7449: the buses leaving each stop by hour, for the stop card's lines with no figure. A booked route's timetable is a placeholder, so it has none.
   for (const f of features as Array<{ properties?: Record<string, unknown> | null }>) if (f.properties?.routeNoFigureReason === 'onDemand') delete leaving[String(f.properties.routeId)];
   stopEdges.leaving = leaving;
+  stopEdges.ownLeaving = true;
   // CIV-7592: before anything is worded from the rows.
   const builtFeed = builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf));
   stampTimetableFile(features as never, agency.slug, builtFeed.feed);

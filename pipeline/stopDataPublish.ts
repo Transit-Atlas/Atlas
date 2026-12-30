@@ -8,9 +8,13 @@ import { stopReading } from './drawnStops.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import { pieceReadingOverlay, readFeaturePieces } from './pieces.js';
 import type { buildPooledStopMap, StopSharers } from './stopPools.js';
-import { PERIOD_KEYS, type PeriodKey } from '../shared/config.js';
+import { PERIOD_KEYS, PERIOD_MINUTES, type HeadwayByPeriod, type PeriodKey } from '../shared/config.js';
+import { averageGap, pooledListIsEven } from '../shared/combinedService.js';
 import { departuresByPeriod } from '../shared/ownDepartures.js';
 import { computePeriodHeadways } from './headway/periods.js';
+import { departuresInWindow } from './headway/windows.js';
+import type { StopLeavingValues } from '../shared/stopLeavingValues.js';
+import { leavingEdges } from './stopDeparturesToward.js';
 
 type PeriodHw = Record<string, Partial<Record<PeriodKey, number>>>;
 type PublishedValues = {
@@ -18,6 +22,7 @@ type PublishedValues = {
   allStopPeriodHw: PeriodHw;
   worstWaitPeriodHw: PeriodHw;
   rangePeriodHw: Record<string, Partial<Record<PeriodKey, [number, number]>>>;
+  allStopPeriodCoverageHw?: Record<string, HeadwayByPeriod>;
 };
 type StopPoint = { stopId: string; t: number; dev2: number };
 
@@ -47,6 +52,9 @@ export interface StopDataPublishContext {
   departureValues: PublishedValues;
   /** CIV-4659: the same values with the row's lone trips counted at the stops they serve; only the stop card's own fields read them. */
   loneDepartureValues?: PublishedValues;
+  /** CIV-7591: the same without the trips that end at a stop, and the row's own buses that leave a stop where some of them end. */
+  leavingValues?: PublishedValues;
+  ownLeavingAt?: (stopId: string) => number[] | undefined;
   /** CIV-5410: the row's lone trips by stop (loneTripStops.ts), minutes of day. */
   loneDepartures?: Record<string, number[]>;
   /** #2271 (CIV-4429): stops where the row's trips only arrive (rowStopValues.ts): no published stop value. */
@@ -67,7 +75,7 @@ export interface StopDataPublishContext {
   stopDeparturesToward: (stopIds: readonly string[], published: PeriodHw) => PeriodHw | null;
   readStop: (stopId: string) => ReturnType<typeof stopReading>;
   /** CIV-3943: adds stop values at the stops only the row's absorbed patterns serve; takes the drawn stations. */
-  absorbedStopValues: (drawnStations: ReadonlySet<string>) => void;
+  absorbedStopValues: (drawnStations: ReadonlySet<string>) => Record<string, StopLeavingValues> | null | undefined;
   /** Receives the drawn stops' every-gap grades (CIV-152) once built. */
   setPublishedStopTiers: (stopTiers: Record<string, string>) => void;
 }
@@ -91,6 +99,45 @@ export function loneInOwnTimes(lone: Record<string, number[]> | undefined, stopI
     const own = new Set(ownTimes.get(stopId));
     const held = (lone[stopId] ?? []).filter(mins => own.has(mins));
     if (held.length > 0) out[stopId] = held;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** A list of times as trips per period, and the wait in each period that has one; null for none. */
+function ownCountsAt(list: readonly number[]): { trips: Partial<Record<PeriodKey, number>>; waits?: Partial<Record<PeriodKey, number>> } | null {
+  const times = [...new Set(list)].sort((a, b) => a - b);
+  if (times.length === 0) return null;
+  const waits = Object.fromEntries(Object.entries(computePeriodHeadways(times)).filter(([pk, v]) => v != null && (PERIOD_KEYS as readonly string[]).includes(pk)));
+  return { trips: departuresByPeriod(times, PERIOD_KEYS), ...(Object.keys(waits).length > 0 ? { waits } : {}) };
+}
+
+/** Whether a period's buses pass the settled evenness test at this wait. */
+function evenlySpaced(list: readonly number[], pk: PeriodKey, wait: number): boolean {
+  const t = departuresInWindow([...new Set(list)].sort((a, b) => a - b), PERIOD_MINUTES[pk].start, PERIOD_MINUTES[pk].end, false);
+  return t.length > 1 && pooledListIsEven(Math.max(...t.slice(1).map((m, i) => m - t[i])), averageGap(t), wait);
+}
+
+interface StopFigures { stopHw: Record<string, number>; periodHw: PeriodHw; rangeLows: PeriodHw; coverage: Record<string, HeadwayByPeriod | undefined> }
+
+/** CIV-7591: the stop card's figures at each stop where leaving out the buses that end there changes one (shared/stopLeavingValues.ts); null where none does. */
+export function leavingStopValues(
+  stopIds: readonly string[], served: ReadonlyMap<string, readonly number[]>, ownLeavingAt: ((stopId: string) => number[] | undefined) | undefined,
+  figures: { with: StopFigures; without: StopFigures } | undefined,
+): Record<string, StopLeavingValues> | null {
+  const out: Record<string, StopLeavingValues> = {};
+  const at = (f: StopFigures, id: string) => ({
+    ...(f.stopHw[id] != null ? { all: f.stopHw[id] } : {}), ...(f.periodHw[id] ? { periods: f.periodHw[id] } : {}),
+    ...(f.rangeLows[id] ? { lows: f.rangeLows[id] } : {}), ...(f.coverage[id] ? { waits: f.coverage[id] } : {}),
+  });
+  if (figures) for (const id of stopIds) {
+    const own = served.get(id) ?? [], leaves = ownLeavingAt?.(id);
+    // None of the row's buses can be taken from here all day: no figure, whatever others pooled here have.
+    const without = leaves?.length === 0 ? {} : at(figures.without, id), edges = leaves && leavingEdges(own, leaves);
+    const counts = ownCountsAt(leaves ?? own), nightEnds = leaves && counts?.trips.overnight !== ownCountsAt(own)?.trips.overnight;
+    if (!edges && !nightEnds && JSON.stringify(without) === JSON.stringify(at(figures.with, id))) continue;
+    // Enough buses leave for a wait, but unevenly: the card says how many and when, not a wait (CIV-7591).
+    const waits = Object.fromEntries(Object.entries(counts?.waits ?? {}).filter(([pk, wait]) => !edges?.[pk as PeriodKey] || evenlySpaced(leaves!, pk as PeriodKey, wait!)));
+    out[id] = { ...without, trips: counts?.trips ?? {}, ...(Object.keys(waits).length > 0 ? { own: waits } : {}), ...(edges ? { edges } : {}) };
   }
   return Object.keys(out).length > 0 ? out : null;
 }
@@ -185,7 +232,7 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     feature.properties.stopPeriodHeadways = lonePublished.periodHw;
   }
   if (Object.keys(lonePublished.rangeLows).length > 0) feature.properties.stopPeriodRangeLows = lonePublished.rangeLows;
-  absorbedStopValues(new Set(onShape.map(p => childToParent.get(p.stopId) ?? p.stopId)));
+  const absorbedLeaving = absorbedStopValues(new Set(onShape.map(p => childToParent.get(p.stopId) ?? p.stopId)));
   // #2109 (CIV-3852): the stop card's sole destination row reads the departures that go to its destination.
   const towardStops = ctx.stopDeparturesToward(onShape.map(p => p.stopId), stopPeriodHeadways);
   if (towardStops) feature.properties.stopPeriodDeparturesToward = towardStops;
@@ -195,12 +242,16 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     const counts: Record<string, Partial<Record<PeriodKey, number>>> = {};
     const ownHw: Record<string, Partial<Record<PeriodKey, number>>> = {};
     for (const { stopId } of onShape) {
-      const times = [...new Set(headsignMap.get(stopId) ?? [])].sort((a, b) => a - b);
-      if (times.length === 0) continue;
-      counts[stopId] = departuresByPeriod(times, PERIOD_KEYS);
-      const hw = Object.fromEntries(Object.entries(computePeriodHeadways(times)).filter(([pk, v]) => v != null && (PERIOD_KEYS as readonly string[]).includes(pk)));
-      if (Object.keys(hw).length > 0) ownHw[stopId] = hw;
+      const own = ownCountsAt(headsignMap.get(stopId) ?? []);
+      if (!own) continue;
+      counts[stopId] = own.trips;
+      if (own.waits) ownHw[stopId] = own.waits;
     }
+    const leaving = leavingStopValues(onShape.map(p => p.stopId).filter(id => !arrivalOnlyStops.has(id)), headsignMap, ctx.ownLeavingAt, ctx.leavingValues && {
+      with: { ...lonePublished, coverage: loneDepartureValues.allStopPeriodCoverageHw ?? {} },
+      without: { ...publishedFor(ctx.leavingValues), coverage: ctx.leavingValues.allStopPeriodCoverageHw ?? {} },
+    });
+    if (leaving || absorbedLeaving) feature.properties.stopLeavingValues = { ...absorbedLeaving, ...leaving };
     if (Object.keys(counts).length > 0) feature.properties.stopOwnDepartures = counts;
     const inOwn = loneInOwnTimes(ctx.loneDepartures, Object.keys(counts), headsignMap);
     if (inOwn) feature.properties.stopLoneInOwn = inOwn;
