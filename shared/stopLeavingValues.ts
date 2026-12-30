@@ -7,6 +7,7 @@
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { HeadwayByPeriod, PeriodKey } from './config';
+import { keepsWordsByName } from './cutTripStops';
 import type { StopEdgesByPeriod } from './stopEdges';
 
 type ByPeriod = Partial<Record<PeriodKey, number>>;
@@ -35,6 +36,13 @@ const keepNight = <V extends { overnight?: unknown }>(value: V | undefined, was:
   return Object.keys(out).length > 0 ? out : undefined;
 };
 
+/**
+ * The row's figures at a stop without the buses that end there. None at a stop kept by name, whose own buses the build leaves out: it sees only the ones
+ * that end (Niagara 209 at 3071, weekday 7-11 PM: 4 leave, every 60; CIV-7949).
+ */
+const leavingValuesAt = (p: ShapeProperties, stopId: string, period: TimePeriod): StopLeavingValues | undefined =>
+  keepsWordsByName(p.agencySlug ?? '', [p.routeId ?? ''], [stopId], p.day ?? '', period) ? undefined : p.stopLeavingValues?.[stopId];
+
 /** The stop's own first and last buses, with the parts of the day where some end here read from the ones that leave. */
 function edgesLeaving(leaving: StopEdgesByPeriod, was: StopEdgesByPeriod | undefined): StopEdgesByPeriod {
   const out: StopEdgesByPeriod = { ...was, ...leaving, ownEdge: { ...was?.ownEdge }, est: { ...was?.est } };
@@ -54,11 +62,10 @@ function edgesLeaving(leaving: StopEdgesByPeriod, was: StopEdgesByPeriod | undef
  * count, the missing ones said no bus comes (Dutchess 35 Westbound at 174, weekday midday and 3-7 PM).
  */
 export function rowLeavingFrom(p: ShapeProperties, stopIds: Iterable<string>, period: TimePeriod): ShapeProperties {
-  const values = p.stopLeavingValues;
-  if (!values) return p;
+  if (!p.stopLeavingValues) return p;
   let row = p;
   for (const id of stopIds) {
-    const v = values[id];
+    const v = leavingValuesAt(p, id, period);
     if (!v || (p.stopOwnDepartures?.[id] == null && period !== 'all' && !v.edges?.[period])) continue;
     const edges = v.edges && edgesLeaving(v.edges, row.stopPeriodEdges?.[id]);
     row = {
@@ -78,7 +85,7 @@ export function rowLeavingFrom(p: ShapeProperties, stopIds: Iterable<string>, pe
 
 /** How many of the row's own buses leave a stop in a part of the day when others of them end there; undefined where none end. */
 export const leavingWhereOthersEnd = (p: ShapeProperties, period: TimePeriod, stopId: string): number | undefined =>
-  period === 'all' || period === 'overnight' ? undefined : p.stopLeavingValues?.[stopId]?.edges?.[period]?.[2];
+  period === 'all' || period === 'overnight' ? undefined : leavingValuesAt(p, stopId, period)?.edges?.[period]?.[2];
 
 /**
  * Whether the row's own buses leave a stop that has its own figures here. They keep a line the published figures gave, with their wait or how many there
@@ -86,4 +93,4 @@ export const leavingWhereOthersEnd = (p: ShapeProperties, period: TimePeriod, st
  * give no all-day wait (Burlington 3750 at 996, late evening).
  */
 export const ownBusesLeave = (p: ShapeProperties, period: TimePeriod, stopId: string): boolean =>
-  period !== 'all' && period !== 'overnight' && p.stopLeavingValues?.[stopId] != null && (p.stopOwnDepartures?.[stopId]?.[period] ?? 0) > 0;
+  period !== 'all' && period !== 'overnight' && leavingValuesAt(p, stopId, period) != null && (p.stopOwnDepartures?.[stopId]?.[period] ?? 0) > 0;

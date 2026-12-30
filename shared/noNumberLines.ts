@@ -4,6 +4,8 @@
  * 1. None of its buses leaves the stop in the part of the day: the line goes.
  * 2. Its words name an hour when no bus leaves: it gives the stop's own trips and hours (the Bainbridge Island ferry said "1 trip from 2–3 AM", when
  *    a boat only arrives). Never where that count isn't known, or leaves out a departure the timetable has.
+ *    Where none leaves that day but one does on another night, it says "Irregular" (CIV-7591; Strategy, 2026-12-30: HART 800 at 6698, Sunday, said
+ *    "1 trip from 11 PM–12 AM" for a bus that ends there).
  */
 import type { TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
@@ -57,7 +59,10 @@ export function correctNoNumberLines(lines: Map<string, StopRoute>, idsOf: Reado
     const leaving = saved?.hours && routeLeavesIn(saved.hours, routeIds, stops, saved.stationOf, day, period);
     if (!line?.noNumber || !leaving || !saved.hours || keepsWordsByName(slug, routeIds, stops, day, period)) continue;
     if (Object.keys(leaving).length === 0) {
-      if (routeIds.every(id => neitherMorning(slug, id)) && !anotherLeaves(slug, shortName, routeIds)) lines.delete(shortName);
+      if (anotherLeaves(slug, shortName, routeIds)) continue;
+      if (routeIds.every(id => neitherMorning(slug, id))) lines.delete(shortName);
+      else if (namesAnEmptyHour(hoursNamedIn(line.noNumber.text, period), saved.hours, routeIds, stops, saved.stationOf, day, period)
+        && !countLeavesOneOut(saved.hours, routeIds, stops, day, period)) lines.set(shortName, { ...line, noNumber: { ...line.noNumber, text: word } });
       continue;
     }
     if (!namesAnEmptyHour(hoursNamedIn(line.noNumber.text, period), saved.hours, routeIds, stops, saved.stationOf, day, period)
