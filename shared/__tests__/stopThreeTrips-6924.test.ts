@@ -56,7 +56,8 @@ describe('CIV-6924: a stop card row over an hour from 3 buses says its trips', (
   it('keeps the number at an hour or less, with a start or end time, with 4 buses, and where patterns are pooled', () => {
     expect(said(row(60, 3)).number).toBe(60);
     expect(said(row(90, 3, { periodText: 'every 90 min from 3:17 PM', wordsAddTime: true })).words).toBe('3 trips from 3–4 PM and 5–7 PM');
-    expect(said(row(90, 4)).number).toBe(90);
+    // Its times are known, so only the count of buses keeps the number.
+    expect(said(row(90, 4, { ownRead: { buses: 4, figure: 90, edge: [15 * 60 + 5, 18 * 60 + 35, 4] } }))).toMatchObject({ number: 90 });
     expect(said(row(90, 3, { ownRead: { buses: 6, figure: null } })).number).toBe(90);
   });
   it('keeps the number where the row\'s words count other buses', () => {
