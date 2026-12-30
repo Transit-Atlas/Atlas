@@ -10,8 +10,7 @@ import { arrivedAt, runStopTimes } from '../../../shared/stopTimes.js';
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
-import { serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
-import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
+import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDateOf, serviceDayStart } from './setup.js';
 import { activeServices, excludedTripIds, drawnBy, patternFor, ownPatternOf, pieceHeads, pieceNumbers, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
@@ -20,8 +19,6 @@ const files = readdirSync(ARCHIVE).filter(f => f.startsWith(`${ROUTE}-`) && f.en
 export const runs = new Map<string, PositionSample[]>();
 export const snapshotTimes: number[] = [];
 export const snapshotQuality: { ts: number; vehicles: number; newest: number }[] = [];
-/** GTFS service date: trips after midnight (before the service-day end, 6 a.m., CIV-5478) belong to the previous day. */
-export const serviceDateOf = (t: number) => { const l = local(t); return serviceDateAtLocal(l.date, l.hour, LIVE.serviceDayEndHour); };
 /** CIV-7398: the number a report's run goes by, in the day's own timetable, or the next morning's (tripOfRun). One list for every timetable joined a trip as the newest one joins that number. */
 function runTripNumber(raw: string, t: number): string {
   if (!pieceNumbers.has(raw)) return raw;

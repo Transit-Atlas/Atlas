@@ -24,7 +24,8 @@ function feed(root: string, name: string, dates: string[], counts: { full: numbe
   return dir;
 }
 
-it('figures over the whole window use the timetable most of its days ran on', () => {
+/** The old timetable's three days, then whatever the newest recording holds, analysed over `days` days. */
+function analyse(newest: 'a day' | 'one night bus' | 'nothing', days: string) {
   const root = mkdtempSync(join(tmpdir(), 'live-7398w-')), archive = join(root, 'archive'), out = join(root, 'halifax-7-segments.json');
   mkdirSync(archive);
   const old = feed(root, 'old', ['20261127', '20261128', '20261129'], { full: 10, short: 6 }, 0);
@@ -34,11 +35,22 @@ it('figures over the whole window use the timetable most of its days ran on', ()
       const ts = Date.parse(`${day}T04:00:00Z`) / 1000 + (8 * 60 + (kind === 'short' ? 10 : 0) + i) * 60;
       return { ts, v: [[kind, `${name}-${kind}-0`, 44.65, lon(i * 500), ts]] };
     }));
-    writeFileSync(join(archive, `7-${day}.jsonl`), rows.sort((a, b) => a.ts - b.ts).map(r => JSON.stringify(r)).join('\n'));
+    const night = Date.parse(`${day}T05:00:00Z`) / 1000; // 1 AM in Halifax: still the night before's service
+    const kept = name === 'old' || newest === 'a day' ? rows : newest === 'nothing' ? [] : [{ ts: night, v: [['n', 'old-full-9', 44.65, lon(0), night]] }];
+    writeFileSync(join(archive, `7-${day}.jsonl`), kept.sort((a, b) => a.ts - b.ts).map(r => JSON.stringify(r)).join('\n'));
   }
-  execFileSync('npx', ['tsx', 'scripts/live/live-segment-delay.ts', '--agency', 'halifax', '--gtfs', `${old},${next}`, '--archive', archive, '--route', '7', '--out', out, '--days', '4'], { encoding: 'utf8' });
+  execFileSync('npx', ['tsx', 'scripts/live/live-segment-delay.ts', '--agency', 'halifax', '--gtfs', `${old},${next}`, '--archive', archive, '--route', '7', '--out', out, '--days', days], { encoding: 'utf8' });
   const { v3 } = JSON.parse(readFileSync(out, 'utf8')) as { v3: { patterns: Record<string, { main: boolean; trips: number; stops: unknown[] }[]>; stops: { stopId: string; lonLat: number[] }[] } };
-  // The old timetable's trips count for three quarters and the next one's for a quarter: 9 and 7.5.
-  expect(v3.patterns['0'].map(p => [p.main, p.stops.length, p.trips])).toEqual([[true, 4, 9], [false, 3, 8]]);
   expect(v3.stops.find(s => s.stopId === 's1')!.lonLat[0]).toBeCloseTo(lon(1000), 5);
+  return v3.patterns['0'].map(p => [p.main, p.stops.length, p.trips]);
+}
+
+it('figures over the whole window use the timetable most of its days ran on', () => {
+  // The old timetable's trips count for three quarters and the next one's for a quarter: 9 and 7.5.
+  expect(analyse('a day', '4')).toEqual([[true, 4, 9], [false, 3, 8]]);
+}, 60_000);
+
+it.each(['one night bus', 'nothing'] as const)("a newest recording with %s isn't a day of the next timetable", newest => {
+  // The TTC's December 5 to 19, 2026: the file for the 20th gave the next timetable a share, and 13 routes' paths changed order.
+  expect(analyse(newest, '4')).toEqual([[true, 4, 10], [false, 3, 6]]);
 }, 60_000);
