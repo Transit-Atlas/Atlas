@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, sym
 import { join, relative, resolve } from 'node:path';
 import { getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
 import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type ListedFile } from './uploadCheck';
-import { type ReusePlan, planReuse, reuseHolders, servedFiles, servedProblems, type HeldFile } from './releaseReuse';
+import { type ReusePlan, planReuse, reuseHolders, servedFiles, servedManifest, servedProblems, type HeldFile } from './releaseReuse';
 import { hostedReads } from './hostedReads';
 import { createHash } from 'node:crypto';
 import { s3Text } from '../shared/storedText';
@@ -257,8 +257,8 @@ async function plan(checkReader = true): Promise<ReusePlan & { why: string | nul
     for (const id of [liveId, ...reuseHolders(liveManifest)]) await listFolder(id);
     earlier = servedFiles(liveId, liveManifest, id => listings.get(id) ?? new Map());
   }
-  const share = !why && !(checkReader && cannotShare) ? (id: string) => listings.get(id) ?? new Map<string, ListedFile>() : undefined;
-  return { ...planReuse(releaseId, built, earlier, ownUsable, share), why };
+  const share = !(checkReader && cannotShare);
+  return { ...planReuse(releaseId, built, earlier, ownUsable, id => listings.get(id) ?? new Map<string, ListedFile>(), share), why };
 }
 const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort(), serviceDates: datesKept } as Record<string, unknown>;
 const say = (p: Awaited<ReturnType<typeof plan>>) => {
@@ -296,9 +296,7 @@ if (dryRun) {
   const problems = servedProblems(releaseId, built, p, id => listings.get(id) ?? new Map());
   if (problems.length) throw new Error(`${problems.length} MCP files are not in R2 as built; no manifest written:\n${cutList(problems, 50).rows.join('\n')}`);
   console.log(`Checked: all ${body.length} MCP files are served as built.`);
-  // An earlier try of --upload-built may have left its own list here, which this one didn't check.
-  const { reuse: _earlier, ownFiles: _own, ...manifest } = JSON.parse(readFileSync(manifestFile, 'utf8')) as SplitManifest;
-  writeFileSync(manifestFile, JSON.stringify({ ...manifest, cacheSeconds: MCP_FILE_CACHE_SECONDS, ...(Object.keys(p.reuse).length ? { reuse: p.reuse } : {}), ...(Object.keys(p.ownFiles).length ? { ownFiles: p.ownFiles } : {}) } satisfies SplitManifest));
+  writeFileSync(manifestFile, JSON.stringify(servedManifest(JSON.parse(readFileSync(manifestFile, 'utf8')) as SplitManifest, p, MCP_FILE_CACHE_SECONDS)));
   await r2PutFile(`${prefix}/${splitPaths.manifest}`, manifestFile, 'application/json', { cacheControl });
   console.log(`${prefix}/ serves this build's ${files.length} MCP files (${report.megabytes} MB).`);
 }

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { isPackFile, packFiles, splitPaths, urlReader, type SplitManifest, type SplitRead } from '../shared/mcpSplitStore';
 import { releaseMcpPrefix } from '../shared/rules/paths';
 import { packHash } from './packFolder';
-import { planReuse, servedFiles, servedProblems } from './releaseReuse';
+import { planReuse, servedFiles, servedManifest, servedProblems } from './releaseReuse';
 
 /**
  * CIV-6257: packing and reuse, and undoing both, rehearsed on a made-up bucket with the release step's own plan and the hosted
@@ -37,10 +37,10 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     const out = packs ? pack(files) : files;
     const built = new Map([...out].map(([p, t]) => [p, { size: Buffer.byteLength(t), md5: md5(t) }]));
     const earlier = live && reuse ? servedFiles(live, manifestOf(live), folder) : new Map();
-    const plan = planReuse(id, built, earlier, folder(id), share ? folder : undefined);
+    const plan = planReuse(id, built, earlier, folder(id), folder, share);
     for (const p of [...plan.send.filter(isPackFile), ...plan.send.filter(f => !isPackFile(f))]) { bucket.set(`${releaseMcpPrefix(id)}/${p}`, out.get(p)!); await after(); }
     expect(servedProblems(id, built, plan, folder)).toEqual([]);
-    bucket.set(`${releaseMcpPrefix(id)}/manifest.json`, JSON.stringify({ releaseId: id, builtAt: '', agencies: [], ...(packs ? { packs: true } : {}), reuse: plan.reuse, ownFiles: plan.ownFiles } satisfies SplitManifest));
+    bucket.set(`${releaseMcpPrefix(id)}/manifest.json`, JSON.stringify(servedManifest({ releaseId: id, builtAt: '', agencies: [], ...(packs ? { packs: true } : {}) }, plan, 300)));
     await after();
     return plan;
   }
@@ -60,7 +60,7 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     await reads(early, c);
     const undo = await run('release-3', c, 'release-3', false, false, async () => { await reads(early, c); await reads(open('release-3'), c); });
     expect(undo.reuse).toEqual({});
-    expect(manifestOf('release-3')).toMatchObject({ reuse: {} });
+    expect(manifestOf('release-3')!.reuse).toBeUndefined();
     expect(manifestOf('release-3')!.packs).toBeUndefined();
     const own = new Map([...bucket].filter(([k]) => k.startsWith(releaseMcpPrefix('release-3')) && !isPackFile(k) && !k.endsWith('.pack.json')));
     bucket.clear(); for (const [k, t] of own) bucket.set(k, t); // nothing it serves is a pack or another release's
@@ -107,6 +107,11 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     }
     // Two releases that serve the same files read as built from either, and the check sees one that would not be.
     expect(servedProblems('release-3', new Map(), { reuse: { 'agencies/yrt': 'release-1' } }, folder)).toContain(`${splitPaths.stopEdges('yrt')}: read from release-1, not built`);
+    // A hosted MCP rolled back to one that can't read ownFiles: the agency is sent whole, so nothing is left for ownFiles to hide.
+    const back = await run('release-4b', files(null), 'release-4', true, true);
+    expect(back.ownFiles).toEqual({});
+    expect(Object.keys(back.reuse)).toEqual(['agencies/ttc']);
+    await reads(open('release-4b'), files(null));
     // Changed rows change the pack: the agency is sent whole, so its old pack is not kept for the sake of the rest.
     const rows = await share('release-5', files(null, 'yrt new'), 'release-4');
     expect(Object.keys(rows.reuse)).toEqual(['agencies/ttc']);

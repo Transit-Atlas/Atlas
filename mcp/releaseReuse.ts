@@ -36,9 +36,9 @@ export interface ReusePlan {
  * `earlier`: where the release this one follows serves each of its files (its own folder, or the holder its manifest's
  * reuse names), with R2's hash; empty when there is none to follow. `ownFolder`: what this release's own folder holds
  * now, by path (empty for a new release; the live release's files when the morning rebuild rewrites it in place).
- * `holderFolder`: each release's folder, given only when the hosted MCP reads `ownFiles` (CIV-7923).
+ * `holderFolder`: each release's folder. `share`: whether the hosted MCP reads `ownFiles`, so a group may be shared in part (CIV-7923).
  */
-export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, earlier: ReadonlyMap<string, HeldFile>, ownFolder: FolderListing, holderFolder?: (id: string) => FolderListing): ReusePlan {
+export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, earlier: ReadonlyMap<string, HeldFile>, ownFolder: FolderListing, holderFolder?: (id: string) => FolderListing, share = false): ReusePlan {
   const groups = new Map<string, string[]>();
   const loose: string[] = [];
   for (const path of built.keys()) {
@@ -62,9 +62,10 @@ export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, ea
       && paths.every(p => { const e = earlier.get(p); return e != null && e.md5 != null && e.md5 === built.get(p)!.md5 && e.size === built.get(p)!.size; });
     const holder = [...holders][0];
     const part = holderFolder && packed ? sharedPart(own, g, paths, built, holders, holderFolder) : null;
+    // Not whole when the holder has a file this build doesn't make: without `share` such a group is sent, since only `ownFiles` could hide it.
     if (same && holder !== own && !part?.own.length) { plan.reuse[g] = holder; plan.kept += paths.length; continue; }
     // Only where it saves a write: files this release's own folder already holds cost nothing where they are.
-    if (part && [...part.shared].some(p => !sameInOwnFolder(p))) {
+    if (share && part && [...part.shared].some(p => !sameInOwnFolder(p))) {
       plan.reuse[g] = part.holder;
       if (part.own.length) plan.ownFiles[g] = part.own.map(p => p.slice(g.length + 1));
       plan.kept += part.shared.size;
@@ -94,6 +95,13 @@ function sharedPart(own: string, g: string, paths: readonly string[], built: Rea
     best = { holder, shared, own: [...paths.filter(p => !shared.has(p)), ...gone].sort() };
   }
   return best;
+}
+
+/** The manifest a release is served by, once its files are up and checked: as built, with where the plan says its files are read from. */
+export function servedManifest(built: SplitManifest, plan: Pick<ReusePlan, 'reuse' | 'ownFiles'>, cacheSeconds: number): SplitManifest {
+  // An earlier try of --upload-built may have left its own lists here, which this one didn't check.
+  const { reuse: _earlier, ownFiles: _own, ...manifest } = built, some = (o: object) => Object.keys(o).length > 0;
+  return { ...manifest, cacheSeconds, ...(some(plan.reuse) ? { reuse: plan.reuse } : {}), ...(some(plan.ownFiles) ? { ownFiles: plan.ownFiles } : {}) };
 }
 
 /** The part of a manifest, or of a plan, that says where files are read from. */

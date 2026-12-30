@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type ListedFile } from './uploadCheck';
-import { planReuse, reuseHolders, servedFiles, servedProblems, type FolderListing } from './releaseReuse';
+import { planReuse, reuseHolders, servedFiles, servedManifest, servedProblems, type FolderListing } from './releaseReuse';
 
 const file = (text: string): BuiltFile => ({ size: text.length, md5: createHash('md5').update(text).digest('hex') });
 const listed = (text: string): ListedFile => ({ size: text.length, etag: file(text).md5 });
@@ -100,7 +100,13 @@ describe('a release takes unchanged MCP groups from the live release (CIV-6370)'
   });
 
   it('writes reuse into the manifest only after the check, and only when the hosted MCP reads it', () => {
-    expect(src.indexOf('reuse: p.reuse')).toBeGreaterThan(src.indexOf('servedProblems(releaseId, built, p,'));
+    expect(src.indexOf('servedManifest(')).toBeGreaterThan(src.indexOf('servedProblems(releaseId, built, p,'));
     expect(src).toContain('return checkReader ? cannotReuse : null;');
+    // CIV-7923: a group is shared in part only when the hosted MCP reads the manifest's list of the release's own files.
+    expect(src).toContain("cannotShare = hosted.cannot(MCP_READS_OWN_FILES,");
+    expect(src).toContain('const share = !(checkReader && cannotShare);');
+    expect(servedManifest({ releaseId: 'N', builtAt: '', agencies: [], reuse: { a: 'old' }, ownFiles: { a: ['old'] } }, { reuse: { g: 'H' }, ownFiles: { g: ['x.json'] } }, 300))
+      .toEqual({ releaseId: 'N', builtAt: '', agencies: [], cacheSeconds: 300, reuse: { g: 'H' }, ownFiles: { g: ['x.json'] } });
+    expect(servedManifest({ releaseId: 'N', builtAt: '', agencies: [], reuse: { a: 'old' } }, { reuse: {}, ownFiles: {} }, 300)).toEqual({ releaseId: 'N', builtAt: '', agencies: [], cacheSeconds: 300 });
   });
 });
