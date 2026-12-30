@@ -11,11 +11,11 @@ import { signNightsOf, stampStopNightDepartures } from '../stopNightDepartures';
 
 const SUNDAY = 4, WEEKDAY = 1, MONDAY = 8;
 /** Trips from stop a to the end stop: [sign, minute it leaves a, its lists]. */
-type Trip = [string, number, number];
+type Trip = [string, number, number, elsewhere?: boolean];
 const stamp = (trips: Trip[], rows: Array<[string, string, object]>, { incomplete = [] as TripList[], branch = false, bay = false, ride = 0 } = {}) => {
   const timetable: Timetable = {
-    v: 1, referenceDate: '2027-01-04', days: { Weekday: 'Tuesday', Saturday: 'Saturday', Sunday: 'Sunday' }, places: ['a', 'end', 'first'], routes: [['r', 'R']], headsigns: [],
-    trips: trips.map(([, at, lists]) => [0, -1, lists & 7, [...(ride ? [2, at - ride, at - ride] : []), 0, at, at, 1, at + 20, at + 20]]),
+    v: 1, referenceDate: '2027-01-04', days: { Weekday: 'Tuesday', Saturday: 'Saturday', Sunday: 'Sunday' }, places: ['a', 'end', 'first', 'other'], routes: [['r', 'R']], headsigns: [],
+    trips: trips.map(([, at, lists, elsewhere]) => [0, -1, lists & 7, [...(ride ? [2, at - ride, at - ride] : []), 0, at, at, elsewhere ? 3 : 1, at + 20, at + 20]]),
   };
   const night = (['Weekday', 'Saturday', 'Sunday'] as const).reduce((bits, day) => bits | stopRoutePeriodBit(day, 'overnight') | stopRoutePeriodBit(day, 'late'), 0);
   const parents = new Map(bay ? [['a1', 'a']] : []);
@@ -44,7 +44,7 @@ describe('stopNightDepartures (CIV-7567)', () => {
     expect(rail).toEqual({ a: [1570, 1774, 8] });
   });
   it('counts none for a destination with no bus that night, whatever another destination has', () => {
-    const [mall] = stamp([...sunday, ...mondayEarly, ['Mall', 1390, SUNDAY]], [['Mall', 'Sunday', { late: 1 }]]);
+    const [mall] = stamp([...sunday, ...mondayEarly, ['Mall', 1390, SUNDAY]], [['Mall', 'Sunday', { late: 1 }], ['Rail', 'Sunday', { late: 2 }]]);
     expect(mall).toBeUndefined();
   });
   it('gives 0 where every early bus on the day\'s own list belongs to the night before', () => {
@@ -78,6 +78,20 @@ describe('stopNightDepartures (CIV-7567)', () => {
   });
   it('is not known where Monday isn\'t read whole, so the row stays', () => {
     expect(stamp([...sunday, ...mondayEarly], [['Rail', 'Sunday', { late: 2 }]], { incomplete: ['Monday'] })).toEqual([{ a: null }]);
+  });
+  // New Orleans 3 at 1291, Weekday: the day's buses read "Main Library-CBD" and the night's "Main Lib.", which has no row there. Both end at Elk Pl.
+  describe('night buses under a sign with no row', () => {
+    const day: Trip[] = [600, 660].map(at => ['Library-CBD', at, WEEKDAY]), rows: Array<[string, string, object]> = [['Library-CBD', 'Weekday', { midday: 2 }]];
+    const night = (elsewhere: boolean): Trip[] => [1535, 1575, 1615, 267, 307, 347].map(at => ['Lib.', at, WEEKDAY, elsewhere]);
+    it('is not known for a row whose buses go to the same last stop, so its line stays', () => {
+      expect(stamp([...day, ...night(false)], rows)).toEqual([{ a: null }]);
+    });
+    it('is none for a row whose buses go somewhere else', () => {
+      expect(stamp([...day, ...night(true)], rows)).toEqual([undefined]);
+    });
+    it('is none where the other sign has its own row, which counts them', () => {
+      expect(stamp([...day, ...night(false)], [...rows, ['Lib.', 'Weekday', { overnight: 6 }]])[0]).toBeUndefined();
+    });
   });
   it('leaves a count alone where the timetable\'s own day has none of its buses (another weekday\'s)', () => {
     expect(stamp(sunday, [['Rail', 'Weekday', { overnight: 3 }]])).toEqual([undefined]);
