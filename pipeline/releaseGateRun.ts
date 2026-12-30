@@ -29,7 +29,7 @@ import {
   writeGateReport,
   type GateCandidate,
 } from './releaseDiff.js';
-import { lineNumber } from './publishedRouteNumber.js';
+import { lineNumber } from './lineNumber.js';
 import { routeIdOfSignature } from './releaseDiffRules.js';
 import { shownElsewhere, shownInRelease, type ShownOnceAgency } from './shownOnce.js';
 import { releaseFileExists, type ReleaseManifest } from './releaseGuard.js';

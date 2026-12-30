@@ -4,7 +4,7 @@
  * release is built from, and `excludeRouteShortNames` on either agency is the outcome:
  * both current and the trips match: under the named agency; one file ended: under the other; trips differ or both ended: both, by name.
  */
-import { publishedRouteNumber } from './publishedRouteNumber.js';
+import { publishedRouteNumber } from '../shared/publishedRouteNumber.js';
 import JSZip from 'jszip';
 import { readRows } from './connectionTimetables.js';
 import { peekFeedDates } from './feedDates.js';

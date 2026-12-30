@@ -1,4 +1,4 @@
-import { publishedRouteNumber } from './publishedRouteNumber.js';
+import { publishedRouteNumber } from '../shared/publishedRouteNumber.js';
 import type { GtfsData } from '../types/gtfs';
 import type { CorrectionNotice } from '../shared/correctionNotices.js';
 import { destinationOnStopSigns, isNonPassengerHeadsign } from '../shared/nonPassengerHeadsign.js';

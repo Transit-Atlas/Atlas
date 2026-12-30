@@ -7,7 +7,7 @@
  * A service counts on a date only when GTFS says it runs that exact date (servicesRunningOn:
  * calendar range and weekday flag, plus calendar_dates additions, minus removals).
  */
-import { publishedRouteNumber } from './publishedRouteNumber.js';
+import { publishedRouteNumber } from '../shared/publishedRouteNumber.js';
 import JSZip from 'jszip';
 import { agencyIdMatches, type AgencyIdPick } from './filterGtfs.js';
 import { parseCsv } from './parseGtfs.js';

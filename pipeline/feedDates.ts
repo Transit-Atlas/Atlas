@@ -2,7 +2,7 @@
  * A GTFS zip's own service dates and calendar tables (CIV-5611: split out of archiveSelection.ts, unchanged): what the
  * archive pick, refresh and the history scripts read from inside a zip.
  */
-import { publishedRouteNumber } from './publishedRouteNumber.js';
+import { publishedRouteNumber } from '../shared/publishedRouteNumber.js';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
 import { calendarWithTrips, latestAdvertisedServiceDate, effectiveFeedStart, calendarBlanketYearEnd } from './feedFreshness.js';
