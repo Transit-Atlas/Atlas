@@ -40,6 +40,9 @@ function once<T>(make: () => T): () => T {
   return () => value ??= make();
 }
 
+/** CIV-7398, study branch only, never merged: off, so a compare shows what CIV-7262's start rule changes and what it doesn't. */
+const START_RULE_ON = false as boolean;
+
 /**
  * CIV-7262 (#2291): a bus that pulls in and parks a little past its line's first stop crosses the departure point before it waits,
  * so its wait counted as part of the trip and an on-time start read early. Where it stood still there (Live's own limits for a stand,
@@ -48,6 +51,7 @@ function once<T>(make: () => T): () => T {
  * early or not: standing further on can be a red light (Strategy, 2026-12-26). First stop only, for the same reason.
  */
 function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number): StopPassage[][] {
+  if (!START_RULE_ON) return legs;
   const first = pattern.stops[0];
   if (!first || !legs.some(l => l[0]?.stopId === first.stopId)) return legs;
   const near = (along: number) => Math.abs(along - first.along) <= HOLD_DEFAULTS.nearM;
