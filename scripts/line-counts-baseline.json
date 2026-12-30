@@ -121,7 +121,7 @@
     "pipeline/deriveCities.ts": 69,
     "pipeline/directionReadingStamp.ts": 125,
     "pipeline/directionSplitRoutes.ts": 171,
-    "pipeline/discover-gaps.ts": 238,
+    "pipeline/discover-gaps.ts": 144,
     "pipeline/downloadFeed.ts": 28,
     "pipeline/drawnStops.ts": 61,
     "pipeline/endSectionRows.ts": 83,

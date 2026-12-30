@@ -99,6 +99,32 @@ export function carriedRecord(record: AskRecord, branch: string, at: string): { 
   return { record: { ...record, branch, commit: now.commit, patch: now.patch, carried: [...(record.carried ?? []), { from: record.commit, to: now.commit, at }] } };
 }
 
+/** The branch's own changed lines in one file, without line numbers or blob ids, which move when main is merged in. */
+const ownLines = (range: string[], file: string): string =>
+  git('diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', ...range, '--', file).split('\n').filter(l => !/^(@@|index )/.test(l)).join('\n');
+
+/**
+ * CIV-7905: the figure files whose own lines changed since the commit that was checked. The check's patch holds only site files, so a
+ * change in mcp/ or pipeline/ alone leaves it as it was, and the check would carry on with nobody told.
+ */
+export function figuresSince(checked: string, branch: string): string[] {
+  const was = changeRange(checked), now = changeRange(branch);
+  return [...new Set([was, now].flatMap(range => git('diff', '--name-only', '--no-renames', ...range).split('\n')))]
+    .filter(file => canMoveFigures(file) && !canShow(file) && ownLines(was, file) !== ownLines(now, file)).sort();
+}
+
+/**
+ * What the merge, --status and --carry say when figure files changed after the reviewer looked, or ''. It stops nothing. It is measured
+ * from the commit that was read, not from the last one the check was carried to, or a second carry would hide what the first one said.
+ */
+export function unseenFigures(record: AskRecord, branch: string, later?: { commit: string } | null): string {
+  if (record.patch === MERGED) return '';
+  const seen = later?.commit ?? record.carried?.[0]?.from ?? record.commit;
+  let files: string[];
+  try { git('cat-file', '-e', `${seen}^{commit}`); files = figuresSince(seen, branch); } catch { return `whether figure files changed since the review can't be told: ${seen.slice(0, 7)} can't be read in git`; }
+  return files.length ? `changed since the review of ${seen.slice(0, 7)}, not reviewed: ${files.slice(0, 5).join(', ')}${files.length > 5 ? ` and ${files.length - 5} more` : ''}` : '';
+}
+
 /** An item that is already on main, checked as main is now. Throws when no commit on main names it. */
 export function mergedChange(item: string): { commit: string; patch: string } {
   const named = git('log', 'main', '--fixed-strings', `--grep=${item}`, '--format=%s%n%b').match(/\bCIV-\d+\b/g) ?? [];

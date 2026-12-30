@@ -9,7 +9,7 @@
  */
 import { ranDirectly } from '../lib/ranDirectly';
 import { FIGURES_WARNING, recordComment, branchNotVisible, shownChanges, stillOpen } from './askCheck';
-import { branchChange, ownIsUmbrella, readRecord } from './askCheckGit';
+import { branchChange, ownIsUmbrella, readRecord, unseenFigures } from './askCheckGit';
 import { openStates } from './askCheckLinear';
 import { checkProblems, readShort, shortComment } from './askCheckShort';
 
@@ -36,10 +36,12 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
         : `No words, tags or styles changed. If nothing on screen does either, each commit that changes a site file says so: "Visible: no - <why>". Missing on ${unsaid.slice(0, 5).join(', ')}${unsaid.length > 5 ? ` and ${unsaid.length - 5} more` : ''}.`;
     return { ok: false, lines: [...missing, ...(hint ? [hint] : [])], comments: [], figures: change.figures };
   }
+  // CIV-7905: only for the branch's own item. Another item's check stands on the commit it read.
+  const unseen = checks.map(({ item, record, short }) => item === given ? unseenFigures(record!, branch, short) : '');
   return {
     ok: true,
-    lines: checks.map(({ item, record, short }) => { const open = [...stillOpen(record!), ...(short ? stillOpen(short) : [])]; return open.length ? `${item}|open|${open.join('; ')}` : `${item}|ship|check passed`; }),
-    comments: checks.map(({ item, record, short }) => `${item}\n${recordComment(record!)}${short ? `\n${shortComment(short)}` : ''}`),
+    lines: checks.map(({ item, record, short }, i) => { const open = [...stillOpen(record!), ...(short ? stillOpen(short) : [])]; return open.length ? `${item}|open|${[...open, unseen[i]].filter(Boolean).join('; ')}` : `${item}|ship|${['check passed', unseen[i]].filter(Boolean).join('; ')}`; }),
+    comments: checks.map(({ item, record, short }, i) => `${item}\n${recordComment(record!)}${short ? `\n${shortComment(short)}` : ''}${unseen[i] ? `\nFigure files ${unseen[i]}.` : ''}`),
     figures: change.figures,
   };
 }

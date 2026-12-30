@@ -5,6 +5,7 @@
  * notes from being typed inline in mcp.
  */
 import { headwayAmount, headwayEvery, headwayEveryList, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
+import { clockTime } from '../shared/timeText';
 import { STUDIO_MINUTE_RANGE, STUDIO_TARGETS } from '../shared/studioVehicles';
 import { BASELINE_STOPS, CUTOFF_LIMITS, LIVE_MIN_SAMPLE, LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC, LIVE_STALE_SEC } from '../shared/rules/live';
 import { countOf, joinList } from '../shared/overflowText';
@@ -367,6 +368,19 @@ export const MCP_ANSWER_NOTES = {
   // CIV-6644 (#1757, #1822, #1828): a list answer names every group it must cover, with each count, before the rows, so a
   // route in a second list (left out by the map's rule, part of the period) is not dropped.
   mustCover: (groups: readonly { count: number; what: string }[]) => `Your answer must name every route in these groups, each with its count: ${groups.filter(g => g.count > 0).map(g => `${g.count} ${g.what}`).join('; ')}. Check your answer against these counts before you give it.`,
+  /** CIV-7530 (Strategy, 2026-12-25): beside a schedule line's end, where trips of its direction start after it from other stops. */
+  laterFromOtherStops: (vehicles: string, given: ReadonlyArray<{ towards: readonly string[]; last: number }>) => {
+    // Two ways whose buses show one place are said once, with the later last (Winnipeg 74: both to Polo Park).
+    const ways = given.filter((w, i) => !given.some((o, j) => j !== i && joinList([...o.towards]) === joinList([...w.towards]) && (o.last > w.last || (o.last === w.last && j < i))));
+    const toward = (t: readonly string[]) => (t.length ? `toward ${joinList([...t])}` : '');
+    const leave = `Other ${vehicles} on this route leave later from other stops`;
+    return ways.length === 1 ? `${[leave, toward(ways[0].towards)].filter(Boolean).join(', ')}; the last leaves at ${clockTime(ways[0].last)}.`
+      : `${leave}: ${ways.map(w => `the last ${[toward(w.towards), `at ${clockTime(w.last)}`].filter(Boolean).join(' ')}`).join(', and ')}.`;
+  },
+  /** CIV-7530 (Strategy, 2026-12-27): a line whose wait doesn't fit when its buses leave gives its trips instead, never the wait with no times. */
+  tripsLeave: (n: number, first: number, last: number) => `${n} ${n === 1 ? 'trip' : 'trips'} ${clockTime(first) === clockTime(last) ? `at ${clockTime(first)}` : `from ${clockTime(first)} to ${clockTime(last)}`}`,
+  /** The same where no trip starts in that part of the day; `until` is when the last one already on its way ends. */
+  noTripsStart: (vehicles: string, from: number, to: number, until: number | null) => `no trips start from ${clockTime(from)} to ${clockTime(to)}${until == null ? '' : `; ${vehicles} already on their way run until ${clockTime(until)}`}`,
   giveEveryRow: (n: number, what: string) => `Give all ${n} ${what} listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.`,
   // CIV-5967 (Ryan, 2026-12-15, picked 1; format: "Starts at X Then every X minutes from X to X").
   scheduleFirst: "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the earlier bus or buses in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",

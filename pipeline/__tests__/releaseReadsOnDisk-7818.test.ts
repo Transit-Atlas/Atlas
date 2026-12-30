@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keptOnDisk } from '../releaseReadsOnDisk';
+import { keptOnDisk, keptWorkingCopies } from '../releaseReadsOnDisk';
 
 let dir: string;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'release-reads-')); });
@@ -40,5 +40,23 @@ describe("the second release check reads the first one's copies (CIV-7818)", () 
     const get = async () => null;
     expect(keptOnDisk(get, undefined)).toBe(get);
     expect(keptOnDisk(get, '')).toBe(get);
+  });
+});
+
+describe("a dry run's second check reads the first one's working copies of hidden agencies (CIV-7901)", () => {
+  it('reads each once, one that does not exist too', async () => {
+    const get = vi.fn(async (key: string) => (key === 'atlas/made-up.json' ? 'here' : null));
+    for (let check = 0; check < 2; check++) {
+      expect(await keptWorkingCopies(get, dir)('atlas/made-up.json')).toBe('here');
+      expect(await keptWorkingCopies(get, dir)('atlas/nowhere.json')).toBeNull();
+    }
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('always asks storage for the pointer, and for everything when no folder is named', async () => {
+    const get = vi.fn(async () => 'x');
+    for (let check = 0; check < 2; check++) await keptWorkingCopies(get, dir)('atlas/release.json');
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(keptWorkingCopies(get, '')).toBe(get);
   });
 });

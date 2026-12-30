@@ -40,6 +40,17 @@ describe('an answer read from a holiday or break week says so', () => {
     expect(await ask({ day: 'Sunday' }, 'routes_at_frequency')).not.toHaveProperty('temporarySchedule');
     expect(await ask({ route: '1' })).not.toHaveProperty('temporarySchedule');
   });
+  // CIV-7694: London's Saturday, read from Boxing Day, gave 24 routes and no word that an ordinary Saturday has 29.
+  it('gives it for a Saturday or Sunday by that day\'s own mark, and leaves the other days without it', async () => {
+    const note = { temporaryWeekend: { Saturday: '2026-12-27' } };
+    expect(slimCatalog([{ ...agency, ...note }])[0]).toMatchObject(note);
+    data.useStore(storeWith(note));
+    expect((await ask({ day: 'Saturday' }, 'routes_at_frequency')).temporarySchedule).toBe('This agency is on a temporary schedule until Dec 27.');
+    for (const args of [{}, { day: 'Sunday' }, { day: 'Saturday', route: '1' }]) expect(await ask(args, 'routes_at_frequency'), JSON.stringify(args)).not.toHaveProperty('temporarySchedule');
+    vi.setSystemTime(Date.UTC(2026, 11, 28, 17));
+    vi.stubEnv('ATLAS_MCP_TODAY', '2026-12-28');
+    expect(await ask({ day: 'Saturday' }, 'routes_at_frequency')).not.toHaveProperty('temporarySchedule');
+  });
   it('says nothing once the last day has passed, or in a tool that reads other dates', async () => {
     for (const tool of ['route_history', 'schedule_changes', 'route_now']) expect(await ask({ route: '12' }, tool), tool).not.toHaveProperty('temporarySchedule');
     vi.stubEnv('ATLAS_MCP_TODAY', '2027-01-04');
