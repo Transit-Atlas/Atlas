@@ -45,6 +45,8 @@ export interface Projected {
  * Only a run that then goes out along the line's first half counts; one first seen on its way in stays at the end.
  */
 function loopStart(samples: PositionSample[], pattern: Pattern): boolean {
+  // CIV-7398, study branch only, never merged: off, so a compare shows what CIV-7225's loop rule changes.
+  if (process.env.LIVE_STUDY_LOOP_START === 'off') return false;
   const { shape } = pattern, first = samples[0] && projectOntoShape(shape, samples[0].lat, samples[0].lon);
   if (!first || first.along < shape.total - 300) return false;
   const start = projectOntoShape(window(shape, 0, 300), samples[0].lat, samples[0].lon);

@@ -87,8 +87,8 @@ jobs:
 
       - name: One agency's saved days
         run: |
-          # Study branch only: 101 is agency 1 for December 16 to 19 with the start rule off; 201 is agency 1 to December 19. Both on their own timetable alone.
-          KIND=$((N / 100)); N=$((N % 100)); [ "$KIND" = 1 ] && export LIVE_STUDY_START_RULE=off
+          # Study branch only: 101 is agency 1 for December 16 to 19 with the start rule and the loop rule off, 301 with only the loop rule off; 201 is agency 1 to December 19. All on their own timetable alone.
+          KIND=$((N / 100)); N=$((N % 100)); if [ "$KIND" = 1 ]; then export LIVE_STUDY_START_RULE=off; fi; if [ "$KIND" = 1 ] || [ "$KIND" = 3 ]; then export LIVE_STUDY_LOOP_START=off; fi
           case "$MODE" in check) npx tsx scripts/live/study-saved-days.ts "$N"; exit;; copy|restore) npx tsx scripts/live/live-trip-replace.ts "$MODE" "$N"; exit;; esac
           read -r agency first last count <<< "$(npx tsx scripts/live/live-trip-replace.ts days "$N" 2> /dev/null)"
           if [ -z "${count:-}" ]; then echo "agency $N: its saved days could not be listed"; exit 1; fi
@@ -96,7 +96,7 @@ jobs:
           if [ "$count" = 0 ]; then exit 0; fi
           export LIVE_DATA="$RUNNER_TEMP/live-data"; mkdir -p "$LIVE_DATA"
           if [ "$KIND" != 0 ]; then last=2026-12-19; fi
-          if [ "$KIND" = 1 ]; then first=2026-12-16; fi
+          if [ "$KIND" = 1 ] || [ "$KIND" = 3 ]; then first=2026-12-16; fi
           days=$(( ($(date -u -d "$last" +%s) - $(date -u -d "$first" +%s)) / 86400 + 1 ))
           # The timetable step reads at most 56 days at once (scripts/live/live-gtfs-for-window.ts).
           if [ "$days" -gt 56 ]; then echo "agency $N: its old days span $days days, and at most 56 can be built at once; nothing was built or replaced"; exit 1; fi

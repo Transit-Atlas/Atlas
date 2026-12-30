@@ -210,8 +210,14 @@ export function traceLosses(was: TripRecordDay, now: TripRecordDay, all: Readonl
     const h = new Date(u.firstT * 1000).getHours();
     add(`run without a timetable trip gone, seen from ${h < 6 ? 'midnight to 6 AM' : h >= 22 ? '10 PM to midnight' : '6 AM to 10 PM'}, ${u.lastT - u.firstT < 180 ? 'under' : 'over'} 3 min: ${trip ? `now a trip on ${trip[0]}` : run ? `now such a run on ${run[0]}` : bus ? 'its bus was on another trip then' : `nowhere (${elsewhere.some(([, x]) => x.trips.some(o => o.tripId === u.tripId)) ? 'its trip number ran on another day here, so the timetable has it' : 'no trip here has its number'}; seen ${Math.round((u.lastT - u.firstT) / 60)} min)`}`);
   }
+  // Trips the day didn't have before, up to 60 of them: when, how long, and whether the bus was saved as a run without a timetable trip.
+  const extra = [...b].flatMap(([k, ns]) => ns.slice(a.get(k)?.length ?? 0));
+  if (extra.length <= 60) for (const n of extra) {
+    const [from, to] = reached(n), loose = was.unmatched.some(u => u.vehicleId === n.vehicleId && u.firstT <= to && u.lastT >= from), other = was.trips.some(t => t.vehicleId === n.vehicleId && reached(t)[0] <= to && reached(t)[1] >= from);
+    out.push(`new trip: ${n.stops.length} stops ${clock(from)} to ${clock(to)}, ${Math.round(n.stops[0]?.[2] ?? 0)} s late at its first; the saved day had its bus ${loose ? 'on a run without a timetable trip' : other ? 'on another trip' : 'nowhere'} then`);
+  }
   if (lostStops.size) out.unshift(`lost with nothing gained: ${lostStops.size} different stops on ${new Set([...lostStops.keys()].map(x => x.split('|')[0])).size} routes; the most at one stop ${Math.max(...lostStops.values())}`);
-  return [...[...kinds].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} x ${k}`), ...out.slice(0, 12)];
+  return [...[...kinds].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} x ${k}`), ...out.slice(0, 40)];
 }
 
 export async function compare(store: Store, slug: string, dir: string, say: Say) {
