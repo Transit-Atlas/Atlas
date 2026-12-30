@@ -1,9 +1,13 @@
 /**
  * CIV-7449 (Strategy, 2026-12-27): a stop card's line with no figure has the route card's words, which are the whole route's. From the buses that leave
- * the stop (leavingHours.ts), two kinds of line change, and every other keeps those words exactly:
+ * the stop (leavingHours.ts), three kinds of line change, and every other keeps those words exactly:
  * 1. None of its buses leaves the stop in the part of the day: the line goes.
  * 2. Its words name an hour when no bus leaves: it gives the stop's own trips and hours (the Bainbridge Island ferry said "1 trip from 2–3 AM", when
  *    a boat only arrives). Never where that count isn't known, or leaves out a departure the timetable has.
+ *    After midnight, "no bus" is the chosen day's own night, where the file has a bus for it: another morning's bus in that hour doesn't keep the words
+ *    (CIV-7827, Strategy, 2026-12-28; SEPTA 2 on Saturday said "5–6 AM" for a weekday bus). Where that night has none, they stay.
+ * 3. Its words leave out an hour when its buses do leave (CIV-7802, Strategy, 2026-12-28): the same words as 2, with the same limits. SEPTA 113 at
+ *    31874 said "Runs only from 5–6 AM" while buses leave from 2:20.
  */
 import type { TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
@@ -11,7 +15,7 @@ import type { PeriodKey } from './config';
 import { keepsWordsByName } from './cutTripStops';
 import type { DayType } from './dayTypes';
 import { hoursNamedIn, tripsByHourWords } from './keptRowWords';
-import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, stopsCountTwoMornings, type LeavingByAgency } from './leavingHours';
+import { bothMorningsEmpty, countLeavesOneOut, oneCountHoldsAll, routeLeavesIn, stopsCountTwoMornings, type LeavingByAgency } from './leavingHours';
 import { noNumberRowLabel } from './noticeCopy';
 import { buildRouteFacts } from './routeFacts';
 import type { ShapeProperties } from './cardTypes';
@@ -60,8 +64,11 @@ export function correctNoNumberLines(lines: Map<string, StopRoute>, idsOf: Reado
       if (routeIds.every(id => neitherMorning(slug, id)) && !anotherLeaves(slug, shortName, routeIds)) lines.delete(shortName);
       continue;
     }
-    if (!namesAnEmptyHour(hoursNamedIn(line.noNumber.text, period), saved.hours, routeIds, stops, saved.stationOf, day, period)
-      || !oneCountHoldsAll(saved.hours, routeIds, stops, saved.stationOf, day, period) || countLeavesOneOut(saved.hours, routeIds, stops, day, period)
+    const named = hoursNamedIn(line.noNumber.text, period), itsOwn = Object.keys(leaving).map(Number);
+    const namesAnEmptyHour = named.some(hour => !leaving[hour]), leavesOutAnHour = named.length > 0 && itsOwn.some(hour => !named.includes(hour));
+    if (!namesAnEmptyHour && !leavesOutAnHour) continue;
+    // The words are wrong. The stop's own count replaces them only where it is known to be whole, one morning's, and this line's alone.
+    if (!oneCountHoldsAll(saved.hours, routeIds, stops, saved.stationOf, day, period) || countLeavesOneOut(saved.hours, routeIds, stops, day, period)
       || stopsCountTwoMornings(saved.hours, routeIds, stops, day, period) || anotherLeaves(slug, shortName, routeIds)) continue;
     const text = tripsByHourWords(leaving, period, word);
     if (text !== word) lines.set(shortName, { ...line, noNumber: { ...line.noNumber, text, own: totalDepartures(Object.values(leaving)) } });
