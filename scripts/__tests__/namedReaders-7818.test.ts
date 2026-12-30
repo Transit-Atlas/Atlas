@@ -51,6 +51,14 @@ describe('who read storage, from the cloud jobs\' own counts (CIV-7818)', () => 
     expect(readsInLog(`${at} R2 reads by this job: 17, and 8 listings. From earlier jobs' copy instead: 9 files.`, DAY)).toMatchObject({ read: 17, list: 8 });
   });
 
+  it('counts the timetables saved for a job from a checkout older than the counter, and never twice', () => {
+    const saved = ['a', 'b', 'c'].map(slug => `${at} tmp/feeds/${slug}.zip is gtfs/archive/${slug}/20270101-0123456789abcdef.zip`).join('\n');
+    const old = `${saved}\n${at} R2 reads by this job: 1, and 0 listings. From earlier jobs' copy instead: 0 files.`;
+    expect(readsInLog(old, DAY)).toEqual({ read: 4, write: 0, list: 0, kinds: { 'timetable zips': 3 } });
+    expect(readsInLog(saved, '2026-01-01')).toBeNull();
+    expect(readsInLog(`${saved}\n${at} Storage reads by cloud-job-feeds.ts: 3 (timetable zips 3); 0 writes, 3 lists`, DAY)).toEqual({ read: 3, write: 0, list: 3, kinds: { 'timetable zips': 3 } });
+  });
+
   it('sets them beside the requests to Atlas\'s own storage, not another project\'s', () => {
     const row = (bucket: string, action: string, requests: number, date = DAY) => ({ date, bucket, action, requests });
     expect(atlasOps([row('atlas', 'GetObject', 5), row('atlas-live', 'HeadObject', 3), row('atlas', 'PutObject', 40), row('atlas', 'ListObjects', 2), row('atlas-live', 'ListObjectsV2', 4), row('atlas', 'DeleteObject', 9), row('made-up', 'GetObject', 100), row('atlas', 'GetObject', 100, '2026-12-28')], DAY)).toEqual({ read: 8, write: 40, list: 6, listsIn: { atlas: 2, 'atlas-live': 4 } });

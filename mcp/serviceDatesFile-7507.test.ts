@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { carryServiceDates, madeFromOf, readDates, sendServiceDates, tableCode, type Archive, type DatesFrom } from './serviceDatesFile';
+import { carryServiceDates, madeFromOf, makeServiceDates, readDates, sendServiceDates, tableCode, type Archive, type DatesFrom } from './serviceDatesFile';
 import { splitPaths } from '../shared/mcpSplitStore';
 import { dateServiceOf, type AgencyServiceDates, type ServiceDateTable } from '../shared/serviceDates';
 
@@ -93,6 +93,19 @@ describe('the table\'s own step', () => {
     expect(await send({})).toMatchObject({ agencies: 0, without: 1, faults: 1 }); // faults make the step fail, so the daily job opens its issue
     expect(log.join('\n')).toContain('the timetable it was built from is not in the archive: kingston');
     expect(dateServiceOf(null, 'kingston', TODAY).kind).toBe('unknown');
+  });
+  it('CIV-7929: an ended timetable kept by an approved pin is never archived: named, and not a fault while it is the one on record', async () => {
+    const from: DatesFrom = { releaseId: 'x', agencies: { rockford: { madeFrom: 'x', feeds: ['abc'], read: READ, routes: [] } } };
+    const pin = { feedVersion: 'S1', feedExpiry: '20261010' };
+    const run = async (onRecord: { lastFeedVersion: string; lastFeedExpiry: string }, archive: Partial<Archive> = {}) => {
+      const { report, failed } = await makeServiceDates(from, null, 5000, { read: async () => null, list: async () => [], ...archive }, TODAY, new Map([['rockford', { slug: 'rockford', expiredFeedPin: pin, ...onRecord }]]));
+      return [report.without, report.faults, failed.rockford];
+    };
+    const approved = { lastFeedVersion: 'S1', lastFeedExpiry: '20261010' };
+    expect(await run(approved)).toEqual([1, 0, expect.stringContaining('kept by an approved pin')]);
+    // Another timetable since, with the pin left behind: a missing file is a fault again. So is an archive that doesn't answer.
+    expect(await run({ lastFeedVersion: 'S2', lastFeedExpiry: '20270630' })).toEqual([1, 1, expect.stringContaining('not in the archive')]);
+    expect(await run(approved, { list: async () => { throw new Error('no answer'); } })).toEqual([1, 1, expect.stringContaining('no answer')]);
   });
   it('an entry with enough dates left isn\'t made again', async () => {
     expect(await send({ list: async () => { throw new Error('read'); } }, table('20261224', entry(30)))).toMatchObject({ agencies: 1, made: 0, archiveReads: 0, keptOld: 0 });
