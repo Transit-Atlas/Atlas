@@ -4,6 +4,7 @@ import { buildSharedStopIndex } from './sharedStops';
 import { partPeriodText, periodEdgeText } from './effectiveHeadway';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { noNumberRowLabel } from './noticeCopy';
+import { routeCardSharedStretchEdge } from './routeCardRows';
 import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './stretchCard';
 import { overnightRowNumber } from './routeCardRowValue';
 import { ownOvernightTripsAt } from './stopOvernightOwn';
@@ -31,7 +32,7 @@ import { edgeHasTimes } from './periodEdge';
 import { dropWaitsOfFewBuses } from './stopFewBuses';
 import { edgeOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { type StopBranch } from './stopRowFigures';
-import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropUnservedRows, guardBroughtRows, outlastsNumber, poolOneDestinationRows, stampSharedEdges, type Branch, type RouteMap } from './stopRowStages';
+import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropUnservedRows, guardBroughtRows, outlastsNumber, poolOneDestinationRows, type Branch, type RouteMap } from './stopRowStages';
 
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
 
@@ -200,6 +201,27 @@ const stopRouteHead = (slug: string, facts: ReturnType<typeof buildRouteFacts>) 
 });
 
 const loneKey = (slug: string, p: ShapeProperties) => `${slug}::${p.routeId}::${(p as any).directionId ?? 0}::${p.headsign ?? ''}`;
+
+/**
+ * CIV-1251 row 8: the Shared stretch row's time where the route card shows it (routeCardSharedStretchEdge, the card's own
+ * decision), at a stop on the shared stretch (two or more of the direction's destinations serve it), so the same time is
+ * never on two lines.
+ */
+function stampSharedEdges(routeMap: RouteMap, directionFeaturesByKey: Map<string, ShapeProperties[]>, headsignsAtStop: Map<string, Set<string>>, period: TimePeriod): void {
+  const sharedEdgeByKey = new Map<string, ReturnType<typeof routeCardSharedStretchEdge>>();
+  // CIV-7588: no slowdown on the line at a stop where the direction's buses don't run it (NJ Transit 113 at 16650, weekday evening).
+  const offPace = new Set([...routeMap.values()].flatMap(e => [...e.branches.values()].filter(b => b.sharedOffPace != null).map(b => b.dirKey)));
+  for (const entry of routeMap.values()) {
+    for (const b of entry.branches.values()) {
+      if (!sharedEdgeByKey.has(b.dirKey)) {
+        const features = directionFeaturesByKey.get(b.dirKey) ?? [];
+        sharedEdgeByKey.set(b.dirKey, (headsignsAtStop.get(b.dirKey)?.size ?? 0) >= 2 ? routeCardSharedStretchEdge(features, b.directionId, period) : undefined);
+      }
+      const edge = sharedEdgeByKey.get(b.dirKey);
+      if (edge && !b.overnightCard && !(edge.then != null && offPace.has(b.dirKey))) b.sharedEdge = { text: periodEdgeText(edge), every: edge.every, ...(edge.est?.length ? { estimated: edge.est } : {}) };
+    }
+  }
+}
 
 /**
  * CIV-7668 (Strategy, 2026-12-26): stop lines, by name (agency::route id::direction|day|part of the day), that keep their words where another platform has
