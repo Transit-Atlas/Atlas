@@ -463,7 +463,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
           codeSplitting: {
             groups: [
               { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/, priority: 30 },
-              { name: 'deck', test: /node_modules[\\/]@deck\.gl/, priority: 30 },
+              // CIV-7914: with the libraries only deck.gl uses, so no other page loads them once Live is switched on.
+              { name: 'deck', test: /node_modules[\\/](@(deck|luma|math|loaders|probe)\.gl|probe\.gl|mjolnir\.js|apache-arrow|flatbuffers|astronomy-engine|cdt2d|robust-|two-(sum|product)|splaytree|binary-search-bounds|@mapbox[\\/]martini)/, priority: 30 },
               // #1697: only map code reads tiles; kept out of vendor so other pages don't load them before first paint.
               { name: 'pmtiles', test: /node_modules[\\/](pmtiles|fflate)[\\/]/, priority: 30 },
               // CIV-3836: Sentry loads only where error reports are on (production with a DSN), so it stays out of vendor.
