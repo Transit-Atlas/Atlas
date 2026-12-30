@@ -61,5 +61,27 @@
   "lastProcessConfigKey": "0bbb76eaae754426",
   "nextResumeDate": "20270101",
   "lastServiceStart": "20261001",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Utica, New York",
+    "Schenectady, New York",
+    "Albany, New York",
+    "West Albany, New York",
+    "Syracuse, New York",
+    "Rochester, New York",
+    "East Village, New York",
+    "Paterson, New Jersey",
+    "Hoboken, New Jersey",
+    "Le Plateau-Mont-Royal, Quebec",
+    "Le Vieux-Longueuil, Quebec",
+    "Cheektowaga, New York",
+    "Buffalo, New York",
+    "Niagara Falls, Ontario",
+    "Waterfront Communities-The Island, Ontario",
+    "Mississauga, Ontario",
+    "Newark, New Jersey",
+    "Greenburgh, New York",
+    "White Plains, New York",
+    "Queens Village, New York"
+  ]
 }

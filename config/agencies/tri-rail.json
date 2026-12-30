@@ -72,5 +72,26 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "8b1f9974292ffe27",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Dania Beach, Florida",
+    "Fort Lauderdale, Florida",
+    "Hialeah, Florida",
+    "Hollywood, Florida",
+    "Biscayne Gardens, Florida",
+    "Boca Raton, Florida",
+    "Boynton Beach, Florida",
+    "Deerfield Beach, Florida",
+    "Delray Beach, Florida",
+    "Lake Worth Beach, Florida",
+    "Mangonia Park, Florida",
+    "Miami, Florida",
+    "Opa-locka, Florida",
+    "Pompano Beach, Florida",
+    "West Palm Beach, Florida",
+    "West Hollywood, Florida",
+    "Carol City, Florida",
+    "Allapattah, Florida",
+    "Little Havana, Florida"
+  ]
 }

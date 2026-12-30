@@ -72,5 +72,9 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "ed64ea2cbcfbede2",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Greenville, North Carolina",
+    "Winterville, North Carolina"
+  ]
 }
