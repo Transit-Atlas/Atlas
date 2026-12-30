@@ -59,6 +59,8 @@ export const tripById = new Map(trips.map(t => [t.trip_id, t]));
 export const rawTripIdOf = (t: Record<string, string>) => t._raw ?? t.trip_id;
 export const rawTripId_ = (prefixed: string) => { const t = tripById.get(prefixed); return t ? rawTripIdOf(t) : prefixed; };
 export const timesByTrip = new Map<string, { stopId: string; seq: number; arr: number; dep: number; tp: boolean }[]>();
+/** CIV-7398: when a trip left out of the timetable (a bus not in service) is out, for telling it from another timetable's trip of the same number. */
+export const excludedSpans = new Map<string, { from: number; to: number }>();
 export const stopsById = new Map<string, Record<string, string>>();
 /** Each timetable's own stops, by its key: a stop can move at a timetable change, and stopsById keeps one place alone. */
 const stopsByFeed = new Map<string, Map<string, Record<string, string>>>();
@@ -71,8 +73,14 @@ for (const feed of FEEDS) {
   const mapId = new Map(feedStops.map(s => [s.stop_id, mapStopIdOf(s, LIVE.timetableStopCodes)]));
   // CIV-7398: a timetable without this route has no stop times for it. Asking for them read the whole file, which failed the route where
   // that is over the 512 MB one string can hold (the TTC's December 20, 2026 timetable leaves out six express routes).
-  const hasRoute = trips.some(t => !MULTI || t._feed === feed.key);
-  for (const st of hasRoute ? readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => tripById.has(pre(r.trip_id))) : []) {
+  const hasRoute = allRouteTrips.some(t => !MULTI || t._feed === feed.key);
+  for (const st of hasRoute ? readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => tripById.has(pre(r.trip_id)) || excludedTripIds.has(pre(r.trip_id))) : []) {
+    if (!tripById.has(pre(st.trip_id))) {
+      const span = excludedSpans.get(pre(st.trip_id)), arr = gtfsSec(st.arrival_time), dep = gtfsSec(st.departure_time);
+      // A stop without a printed time says nothing about when the bus is out.
+      if (Number.isFinite(arr) && Number.isFinite(dep)) excludedSpans.set(pre(st.trip_id), { from: Math.min(span?.from ?? dep, dep), to: Math.max(span?.to ?? arr, arr) });
+      continue;
+    }
     const list = timesByTrip.get(pre(st.trip_id)) ?? [];
     list.push({ stopId: mapId.get(st.stop_id) ?? st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
     timesByTrip.set(pre(st.trip_id), list);
@@ -91,10 +99,8 @@ for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 // trip here, by the rule the map's pipeline joins them with (shared/splitTripChains.ts, CIV-4682/CIV-5111): its stop
 // times end to end under the first piece's id, the shared stop one stop time (the first piece's arrival, the next one's
 // departure), and its line the pieces' lines end to end. A vehicle's reports on any piece are one run on that trip.
-/** A later piece's trip id -> its run's first piece's id as the live feed knows it. By timetable: the next one can use the same number for another run's piece. */
-export const pieceHeads = new Map<string, { head: string; from: number; to: number }>();
-/** The later pieces' numbers as the live feed knows them, from every timetable. */
-export const pieceNumbers = new Set<string>();
+/** A later piece's trip id -> its run's first piece's. By timetable: the next one can use the same number for another run's piece. */
+export const pieceHeads = new Map<string, string>();
 const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pieces' shapes, in order
 {
   const chains = splitTripChains(trips.map(t => ({ trip_id: t.trip_id, route_id: t.route_id, service_id: t.service_id, block_id: t.block_id, direction_id: t.direction_id })), id => timesByTrip.get(id)?.map(x => ({ stopId: x.stopId, arr: x.arr, dep: x.dep })));
@@ -106,8 +112,7 @@ const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pi
       const end = rows[rows.length - 1], start = own[0];
       rows = [...rows.slice(0, -1), { ...end, dep: start.dep, tp: end.tp || start.tp }, ...own.slice(1).map((x, i) => ({ ...x, seq: end.seq + i + 1 }))];
       absorbed.add(id);
-      pieceHeads.set(id, { head: rawTripIdOf(tripById.get(head)!), from: own[0].dep, to: own[own.length - 1].arr });
-      pieceNumbers.add(rawTripIdOf(tripById.get(id)!));
+      pieceHeads.set(id, head);
     }
     timesByTrip.set(head, rows);
     pieceShapes.set(head, ids.map(id => tripById.get(id)!.shape_id));
