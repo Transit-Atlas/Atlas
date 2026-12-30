@@ -363,6 +363,10 @@ export const itemsOf = (given: string, subjects: readonly string[], context: rea
 
 // ---------- What the check can't see ----------
 
-/** Files that can change a figure without changing a word on screen. This check can't judge those: the merge only warns. */
-export const canMoveFigures = (path: string): boolean => /^(pipeline|config|shared)\//.test(path) && !/(^|\/)__tests__\/|\.test\.[jt]sx?$|\.d\.ts$/.test(path);
+/**
+ * Files that can change a figure without changing a word on screen. This check can't judge those: the merge only warns. The MCP's own code
+ * counts too, with the two helpers it runs from outside mcp/ (CIV-7905); the rest of workers/ and local-api/ only serves, records or runs on this Mac.
+ */
+export const canMoveFigures = (path: string): boolean => /^(pipeline|config|shared|mcp|workers\/atlas-mcp)\/|^local-api\/liveFiles\.ts$/.test(path)
+  && !/(^|\/)__(tests|fixtures)__\/|\.test\.[jt]sx?$|\.d\.ts$|^mcp\/gate\/|^(mcp|workers)\/.*\.(md|py)$/.test(path);
 export const FIGURES_WARNING = 'figures may change: needs a data read';

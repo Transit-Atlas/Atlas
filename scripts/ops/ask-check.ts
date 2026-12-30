@@ -7,7 +7,7 @@
  *   npm run ask-check -- CIV-123 [branch] --replace  starts over, wiping a record that is already filled in; its outcomes are kept beside the new one (CIV-7734)
  *   npm run ask-check -- CIV-123 [branch] --diff     a second, short review of only what changed since the full one passed (CIV-7314)
  *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks (branch: the record's own)
- *   npm run ask-check -- --carry CIV-123 <branch>    moves the record to the branch's new commit, when its own lines didn't change
+ *   npm run ask-check -- --carry CIV-123 <branch>    moves the record to the branch's new commit, when its own lines didn't change; names any figure files that did (CIV-7905)
  *   npm run ask-check -- CIV-123 --reread            reads a saved record's quotes again, keeping every answer (CIV-7687)
  *
  * Start it when the branch is ready to be looked at, and give the reviewer the brief it names, as it is.
@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, rereadRecord, sourceText, stillOpen } from './askCheck';
-import { branchChange, branchExists, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
+import { branchChange, branchExists, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir, unseenFigures } from './askCheckGit';
 import { earlierOutcomes, keepOutcomes } from './askCheckEarlier';
 import { readItem, openStates } from './askCheckLinear';
 import { aloneProblems, changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortFindings, shortHasAnswers } from './askCheckShort';
@@ -45,6 +45,8 @@ if (carry) {
   if ('refused' in moved) { console.log(`${item} not carried: ${moved.refused}.`); process.exit(1); }
   writeFileSync(recordFile(item), `${JSON.stringify(moved.record, null, 2)}\n`);
   console.log(`${item}: carried from ${saved!.commit.slice(0, 7)} to ${moved.record.commit.slice(0, 7)}, not re-checked.`);
+  const unseen = unseenFigures(moved.record, branch);
+  if (unseen) console.log(`${item}: ${unseen}. Have those read before the merge.`);
   process.exit(0);
 }
 
@@ -65,6 +67,8 @@ if (status) {
   if (alone) console.log(`${item}: its check is of ${saved.branch} at ${saved.commit.slice(0, 7)}. ${branchExists(saved.branch) ? 'This reads the record as it was saved' : "That branch isn't here any more"}, so whether anything changed after it can't be told.\n`);
   const verdict = open.length ? `the check is complete, still open: ${open.join('; ')}. Keep it In Progress.` : 'the check is complete.';
   console.log(problems.length ? `${item} isn't ready:\n${problems.map(p => `- ${p}`).join('\n')}${earlierOutcomes(item, [...record.differences, ...(short?.differences ?? [])])}` : `${item}: ${verdict}\n\n${recordComment(record)}${short ? `\n${shortComment(short)}` : ''}`);
+  const unseen = alone || merged ? '' : unseenFigures(record, (itemOfBranch(branch) ?? item) === item ? branch : record.commit, short);
+  if (unseen) console.log(`\n${item}: ${unseen}.`);
   process.exit(problems.length ? 1 : 0);
 }
 
