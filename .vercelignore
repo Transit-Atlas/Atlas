@@ -10,6 +10,10 @@ tmp
 pipeline/
 scripts/*
 !scripts/build-agency-catalog.ts
+# A test in src/ reads the stop card compare (CIV-7684).
+!scripts/audit/
+scripts/audit/*
+!scripts/audit/stopCardDiffs.ts
 # CIV-5884: the build rebuilds History's agency list from the published history-config.json first.
 !scripts/build/
 scripts/build/*

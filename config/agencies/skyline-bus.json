@@ -75,5 +75,11 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "ec97394020a60556",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Big Sky, Montana",
+    "Bozeman, Montana",
+    "Four Corners, Montana",
+    "Gallatin Gateway, Montana"
+  ]
 }

@@ -73,5 +73,11 @@
   "lastTimetableKey": "c5226aeb6bb0c8b4",
   "timetableChangedAt": "20261228",
   "lastServiceStart": "20261224",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Ocala, Florida",
+    "Silver Springs Shores, Florida",
+    "Silver Springs, Florida",
+    "The Villages, Florida"
+  ]
 }

@@ -35,7 +35,7 @@ export async function timetableAgency(report: Changes, run: AgencyRun): Promise<
   if (builtFrom(run.before.data) !== feedKey) return skip('the two sides were built from different timetables');
   const zip = await builtZip(config, feedKey, run.zips);
   if (typeof zip === 'string') return skip(zip);
-  const stops = changed.flatMap(c => [c.before?.stop, c.after?.stop]).filter((s): s is string => !!s);
+  const stops = changed.flatMap(c => [c.before?.stop, c.after?.stop, ...c.before?.cardStops ?? [], ...c.after?.cardStops ?? []]).filter((s): s is string => !!s);
   const feed = await readCheckFeed(zip, new Set(stops));
   const timetable = { feed, releaseDate: run.releaseDate, publishedRouteIds: new Set([...before.routeIds, ...after.routeIds]) };
   const rewritten = adjustedRoutes(config);
