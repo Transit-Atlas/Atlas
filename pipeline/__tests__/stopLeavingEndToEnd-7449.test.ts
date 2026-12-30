@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { processAgencyFeeds } from '../agencyFeeds.js';
 import { leavingHoursIn } from '../../shared/leavingHours';
+import { emptyAgencyStopEdges } from '../../shared/stopEdges';
 
 // CIV-7449, from a feed to the stop-edges file. LA Metro 76 at 18th / Olive (7256): the bus goes on only to Terminal 28, a layover closed to riders.
 beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2027-02-03T17:00:00Z')); });
@@ -36,4 +37,14 @@ it('counts only the bus that goes on to an open stop where others go on only to 
   const saved = JSON.parse(stopEdgesJson!).leaving['76'];
   expect(leavingHoursIn(saved.mid[0], 'midday')).toEqual({ 10: 1, 11: 1, 12: 1 });
   expect(leavingHoursIn(saved['7256'][0], 'midday')).toEqual({ 11: 1 });
+});
+
+// CIV-7591: CIV-6243 brings lines back by their own count of buses, so it must know the count leaves out the ones that end. A stop's own values can't say so: they are written only where one changes.
+it('marks every stop-edges file whose counts leave out the buses that end, and nothing else in it moves', async () => {
+  for (const goesOn of [false, true]) {
+    const { ownLeaving, ...rest } = JSON.parse((await processAgencyFeeds(await feed(goesOn), [], { slug: 'example' } as never)).stopEdgesJson!);
+    expect(ownLeaving).toBe(true);
+    expect(Object.keys(rest).sort()).toEqual(['edges', ...(goesOn ? [] : ['fewBuses']), 'leaving', 'version']);
+  }
+  expect(emptyAgencyStopEdges()).toEqual({ version: 1, edges: {} });
 });
