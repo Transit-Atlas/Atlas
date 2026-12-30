@@ -101,6 +101,8 @@ export interface AgencyPageSummary extends AgencyPageIdentity {
   lastRefreshedAt: string | null;
   /** Last day the published service covers, yyyymmdd: the earliest end across every feed (earliestFeedExpiry), the date the map reads. */
   validThrough?: string | null;
+  /** CIV-7925: our check has seen a newer schedule file than the one shown, and it's held back or has itself ended. */
+  newerFileSeen?: boolean;
   /** The agency's time zone, so "ended" turns on its own local date, as on the map (isAgencyFeedExpired). */
   timezone?: string | null;
   /** CIV-1011: the catalog's listingEndedOn, yyyymmdd: most routes stopped being listed then (Ryan's notice). */

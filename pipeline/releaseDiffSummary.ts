@@ -128,6 +128,8 @@ export interface ServiceWindow {
   contact?: string | null;
   /** CIV-6258: the feed's weekday services when no trip in it runs on a weekday (weekdayServicesWithoutTrips); refresh and rebuild, not publish. */
   weekdayWithoutTrips?: string[];
+  /** CIV-7883: the lines left out here because another agency shows them (shownElsewhere): line -> that agency. */
+  shownElsewhere?: Record<string, string>;
 }
 
 interface LineFeature {

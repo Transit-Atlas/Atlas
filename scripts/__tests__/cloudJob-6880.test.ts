@@ -270,10 +270,15 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => 
       // A download that stops short is asked for again, and never served.
       expect(await part('cut/rows-1.pack', 0, 9)).toEqual(right(0, 9));
       expect((await part('always-cut/rows-1.pack', 0, 9)).status).toBe(502);
+      // CIV-7913: a small file asked for again is read once, unless the newest is asked for; one that breaks off never looks whole.
+      const before = await reads();
+      for (const headers of [{}, {}, { 'cache-control': 'no-cache' }]) expect(Buffer.from(await (await fetch(`${at}a/plain.txt`, { headers })).arrayBuffer())).toEqual(bytes);
+      expect(await reads()).toBe(before + 2);
+      await expect(fetch(`${at}always-cut/plain.txt`).then(r => r.text())).rejects.toThrow();
       // CIV-7613: a release's files, past the first listing (R2's real list and head answers), then rewritten under the job.
       const file = async (n: number) => { const r = await fetch(`${at}atlas/releases/r1/mcp/agencies/a/rows/${n}.json`); return [r.status, await r.text()]; };
       for (let n = 0; n < 40; n++) expect(await file(n)).toEqual([200, `row ${n}`]);
-      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. What its scripts read themselves is on their own lines\. From earlier jobs' copy instead: 0 files\. The copy was not used for everything: earlier jobs' files not found \(NoneKept\)\. Reads that failed: 1 \(always-cut\/rows-1\.pack, WrongBytes\)\.\n$/);
+      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. What its scripts read themselves is on their own lines\. From earlier jobs' copy instead: 0 files\. Asked for again and answered from memory: 1 files\. The copy was not used for everything: earlier jobs' files not found \(NoneKept\)\. Reads that failed: 1 \(a file of kind 'other', WrongBytes\)\.\n$/);
       await fetch(`${at}rewrite`);
       expect((await file(41))[0]).toBe(409);
       expect(await (await fetch(at)).text()).toContain('STOPPED: ');

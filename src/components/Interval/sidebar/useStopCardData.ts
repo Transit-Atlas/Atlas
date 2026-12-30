@@ -8,6 +8,7 @@ import { collectStopHubSiblings, nearbyRouteClosestStops, stopHubCandidates } fr
 import { applyNearbyRoutesRule, nearbyReading, type NearStop } from '../../../utils/nearbyRoutesRule';
 import { nearbyCardGivesWait } from '../../../utils/nearbyStopCardWait';
 import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
+import { routeStopsHereThen } from '../../../../shared/stopRoutePeriods';
 import { FEATURES } from '../../../../shared/config';
 import { buildStopRoutes, stopCardAgencies, stopRoutePeriodBits } from '../../../../shared/stopRoutes';
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
@@ -199,6 +200,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
       // Routes at stops within walking distance, other than the card's own stops and routes (CIV-1305, CIV-1345, #1117).
       const routeIdToClosest = nearbyRouteClosestStops(
         fc.features, lat, lon, currentStop.cardSiblingIdsByAgency?.[slug], currentStop.cardRoutesByAgency?.[slug], NEARBY_ROUTES_METERS,
+        mark => routeStopsHereThen(mark, currentDay, period),
       );
       if (routeIdToClosest.size === 0) continue;
 

@@ -145,7 +145,7 @@ ok: true
   {
    "period": "Late",
    "hours": "11 PM–2 AM",
-   "schedule": "Every 20 min from 11 PM to 2 AM",
+   "schedule": "Eastbound: Every 20 min from 11 PM to 1:40 AM; Westbound: Every 20 min from 11 PM to 1:49 AM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -154,7 +154,8 @@ ok: true
        "label": "to Bell Manor Loop",
        "value": "every 20 min"
       }
-     ]
+     ],
+     "readAt": "BARTON at AGNES"
     },
     {
      "direction": "Westbound",
@@ -163,7 +164,8 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 20 min"
       }
-     ]
+     ],
+     "readAt": "BARTON opposite FRASER"
     }
    ],
    "map": {

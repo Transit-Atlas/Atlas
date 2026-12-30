@@ -57,6 +57,7 @@ import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { holdRun } from './heldRunFiles.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { hidesRoute, readRouteCopy, shownElsewhere, shownOncePairs, shownOnceVerdict } from './shownOnce.js';
 import { timetableUsed, type TimetableUsed } from './timetablesUsed.js';
 import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
@@ -139,6 +140,8 @@ interface Agency extends AgencyProcessingOptions {
   lastFeedStart?: string | null;
   lastRawArchiveKey?: string | null;
   endDateWithoutRoutes?: string[];
+  /** CIV-7517: see pipeline/shownOnce.ts. */
+  shownUnder?: Record<string, string>;
   /** CIV-5516 (a): the processing-settings key these files were built with (processConfigKey, CIV-5468). */
   lastProcessConfigKey?: string | null;
   sameWeekDrop?: RecordedSameWeek | null;
@@ -278,7 +281,7 @@ async function pinnedExpiredFeed(agency: Agency): Promise<Buffer | null> {
   return matchesExpiredFeedPin(agency.expiredFeedPin, { feedVersion, feedExpiry }) ? buf : null;
 }
 
-async function processAgency(agency: Agency, fareOverrides: FareOverrides): Promise<ReportRow> {
+async function processAgency(agency: Agency, fareOverrides: FareOverrides, registry: Agency[]): Promise<ReportRow> {
   const row: ReportRow = { slug: agency.slug, status: 'failed', liveFeedExpiry: agency.lastFeedExpiry ?? null };
   try {
     const localPath = localArchivePath(agency.slug);
@@ -331,7 +334,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(body, agencyTodayYmd(agency)) }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, shownElsewhere: shownElsewhere(agency.slug, registry), pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(body, agencyTodayYmd(agency)) }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
@@ -449,6 +452,42 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
   }
 }
 
+/**
+ * CIV-7517: a rebuild keeps each route shown once where the last refresh put it, and says so where the files it read give another
+ * answer. A new build that would leave a route under neither agency is refused, so its live files, which have it, stay.
+ */
+async function checkShownOnce(rows: ReportRow[], registry: Agency[]): Promise<void> {
+  const bySlug = new Map(registry.map(a => [a.slug, a]));
+  const built = new Map(rows.filter(r => r.status === 'processed').map(r => [r.slug, r]));
+  for (const pair of shownOncePairs(registry)) {
+    const sides = [bySlug.get(pair.usual), bySlug.get(pair.other)];
+    if (!sides[0] || !sides[1] || !sides.some(a => built.has(a!.slug))) continue;
+    const label = `route ${pair.route} (${pair.usual} and ${pair.other})`;
+    try {
+      const copies = await Promise.all(sides.map(async a => {
+        const key = built.get(a!.slug)?.sourceKey ?? `gtfs/archive/${a!.slug}/${a!.lastRawArchiveKey}.zip`;
+        const buf = key.startsWith('local:') ? readFileSync(key.slice('local:'.length)) : await r2GetArchiveBuffer(key);
+        if (!buf) throw new Error(`could not read ${key}`);
+        return readRouteCopy(buf, pair.route, agencyTodayYmd(a!));
+      }));
+      const shown = sides.filter((a, i) => !hidesRoute(a!, pair.route) && copies[i].trips.length > 0).map(a => a!.slug);
+      if (!shown.length && copies.some(c => c.trips.length > 0)) {
+        for (const row of sides.flatMap(a => (!hidesRoute(a!, pair.route) && built.has(a!.slug) ? [built.get(a!.slug)!] : []))) {
+          row.status = 'refused';
+          row.reason = `${label} would be under neither agency`;
+          rmSync(resolve(outputDir, row.slug), { recursive: true, force: true });
+          rmSync(resolve(studioVehiclesDir, studioVehiclesFileName(row.slug)), { force: true });
+        }
+      }
+      const { show, why } = shownOnceVerdict(copies[0], copies[1], sides.map(a => agencyTodayYmd(a!)).sort()[0]);
+      const wanted = show === 'both' ? [pair.usual, pair.other] : [pair[show]];
+      if (show === 'both' || wanted.join() !== shown.join()) console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${label}: shown under ${shown.join(' and ') || 'neither'}, should be ${wanted.join(' and ')}; ${why}. The next refresh moves it.`);
+    } catch (error) {
+      console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${label}: not checked (${error instanceof Error ? error.message : error})`);
+    }
+  }
+}
+
 async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): Promise<void> {
   // Same country-launch rule as process/refresh (#668); main() already skipped these.
   assertCountryMayWriteToR2({
@@ -537,7 +576,7 @@ async function main(): Promise<void> {
   if (shard) {
     const mine = shardTargets(targets, shard, agency => agency.slug);
     console.log(`Shard ${shard.index}/${shard.count}: reprocessing ${mine.length} of ${targets.length} ${includeHidden ? 'named (hidden included)' : 'production-visible'} agencies from archived GTFS (concurrency ${concurrency}).`);
-    const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides)), concurrency);
+    const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides, index.agencies)), concurrency);
     const result: ShardResult<ReportRow, unknown, unknown> = {
       shard,
       slugs: mine.map(agency => agency.slug),
@@ -568,12 +607,13 @@ async function main(): Promise<void> {
     for (const [slug, dates] of merged.processedExpiries) processedExpiries.set(slug, dates);
     rows.push(...merged.rows);
   } else {
-    const tasks = targets.map(agency => () => processAgency(agency, fareOverrides));
+    const tasks = targets.map(agency => () => processAgency(agency, fareOverrides, index.agencies));
     rows.push(...await runWithConcurrency(tasks, concurrency));
   }
 
   // Fail closed: nothing reaches R2 until the whole batch has passed the gate.
   await gateProcessedRows(rows, index.agencies);
+  await checkShownOnce(rows, index.agencies);
   if (writeToR2) {
     const bySlug = new Map(index.agencies.map(agency => [agency.slug, agency]));
     try {

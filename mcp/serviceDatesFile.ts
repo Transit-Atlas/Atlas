@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { supplementalArchiveStem, type AgencyFeedConfig } from '../pipeline/agencyFeeds';
+import { pinnedFeedExpiry, type ExpiredFeedPin } from '../pipeline/archiveSelection';
 import { zipContentKey } from '../pipeline/feedPeek';
 import { r2GetArchiveBuffer, r2ListArchiveObjects } from '../pipeline/r2';
 import { SETTINGS_READ, agencyServiceDates } from '../pipeline/serviceDateTable';
@@ -34,13 +35,21 @@ export interface DatesFrom { releaseId: string; agencies: Record<string, DatesSo
 /** Beside the split files, never in them: the step that makes the table reads it on the same machine. */
 /** Not a fault of the day's run: the release was built before Atlas saved this, and only a rebuild of the agency adds it. */
 const NOT_NAMED = 'its file does not name every timetable it was built from';
+/**
+ * CIV-7929: not a fault either. A timetable that has ended and is kept on the map by an approved pin (expiredFeedPin) is read from the
+ * agency's own address at each rebuild and never archived, and it runs nothing today that the table could give.
+ */
+const PINNED = 'its timetable has ended and is kept by an approved pin, which the archive doesn\'t hold';
+const NOT_A_FAULT: readonly string[] = [NOT_NAMED, PINNED];
 const OUT_OF_TIME = 'the time allowed ran out';
 export const DATES_FROM_FILE = 'tmp/mcp-release/service-dates-from.json';
 
 export interface Archive { read(key: string): Promise<Buffer | null>; list(prefix: string): Promise<Array<{ key: string; lastModified: Date | null }>> }
 const r2Archive: Archive = { read: r2GetArchiveBuffer, list: r2ListArchiveObjects };
 
-interface IndexAgency extends Partial<AgencyFeedConfig> { slug: string; lastRawArchiveKey?: string | null; lastSupplementalFeeds?: Array<{ rawArchiveKey?: string | null }> | null }
+interface IndexAgency extends Partial<AgencyFeedConfig> { slug: string; expiredFeedPin?: ExpiredFeedPin | null; lastFeedVersion?: string | null; lastFeedExpiry?: string | null; lastRawArchiveKey?: string | null; lastSupplementalFeeds?: Array<{ rawArchiveKey?: string | null }> | null }
+/** The pin approves exactly the feed on record: once the agency publishes another, a missing file is a fault again. */
+const pinned = (a: IndexAgency) => !!pinnedFeedExpiry(a.expiredFeedPin, { feedVersion: a.lastFeedVersion ?? null, feedExpiry: a.lastFeedExpiry ?? null });
 interface BuiltFile { builtFrom?: { feed?: string; supplementalFeeds?: string[] } }
 
 /** The date each day type's figures were read on: the reference date's week, on the weekday the timetable index names. */
@@ -120,8 +129,7 @@ export async function carryServiceDates(out: string, routes: string, slugs: read
  * The table's own step: the entries that still hold, and the rest made from the archive. An agency whose archive can't be read, or
  * that the time doesn't reach, keeps the entry it had; one with none has no dates, and answers say Atlas can't tell what runs today.
  */
-export async function makeServiceDates({ agencies: from }: DatesFrom, earlier: ServiceDateTable | null, maxMs: number, archive: Archive = r2Archive, today = utcToday()) {
-  const config = agencyConfigs();
+export async function makeServiceDates({ agencies: from }: DatesFrom, earlier: ServiceDateTable | null, maxMs: number, archive: Archive = r2Archive, today = utcToday(), config = agencyConfigs()) {
   const start = yesterday(today), table = carried(start, from, earlier);
   const failed: Record<string, string> = {}, used = { made: 0, archiveReads: 0, archiveLists: 0 };
   // Agencies with no dates first, then those with the fewest left.
@@ -137,7 +145,7 @@ export async function makeServiceDates({ agencies: from }: DatesFrom, earlier: S
       const zips: Buffer[] = [];
       for (const [i, key] of source.feeds.entries()) {
         const found = await zipOf(archive, i ? supplementalArchiveStem(slug, i - 1) : slug, key, i ? a.lastSupplementalFeeds?.[i - 1]?.rawArchiveKey : a.lastRawArchiveKey);
-        if (!found) { failed[slug] = 'the timetable it was built from is not in the archive'; return; }
+        if (!found) { failed[slug] = !i && pinned(a) ? PINNED : 'the timetable it was built from is not in the archive'; return; }
         used.archiveReads += found.reads; used.archiveLists += found.lists;
         zips.push(found.buf);
       }
@@ -153,7 +161,7 @@ export async function makeServiceDates({ agencies: from }: DatesFrom, earlier: S
   if (late) for (const slug of todo) if (!failed[slug] && left(slug) <= REMAKE_AT) failed[slug] = OUT_OF_TIME;
   const none = Object.keys(failed).filter(slug => !table.agencies[slug]), without = none.length;
   // A file that can't be read is a fault though yesterday's dates still hold: a broken archive would otherwise show only once they run out.
-  const faults = Object.keys(failed).filter(slug => failed[slug] !== NOT_NAMED && (failed[slug] !== OUT_OF_TIME || !table.agencies[slug])).length;
+  const faults = Object.keys(failed).filter(slug => !NOT_A_FAULT.includes(failed[slug]) && (failed[slug] !== OUT_OF_TIME || !table.agencies[slug])).length;
   return { table, report: { agencies: Object.keys(table.agencies).length, ...used, keptOld: Object.keys(failed).length - without, without, faults, late }, failed };
 }
 

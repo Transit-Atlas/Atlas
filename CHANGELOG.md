@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.
+- **An agency page's tables scroll sideways together, and the Route column stays in place**: on a phone, swiping to the later hours hid which route each time belonged to.
+- **The home page’s title says what the map shows, “Atlas: Transit Frequency Map”**: the old one never said transit. The About page’s title no longer says “Atlas” twice.
+- **An agency’s page no longer says there’s no newer schedule when Atlas has seen one**: once Kansas City’s schedule ended on January 2, its page would have said so while the next one was waiting to start.
+- **Near you lists only the routes that stop near you in the part of the day picked**: at Bleecker St on weekday mornings it put New York's 4 train first, though the 4 stops there only late at night.
+- **Atlas Studio ends a route's hours at the last bus people can board there, and says when others leave later from other stops**: some hours stopped at a branch's last bus (Chicago's 28 at 7:02 PM, though it runs past midnight), and others ran on past the last one.
+- **Atlas Studio’s stop answers end with the stop’s own last bus, where a route has one destination there**: TTC 373 at Weston and Aura Lea read “every 30 min from 2 AM to 6 AM” on Saturday, when its last bus leaves at 4:35 AM.
 - **The Map does less work as it opens**: to check that its routes were drawing, it unpacked every route in every map tile it had, several times over.
 - **Agency pages and route lists say “Irregular” where a route has only a few trips**: they showed a dash or a blank, as if nothing ran, for a part of the day with a trip or two (Burlington 48 at rush hour).
 - **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.

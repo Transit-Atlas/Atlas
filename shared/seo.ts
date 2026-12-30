@@ -19,7 +19,7 @@ import { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL, AGENCY_PATH_PREFIX, AREA_PAT
 export { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL };
 export { SITE_NAME } from './pageNames';
 /** The home page's tab: the only one that leads with the brand (shared/pageNames.ts tabTitle). */
-export const HOME_TITLE = `${SITE_NAME}: Scheduled Frequency Map`;
+export const HOME_TITLE = `${SITE_NAME}: Transit Frequency Map`;
 
 export type SeoGate = 'researchApps' | 'live' | 'history' | 'planners' | 'researchers';
 export type SeoMode = 'public' | 'preview' | 'beta' | 'dev';
@@ -81,7 +81,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   },
   {
     path: ABOUT_PATH,
-    title: tabTitle(PAGE_NAMES.aboutPage, 'Frequency Maps for Planners'),
+    title: tabTitle(PAGE_NAMES.about, 'Frequency Maps for Planners'),
     description: `${ATLAS_MAP_CLAUSE}, for planners and researchers.`,
     indexable: true,
     prerender: true,

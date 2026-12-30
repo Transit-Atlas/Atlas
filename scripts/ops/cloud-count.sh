@@ -7,7 +7,7 @@
 # <out>/count.txt, for the Mac (cloud-job.zsh): "<done> <all> <done by this run>", or "discard <why>".
 
 count_stamp() {   # which data this job reads: the live release's pointer, and the feeds it was given
-  if [ -n "${ATLAS_CLOUD_DATA:-}" ]; then curl -sf --max-time 60 "$ATLAS_CLOUD_DATA/atlas/release.json" || return 1; fi
+  if [ -n "${ATLAS_CLOUD_DATA:-}" ]; then curl -sf --max-time 60 -H 'cache-control: no-cache' "$ATLAS_CLOUD_DATA/atlas/release.json" || return 1; fi
   if [ -d tmp/feeds ]; then (cd tmp/feeds && find . -type f | sort | while IFS= read -r f; do echo "$f $(git hash-object "$f")"; done); fi
   return 0
 }
