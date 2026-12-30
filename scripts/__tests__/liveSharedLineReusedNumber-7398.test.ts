@@ -11,7 +11,7 @@ const lon = (m: number) => -63.6 + m / 79_300;
 const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
 
 /** Stop `s<n>` is n km along the line; each trip passes a stop every 2 minutes. */
-interface Trip { id: string; start: number; stops: number[]; shape: string; block?: string }
+interface Trip { id: string; start: number; stops: number[]; shape: string; block?: string; sign?: string }
 function feed(root: string, name: string, dates: string[], shapes: Record<string, [number, number]>, trips: Trip[]): string {
   const dir = join(root, name); mkdirSync(dir);
   const put = (file: string, rows: string[]) => writeFileSync(join(dir, `${file}.txt`), rows.join('\n') + '\n');
@@ -20,7 +20,7 @@ function feed(root: string, name: string, dates: string[], shapes: Record<string
   put('shapes', ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', ...Object.entries(shapes).flatMap(([id, ends]) => ends.map((m, i) => `${id},44.65,${lon(m)},${i}`))]);
   put('calendar_dates', ['service_id,date,exception_type', ...dates.map(d => `all,${d},1`)]);
   put('feed_info', ['feed_publisher_name,feed_version', `X,${name}`]);
-  put('trips', ['route_id,service_id,trip_id,trip_headsign,direction_id,shape_id,block_id', ...trips.map(t => `7,all,${t.id},Downtown,0,${t.shape},${t.block ?? ''}`)]);
+  put('trips', ['route_id,service_id,trip_id,trip_headsign,direction_id,shape_id,block_id', ...trips.map(t => `7,all,${t.id},${t.sign ?? 'Downtown'},0,${t.shape},${t.block ?? ''}`)]);
   put('stop_times', ['trip_id,arrival_time,departure_time,stop_id,stop_sequence', ...trips.flatMap(t => t.stops.map((s, i) => `${t.id},${clock(t.start + 2 * i)},${clock(t.start + 2 * i)},s${s},${i}`))]);
   return dir;
 }
@@ -31,11 +31,14 @@ function drive(archive: Map<string, { ts: number; v: unknown[] }[]>, bus: string
   for (let i = 0; i < 17; i++) (archive.get(day) ?? archive.set(day, []).get(day)!).push({ ts: base + i * 30, v: [[bus, trip(i), 44.65, lon(Math.min(i * 252, 4030)), base + i * 30]] });
 }
 
+/** The last analysis's runs on a timetable trip, of all its runs: a run too far from its trip's times is matched but not written out. */
+let matched: string | undefined;
 function analyse(root: string, name: string, feeds: string[], archive: Map<string, { ts: number; v: unknown[] }[]>) {
   const dir = join(root, `${name}-archive`), obs = join(root, `${name}.json`); mkdirSync(dir);
   for (const [day, l] of archive) writeFileSync(join(dir, `7-${day}.jsonl`), l.sort((a, b) => a.ts - b.ts).map(x => JSON.stringify(x)).join('\n'));
-  execFileSync('npx', ['tsx', 'scripts/live/live-segment-delay.ts', '--agency', 'halifax', '--gtfs', feeds.join(','), '--archive', dir, '--route', '7', '--out', join(root, `${name}-out.json`), '--days', '3', '--obs-out', obs], { cwd: ROOT, stdio: 'pipe' });
+  const log = execFileSync('npx', ['tsx', 'scripts/live/live-segment-delay.ts', '--agency', 'halifax', '--gtfs', feeds.join(','), '--archive', dir, '--route', '7', '--out', join(root, `${name}-out.json`), '--days', '3', '--obs-out', obs], { cwd: ROOT, stdio: 'pipe', encoding: 'utf8' });
   const got = JSON.parse(readFileSync(obs, 'utf8')) as { runs: { date: string; tripId: string; vehicleId: string; stops: unknown[] }[]; unmatched: { tripId: string; vehicleId: string }[] };
+  matched = /runs matched (\d+\/\d+)/.exec(log)?.[1];
   return { runs: got.runs.map(r => `${r.date} ${r.vehicleId} ${r.tripId.replace(/^.*:/, '')} ${r.stops.length} stops`).sort(), unmatched: got.unmatched.map(r => `${r.vehicleId} ${r.tripId}`) };
 }
 const OLD = ['20261128', '20261129'], NEW = ['20261130', '20261201'];
@@ -105,5 +108,24 @@ describe("a number the day's timetable doesn't have, which the other one gives a
     drive(archive, 'b1', '2026-11-30', 14 * 60, () => '2');
     drive(archive, 'b2', '2026-11-30', 9 * 60, () => 'day');
     expect(analyse(root, 'both', [old, next], archive)).toEqual({ runs: ['2026-11-29 b0 1 5 stops', '2026-11-30 b2 day 5 stops'], unmatched: ['b1 2'] });
+  }, 60_000);
+});
+
+describe("a morning bus on the new timetable's first day, on a number the old one gives a 10 PM trip", () => {
+  const LINE: Record<string, [number, number]> = { a: [0, 2000], b: [2000, 4040], sh: [0, 4040] };
+  const whole = (id: string, start: number, sign?: string): Trip => ({ id, start, stops: [0, 1, 2, 3, 4], shape: 'sh', sign });
+  const evening = [whole('77', 22 * 60)];
+  const split: Trip[] = [{ id: '1', start: 22 * 60, stops: [0, 1, 2], shape: 'a', block: 'k' }, { id: '77', start: 22 * 60 + 4, stops: [2, 3, 4], shape: 'b', block: 'k' }];
+  it.each([
+    ['is left out where the new timetable has it as a bus not in service', evening, [whole('77', 9 * 60, 'Not In Service')], []],
+    ["is on no trip where the new timetable doesn't have it", evening, [], ['b1 77']],
+    ["is on no trip where the old one has it as a split run's second piece", split, [], ['b1 77']],
+  ])('%s', (_, oldTrips, newTrips, unmatched) => {
+    const root = mkdtempSync(join(tmpdir(), 'live-7398e-'));
+    const old = feed(root, 'old', OLD, LINE, [whole('day', 11 * 60), ...oldTrips]), next = feed(root, 'new', NEW, LINE, [whole('day', 11 * 60), ...newTrips]);
+    const archive = new Map<string, { ts: number; v: unknown[] }[]>();
+    drive(archive, 'b0', '2026-11-29', 11 * 60, () => 'day'); drive(archive, 'b1', '2026-11-30', 9 * 60, () => '77'); drive(archive, 'b2', '2026-11-30', 11 * 60, () => 'day');
+    expect(analyse(root, 'both', [old, next], archive)).toEqual({ runs: ['2026-11-29 b0 day 5 stops', '2026-11-30 b2 day 5 stops'], unmatched });
+    expect(matched).toBe('2/3');
   }, 60_000);
 });
