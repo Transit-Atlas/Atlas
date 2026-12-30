@@ -688,6 +688,9 @@ export const MCP_ANSWER_NOTES = {
   newDay: (day: string, key: string) => `Before 6 AM "now" is still the previous day's service, but ${day}'s own first trips already run: ${key} gives this hour from ${day}'s schedule. Give both, each with its day.`,
   // Atlas-Internal#1825: two cities' "right now", one with no part of the day.
   ...TODAY_NOTES,
+  // CIV-7338 (Atlas-Internal#2310): the evening's "every 30 min" beside a route whose last bus had left.
+  nowReading: (every: number, period: string, unread: readonly string[]) => `The routes counted as meeting ${headwayOrBetter(every)} are the ones whose wait around this time meets it, in at least one direction. Give each one's wait in the words here, with its direction and hours, and beside it the figure for ${period}. "Longest wait" is the longest gap between departures in the hours it names, never "every N min". Routes that run this often over ${period} but not now are listed apart: say so, with their wait or when their service ended. This can leave out a route that does run this often now, so never say no other route does.${unread.length ? ` For ${unread.length} of the routes counted (${unread.join(', ')}), Atlas has only the figure for ${period}, not for this time: say so.` : ''}`,
+  nowWholePeriod: (period: string) => `These counts are for ${period}, not for this minute: some of the routes counted may have ended or run less often now. Say so. routes_at_frequency gives one agency's routes right now.`,
   nowSay: 'Give the local time, the day and the part of the day with its hours, for each agency asked about.',
   /** CIV-7155: routes_near, where no route listed shows service now and Atlas lacks the day's figures for some. */
   nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run.${nextPart(n.next.label)}`,

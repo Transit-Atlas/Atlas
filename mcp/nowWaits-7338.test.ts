@@ -1,0 +1,135 @@
+/**
+ * CIV-7338 (Atlas-Internal#2310): asked at 10:25 PM on a weekday which Calgary routes run every 30 min or better, routes_at_frequency counted the 503,
+ * whose last bus had left at 10:21 PM, from the evening's "every 25 min".
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { busiestHeadsign, gapsNow, longerOfTwoGaps, rowsMissService, serviceEndsSoon } from '../shared/gapNow';
+import { memoryStore } from '../shared/mcpMemoryStore';
+import { splitTimetable, type Timetable } from '../shared/timetable';
+import type { ServiceDateTable } from '../shared/serviceDates';
+
+const NOW = 22 * 60 + 25;
+describe('the longest wait around one minute', () => {
+  const row = { directionId: 0, headsign: 'Downtown', departureSpan: { first: 360, last: 1500 } };
+  it('counts a gap that started in the hour before: buses at 9:50 and 10:40, asked at 10:25', () => {
+    expect(gapsNow([{ ...row, maxGapByHour: { 21: 50, 22: 10 } }], NOW)[0]).toMatchObject({ gap: 50, from: 21 * 60, to: 23 * 60 });
+  });
+  it('goes back past an hour with no bus', () => {
+    expect(gapsNow([{ ...row, maxGapByHour: { 20: 110, 21: null, 22: 10 } }], NOW)[0]).toMatchObject({ gap: 110, from: 20 * 60 });
+  });
+  it('gives no gap where this hour has none', () => {
+    expect(gapsNow([{ ...row, maxGapByHour: { 21: 15 } }], NOW)[0].gap).toBeNull();
+  });
+  it('gives no gap once a direction\'s last bus has left, or before its first, though this hour holds one and the other direction runs on', () => {
+    const gaps = { maxGapByHour: { 21: 10, 22: 10 } };
+    const [on, ended] = gapsNow([{ ...row, ...gaps, departureSpan: { first: 360, last: 22 * 60 + 5 } }, { ...row, ...gaps, directionId: 1, departureSpan: { first: 360, last: 1500 } }], NOW);
+    expect(on).toMatchObject({ directionId: 1, gap: 10 });
+    expect(ended).toMatchObject({ directionId: 0, gap: null, last: 22 * 60 + 5 });
+    expect(gapsNow([{ ...row, ...gaps, departureSpan: { first: 22 * 60 + 40, last: 1500 } }], NOW)[0]).toMatchObject({ gap: null, first: 22 * 60 + 40 });
+  });
+  it('reads a row whose first bus isn\'t saved, since buses were already running when its hours began (CTA 3), and still not after its last', () => {
+    const rows = (last: number) => [{ ...row, departureSpan: { last }, maxGapByHour: { 21: 11, 22: 12 } }];
+    expect(gapsNow(rows(1532), NOW)[0].gap).toBe(12);
+    expect(gapsNow(rows(NOW - 5), NOW)[0].gap).toBeNull();
+    expect(serviceEndsSoon(rows(NOW + 8), '0', NOW)).toBe(true);
+  });
+  it('gives no gap in a row\'s break, so its next trains don\'t speak for now (CTA Purple Line toward Howard, 6:30 PM)', () => {
+    const howard = { ...row, departureSpan: { last: 1555, gaps: [[859, 1132]] as Array<[number, number]> }, maxGapByHour: { 14: 273, 18: 10 } };
+    expect(gapsNow([howard], 18 * 60 + 30)[0].gap).toBeNull();
+    expect(gapsNow([howard], 18 * 60 + 55)[0].gap).not.toBeNull();
+  });
+  it('never lets a two-trip short turn speak for a direction still running (TTC 506 westbound, 12:10 AM)', () => {
+    const rows: Parameters<typeof gapsNow>[0] = [
+      { directionId: 1, headsign: 'Coxwell and Queen', departureSpan: { first: 1120, last: 1365 }, maxGapByHour: { 18: 246 }, departuresByHour: { 18: 1, 22: 1 } },
+      { directionId: 1, headsign: 'High Park', departureSpan: { first: 306, last: 1258 }, maxGapByHour: { 19: 10, 20: 10 }, departuresByHour: { 19: 7, 20: 7 } },
+    ];
+    const minute = 24 * 60 + 10, starts = [1431, 1441, 1451, 1461, 1511];
+    const [west] = gapsNow(rows, minute);
+    expect(west.gap).toBeNull();
+    expect(rowsMissService(west.gap, longerOfTwoGaps(starts, minute))).toBe(true);
+    expect(rowsMissService(west.gap, longerOfTwoGaps([1120, 1365], minute))).toBe(false);
+    expect(busiestHeadsign(rows, '1')).toBe('High Park');
+  });
+  it('reads the times where service ends in this hour or stops for over an hour in the next, and not where it is only starting', () => {
+    const row = (first: number, last: number, maxGapByHour: Record<string, number | null>) => [{ directionId: 0, headsign: 'A', departureSpan: { first, last }, maxGapByHour }];
+    expect(serviceEndsSoon(row(305, 1353, { 21: 30, 22: 30 }), '0', 1345)).toBe(true); // CTA 112, Sunday 10:25 PM: one more bus, at 10:33 PM
+    expect(serviceEndsSoon(row(369, 1093, { 8: 30, 9: 394 }), '0', 510)).toBe(true); // Regina 16, 8:30 AM: none from 8:57 AM to 3:01 PM
+    expect(serviceEndsSoon(row(369, 1500, { 22: 30, 23: 30 }), '0', 1345)).toBe(false);
+    expect(serviceEndsSoon(row(380, 1500, { 6: 30, 7: 30 }), '0', 390)).toBe(false);
+    expect(serviceEndsSoon(row(380, 1353, { 22: 30 }), '1', 1345)).toBe(false);
+  });
+  it('takes the longer of the gap now and the next one, and none after the last bus', () => {
+    expect(longerOfTwoGaps([1340, 1352, 1387], NOW)).toBe(35);
+    expect(longerOfTwoGaps([1300, 1330], NOW)).toBeNull();
+  });
+});
+
+describe('routes_at_frequency asked about now', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it('leaves out a route whose service has ended, and says when', async () => {
+    const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, unknown> }> };
+    const route = (id: string, ended: boolean) => fixture.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { ...f.properties, routeId: id, routeShortName: id, routeLongName: `Route ${id}`, maxGapByHour: ended ? { 20: 12, 21: 12 } : { 20: 12, 21: 12, 22: 12 }, departureSpan: { first: 360, last: ended ? 1321 : 1500 } } }));
+    const data = await import('./atlasData');
+    const agency = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.65, -79.43] as [number, number] };
+    data.useStore(memoryStore({ catalog: [agency], meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: JSON.parse(JSON.stringify([...route('A', false), ...route('B', true)])) } }));
+    vi.stubEnv('ATLAS_MCP_NOW_AT', String(Date.parse('2026-12-23T03:25:00Z') / 1000)); // Tuesday 10:25 PM in Toronto
+    const { handlers } = await import('./tools');
+    const res = await handlers.routes_at_frequency({ agency: 'FX', period: 'now', every: 30 }) as { meetingCount: number; meeting: Array<{ route: string; rightNow: string }>; notThisOftenNow: Array<{ route: string; rightNow: string }> };
+    expect(res.meetingCount).toBe(1);
+    expect(res.meeting[0]).toMatchObject({ route: 'A' });
+    expect(res.meeting[0].rightNow).toMatch(/^longest wait 12 min toward .+, from 9 to 11 PM/);
+    expect(res.notThisOftenNow[0]).toMatchObject({ route: 'B' });
+    expect(res.notThisOftenNow[0].rightNow).toMatch(/^last bus toward .+ left at 10:01 PM/);
+  });
+  /** One route at a small agency, asked at 10:25 PM: its rows' longest wait and last bus each way, and each trip's start and time at the direction's read stop (2083 south, 2048 north). */
+  const askedNow = async (longest: [number, number], lasts: [number, number], trips: Array<[dir: number, start: number, at: number]>, serviceDates?: ServiceDateTable) => {
+    const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ properties: { directionId: number } & Record<string, unknown> }> };
+    const every = (min: number) => ({ 20: min, 21: min, 22: min });
+    const features = [0, 1].map(dir => fixture.features.find(f => f.properties.directionId === dir)!)
+      .map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { ...f.properties, routeId: 'A', routeShortName: 'A', routeLongName: 'Route A', maxGapByHour: every(longest[f.properties.directionId]), departureSpan: { first: 360, last: lasts[f.properties.directionId] } } }));
+    const places = ['S0', '2083', 'S1', '2048', 'End'];
+    const timetable: Timetable = {
+      v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places, routes: [['A', 'A']], headsigns: ['South', 'North'], tripDirections: trips.map(([dir]) => dir),
+      trips: trips.map(([dir, start, at]) => [0, dir, 1, [dir * 2, start, start, dir * 2 + 1, at, at, 4, at + 10, at + 10]] as Timetable['trips'][number]),
+    };
+    const { index, shards } = splitTimetable(timetable), data = await import('./atlasData');
+    const agency = { slug: 'fixture2', name: 'Fixture Two', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.65, -79.43] as [number, number] };
+    const base = memoryStore({ catalog: [agency], meta: { fixture2: { shortName: 'F2', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture2: JSON.parse(JSON.stringify(features)) }, ...(serviceDates ? { serviceDates } : {}) });
+    data.useStore({ ...base, stops: async () => places.map((id, i) => ({ id, name: `${id} St`, lat: 43.7 + i / 100, lon: -79.4, routeIds: ['A'] })), timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+    vi.stubEnv('ATLAS_MCP_NOW_AT', String(Date.parse('2026-12-23T03:25:00Z') / 1000));
+    const { handlers } = await import('./tools');
+    const res = await handlers.routes_at_frequency({ agency: 'F2', period: 'now', every: 30 }) as { meetingCount: number; meeting: Array<{ rightNow: string }>; notThisOftenNow?: Array<{ rightNow: string }>; nowReading?: string };
+    return res;
+  };
+  it('reads the times where the two readings disagree each way, though each has one direction that passes', async () => {
+    // Southbound the rows say 12 min and the buses are 60 apart; northbound buses leave the terminal every 12 but pass 60 apart.
+    const res = await askedNow([12, 60], [1500, 1500], [[0, 1300, 1305], [0, 1360, 1365], [0, 1420, 1425], [1, 1340, 1344], [1, 1352, 1404], [1, 1364, 1464], [1, 1376, 1500]]);
+    expect(res.meetingCount).toBe(0);
+    expect(res.notThisOftenNow![0].rightNow.match(/buses 60 min apart at 10:25 PM/g)).toHaveLength(2);
+  });
+  it('keeps a route one direction still meets, naming that direction first and saying the other has one bus left (Strategy, 2026-12-25)', async () => {
+    const north = [1341, 1353, 1365, 1377, 1389, 1401].map((at): [number, number, number] => [1, at - 4, at]);
+    const res = await askedNow([18, 12], [1353, 1401], [[0, 1312, 1317], [0, 1330, 1335], [0, 1348, 1353], ...north]);
+    expect(res.meetingCount).toBe(1);
+    expect(res.meeting[0].rightNow).toMatch(/^buses 12 min apart at 10:25 PM toward .+; one more bus toward .+, at 10:33 PM$/);
+  });
+  it('moves a route with one bus left at the stop its wait is read at, though its rows, read further along, end later (Medicine Hat 10, Sunday)', async () => {
+    const trips = [0, 1].flatMap(dir => [1290, 1320, 1350].map((start): [number, number, number] => [dir, start, start + 5]));
+    const res = await askedNow([30, 30], [1385, 1385], trips);
+    expect(res.meetingCount).toBe(0);
+    expect(res.notThisOftenNow![0].rightNow.match(/one more bus toward .+?, at 10:35 PM/g)).toHaveLength(2);
+  });
+  it('never counts a route with no trips today, and splits nothing on a date with no service at all (CIV-7507)', async () => {
+    const often = [0, 1].flatMap(dir => Array.from({ length: 12 }, (_, i): [number, number, number] => [dir, 1300 + i * 12, 1305 + i * 12]));
+    const table = (pattern: unknown): ServiceDateTable => ({ from: '20261222', days: 1, agencies: { fixture2: { routes: [['A', ['A']]], patterns: [pattern as never], dates: [0] } } });
+    expect((await askedNow([12, 12], [1500, 1500], often, table({ day: 0 }))).meetingCount).toBe(1);
+    const out = await askedNow([12, 12], [1500, 1500], often, table({ day: 0, differs: [[0, 0, null, null, 24, 1300, 1432]] }));
+    expect(out.meetingCount).toBe(0);
+    expect(out.notThisOftenNow![0].rightNow).toMatch(/^This route has no trips on /);
+    const none = await askedNow([12, 12], [1500, 1500], often, table(null));
+    expect(none.nowReading).toBeUndefined();
+    expect(none.notThisOftenNow).toBeUndefined();
+  });
+});
