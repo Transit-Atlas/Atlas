@@ -531,7 +531,8 @@ export function applyAnalysisCriteria(
             // The rollup is rush-hour-only when every pattern-day it reads is (#720).
             rushHourOnly: classEntries.every(e => e.result.rushHourOnly) || undefined,
             weekdayTierVariation: (weekdayTierVariation && !noTimetable) || undefined,
-            edgeGapAllowance: (() => {
+            // The allowance is part of a frequency, so a row that keeps none has none (CyRide A, CIV-6773).
+            edgeGapAllowance: noTimetable ? undefined : (() => {
                 const sides = new Set(entries.map(e => e.result.edgeGapAllowance).filter(Boolean));
                 return sides.size > 1 ? 'both' : [...sides][0];
             })(),
