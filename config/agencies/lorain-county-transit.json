@@ -72,5 +72,10 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "855859f7df4889b0",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Lorain, Ohio",
+    "Elyria, Ohio",
+    "Sheffield, Ohio"
+  ]
 }
