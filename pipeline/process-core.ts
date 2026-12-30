@@ -110,7 +110,7 @@ export async function processGtfsBuffer(
   const {
     serviceIdToDayTypes, railRouteIds, metricHeadsign, featureMetricHeadsign, weekdayCounts, representativeWeekday, tripGroupByTripId,
     stopDepsByGroup, stopPatternsByKey, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departuresOf, leavesFromOf, endingsOf, boardableStopsByShape, stopDepsByGroupNight,
-    mondayMorningByGroup, stretchVisitsByGroup, stretchTripHeadsign, stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
+    mondayMorningByGroup, mondayNightVisitsByGroup, stretchVisitsByGroup, stretchTripHeadsign, stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
     firstDepartureByTripId, lastDepartureByTripId, stopTimesByTripId, chainedTripEnds, estimatedDeps,
   } = stopDepIndex;
   // #2109 (CIV-3852): per stop and period, the departures that go to a row's destination (stopDeparturesToward.ts).
@@ -284,7 +284,7 @@ export async function processGtfsBuffer(
   const MAX_STOP_DEV2 = MAX_STOP_DEV * MAX_STOP_DEV;
 
 
-  const { headsignTripStarts, directionMiddayWait, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt } = createNightReaders({
+  const { headsignTripStarts, directionMiddayWait, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, nextDayGroups } = createNightReaders({
     chainedTripEnds, tripById, stopTimesByTripId, tripGroupByTripId, firstDepartureByTripId, frequencyTemplateTripIds,
     stopDepsByGroup, stopDepsByHeadsignGroup, mondayMorningByGroup, stopsById,
   });
@@ -296,6 +296,7 @@ export async function processGtfsBuffer(
   const loneOfDestination = loneByDestination(loneByRow);
   const rowRunsAtNight = new Map<GeoJsonFeature, boolean>();
   const rowNightStops = new Map<GeoJsonFeature, string[]>();
+  const rowShapeStops: StopRowContext['rowShapeStops'] = new Map();
   // CIV-5726: what the row pass reads (stopRowPass.ts), gathered once; processStopRow runs each row.
   const stopRowContext: StopRowContext = {
     MAX_STOP_DEV2, absorbedShapesOf, boardableStopsByShape, branchIndex, branchPoolTimesAt, branchPoolTrips,
@@ -304,7 +305,7 @@ export async function processGtfsBuffer(
     headlineStretchEndOf, headsignTripStarts, leavesFromOf, endingsOf, loneByRow, loneOfDestination, maplessStopSequence, middayMembers,
     nextDaysAt, nextMorningAt, nightHandoverAt, options, otherWeekdayPools, ownCoverageStopsOf,
     partialWeekdayFeatures, railRouteIds, readOnlyDepsOf, readOnlySharersFor, readStretchOf, readsRushPool,
-    readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight,
+    readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight, rowShapeStops,
     rushHourOnlyFeatures, rushPatternKeys, rushSharersFor, sharedPatternKey, shortTurnStopsOf,
     sparseOvernightBranchHw, stopDeparturesToward, stopDepsByGroup, stopDepsByGroupNight, stopDepsByHeadsignGroup,
     stopDepsByReadOnlyMember, stopDepsByRushMember, stopDepsByShapeGroup, stopDepsByShapeRoute,
@@ -334,9 +335,9 @@ export async function processGtfsBuffer(
   // stops index, running times, feed quality and the result.
   return assembleResult({
     onStatus, gtfs, options, features, routeById, featureStopHeadwaySlots, stretchVisitsByGroup, stretchTripHeadsign, stopsById, stopDepsByGroup,
-    stopDepsByHeadsignGroup, stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign,
+    stopDepsByHeadsignGroup, stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, nextDayGroups, mondayNightVisitsByGroup, featureMetricHeadsign,
     branchIndex, firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
-    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, sharedPatternKey, featureShapeId, sharedPatternsOf, childToParent, ownCoverageStopsOf,
+    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, rowShapeStops, sharedPatternKey, featureShapeId, sharedPatternsOf, childToParent, ownCoverageStopsOf,
     shapeFilterForPhase1, week, validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts, leavingBits, uncountedBits, estimatedDeps,
   });
 }
