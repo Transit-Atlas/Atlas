@@ -50,7 +50,7 @@ describe('a line whose words leave out an hour when its buses leave the stop (CI
   });
 });
 
-describe('after midnight a line has the chosen day\'s own night, whichever other mornings have a bus in the hour it names (CIV-7827)', () => {
+describe('after midnight a line counts the buses that belong to the day picked, whichever other days have a bus in the hour it names (CIV-7827)', () => {
   // Stop, its hours as the build of 2026-12-26 saved them, the route's own trips, and what Saturday's and Sunday's cards say now.
   const from2And5 = { 26: 1, 29: 1 };
   it.each([

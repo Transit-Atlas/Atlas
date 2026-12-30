@@ -4,8 +4,9 @@
  * 1. None of its buses leaves the stop in the part of the day: the line goes.
  * 2. Its words name an hour when no bus leaves: it gives the stop's own trips and hours (the Bainbridge Island ferry said "1 trip from 2–3 AM", when
  *    a boat only arrives). Never where that count isn't known, or leaves out a departure the timetable has.
- *    After midnight, "no bus" is the chosen day's own night, where the file has a bus for it: another morning's bus in that hour doesn't keep the words
- *    (CIV-7827, Strategy, 2026-12-28; SEPTA 2 on Saturday said "5–6 AM" for a weekday bus). Where that night has none, they stay.
+ *    From 2 to 6 AM on a weekend card, a line counts the buses that belong to the day picked: that day's own first buses, and the buses of the night
+ *    after it. Each bus counts on one day only. The number shows only where they leave in the same hours as on one real morning (CIV-7827, Strategy,
+ *    2026-12-30; SEPTA 2 on Saturday said "5–6 AM" for a weekday bus). Otherwise, or where the day picked has none, the words stay.
  * 3. Its words leave out an hour when its buses do leave (CIV-7802, Strategy, 2026-12-28): the same words as 2, with the same limits. SEPTA 113 at
  *    31874 said "Runs only from 5–6 AM" while buses leave from 2:20.
  */

@@ -105,7 +105,7 @@ describe('a stop card line with no figure (CIV-7449)', () => {
     expect(words(BAINBRIDGE, 'Weekday', { 37: { [BAINBRIDGE]: [...hours, night] } })).toEqual(before);
     expect(words(BAINBRIDGE, 'Weekday', { 37: { [BAINBRIDGE]: [...hours, midday] } })).toEqual(['2 trips from 4–6 AM']);
   });
-  it('after midnight, only the chosen day’s own night decides whether an hour is empty (CIV-7827)', () => {
+  it('after midnight, only the buses that belong to the day picked decide whether an hour is empty (CIV-7827)', () => {
     const night = (sunday: string) => words(BAINBRIDGE, 'Saturday', { 37: { [BAINBRIDGE]: ['', leavingHoursText(at('4:45', '5:20')), sunday] } });
     expect(night('')).toEqual(['2 trips from 4–6 AM']);
     expect(night(leavingHoursText(at('2:10')))).toEqual(['2 trips from 4–6 AM']);
