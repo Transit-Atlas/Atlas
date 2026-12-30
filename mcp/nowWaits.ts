@@ -61,6 +61,22 @@ function words(r: Reading, mode: string, minute: number): string {
   return next != null ? `next ${one(mode)}${toward(r)} at ${clockTime(next)}` : `no wait to give${toward(r)} at ${clockTime(minute)}`;
 }
 
+type NeededRow = Parameters<typeof gapsNow>[0][number] & Parameters<typeof directionReadStop>[0] & { directionId?: unknown };
+/** What this answer reads of a row. A row's file is many times that, and the whole network's at once wouldn't fit in a Worker beside another question's. */
+const needed = (row: object): NeededRow => {
+  const r = row as NonNullable<NeededRow>, refStop = r.stretchMeta?.main?.refStop;
+  return { directionId: r.directionId, headsign: r.headsign, maxGapByHour: r.maxGapByHour, departuresByHour: r.departuresByHour, departureSpan: r.departureSpan, rowPeriodEdgeStop: r.rowPeriodEdgeStop, ...(refStop ? { stretchMeta: { main: { refStop } } } : {}) };
+};
+
+/** `fn` for each item, a few at a time, so no more than those files are held at once. */
+const FILES_AT_ONCE = 12;
+async function someAtOnce<T, R>(items: readonly T[], fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(FILES_AT_ONCE, items.length) }, async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i]); } }));
+  return out;
+}
+
 /** Each listed route's wait at this minute, by route name and long name; a route whose files hold no hourly gaps is left out, and keeps its part of the day's figure. */
 export async function nowWaits(a: Agency, day: DayType, minute: number, every: number, routes: readonly Route[]): Promise<Map<Route, NowWait>> {
   const passes = (r: Reading) => r.gap != null && readingPassesHeadwayFilter({ wait: r.gap, breaks: 0 }, every);
@@ -76,7 +92,7 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
     const rest = readings.filter(r => !met.includes(r));
     out.set(route, { meets: met.length > 0, now: [...met, ...rest].map(r => words(r, route.mode, minute)).join('; ') });
   };
-  const read = await Promise.all(routes.map(async route => ({ route, rows: (await data.routeWithRows(a, day, route)).rows })));
+  const read = await someAtOnce(routes, async route => ({ route, rows: ((await store.unkept?.routeRows(a.slug, day, route.key)) ?? (await data.routeWithRows(a, day, route)).rows).map(needed) }));
   for (const { route, rows } of read) {
     if (!rows.some(r => (r as { maxGapByHour?: unknown }).maxGapByHour)) continue;
     const byStart = index ? dayStartsByDirectionOf(index, route.routeIds, day) : null;
@@ -105,8 +121,13 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   const doubt = (rows: (typeof doubtful)[number]['rows'], q: Reading, start: Reading) => (!passes({ ...q, gap: unread(q, start) }) ? 0 : rowsMissService(q.gap, start.gap) || serviceEndsSoon(rows as never, q.directionId, minute) ? 2 : 1);
   const wanted = doubtful.flatMap(d => d.quick.map((q, i) => ({ stop: stopOf(d.rows, q.directionId), doubt: doubt(d.rows, q, d.starts[i]) }))).sort((x, y) => y.doubt - x.doubt);
   const shards = cutList([...new Set(wanted.flatMap(w => (w.stop == null ? [] : [shardFor(index!, placeAt(w.stop))])))], MAX_SHARD_READS).rows;
-  const loaded = new Map(await Promise.all(shards.map(async n => [n, await store.timetableShard?.(a.slug, n).catch(() => null) ?? null] as const)));
-  const visitsAt = (p: string) => loaded.get(shardFor(index!, p))?.[p];
+  // Only the stops asked about are kept from each file.
+  const places = [...new Set(wanted.flatMap(w => (w.stop == null ? [] : [placeAt(w.stop)])))], visits = new Map<string, readonly number[]>();
+  await someAtOnce(shards, async n => {
+    const shard = await (store.unkept?.timetableShard(a.slug, n) ?? store.timetableShard?.(a.slug, n))?.catch(() => null);
+    for (const p of places) if (shard?.[p] && shardFor(index!, p) === n) visits.set(p, shard[p]);
+  });
+  const visitsAt = (p: string) => visits.get(p);
   for (const { route, rows, quick, starts } of doubtful) {
     const ids = new Set(route.routeIds);
     const readings = quick.map((read, i): Reading => {
