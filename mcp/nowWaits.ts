@@ -9,6 +9,7 @@ import { busiestHeadsign, gapsNow, longerOfTwoGaps, rowsMissService, serviceEnds
 import { directionReadStop } from '../shared/measuringStop';
 import { readingPassesHeadwayFilter } from '../shared/routeHeadwayFilter';
 import { arrivalsAt, dayStartsByDirectionOf, departuresFrom, shardFor, type TimetableIndex } from '../shared/timetable';
+import { boardingsAt } from '../shared/boardableTrips';
 import type { DayType } from '../shared/dayTypes';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -20,7 +21,7 @@ import { MINUTES_PER_DAY, PERIOD_MINUTES, periodKeyForHour } from '../shared/rul
 
 type Agency = Parameters<typeof data.routeWithRows>[0];
 type Route = Parameters<typeof data.routeWithRows>[2];
-interface Reading { directionId: string; toward: string | null; gap: number | null; from: number; to: number; exact: boolean; /** The gap is the one at the direction's first stop, since the figure's own stop couldn't be read. */ atStart?: true; times: { next: number | null; last: number | null; first: number | null } }
+interface Reading { directionId: string; toward: string | null; gap: number | null; from: number; to: number; exact: boolean; /** The gap is the one at the direction's first stop, since the figure's own stop couldn't be read. */ atStart?: true; /** The stop's times can't say: see `readings`. */ unsure?: true; times: { next: number | null; last: number | null; first: number | null } }
 
 export interface NowWait { meets: boolean; now: string }
 
@@ -89,7 +90,9 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
   const doubtful: Array<{ route: Route; rows: ReadonlyArray<Parameters<typeof directionReadStop>[0] & { directionId?: unknown }>; quick: Reading[]; starts: Reading[] }> = [];
   const say = (route: Route, readings: Reading[]) => {
     const met = readings.filter(passes);
-    const rest = readings.filter(r => !met.includes(r));
+    // Keeps the part of the day's figure, and is named as having no reading for now.
+    if (!met.length && readings.some(r => r.unsure)) return;
+    const rest = readings.filter(r => !met.includes(r) && !r.unsure);
     out.set(route, { meets: met.length > 0, now: [...met, ...rest].map(r => words(r, route.mode, minute)).join('; ') });
   };
   const read = await someAtOnce(routes, async route => ({ route, rows: ((await store.unkept?.routeRows(a.slug, day, route.key)) ?? (await data.routeWithRows(a, day, route)).rows).map(needed) }));
@@ -139,7 +142,14 @@ export async function nowWaits(a: Agency, day: DayType, minute: number, every: n
       const leaving = place == null || !visitsAt(place) ? [] : departuresFrom(index!, visitsAt, [place], day, ids).filter(d => String(d.direction ?? q.directionId) === q.directionId).map(d => d.start);
       // A row read where its trips end (NJ Transit 137 at the Port Authority) has only arrivals there.
       const times = timesAround(leaving.length || place == null || !visitsAt(place) ? leaving : arrivalsAt(index!, visitsAt, [place], day, ids).filter(d => d.direction == null || String(d.direction) === q.directionId).map(d => d.arrive), minute);
-      if (times.length) return { ...q, gap: onlyOneLeft(times, minute) ? null : longerOfTwoGaps(times, minute), exact: true, times: around(times, minute) };
+      if (times.length) {
+        const readAt = (all: readonly number[]): Reading => ({ ...q, gap: onlyOneLeft(all, minute) ? null : longerOfTwoGaps(all, minute), exact: true, times: around(all, minute) });
+        const once = readAt(times);
+        // A trip that calls here twice counts by its first call. CTA Purple Line trains go to the Loop and back past Howard as one trip: at 6:30 PM the ones coming back were missing, and
+        // "74 min apart toward Linden" stood for trains every 10. Counting both calls mixes the two ways, so where only that would meet the wait, the times can't say.
+        const calls = place == null ? [] : boardingsAt(index!, visitsAt(place), day, ids).filter(c => String(c.direction ?? q.directionId) === q.directionId).map(c => c.at);
+        return !passes(once) && calls.length > leaving.length && passes(readAt(timesAround(calls, minute))) ? { ...once, unsure: true } : once;
+      }
       const gap = unread(q, starts[i]);
       return { ...q, gap, ...(gap != null && gap !== q.gap ? { atStart: true as const } : {}) };
     });
