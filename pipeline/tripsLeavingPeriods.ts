@@ -5,9 +5,9 @@
  * stops then. Arriving at the last stop is no departure, and neither is passing a stop closed to riders.
  *
  * Trips of the same direction that no row holds count for its rows too: a lone trip on another path (Kern Transit 1367's 7:40 PM to
- * Mojave) is left out of every figure, but the direction still has a trip then.
+ * Mojave) is left out of every figure, but the direction still has a trip then, on that weekday or another.
  */
-import { DAY_TO_TYPE, type GtfsData, type RawRouteDepartures } from '../types/gtfs.js';
+import { DAY_TO_TYPE, WEEKDAYS, type GtfsData, type RawRouteDepartures } from '../types/gtfs.js';
 import { MINUTES_PER_DAY, PERIOD_KEYS, TIME_PERIODS, type PeriodKey } from '../shared/rules/periods.js';
 import { isClosedStop } from './lastOpenStop.js';
 import { readStopTimes } from './stopTimesView.js';
@@ -44,7 +44,9 @@ export function markLeavingPeriods(rows: readonly RawRouteDepartures[], { tripId
   const wanted = rows.filter(r => DAY_TO_TYPE[r.day] === 'Weekday' && isPartWeek(r.route, r.dir));
   if (wanted.length === 0) return;
   const held = new Set(rows.flatMap(r => (tripIdsOf.get(r) ?? []).map(id => `${r.day}::${id}`)));
-  const tripsOf = new Map(wanted.map(r => [r, [...(tripIdsOf.get(r) ?? []), ...(directionTrips.get(directionDayKey(r.route, r.dir, r.day)) ?? []).filter(id => !held.has(`${r.day}::${id}`))]]));
+  // On every weekday, not only the row's: a day whose one trip is alone has no row to carry it (Clemson TL-8: 7 AM Monday to Thursday, row Friday evening).
+  const alone = (r: RawRouteDepartures) => WEEKDAYS.flatMap(day => (directionTrips.get(directionDayKey(r.route, r.dir, day)) ?? []).filter(id => !held.has(`${day}::${id}`)));
+  const tripsOf = new Map(wanted.map(r => [r, [...(tripIdsOf.get(r) ?? []), ...alone(r)]]));
   const baseId = (id: string) => FREQUENCY_ID.exec(id)?.[1] ?? id;
   const timesOf = new Map<string, Array<[sequence: number, minute: number | null]>>();
   for (const ids of tripsOf.values()) for (const id of ids) timesOf.set(baseId(id), []);

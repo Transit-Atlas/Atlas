@@ -17,6 +17,14 @@ describe('the periods a row\'s trips leave stops in (CIV-6822)', () => {
     const times = [...trip('am', [400, 445, 490]), ...trip('noon', [750, 795, 840]), ...trip('pm', [1180, 1250])];
     expect(mark([row('Monday')], [['am', 'noon']], ['am', 'noon', 'pm'], times)).toEqual([['amPeak', 'midday', 'evening']]);
   });
+  it('counts one that runs alone on the weekdays the direction has no row: Clemson TL-8 leaves at 7 AM Monday to Thursday, 7 to 10 PM on Friday', () => {
+    const friday = row('Friday'), own = ['f1', 'f2'];
+    markLeavingPeriods([friday], {
+      tripIdsOf: new Map([[friday, own]]), departureOf: () => undefined,
+      directionTrips: new Map([[directionDayKey('1367', '1', 'Friday'), own], ...['Monday', 'Tuesday', 'Wednesday', 'Thursday'].map(day => [directionDayKey('1367', '1', day), ['early']] as [string, string[]])]),
+    }, () => true, [...trip('f1', [1140, 1165]), ...trip('f2', [1320, 1345]), ...trip('early', [420, 445])] as unknown as GtfsData['stopTimes']);
+    expect(friday.leavesInPeriods?.sort()).toEqual(['amPeak', 'evening']);
+  });
   it("leaves out a trip another row holds, so each destination's row reads its own", () => {
     const times = [...trip('a', [400, 420]), ...trip('b', [1000, 1020])];
     expect(mark([row('Monday'), row('Monday')], [['a'], ['b']], ['a', 'b'], times)).toEqual([['amPeak'], ['pmPeak']]);
