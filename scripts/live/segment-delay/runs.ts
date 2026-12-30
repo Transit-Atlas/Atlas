@@ -8,10 +8,11 @@ import { SEGMENT_DEFAULTS, standingStillExcess, median, projectRun, segmentObser
 import { DEPARTURE_OFFSET_M, dueAt, firstDepartures, stopDepartureDelays, type RunDelays, type RunStopDelay } from '../../../shared/stopDelay.js';
 import { arrivedAt, runStopTimes } from '../../../shared/stopTimes.js';
 import { feedGaps } from '../../../shared/feedOutages.js';
-import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
+import { feedForDate } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
-import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDateOf, serviceDayStart } from './setup.js';
-import { activeServices, excludedTripIds, drawnBy, patternFor, ownPatternOf, pieceHeads, pieceNumbers, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
+import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, serviceDateOf, serviceDayStart } from './setup.js';
+import { tripsOfRuns, type Report } from './runTrips.js';
+import { activeServices, excludedTripIds, drawnBy, patternFor, ownPatternOf, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
 // --- archived positions ---
@@ -19,30 +20,7 @@ const files = readdirSync(ARCHIVE).filter(f => f.startsWith(`${ROUTE}-`) && f.en
 export const runs = new Map<string, PositionSample[]>();
 export const snapshotTimes: number[] = [];
 export const snapshotQuality: { ts: number; vehicles: number; newest: number }[] = [];
-/** CIV-7398: how far a time is from a trip or piece timed `from` to `to` on a service date; 0 while it runs. */
-const offTrip = (t: number, date: string, from: number, to: number) => Math.max(0, serviceDayStart(date) + from - t, t - serviceDayStart(date) - to);
-/** After the service day's end, another timetable's last night is looked in only while its trip could still be out: no later than the longest delay Live counts. */
-const lastNightOver = (t: number, off: number) => serviceDateOf(t) === local(t).date && off > MAX_DELAY_SEC;
-/**
- * CIV-7398: the number a report's run goes by. A later piece of a split run goes by its first piece's number, in the timetable the report belongs
- * to: its date's, or the day before's (a run can cross midnight, or 6 AM). With the number in both, the one timed nearest the report wins. As in
- * tripOfRun, a timetable's number counts only where the day it covers is the nearest one to the trip's times.
- */
-function runTripNumber(raw: string, t: number): string {
-  if (!pieceNumbers.has(raw)) return raw;
-  const today = local(t).date, days = [prevDate(today), today];
-  const changes = feedForDate(FEEDS, days[0]) !== feedForDate(FEEDS, today);
-  let best: { number: string; off: number } | null = null;
-  for (const date of days) {
-    const id = prefixedId(FEEDS, feedForDate(FEEDS, date), raw), piece = pieceHeads.get(id), rows = timesByTrip.get(id);
-    if (!piece && !rows) continue;
-    const from = piece ? piece.from : rows![0].dep, to = piece ? piece.to : rows![rows!.length - 1].arr;
-    const off = offTrip(t, date, from, to);
-    if (FEEDS.length > 1 && (days.some(d => offTrip(t, d, from, to) < off) || (changes && date !== today && lastNightOver(t, off)))) continue;
-    if (!best || off < best.off) best = { number: piece ? piece.head : raw, off };
-  }
-  return best?.number ?? raw;
-}
+const reports: Report[] = [];
 for (const f of files) {
   for (const line of readFileSync(join(ARCHIVE, f), 'utf8').split('\n')) {
     if (!line) continue;
@@ -50,14 +28,18 @@ for (const f of files) {
     snapshotTimes.push(snap.ts);
     snapshotQuality.push({ ts: snap.ts, vehicles: snap.v.length, newest: snap.v.reduce((m, v) => Math.max(m, v[4] ?? 0), 0) });
     for (const [id, rawTrip, lat, lon, t] of snap.v) {
-      // CIV-5412: reports on a later piece of a split run belong to the run's first piece (gtfs.ts joins the pieces).
-      const k = `${id}|${runTripNumber(rawTrip, t ?? snap.ts)}`;
-      const l = runs.get(k) ?? [];
-      l.push({ t: t ?? snap.ts, lat, lon });
-      runs.set(k, l);
+      reports.push({ vehicle: id, raw: rawTrip, sample: { t: t ?? snap.ts, lat, lon } });
     }
   }
 }
+/** Each run's trip and service date, by its first report (runTrips.ts). */
+const { trips: tripOfReport, starts: runStarts } = tripsOfRuns(reports);
+// CIV-5412: reports on a later piece of a split run belong to the run's first piece (gtfs.ts joins the pieces).
+reports.forEach(({ vehicle, sample }, i) => {
+  const k = `${vehicle}|${tripOfReport[i].number}`;
+  (runs.get(k) ?? runs.set(k, []).get(k)!).push(sample);
+});
+reports.length = tripOfReport.length = 0;
 snapshotTimes.sort((a, b) => a - b);
 /**
  * Snapshots the archive holds, with data, across EVERY route file: the feed's own snapshot times. A route file written
@@ -89,50 +71,6 @@ export function scheduleKeyForDate(date: string): string | null {
     dateOk.set(date, services && services.length ? scheduleKey(services) : null);
   }
   return dateOk.get(date)!;
-}
-
-/**
- * #1858: a run's service date comes from its own trip, not the clock alone. A trip timetabled before the service-day
- * end (the TTC's first 501/504 cars at 03:51) belongs to the day it starts, so a car out before the day's end on it was put on
- * the previous day and read 24 h late. Of the clock's local date and the day before, take the one that puts the trip's
- * scheduled start nearest the run's first report.
- */
-function runServiceDate(t: number, tripId: string): string {
-  const startSec = timesByTrip.get(tripId)?.[0]?.dep;
-  if (startSec == null) return serviceDateOf(t);
-  const today = local(t).date;
-  const off = (d: string) => Math.abs(serviceDayStart(d) + startSec - t);
-  return off(today) <= off(prevDate(today)) ? today : prevDate(today);
-}
-
-/**
- * The trip a run is on, and its service date. Transit-Atlas/Atlas-Internal#2275: its number is looked up in the timetable of the day the trip starts, as
- * runServiceDate says, not of the clock's day: a bus out before the service day's end on the first morning of a new timetable
- * (Halifax, 2026-11-30: 120 runs) is on a trip only the new one has. With the number in both, the start nearest its first report wins.
- * CIV-7398: a trip counts only on a day its own timetable covers. A number only the other day's timetable has is no trip of this one's.
- */
-function tripOfRun(t: number, raw: string): { tripId: string; date: string } {
-  const clock = serviceDateOf(t), today = local(t).date;
-  const idOn = (date: string) => prefixedId(FEEDS, feedForDate(FEEDS, date), raw);
-  // The day before's, even after 6 AM: a run timed 29:56 on the old timetable's last night can be first seen then.
-  const next = idOn(today), lastNight = idOn(prevDate(today)), rows = timesByTrip.get(lastNight);
-  const own = clock === today && (!rows || lastNightOver(t, offTrip(t, prevDate(today), rows[0].dep, rows[rows.length - 1].arr))) ? next : lastNight;
-  const known = (id: string) => tripById.has(id) || excludedTripIds.has(id);
-  const startOf = (id: string) => timesByTrip.get(id)?.[0]?.dep;
-  const dateOf = (id: string, day: string) => (startOf(id) == null ? day : runServiceDate(t, id));
-  const ownDate = dateOf(own, clock), nextDate = dateOf(next, today);
-  if (next === own) return { tripId: own, date: idOn(ownDate) === own ? ownDate : clock };
-  const ownFits = known(own) && idOn(ownDate) === own, nextFits = known(next) && idOn(nextDate) === next;
-  if (ownFits && nextFits) {
-    const off = (id: string, d: string) => { const start = startOf(id); return start == null ? Infinity : Math.abs(serviceDayStart(d) + start - t); };
-    return off(next, nextDate) < off(own, ownDate) ? { tripId: next, date: nextDate } : { tripId: own, date: ownDate };
-  }
-  if (ownFits) return { tripId: own, date: ownDate };
-  if (nextFits) return { tripId: next, date: nextDate };
-  // Neither day has this trip. The number is given as the timetable without it knows it, so the run is on no timetable trip.
-  if (known(own) && !known(next)) return { tripId: next, date: ownDate };
-  if (known(next) && !known(own)) return { tripId: own, date: nextDate };
-  return known(next) || clock === today ? { tripId: next, date: today } : { tripId: own, date: clock };
 }
 
 export let runsTotal = 0, runsMatched = 0, runsUnmatched = 0, runsExcluded = 0;
@@ -182,10 +120,10 @@ const delayRunsByDate = new Map<string, number>();
 // another block that its own bus ran; those were late buses on their own trips, not swapped trip numbers.
 const vehiclesOnTrip = new Map<string, Set<string>>();
 for (const [key, samples] of runs) {
-  const [vehicle, raw] = key.split('|');
+  const [vehicle] = key.split('|');
   if (!samples.length) continue;
   const first = samples.reduce((a, b) => (b.t < a.t ? b : a));
-  const { tripId, date } = tripOfRun(first.t, raw);
+  const { tripId, date } = runStarts.get(first)!;
   const k = `${date}|${tripId}`;
   (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
 }
@@ -195,15 +133,14 @@ const ranByAnother = (date: string, tripId: string, vehicle: string) => [...(veh
 for (const [key, samples] of runs) {
   const rawTripId = key.split('|')[1];
   samples.sort((a, b) => a.t - b.t);
-  const dedup = samples.filter((s, i) => i === 0 || s.t !== samples[i - 1].t);
+  const dedup = samples.filter((s, i) => i === 0 || s.t !== samples[i - 1].t || runStarts.has(s));
   let start = 0;
   for (let i = 1; i <= dedup.length; i++) {
-    if (i < dedup.length && dedup[i].t - dedup[i - 1].t <= 600) continue;
+    if (i < dedup.length && !runStarts.has(dedup[i])) continue;
     const run = dedup.slice(start, i);
     start = i;
     runsTotal++;
-    // The position feed's trip number belongs to the timetable in force on the run's service date.
-    const { tripId, date: runDate } = tripOfRun(run[0].t, rawTripId);
+    const { tripId, date: runDate } = runStarts.get(run[0])!;
     allRunDates.add(runDate);
     if (excludedTripIds.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'excluded' });
     else if (!tripById.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'no_timetable_trip' });

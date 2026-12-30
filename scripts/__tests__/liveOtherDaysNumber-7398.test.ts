@@ -45,7 +45,8 @@ describe("a bus on a number only the other day's timetable has", () => {
     execFileSync('npx', ['tsx', 'scripts/live/live-segment-delay.ts', '--agency', 'halifax', '--gtfs', `${old},${next}`, '--archive', archive, '--route', '7', '--out', join(root, 'out.json'), '--days', '3', '--obs-out', obs], { cwd: ROOT, stdio: 'pipe' });
     const got = JSON.parse(readFileSync(obs, 'utf8')) as { runs: { date: string; tripId: string; vehicleId: string }[]; unmatched: { date: string; tripId: string; vehicleId: string }[] };
     const line = (r: { date: string; tripId: string; vehicleId: string }) => `${r.vehicleId} ${r.tripId} ${r.date}`;
-    expect(got.unmatched.map(line).sort()).toEqual(['b1 late 2026-11-29', 'b2 dawn 2026-11-30']);
+    // On no trip, a bus's day is the clock's, as for any number no timetable has: before 6 AM, the night before's.
+    expect(got.unmatched.map(line).sort()).toEqual(['b1 late 2026-11-29', 'b2 dawn 2026-11-29']);
     expect(got.runs.map(line).sort()).toEqual(['b0 sunday 2026-11-29', 'b3 early 2026-11-30', 'b4 day 2026-11-30']);
   }, 60_000);
 });
