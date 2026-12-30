@@ -9,6 +9,10 @@
  *
  * Every reader of a release's agency files takes the key from here, never from `agencyPrefix` directly, so a reused
  * agency is read where it lives.
+ *
+ * CIV-7950: the map may also name one file by its name (`ttc-sections.json` -> release id), where another release than the
+ * agency's holds it. That comes before the agency's own entry, and may be the pointer's own id: only that file changed, so
+ * only it was sent. Never the route file: the agency's entry always says where that is.
  */
 import { AGENCY_DAY_SUFFIXES } from './agencyDayFiles';
 import { releaseAgenciesPrefix, STRETCHES_SUFFIX } from './rules/paths';
@@ -17,19 +21,19 @@ import { releaseAgenciesPrefix, STRETCHES_SUFFIX } from './rules/paths';
 export interface AgencyFilePointer {
   releaseId: string;
   agencyPrefix: string;
-  /** Slug -> the earlier release whose agencies/ folder holds that agency's files. Absent: every agency is in this release. */
+  /** Slug, or one file's name, -> the release whose agencies/ folder holds that agency's files, or that file. Absent: every agency is in this release. */
   agencyReuse?: Readonly<Record<string, string>>;
 }
 
-/** The release whose agencies/ folder holds `slug`'s files. */
-export function agencyHolder(pointer: AgencyFilePointer, slug: string): string {
-  const holder = pointer.agencyReuse?.[slug];
+/** The release whose agencies/ folder holds one of `slug`'s files: its route file, or the one with this `suffix`. */
+export function agencyHolder(pointer: AgencyFilePointer, slug: string, suffix = ''): string {
+  const holder = (suffix && pointer.agencyReuse?.[`${slug}${suffix}.json`]) || pointer.agencyReuse?.[slug];
   return holder && holder !== pointer.releaseId ? holder : pointer.releaseId;
 }
 
-/** The folder (no trailing slash) holding `slug`'s files: the pointer's own agencyPrefix, or the holder's agencies/ folder. */
-export function agencyPrefixFor(pointer: AgencyFilePointer, slug: string): string {
-  const holder = agencyHolder(pointer, slug);
+/** The folder (no trailing slash) holding that file of `slug`'s: the pointer's own agencyPrefix, or the holder's agencies/ folder. */
+export function agencyPrefixFor(pointer: AgencyFilePointer, slug: string, suffix = ''): string {
+  const holder = agencyHolder(pointer, slug, suffix);
   return holder === pointer.releaseId ? pointer.agencyPrefix.replace(/\/$/, '') : releaseAgenciesPrefix(holder);
 }
 
@@ -38,8 +42,11 @@ export function agencyPrefixFor(pointer: AgencyFilePointer, slug: string): strin
  * '-sections', '-stop-edges', '-stretches', a day file's part), `.json` added.
  */
 export function agencyFileKey(pointer: AgencyFilePointer, slug: string, suffix = ''): string {
-  return `${agencyPrefixFor(pointer, slug)}/${slug}${suffix}.json`;
+  return `${agencyPrefixFor(pointer, slug, suffix)}/${slug}${suffix}.json`;
 }
+
+/** CIV-7950: what the site's /api/version lists in `reads` once its pages read a file named on its own; a release names one only then. */
+export const SITE_READS_NAMED_FILES = 'agency-files-by-name';
 
 /** The release ids a pointer's agencyReuse names (other than its own), so prune and rollback keep them. */
 export function agencyReuseHolders(pointer: Partial<AgencyFilePointer> | null | undefined): string[] {

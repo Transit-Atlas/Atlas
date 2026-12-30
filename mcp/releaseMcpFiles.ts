@@ -75,11 +75,11 @@ async function livePointer(): Promise<TimetablePointer> {
 // rebuild has no such folder: its release is already in R2, named by the local manifest.
 const builtReleaseFile = resolve(BUILD_DIR, BUILT_RELEASE_FILE);
 const localBuild = buildOnly && existsSync(builtReleaseFile) ? (JSON.parse(readFileSync(builtReleaseFile, 'utf8')) as { manifest: TimetablePointer }).manifest : null;
-/** Is the agency's copy in this release still in the build's folder? */
-const builtHere = (slug: string): boolean => !!localBuild && agencyHolder(localBuild, slug) === localBuild.releaseId;
+/** Is this file of the agency's still in the build's folder? */
+const builtHere = (slug: string, suffix: string): boolean => !!localBuild && agencyHolder(localBuild, slug, suffix) === localBuild.releaseId;
 /** One of the release's agency files: from the build's folder, or from the release that holds it in R2. */
 const agencyFile = async (slug: string, suffix = ''): Promise<string | null> => {
-  if (!builtHere(slug)) return r2Get(agencyFileKey(release!, slug, suffix)); // CIV-6370: where the release holds it
+  if (!builtHere(slug, suffix)) return r2Get(agencyFileKey(release!, slug, suffix)); // CIV-6370: where the release holds it
   const file = resolve(BUILD_DIR, RELEASE_AGENCIES_DIR, `${slug}${suffix}.json`);
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
 };
@@ -142,7 +142,7 @@ async function buildFiles(): Promise<void> {
       if (body == null) { missing.push(slug); return; }
       writeFileSync(join(routes, `${slug}.json`), body);
       // CIV-7775: the release's own timetable; the shared one only for a release that has none. None at all is fine.
-      const tt = builtHere(slug) ? await agencyFile(slug, TIMETABLE_SUFFIX) : await readReleaseTimetable(release!, slug, r2Get, s => sharedTimetables.push(s));
+      const tt = builtHere(slug, TIMETABLE_SUFFIX) ? await agencyFile(slug, TIMETABLE_SUFFIX) : await readReleaseTimetable(release!, slug, r2Get, s => sharedTimetables.push(s));
       if (tt != null) { writeFileSync(join(routes, `${slug}-timetable.json`), tt); timetables++; }
       // CIV-5390: the stop-edges file the app reads beside the agency file; without it stop_frequency read each row's trips
       // at its measuring stop (YRT 85 at Rutherford GO Platform 5, Evening: "5 trips" where 2 leave).
