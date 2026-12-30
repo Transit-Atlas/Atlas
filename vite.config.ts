@@ -462,6 +462,9 @@ export default defineConfig(({ mode, command, isPreview }) => {
           // files; small shared app modules are grouped.
           codeSplitting: {
             groups: [
+              // CIV-7914: deck.gl loads parts of itself on demand, so Vite's own loader would land in its file, and every page would
+              // then load all of deck.gl. Only a build with Live has that file.
+              ...(env.VITE_LIVE_ENABLED === 'true' ? [{ name: 'preload', test: /vite[\\/]preload-helper/, priority: 40 }] : []),
               { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/, priority: 30 },
               // CIV-7914: with the libraries only deck.gl uses, so no other page loads them once Live is switched on.
               { name: 'deck', test: /node_modules[\\/](@(deck|luma|math|loaders|probe)\.gl|probe\.gl|mjolnir\.js|apache-arrow|flatbuffers|astronomy-engine|cdt2d|robust-|two-(sum|product)|splaytree|binary-search-bounds|@mapbox[\\/]martini)/, priority: 30 },
