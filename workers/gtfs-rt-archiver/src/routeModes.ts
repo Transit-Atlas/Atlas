@@ -20,6 +20,9 @@ export const JOIN_MODES_MINUTE = 45;
 /** A joined file older than this missed its hourly run, so it isn't used. */
 const JOINED_KEPT_MS = 2 * ROUTE_MODES_TTL_MS;
 
+/** Every agency waits on this one read, so one that hangs must not cost them all their snapshot. */
+export const JOINED_WAIT_MS = 3000;
+
 type Modes = Record<string, number>;
 /** `null`: the agency has no map. An agency whose file couldn't be read isn't in it. */
 interface JoinedModes { at: number; agencies: Record<string, Modes | null> }
@@ -35,11 +38,14 @@ async function ownModes(bucket: R2Bucket, slug: string): Promise<Modes | null> {
 }
 
 async function readJoinedModes(bucket: R2Bucket, now: number): Promise<JoinedModes | null> {
-  try {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooSlow = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), JOINED_WAIT_MS); });
+  const read = (async () => {
     const obj = await bucket.get(ROUTE_MODES_KEY);
     const joined = obj ? JSON.parse(await boundText(obj)) as Partial<JoinedModes> : null;
     return joined?.agencies && typeof joined.at === 'number' && now - joined.at < JOINED_KEPT_MS ? joined as JoinedModes : null;
-  } catch { return null; }
+  })().catch(() => null);
+  try { return await Promise.race([read, tooSlow]); } finally { clearTimeout(timer); }
 }
 
 export async function routeModeOf(env: ModesEnv, slug: string, now = Date.now()): Promise<((routeId: string) => number | undefined) | undefined> {

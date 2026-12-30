@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STUDIO_FILES_PREFIX } from '../../../shared/studioFiles';
 import { studioVehiclesFileName } from '../../../shared/studioVehicles';
-import { clearRouteModes, JOIN_MODES_MINUTE, joinModesRun, ROUTE_MODES_KEY, routeModeOf } from './routeModes';
+import recorder from './index';
+import { clearRouteModes, JOIN_MODES_MINUTE, JOINED_WAIT_MS, joinModesRun, ROUTE_MODES_KEY, routeModeOf } from './routeModes';
 
+// The recordings and packs themselves are v2.test.ts's.
+vi.mock('./v2', () => ({ recordRun: async () => [], packRun: async () => [] }));
 const HOUR = Date.UTC(2026, 11, 30, 12), AT = HOUR + JOIN_MODES_MINUTE * 60_000;
 const own = (slug: string) => `${STUDIO_FILES_PREFIX}${studioVehiclesFileName(slug)}`;
 const feeds = ['ttc', 'yrt', 'drt'].map(slug => ({ slug }));
@@ -30,6 +33,7 @@ const firstMinute = async (s: ReturnType<typeof storage>, now: number) => {
 
 describe('every agency’s route modes in one file (CIV-7942)', () => {
   beforeEach(clearRouteModes);
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   it('a new isolate reads the one file, with the same answers as from each agency’s own', async () => {
     const s = storage(files), before = await firstMinute(s, AT);
@@ -71,6 +75,26 @@ describe('every agency’s route modes in one file (CIV-7942)', () => {
     s.live.set(ROUTE_MODES_KEY, '{"at":');
     expect(await firstMinute(s, AT)).toEqual([0, 3, 3, undefined]);
     expect(await firstMinute(storage(files, [ROUTE_MODES_KEY]), AT)).toEqual([0, 3, 3, undefined]);
+  });
+
+  it('a joined file that never answers costs three seconds, not the snapshot, and is asked for once', async () => {
+    vi.useFakeTimers();
+    const s = storage(files), env = s.env(), get = env.BUCKET.get.bind(env.BUCKET);
+    let asked = 0;
+    env.BUCKET.get = ((key: string) => (key === ROUTE_MODES_KEY ? (asked++, new Promise(() => {})) : get(key))) as typeof env.BUCKET.get;
+    const all = Promise.all(feeds.map(f => routeModeOf(env, f.slug, AT)));
+    await vi.advanceTimersByTimeAsync(JOINED_WAIT_MS);
+    expect((await all).map(of => of?.('29'))).toEqual([3, undefined, undefined]);
+    expect(asked).toBe(1);
+  });
+
+  it('the recorder’s own run joins them', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const s = storage(files), run = (at: number) => recorder.scheduled({ scheduledTime: at } as ScheduledEvent, { ...s.env(), ARCHIVE_SHARD: 'live-v2' });
+    await run(AT - 60_000);
+    expect(s.live.has(ROUTE_MODES_KEY)).toBe(false);
+    await run(AT);
+    expect(JSON.parse(s.live.get(ROUTE_MODES_KEY)!)).toMatchObject({ at: AT, agencies: { ttc: files.ttc.routeModes } });
   });
 
   it('a new map shows after the next join and the hour each isolate keeps', async () => {
