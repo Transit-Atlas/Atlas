@@ -80,6 +80,12 @@ describe('comparing a saved day with the new one', () => {
     const now = day(D1, [trip('1', 'a'), trip('1', 'x', 100, 'bus')], [{ route: '1', tripId: 'b', vehicleId: 'vb', firstT: 1, lastT: 2 }]);
     expect(compareDay(was, now, new Map([[D2, day(D2, [trip('1', 'c')])]])).why).toEqual({ secondCopy: 1, noTimetableTrip: 1, otherDay: 1, busOnOtherTrip: 1, notFound: 1, shortNotFound: 0 });
   });
+  it('calls a trip moved to another day only where the same bus is on it at the same time', () => {
+    const was = day(D1, [trip('1', 'a'), trip('1', 'b'), trip('1', 'c', 1000)]), now = day(D1, []);
+    // a: another bus runs that number the next day. b: the same bus does, but later. c: the same run, now saved a day on.
+    const next = day(D2, [trip('1', 'a', 100, 'another bus'), trip('1', 'b', 86_500), trip('1', 'c', 1010)]);
+    expect(compareDay(was, now, new Map([[D2, next]])).why).toMatchObject({ otherDay: 1, notFound: 2 });
+  });
   it('names no agency, route or trip in what it prints', async () => {
     saved(day(D1, [trip('route-made', 'trip-made')])); fresh(day(D1, []), now2);
     await compare(store, 'made-up', dir, say);
@@ -116,6 +122,28 @@ describe('replacing the days', () => {
     await copy(store, 'made-up', say);
     await run(code, [D2]);
     expect(read(K2).trips).toEqual([]);
+  });
+  it('never writes, copies or counts a held day, and its code is only for the same held days', async () => {
+    const all = fresh(now1, now2), held = new Set([D1]), before = files.get(K1);
+    // The held day would lose a trip and has no copy: neither stops the others.
+    fresh(day(D1, [trip('1', 'a')]), now2);
+    await compare(store, 'made-up', dir, say, held);
+    expect(said).toContain(`1 days held: ${D1}`);
+    expect(said.some(l => l.startsWith(`${D1}:`))).toBe(false);
+    const code = codeOf(new Map([[D2, now2]]), [D2]);
+    expect(said.at(-1)).toContain(`code ${code}`);
+    await copy(store, 'made-up', say, held);
+    await expect(replace(store, 'made-up', dir, all, new Set(), say, held)).rejects.toThrow('not the ones that were compared');
+    await expect(replace(store, 'made-up', dir, code, new Set(), say)).rejects.toThrow('not the ones that were compared');
+    await replace(store, 'made-up', dir, code, new Set(), say, held);
+    expect(files.get(K1)).toBe(before);
+    expect(read(K2)).toEqual(now2);
+    expect([...files.keys()].filter(k => k.startsWith(COPIES_PREFIX) && k.includes(D1))).toEqual([]);
+  });
+  it('stops when a held day is not one of the old days', async () => {
+    fresh(now1, now2);
+    await expect(copy(store, 'made-up', say, new Set(['2026-12-26']))).rejects.toThrow("can't be held");
+    expect([...files.keys()].filter(k => k.startsWith(COPIES_PREFIX))).toEqual([]);
   });
   it('puts the old file back when the new one was not saved whole', async () => {
     const code = fresh(now1, now2);
@@ -181,6 +209,12 @@ describe('the workflow', () => {
     for (const s of RECORDER_SLUGS) expect(code, s).not.toMatch(new RegExp(`\\b${s}\\b`));
     expect(code).not.toContain('upload-artifact');
     for (const block of code.split(/\n\s+run: /).slice(1)) expect(block.split(/\n\s+- name:/)[0]).not.toContain('${{ inputs.');
+  });
+  it('gives the held days to every step that reads or writes them, and not to the step that picks which days are built', () => {
+    expect(code).toContain('HOLD: ${{ inputs.hold }}');
+    const calls = code.split('\n').filter(l => l.includes('live-trip-replace.ts '));
+    expect(calls.filter(l => l.includes('--hold "$HOLD"'))).toHaveLength(3);
+    expect(calls.filter(l => !l.includes('--hold'))).toEqual([expect.stringContaining('live-trip-replace.ts days "$N"')]);
   });
   it('the days are built whether saved or not, and that build uploads nothing', () => {
     const sh = readFileSync('scripts/live/live-trip-record.sh', 'utf8');

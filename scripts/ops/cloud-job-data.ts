@@ -23,6 +23,7 @@ import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command } from '@aws-
 import '../../pipeline/loadEnv.js';
 import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../../pipeline/r2.js';
 import { kindOf } from '../../shared/count-reads.mjs';
+import type { AgencyFilePointer } from '../../shared/agencyReuse.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
 import { askedAgain, BrokeOff, wantsNewest } from './askedAgain.js';
 import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey, publicName } from './cloudJobData.js';
@@ -125,14 +126,15 @@ async function listTop(): Promise<Map<string, Listed>> {
 }
 const tiles = tileFiles({ dir: join(dir, 'tiles'), download, size: head, room });
 const publicSlugs = publicTimetableSlugs(bucket);
+const livePointer = async () => JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as AgencyFilePointer;
 const copy = releaseCopy({
   dir,
   publicSlugs,
   parts,
   kept,
   // A dry run runs for an hour or more and reads every agency: it waits for the copy from its first read.
-  ...(dryRun ? { listAfter: 0, waitMs: 90_000, waitAllMs: 180_000, carry: true } : {}),
-  async live() { return releaseMcpPrefix((JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as { releaseId: string }).releaseId); },
+  ...(dryRun ? { listAfter: 0, waitMs: 90_000, waitAllMs: 180_000, carry: true, pointer: livePointer } : {}),
+  live: async () => releaseMcpPrefix((await livePointer()).releaseId),
   room,
   async list(folder) {
     if (folder === TIMETABLES) return listTop();

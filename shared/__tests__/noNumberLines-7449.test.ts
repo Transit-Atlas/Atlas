@@ -16,6 +16,7 @@ function card(routeId: string, day: DayType, period: PeriodKey, stops: Record<st
   }).map(r => r.noNumber?.text.replace(/\u2060/g, '').replace(/\u00a0/g, ' '));
   return { main: words(), now: words({ [routeId]: { ...stops, ...(station ? { S: station } : {}) } }) };
 }
+const same = (...args: Parameters<typeof card>) => { const { main, now } = card(...args); expect(main).toHaveLength(1); expect(now).toEqual(main); };
 /** The hours of a stop with a departure left out of its count in one period, any day. */
 const short = (hours: string[], period: PeriodKey) => [...hours, DAYS.reduce((bits, day) => bits | stopRoutePeriodBit(day, period), 0).toString(36)];
 
@@ -71,8 +72,22 @@ describe('after midnight a line counts the buses that belong to the day picked, 
   });
 });
 
+// CIV-7591 (Strategy, 2026-12-30): a route-only line that stays because a bus leaves on another night never names an hour when none leaves.
+describe('a line none of whose buses leaves that night, where one does on another night', () => {
+  /** HART 800 at 6698: the 11:05 PM on Sunday ends there, and on Saturday four leave from midnight to 1 AM. */
+  const saturdayOnly = ['', 'o4', ''];
+  it('reads "Irregular", not the whole route\'s "1 trip from 11 PM–12 AM"', () => {
+    const { main, now } = card('800', 'Sunday', 'late', { 6698: saturdayOnly }, { 23: 1 });
+    expect(main).toEqual(['1 trip from 11 PM–12 AM']);
+    expect(now).toEqual(['Irregular']);
+  });
+  it('keeps its words where the hours leave a departure out', () => {
+    expect(card('800', 'Sunday', 'late', { 6698: short(saturdayOnly, 'late') }, { 23: 1 }).now).toEqual(['1 trip from 11 PM–12 AM']);
+  });
+  it('keeps them where they name an hour one may leave in: after midnight, the night before\'s bus', () => same('800', 'Sunday', 'late', { 6698: saturdayOnly }, { 24: 1 }));
+});
+
 describe('a stop card line that stays exactly as on main', () => {
-  const same = (...args: Parameters<typeof card>) => { const { main, now } = card(...args); expect(main).toHaveLength(1); expect(now).toEqual(main); };
   it('CTA 72 at 867, Saturday 2-6 AM: buses leave on both mornings', () => same('72', 'Saturday', 'overnight', { 867: ['6687667677678887474330034', '634676666766667648551', '64446667666666776723100??'] }));
   it('Milton 6 beside Milton GO, weekday 5-6 AM: one bus can be in the counts of three stops', () => {
     const stops = { MI2169: ['6331222221221222220000002', '', ''], MI2019: ['6331222221221222220000002', '', ''], MI2017: ['6332222122121222221000001', '', ''] };

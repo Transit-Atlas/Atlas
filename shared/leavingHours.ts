@@ -167,6 +167,18 @@ export function bothMorningsEmpty(
 }
 
 /**
+ * Whether none of a line's buses leaves in one of these hours of the service day, which its words name. After midnight an hour is empty only where
+ * both mornings are known to have no bus in it (bothMorningsEmpty). Not known: false.
+ */
+export function namesAnEmptyHour(
+  hours: Iterable<number>, saved: LeavingHoursByStop, routeIds: readonly string[], stopIds: readonly string[], stationOf: (stopId: string) => string | null | undefined, day: DayType, period: PeriodKey,
+): boolean {
+  const read = (d: DayType, from?: number) => routeLeavesIn(saved, routeIds, stopIds, stationOf, d, period, from);
+  const own = read(day), mornings = periodCrossesMidnight(period) ? [NIGHT_BEFORE[day], NIGHT_AFTER[day]].map(d => read(d, MIDNIGHT)) : [];
+  return !!own && [...hours].some(hour => !own[hour] && (hour < MIDNIGHT || mornings.every(m => m !== null && !m[hour])));
+}
+
+/**
  * For a stop card left with no lines: some route's buses come here in the period (its stopRoutePeriodBits) and no route has one leaving, so the
  * card says no route picks up here (CIV-6818), never that none stop. Not known, or none come: false. After midnight both mornings count
  * (bothMorningsEmpty).
