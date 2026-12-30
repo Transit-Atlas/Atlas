@@ -152,4 +152,20 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     expect(plan.ownFiles).toEqual({});
     expect(plan.reuse).toEqual({ 'agencies/ttc': 'release-1' });
   });
+
+  it("PLA-1303: the TTC's folder is shared whole or not at all, so TransitStats, which reads it all from one release, never mixes two builds", async () => {
+    bucket.clear();
+    const files = (ttc: string, yrt: string) => new Map([...build('a'), [splitPaths.stopEdges('ttc'), JSON.stringify(ttc)], [splitPaths.stopEdges('yrt'), JSON.stringify(yrt)]]);
+    const share = (id: string, f: Files, live: string | null) => run(id, f, live, true, true, undefined, true);
+    await share('release-1', files('one', 'one'), null);
+    const changed = await share('release-2', files('two', 'two'), 'release-1');
+    expect(changed.reuse).toEqual({ 'agencies/yrt': 'release-1' });
+    expect(changed.ownFiles).toEqual({ 'agencies/yrt': ['stop-edges.json'] });
+    const ttc = (paths: Iterable<string>) => [...paths].filter(p => p.startsWith('agencies/ttc/')).sort();
+    expect(ttc(changed.send)).toEqual(ttc(pack(files('two', 'two')).keys()));
+    const same = await share('release-3', files('two', 'three'), 'release-2');
+    expect(same.reuse).toMatchObject({ 'agencies/ttc': 'release-2' });
+    expect(ttc(same.send)).toEqual([]);
+    await reads(open('release-3'), files('two', 'three'));
+  });
 });

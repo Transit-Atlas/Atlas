@@ -10,7 +10,7 @@ import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
 import { routeStopsHereThen } from '../../../../shared/stopRoutePeriods';
 import { FEATURES } from '../../../../shared/config';
 import { openStop, stopCardReader, type StopCard } from '../../../../shared/stopCard';
-import { stopCardAgencies } from '../../../../shared/stopRoutes';
+import { stopCardAgencies } from '../../../../shared/stopCardAgencies';
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
 import type { AgencyStopEdges } from '../../../../shared/stopEdges';
 import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
