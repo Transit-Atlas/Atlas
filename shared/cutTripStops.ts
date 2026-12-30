@@ -2,7 +2,8 @@
  * CIV-7449 (Strategy, 2026-12-27): the lines, by name, whose words stay the route card's because the build leaves out trips that leave the stop. Niagara's
  * cleanup (sanitizeNrtFeed) takes every trip of three stops or fewer off the 209 and 216, and those are the only ones that leave these three stops at
  * some hours: the 209 leaves Montrose Rd & Thorold Stone Rd at 7:07 and 8:07 PM on Saturdays, and its line would go.
- * REMOVE this file, its call in noNumberLines.ts and its rows in scripts/audit/codeExceptions.ts when CIV-7277 step 3.1 counts these stops' own trips.
+ * CIV-7591: the wait of a line that has one stays too, as the build sees only the buses that end there (CIV-7949 ends this).
+ * REMOVE this file, its calls in noNumberLines.ts and stopLeavingValues.ts and its rows in scripts/audit/codeExceptions.ts when CIV-7277 step 3.1 counts these stops' own trips.
  */
 export const CUT_TRIP_STOPS: ReadonlySet<string> = new Set([
   'niagara::209|3071', // until CIV-7277 step 3.1
