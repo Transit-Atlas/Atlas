@@ -1,10 +1,11 @@
 /**
  * CIV-7566 (Strategy, 2026-12-25; Ryan's December 11 pick on CIV-4883, one evenness test everywhere): a stop card line whose buses don't come evenly never
- * says one number. It gives the usual wait to the longest one, as the stop's combined figure does (#1667), or its trips where it has under four buses or the range rule shows none.
+ * says one number. It gives the usual wait to the longest one, as the stop's combined figure does (#1667), or its trips where it has under four buses, or where the range rule shows none and its longest wait is a long one beside its number.
  */
 import type { TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { frequencyShown } from './frequencyDisplay';
+import { isLongWait } from './oneLongWait';
 import { stopRowHeadway, stopRowRangeLow, type StopBranch } from './stopRowFigures';
 import type { UnevenAtStop, UnevenFill } from './unevenStops';
 
@@ -40,7 +41,11 @@ export function testStopRows(rows: Iterable<StopBranch & UnevenMarks>, period: P
     // Never faster than the number it had.
     const low = Math.max(mark.low, Math.round(shown)), { longest } = mark;
     // Where the shared range rule shows none (Brampton 20, weekday midday: 25 and 255), the longest wait alone would be no frequency either, so its trips show.
-    row.uneven = mark.low > 0 && frequencyShown(low, longest)?.top != null ? { low, longest } : 'no number';
+    if (mark.low > 0 && frequencyShown(low, longest)?.top != null) { row.uneven = { low, longest }; continue; }
+    // A range is refused too where its ends are close or its low end is a very frequent one. With four or more buses the line then keeps its number, unless its
+    // longest wait is a long one beside it (Strategy, 2026-12-30: NJ Transit 128 at 3108, weekday 6–9 AM, "every 2" with waits up to 7, never "90 trips").
+    if (mark.low > 0 && !isLongWait(longest, Math.round(shown))) continue;
+    row.uneven = 'no number';
   }
 }
 
