@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearbyRouteClosestStops } from '../stopHub';
+import { nearbyRouteClosestStops } from '../nearbyRouteClosestStops';
 
 const stop = (stopId: string, stopName: string, lat: number, lon: number, routeIds: string[]): GeoJSON.Feature => ({
   type: 'Feature',

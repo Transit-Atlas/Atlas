@@ -402,5 +402,5 @@ export const AGENCY_LIST_FILES: ReadonlySet<string> = new Set([
   "src/utils/contextLayer.ts",
   "shared/historyYearMap.ts",
   "src/utils/searchResults.ts",
-  "src/utils/stopHub.ts",
+  "shared/stopHub.ts",
 ]);

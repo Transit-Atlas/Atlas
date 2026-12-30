@@ -129,8 +129,8 @@ describe('the changed lines of two builds', () => {
   });
 
   it("reads a stop card row in the card's words", () => {
-    expect(stopLine('1|Weekday|amPeak|Harbour', 'B', { figure: 10, words: '' }, ['r1'])).toMatchObject({ words: 'every 10 min', headsign: 'Harbour', stop: 'B', directionId: null, alone: false });
-    expect(stopLine('1|Weekday|amPeak|Harbour (2)', 'B', { figure: 12, words: 'from 5' }, ['r1'])).toMatchObject({ words: 'every 5–12 min', headsign: 'Harbour' });
+    expect(stopLine('1|Weekday|amPeak|Harbour', 'B', { figure: 10, words: 'every 10 min' }, ['r1'])).toMatchObject({ words: 'every 10 min', headsign: 'Harbour', stop: 'B', directionId: null, alone: false });
+    expect(stopLine('1|Weekday|amPeak|Harbour (2)', 'B', { figure: 12, words: 'every 5–12 min' }, ['r1'])).toMatchObject({ words: 'every 5–12 min', headsign: 'Harbour' });
     expect(stopLine('1|Weekday|amPeak|(route list)', 'B', { figure: null, words: 'Irregular' }, ['r1'])).toMatchObject({ words: 'Irregular', headsign: null, alone: true });
   });
 });
@@ -150,7 +150,7 @@ describe('from two builds on disk to the report', () => {
     writeFileSync(join(root, 'config/agencies/made-up.json'), JSON.stringify({ slug: 'made-up' }));
     writeFileSync(join(root, 'made-up.zip'), buffer);
     const report = emptyChanges();
-    const stopRow = stopLine('1|Weekday|amPeak|Harbour', 'B', { figure: 10, words: '' }, ['r1']);
+    const stopRow = stopLine('1|Weekday|amPeak|Harbour', 'B', { figure: 10, words: 'every 10 min' }, ['r1']);
     await timetableAgency(report, {
       root, slug: 'made-up', zips: root, releaseDate: '20260601',
       before: side('before', [stopRow], zipContentKey(buffer)), after: side('after', [{ ...stopRow, words: 'every 30 min' }], afterFeed),

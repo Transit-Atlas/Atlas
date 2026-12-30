@@ -28,7 +28,9 @@ const list = (text: string) => text.split(/, | and /);
 const NUMBER = String.raw`\d+(?:\.\d+)?`;
 
 export function readWords(words: string): Claim | null {
-  let text = words.replace(/\u2060/g, '').replace(/\u00a0/g, ' ').trim().replace(/ on part of the route$/, '');
+  let text = words.replace(/\u2060/g, '').replace(/\u00a0/g, ' ').trim().replace(/ on part of the route$/, '')
+    // A clock time Atlas worked out ("until about 7:10 AM", CIV-6221) is judged as the time it names.
+    .replace(/\babout (?=\d{1,2}(:\d{2})?(–\d| ?[AP]M))/g, '');
   if (/^(irregular|limited|runs irregularly( overnight)?)$/i.test(text)) return { kind: 'irregular' };
   if (/^no data for this period$/i.test(text)) return { kind: 'noFigure' };
   if (/^no trips$/i.test(text)) return { kind: 'noTrips' };
