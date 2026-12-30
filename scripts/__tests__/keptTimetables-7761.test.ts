@@ -10,7 +10,7 @@ import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
 import { CHAT_JOB_READS, jobReadsText, plainRange, publicName } from '../ops/cloudJobData';
 import { publicTimetableSlugs } from '../ops/publicTimetables';
-import { LIST_AFTER, type Part, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, TIMETABLES, TIMETABLES_AFTER } from '../ops/releaseCopy';
+import { DRY_RUN_FILES, LIST_AFTER, type Part, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, TIMETABLES, TIMETABLES_AFTER } from '../ops/releaseCopy';
 import { isTileFile, tileFiles, TILES_AFTER } from '../ops/tileFiles';
 
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
@@ -191,7 +191,8 @@ describe("a release's agency files (CIV-7761)", () => {
   it('are listed by one job, and later jobs use its list', async () => {
     const b = bucket(), first = job(b);
     await first.all(routes);
-    expect(first.asked).toEqual([SHARED_FILES]);
+    // A dry run's whole copy first, then what cloud jobs left (CIV-7773).
+    expect(first.asked).toEqual([DRY_RUN_FILES, SHARED_FILES]);
     const second = job(b, [first.dir]), before = b.lists;
     expect(await second.all(routes)).toEqual(right(b, routes));
     expect(b.lists).toBe(before);

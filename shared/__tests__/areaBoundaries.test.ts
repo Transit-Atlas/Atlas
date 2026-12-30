@@ -35,9 +35,21 @@ describe('area boundaries (CIV-274)', () => {
     const chain: Array<[number, number]> = [0, 1, 2].map(i => [-123.1 + i * 0.00275, 49.26]);
     expect(areasForStops(chain, coast)).toEqual(['vancouver']);
     expect(areasForStops([chain[1], chain[0], chain[2]], coast)).toEqual(['vancouver']);
-    expect(areasForStops([chain[0], chain[1]], coast)).toEqual([]);
+    expect(areasForStops([chain[0], chain[1], [-123.5, 48.85]], coast)).toEqual([]);
     // Bus stops about 300 m apart along a street are separate places.
     expect(areasForStops([[-123.1, 49.26], [-123.096, 49.26]], coast)).toEqual(['vancouver']);
+  });
+  it('counts a route with every stop inside, however short it is (CIV-7939)', () => {
+    const area: AreaBoundaries = { pittsburgh: { bbox: [40, -80.5, 41, -79.5], polygons: [[square(-80.5, 40, -79.5, 41)]] } };
+    expect(areasForStops([[-80.01803, 40.44013], [-80.01947, 40.43851]], area)).toEqual(['pittsburgh']); // Duquesne Incline
+    expect(areasForStops([[-80.0061, 40.43137], [-80.0049, 40.43256]], area)).toEqual(['pittsburgh']); // Monongahela Incline
+    // One stop, even listed twice at the same point, stays out.
+    expect(areasForStops([[-80.0061, 40.43137]], area)).toEqual([]);
+    expect(areasForStops([[-80.0061, 40.43137], [-80.0061, 40.43137]], area)).toEqual([]);
+    expect(areasForStops([], area)).toEqual([]);
+    // A ferry with two berths at Horseshoe Bay and its other end outside the area only touches it.
+    const coast: AreaBoundaries = { vancouver: { bbox: [48.9, -123.4, 49.5, -122.4], polygons: [[square(-123.4, 48.9, -122.4, 49.5)]] } };
+    expect(areasForStops([[-123.27251, 49.37401], [-123.27161, 49.37599], [-123.95, 49.19]], coast)).toEqual([]);
   });
 });
 
