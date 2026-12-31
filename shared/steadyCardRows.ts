@@ -66,8 +66,9 @@ type Feature = { geometry?: { type?: string } | null; properties?: Record<string
 
 /**
  * The version of the saved marks. Raise it when a change removes a steady number or makes one longer: the old number would
- * overstate service, and a new version makes every reader work the marks out again until the next refresh. Any other difference
- * waits for the refresh. The all-agency dry run fails when this was needed and not done (scripts/audit/savedMarksCheck.ts).
+ * overstate service, and a new version makes every reader work the marks out again until the next refresh, except the map tiles,
+ * which keep the old ones until then. Any other difference waits for the refresh. The all-agency dry run fails when this was
+ * needed and not done (scripts/audit/savedMarksCheck.ts).
  */
 export const CARD_MARKS_VERSION = 1;
 

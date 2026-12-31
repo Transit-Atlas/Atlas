@@ -38,9 +38,9 @@ import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { agencyFileKey, TIMETABLE_SUFFIX } from '../../shared/agencyReuse';
 import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../../shared/releaseTimetable';
 import { DEFAULT_R2_PUBLIC_URL, releaseMcpPrefix } from '../../shared/rules/paths';
-import { forgetSavedMarks } from '../../shared/steadyCardRows';
 import { changesSummary, changesText, emptyChanges, judgedNothing } from './card-timetable/changes';
 import { timetableAgency } from './card-compare/timetableRun';
+import { withoutSavedMarks } from './savedMarksCheck';
 import { compareOutputs, emptyTally, excerpt, failures, KINDS, sortNoFile, type Kind, type Line, type Tally } from './card-compare/diffOutputs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -115,13 +115,6 @@ let slugs = opt('--agencies')?.split(',') ?? (JSON.parse(local('index.json')) as
 const shard = opt('--shard')?.split('/').map(Number);
 if (shard) slugs = slugs.filter((_s, i) => i % shard[1] === shard[0]);
 
-/** CIV-7730: or both sides would read the release's saved marks, and a change to the code behind them would not show. */
-function withoutSavedMarks(body: string): string {
-  const file = JSON.parse(body) as GeoJSON.FeatureCollection;
-  forgetSavedMarks(file.features);
-  return JSON.stringify(file);
-}
-
 /** Downloads one agency's files once; false where the release has no route file for it. */
 async function fetchAgency(slug: string): Promise<boolean> {
   const files: Array<[string, string]> = [
@@ -172,7 +165,7 @@ function changedData(dir: string, batch: string[]): string[] {
   return batch.filter(slug => {
     const from = resolve(changeData!);
     if (!existsSync(join(from, `${slug}.json`))) { skipped.push(`${slug} (not in --change-data)`); return false; }
-    cpSync(join(from, `${slug}.json`), join(dir, `${slug}.json`));
+    writeFileSync(join(dir, `${slug}.json`), withoutSavedMarks(readFileSync(join(from, `${slug}.json`), 'utf8')));
     const edges = [join(from, `${slug}-stop-edges.json`), join(from, 'stop-edges', `${slug}-stop-edges.json`)].find(f => existsSync(f));
     // A side read without the stop edges the other has would differ for that alone.
     if (!edges && existsSync(join(dataDir, `${slug}-stop-edges.json`))) { skipped.push(`${slug} (no stop edges in --change-data)`); return false; }

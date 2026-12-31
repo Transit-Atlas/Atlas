@@ -10,7 +10,8 @@ import { CARD_MARKS_VERSION, forgetSavedMarks } from '../../shared/steadyCardRow
 import translink410 from '../../shared/__tests__/fixtures/translink-410-weekday.json';
 import cta35 from '../../shared/__tests__/fixtures/cta-35-weekday.json';
 import { saveCardMarks } from '../saveCardMarks';
-import { marksVerdict, marksVersionOf, overstatedMarks } from '../../scripts/audit/savedMarksCheck';
+import { compareAgencySides, compareSides, type Side } from '../../scripts/audit/compare-dry-runs';
+import { marksVerdict, marksVersionOf, overstatedMarks, withoutSavedMarks } from '../../scripts/audit/savedMarksCheck';
 
 type Props = Record<string, unknown>;
 type F = { geometry: { type: string }; properties: Props };
@@ -72,8 +73,12 @@ describe('CIV-7730: marks saved with the release', () => {
   it('the build works them out afresh, whatever the file came with', () => {
     const features = saved();
     steady(features).midday = 20;
+    // And a mark on a line that should have none is dropped, not kept.
+    const none = features.find(f => f.geometry.type === 'LineString' && !f.properties.steadyRowHeadwayByPeriod && !f.properties.partPeriodLineByPeriod)!;
+    Object.assign(none.properties, { steadyRowHeadwayByPeriod: { midday: 5 }, partPeriodLineByPeriod: { midday: true } });
     saveCardMarks(features);
     expect(steady(features).midday).toBe(15);
+    expect(marksOf(features)).toEqual(marksOf(saved()));
   });
 
   it('survive the split into day files, read with the shared file or alone', () => {
@@ -122,6 +127,22 @@ describe('CIV-7730: a change that would leave overstated numbers on the cards fa
     expect(overstatedMarks('translink', features)).toEqual([expect.stringMatching(/every 10 min -> every 15 min$/)]);
   });
 
+  it('the comparison itself collects them, at each agency and over all of them', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'marks-7730-'));
+    const side = (name: string, features: F[]): Side => {
+      const file = join(dir, `${name}.json`);
+      writeFileSync(file, JSON.stringify({ type: 'FeatureCollection', features }));
+      return { dir, agencies: new Map([['translink', file]]), stopsMeta: new Map(), stopEdges: new Map(), sections: new Map(), stretches: new Map(), periodFigures: null, tripsSummary: null, report: null, flags: [], settingsDir: null };
+    };
+    const old = saved();
+    steady(old).midday = 10;
+    const base = side('base', old), change = side('change', saved()), row = [expect.stringMatching(/every 10 min -> every 15 min$/)];
+    expect(compareAgencySides('translink', base, change, undefined, undefined, undefined, 1).overstated).toEqual(row);
+    expect(compareSides(base, change, undefined, undefined, undefined, undefined, 1).overstated).toEqual(row);
+    expect(compareSides(base, change).overstated).toEqual([]);
+    rmSync(dir, { recursive: true });
+  });
+
   it('fails only when the version was not raised', () => {
     expect(marksVerdict(['a row'], 1, 1)).toMatchObject({ fails: true, note: expect.stringContaining('a row') });
     expect(marksVerdict(['a row'], 1, 2)).toMatchObject({ fails: false, note: expect.stringContaining('a row') });
@@ -146,7 +167,15 @@ describe('CIV-7730: a change that would leave overstated numbers on the cards fa
   });
 
   it('audits that compare two versions of the code ignore saved marks', () => {
-    for (const file of ['scripts/audit/map-unmoved.ts', 'scripts/audit/card-compare.ts', 'scripts/audit/audit-card-text.ts']) expect(readFileSync(file, 'utf8')).toContain('forgetSavedMarks(');
+    for (const file of ['scripts/audit/map-unmoved.ts', 'scripts/audit/audit-card-text.ts']) expect(readFileSync(file, 'utf8')).toMatch(/^\s+forgetSavedMarks\(/m);
+    // card-compare writes an agency's file in two places, the release's and --change-data's, and neither as it came.
+    const compare = readFileSync('scripts/audit/card-compare.ts', 'utf8');
+    expect(compare).toContain("name === `${slug}.json` ? withoutSavedMarks(body) : body");
+    expect(compare).toContain("writeFileSync(join(dir, `${slug}.json`), withoutSavedMarks(readFileSync(join(from, `${slug}.json`), 'utf8')))");
+    const planted = saved();
+    steady(planted).midday = 5;
+    expect(steady(loaded(structuredClone(planted))).midday).toBe(5);
+    expect(steady(loaded((JSON.parse(withoutSavedMarks(JSON.stringify({ features: planted }))) as { features: F[] }).features)).midday).toBe(15);
     const features = saved();
     forgetSavedMarks(features);
     expect(features.some(f => 'cardMarksVersion' in f.properties)).toBe(false);

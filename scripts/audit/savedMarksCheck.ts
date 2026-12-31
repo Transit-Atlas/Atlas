@@ -16,6 +16,13 @@ import { CARD_MARKS_VERSION, forgetSavedMarks } from '../../shared/steadyCardRow
 type Feature = { properties?: Record<string, unknown> | null };
 type Steady = Partial<Record<PeriodKey, number>>;
 
+/** An agency file for comparing two versions of the code: or each side would read the marks saved in it, and a change to the code behind them would not show. */
+export function withoutSavedMarks(body: string): string {
+  const file = JSON.parse(body) as { features: Feature[] };
+  forgetSavedMarks(file.features);
+  return JSON.stringify(file);
+}
+
 /** The version a checkout saves its marks under; null where it saves none, so nothing out there can be out of date. */
 export function marksVersionOf(checkout: string): number | null {
   const file = resolve(checkout, 'shared/steadyCardRows.ts');
