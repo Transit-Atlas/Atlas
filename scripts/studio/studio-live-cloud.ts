@@ -319,8 +319,9 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
       daysListed += old.length - saved.size;
       const minutesIn = async (folders: string[]) => serviceDayMinutes((await Promise.all(folders.map(d => recordedSlots(slug, d, async prefix => (await listKeys(prefix, LIVE_V2_BUCKET)).map(key => ({ key, size: 0 })), s3ArchiveDayStore(s3, PRIVATE).getV2, dayLists)))).flat().map(o => o.key), timeZone, serviceDayEndHour, lastDay);
       minutesBySlug.set(slug, withSavedMinutes(await minutesIn(watchFolders(lastDay, saved)), saved));
-      // A dry run lists a few feeds' saved days after all, to show the saved minutes are what a listing gives.
-      if (dryRun && saved.size && feedsRelisted < WATCH_FEEDS_RELISTED) {
+      // A few feeds' saved days are listed after all, to show the saved minutes are what a listing gives. Not only in a dry run: its keys
+      // can't read the private bucket, so it finds none saved. From January 11, 2027 no day needs a listing and this does nothing.
+      if (saved.size && feedsRelisted < WATCH_FEEDS_RELISTED) {
         feedsRelisted++;
         const listed = await minutesIn(watchFolders(lastDay));
         for (const [day, minutes] of saved) { savedChecked++; if ((listed.get(day) ?? 0) !== minutes) savedWrong++; }
@@ -379,7 +380,7 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
     writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
   }
   console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files. Days before slot files: ${daysSaved} from saved minutes, ${daysListed} listed.`);
-  if (dryRun) console.log(`Dry run: ${savedChecked} saved days listed again for ${feedsRelisted} feeds; ${savedWrong} differ.`);
+  console.log(`Saved minutes checked: ${savedChecked} saved days listed again for ${feedsRelisted} feeds; ${savedWrong} differ.`);
 }
 
 /** An agency's files as the joined ones hold them: compressed one by one when the switch says so (CIV-7760). */
