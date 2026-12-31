@@ -46,7 +46,9 @@ describe('a route with no current schedule (CIV-7489)', () => {
     expect(h.comparison.to.says).toMatch(/^Atlas has no weekday figures.*it has Sunday figures.*The last schedule Atlas has for it is from September 2019\.$/);
     const saturday = async () => await routeHistory(agency, '72', 'Saturday', { from_date: 2016, to_date: 'now' }) as any;
     expect((await saturday()).comparison.to.says).toMatch(/^Atlas has no Saturday figures.*it has Sunday figures.*The last schedule Atlas has for it is from September 2019\.$/);
-    expect((await saturday()).noCurrentSchedule).toMatch(/never to now, and don't say the route has ended\.$/);
+    const ending = (service: string) => ` Say this first. Give any change up to that date, never to now. Don't say the route or its ${service} service has ended: some routes run on a day for only part of the year.`;
+    expect((await saturday()).noCurrentSchedule).toBe((await saturday()).comparison.to.says + ending('Saturday'));
+    expect(h.noCurrentSchedule).toBe(h.comparison.to.says + ending('weekday'));
     days.Saturday = [['9', '72', 'Pembina']]; useStore(store);
     expect((await saturday()).noCurrentSchedule).toBeUndefined();
   });
