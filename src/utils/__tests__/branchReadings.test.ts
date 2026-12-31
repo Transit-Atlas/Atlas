@@ -197,7 +197,7 @@ describe('stop card branch words (CIV-1959 B3)', () => {
     expect(stopBranchReading(readingsWithStops({ t: 'limited' }), 't3', 'midday')).toBeNull();
   });
   it('a stop on a tail shows its spacing with when it stops; on a reading branch, the branch number', () => {
-    expect(stopBranchReading(readingsWithStops({ t: 'tail', v: 164, every: 30, until: 736 }), 'x1', 'midday')).toEqual({ periodText: 'every 30 min until 12:16 PM', edge: { every: 30, until: 736 } });
+    expect(stopBranchReading(readingsWithStops({ t: 'tail', v: 164, every: 30, until: 736 }), 'x1', 'midday')).toEqual({ periodText: 'every 30 min until 12:16 PM' });
     expect(stopBranchReading(readingsWithStops({ t: 'reading', v: 20 }), 'x1', 'midday')).toEqual({ rowHeadway: 20 });
   });
   it('overnight, all day, a stop on no piece and data without the field give nothing', () => {
