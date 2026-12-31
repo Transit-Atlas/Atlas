@@ -30,7 +30,7 @@ import { dropMarkedTimes } from './stopMarkedTimes';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, stopOwnTripsFigure, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
 import { dropWaitsOfFewBuses, type StationOfStop } from './stopFewBuses';
-import { edgeOfWords, isOffPace, lateStartInstead, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
+import { estimatedMinutesOfWords, isOffPace, lateStartInstead, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
@@ -524,8 +524,8 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       const shown = leavesHere != null ? leavingEdge && periodEdgeText(leavingEdge) : atStopEdge && !marked ? periodEdgeText(atStopEdge) : words ?? ownEdgeWords;
       // CIV-7605: a slow start left out never leaves the number alone where this row's buses start late here (NJ Transit 113, weekday PM peak).
       const lateStart = shown == null && !overnight ? lateStartInstead(offPace, leavesHere != null ? [leavingOwn && periodEdgeText(leavingOwn)] : [periodText, readOwnEdge, stopEdge && periodEdgeText(stopEdge), rowEdge && periodEdgeText(rowEdge)]) : undefined;
-      const wordsEdge = shown != null && !overnight ? edgeOfWords(stopRow, period, matchingStopId, shown, leavingEdge ?? (marked ? undefined : atStopEdge)) : undefined;
-      const shownWords = shown != null ? { periodText: shown, ...(wordsEdge ? { wordsEdge } : {}), ...(wordsEdge?.est?.length ? { estimatedMinutes: wordsEdge.est } : {}) } : {};
+      const shownEst = shown != null && !overnight ? estimatedMinutesOfWords(stopRow, period, matchingStopId, shown, leavingEdge ?? (marked ? undefined : atStopEdge)) : undefined;
+      const shownWords = shown != null ? { periodText: shown, ...(shownEst ? { estimatedMinutes: shownEst } : {}) } : {};
       const existing = entry.branches.get(branchKey);
       read.add(p);
       const patterns = (existing?.patterns ?? 0) + 1;
@@ -559,7 +559,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
           // The card's Overnight row has no part-period words (DECISIONS 2026-10-31), so neither does the stop's.
           // CIV-4437: the stop's own first / last bus where the stop-edges file has it; else CIV-4430's rule (words above).
           ...(!overnight && (leavingEdge ?? words ?? periodText ?? ownEdgeWords ?? atStopEdge) ? shownWords : {}),
-          ...(lateStart === 'trips' ? { startsLate: true as const } : lateStart ? { periodText: periodEdgeText(lateStart), wordsEdge: lateStart, ...(lateStart.est?.length ? { estimatedMinutes: lateStart.est } : {}) } : {}),
+          ...(lateStart === 'trips' ? { startsLate: true as const } : lateStart ? { periodText: periodEdgeText(lateStart), ...(lateStart.est?.length ? { estimatedMinutes: lateStart.est } : {}) } : {}),
           ...(onePathEdge && atStopEdge ? { onePathWords: true as const } : {}),
           ...(words && leavesHere == null && !overnight && rowRuleWords(trips) == null && lastStopEdgeText(p, period) == null ? { poolsWithWords: true as const } : {}),
           ...(ownEdge && leavesHere == null ? { ownEdge } : {}),
