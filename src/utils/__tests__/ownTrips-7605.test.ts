@@ -86,7 +86,7 @@ describe('a line that keeps the site\'s words, by name (KEPT_PACE_LINES)', () =>
     ]).toEqual(Array(7).fill(false));
   });
   it('drops the change of pace everywhere else, and keeps it there', () => {
-    const lines = (stop: string) => card('146', 'pmPeak', [{ headsign: 'Marine Drive & Wilson', buses: '15:11 15:31 17:19 17:33' }], [], { slug: 'cta', dir: 1, stops: [stop] })['Marine Drive & Wilson'];
+    const lines = (stop: string) => card('146', 'pmPeak', [{ headsign: 'Marine Drive & Wilson', buses: '15:11 16:31 17:19 18:33' }], [], { slug: 'cta', dir: 1, stops: [stop] })['Marine Drive & Wilson'];
     expect(lines('S')).toMatch(/^4 trips from/);
     expect(lines('2355')).not.toMatch(/trips/);
   });
