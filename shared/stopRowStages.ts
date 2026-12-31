@@ -144,7 +144,7 @@ export function hidesNightBuses(b: Pick<Branch, 'directionId' | 'nightsElsewhere
  * CIV-7626, CIV-7567: never a row whose own buses are counted here and none leave (CTA 24, 53, 60: "Irregular"). Returns the routes that lost their
  * last row this way, each with the rows it would have kept: none where the card wouldn't have listed it (Wichita 77).
  */
-export function dropUnservedRows(routeMap: RouteMap, period: TimePeriod, heads: RouteHeads): RouteMap {
+export function dropUnservedRows(routeMap: RouteMap, period: TimePeriod, heads: RouteHeads, countEveryBus: (name: string, slug: string, left: Branch[]) => boolean): RouteMap {
   const dropped: RouteMap = new Map();
   const directionLine = (list: Branch[]) => (list.length > 1 ? stopRouteLineHeadway(list as StopBranch[], period) : null);
   const routeLine = (list: Branch[]) => (list.length > 0 ? stopRouteLineHeadway(list as StopBranch[], period) : null);
@@ -163,7 +163,9 @@ export function dropUnservedRows(routeMap: RouteMap, period: TimePeriod, heads: 
     const had = hasOwnRow(), asDrawn = new Map(entry.branches);
     const idle = [...entry.branches].filter(([, b]) => b.served === 0 && b.noBus), left = [...entry.branches.values()].filter(b => b.served !== 0 || !b.noBus);
     for (const [key, b] of idle) {
-      if (hidesNightBuses(b, left)) b.served = b.listed;
+      const slug = b.rKey.split('::')[0];
+      // By day a line stays as it was unless the lines left count every bus that leaves (TriMet 100 at 9833, weekday late evening).
+      if (period === 'overnight' ? hidesNightBuses(b, left) : !countEveryBus(name, slug, left.filter(x => x.rKey.startsWith(`${slug}::`)))) b.served = b.listed;
       else entry.branches.delete(key);
     }
     if (entry.branches.size === 0 && asDrawn.size > 0) {

@@ -14,6 +14,7 @@ import { lonLatPoint, type LatLon } from './geoDistance';
 import { lineEndOf, rowEndStopId, rowLoopsBackTo, withStationStops } from './rowEndStop';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
+import { linesCountEveryBus } from './idleStopRows';
 import { dropRowsThatOnlyEnd, endsOnlyAtStation } from './endOnlyStationLines';
 import { noTripsInPeriod } from './stopRoutePeriods';
 import { totalDepartures } from './combinedService';
@@ -729,7 +730,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   // CIV-1959 B3 (BRANCH_READINGS_ENABLED): a stop on a branch shows its own piece, never the trunk's figure.
   if (branchReadings && period !== 'all') applyBranchReadings(routeMap, directionFeaturesByKey, period);
   poolOneDestinationRows(routeMap, headsignsAtStop, period);
-  const dropped = dropUnservedRows(routeMap, period, heads);
+  const dropped = dropUnservedRows(routeMap, period, heads, (name, slug, left) => period !== 'all' && linesCountEveryBus(name, slug, left, { siblingIdsByAgency, routesByAgency, leavingByAgency, layers, day: day as DayType, period }));
   // CIV-7567: a line read from another night's lone trips stays as it was where it is all that shows a night bus (Strategy, 2026-12-30).
   const settled = new Map([...routeMap].map(([name, entry]) => [name, [...entry.branches.values()]]));
   for (const trips of idleLone.values()) {
