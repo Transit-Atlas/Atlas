@@ -4,9 +4,8 @@ import type { PeriodKey } from './config';
 import { keptRowWords } from './keptRowWords';
 import { noNumberRowLabel } from './noticeCopy';
 import { rowBoardsAt } from './ownDepartures';
-import { edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { MINUTES_PER_DAY } from './rules/periods';
-import { MIN_SCHEDULE_DEPARTURES, TWO_BUS_WAIT_TOLERANCE_MIN } from './rules/frequency';
+import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { loneEdgeRange } from './stopEdgeWords';
 import type { StopPeriodEdge } from './stopEdges';
 import { leavingWhereOthersEnd } from './stopLeavingValues';
@@ -115,16 +114,12 @@ export function unshownBusesHere(rows: readonly ShapeProperties[], stops: readon
   }));
 }
 
-/** "every N min from X" or "until X", with no other wait named. */
-const isPlainEdge = (edge: PeriodEdge | undefined): edge is PeriodEdge => edgeHasTimes(edge) && edge.before == null && edge.then == null;
-
 /**
- * Whether the row's wait comes off: 1 or 2 of its buses leave here. Two keep it where it has a "from" or "until" time and is their own
- * wait (CIV-4873, Ryan, 2026-12-09, "1"). With none leaving, or none saved, the row stays as it is (CIV-7449).
+ * Whether the row's wait comes off: 1 or 2 of its buses leave here, whatever "from" or "until" time its words have (Strategy, 2026-12-31, under
+ * CIV-7192: CIV-4873's exception is for route cards). With none leaving, or none saved, the row stays as it is (CIV-7449).
  */
-export function tooFewForWait(saved: StopPeriodEdge | null, published: number | null, wordsEdge: PeriodEdge | undefined): saved is StopPeriodEdge {
-  if (!saved || saved[2] >= MIN_SCHEDULE_DEPARTURES || (published ?? 0) >= MIN_SCHEDULE_DEPARTURES) return false;
-  return !(saved[2] === 2 && isPlainEdge(wordsEdge) && Math.abs(wordsEdge.every - (saved[1] - saved[0])) <= TWO_BUS_WAIT_TOLERANCE_MIN);
+export function tooFewForWait(saved: StopPeriodEdge | null, published: number | null): saved is StopPeriodEdge {
+  return saved != null && saved[2] < MIN_SCHEDULE_DEPARTURES && (published ?? 0) < MIN_SCHEDULE_DEPARTURES;
 }
 
 /** The row with no wait: its trips and their hours, `trips` where given, else as it had them (tripsText). The route's own line at the stop still reads the row as it was. */
@@ -163,7 +158,7 @@ export function stopsCountedOnce(stopIds: ReadonlySet<string>, stations: Station
  * CIV-7593: last of all, whatever gave a row its words: where only 1 or 2 of its buses leave here in the period it gives its trips and hours,
  * no wait. Never overnight, whose number is the route's Night Service one (CIV-1764).
  */
-export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; headsign: string | null; wordsEdge?: PeriodEdge }>(routeMap: ReadonlyMap<string, { agencySlug: string; branches: Map<string, B> }>, c: { layers: Record<string, GeoJSON.FeatureCollection>; siblingIdsByAgency: Record<string, Set<string>>; stationsByAgency?: Record<string, StationOfStop>; directionFeaturesByKey: Map<string, ShapeProperties[]>; lone: Map<string, { minutes: Set<number> }>; period: TimePeriod }): void {
+export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; headsign: string | null }>(routeMap: ReadonlyMap<string, { agencySlug: string; branches: Map<string, B> }>, c: { layers: Record<string, GeoJSON.FeatureCollection>; siblingIdsByAgency: Record<string, Set<string>>; stationsByAgency?: Record<string, StationOfStop>; directionFeaturesByKey: Map<string, ShapeProperties[]>; lone: Map<string, { minutes: Set<number> }>; period: TimePeriod }): void {
   const { period } = c, noNumberWord = noNumberRowLabel({ nightView: false });
   if (period === 'all' || period === 'overnight') return;
   const stopsBySlug = new Map<string, { cardStops: ReadonlySet<string>; stops: string[][] }>();
@@ -183,7 +178,7 @@ export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; hea
       // A lone bus listed only at a platform of the station, never among the card's own (Rock Region 13 to River Cities at 1_12575, Sunday PM peak: 3:39 and a lone 4:28).
       const atPlatforms = loneAtPlatforms(rows, cardStops, c.siblingIdsByAgency[slug], period as PeriodKey);
       const published = mostBusesHere(rows, stops, period as PeriodKey, new Set([...c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes ?? [], ...atPlatforms]));
-      if (!tooFewForWait(saved, published, b.periodText ? b.wordsEdge : undefined)) continue;
+      if (!tooFewForWait(saved, published)) continue;
       // Buses under a sign that has no line on this card count with the ones that do, as the build counts a place with no line at the stop (CapMetro 7
       // at stop 553, weekday late: 1 bus says "William Cannon SB" and 3 the same place misspelt, so "1 trip" would hide three).
       const unshown = (c.directionFeaturesByKey.get(b.dirKey) ?? []).filter(p => !shown.has(`${b.dirKey}::${p.headsign ?? ''}`));

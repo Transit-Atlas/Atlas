@@ -16,7 +16,7 @@ import { stopPeriodFigure, stopRowHeadway, stopRowNumber, stopRowRangeLow, stopR
 const TOWARD_MORE_OFTEN_BY = 0.8;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-export type Branch = { stopId?: string; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** The edge periodText is written from. */ wordsEdge?: PeriodEdge; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true; lineRow?: StopBranch };
+export type Branch = { stopId?: string; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true; lineRow?: StopBranch };
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 export type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
 
@@ -30,7 +30,6 @@ export function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
     for (const b of entry.branches.values()) {
       if (!b.ownEdge || b.served > 1 || b.periodText || stopRowHeadway(b, period) !== b.ownEdge.every || stopRowRangeLow(b, period) != null) continue;
       b.periodText = periodEdgeText(b.ownEdge);
-      b.wordsEdge = b.ownEdge;
       b.wordsAddTime = true;
       if (b.ownEdge.est?.length) b.estimatedMinutes = b.ownEdge.est;
     }
@@ -88,7 +87,7 @@ export function applyBranchReadings(routeMap: RouteMap, directionFeaturesByKey: 
       if (b.loneWhereRowEnds) continue;
       if (reading.ownTrips && b.tripsText != null && b.tripsText !== noNumberWord) { b.rowHeadway = null; delete b.periodText; delete b.poolsWithWords; continue; }
       if (b.onePathWords && reading.periodText !== noNumberWord) { b.rowHeadway = null; continue; }
-      if (reading.periodText != null) { b.periodText = reading.periodText; b.wordsEdge = reading.edge; b.rowHeadway = null; delete b.poolsWithWords; }
+      if (reading.periodText != null) { b.periodText = reading.periodText; b.rowHeadway = null; delete b.poolsWithWords; }
       else if (reading.rowHeadway != null && !b.ownTripsAtStop) b.rowHeadway = reading.rowHeadway;
     }
   }

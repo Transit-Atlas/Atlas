@@ -30,7 +30,7 @@ import { dropMarkedTimes } from './stopMarkedTimes';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
 import { dropWaitsOfFewBuses, type StationOfStop } from './stopFewBuses';
-import { edgeOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
+import { estimatedMinutesOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
@@ -535,8 +535,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       // CIV-7588: the slowdown left out was this row's words here, so the row had no number for the route's own line to be compared with.
       const slowdownWords = isOffPace(offPace, leavesHere != null ? leavingOwn && periodEdgeText(leavingOwn) : stopEdge ? periodEdgeText(stopEdge) : wordsHere ?? readOwnEdge);
       const shown = leavesHere != null ? leavingEdge && periodEdgeText(leavingEdge) : atStopEdge && !marked ? periodEdgeText(atStopEdge) : words ?? ownEdgeWords;
-      const wordsEdge = shown != null && !overnight ? edgeOfWords(stopRow, period, matchingStopId, shown, leavingEdge ?? (marked ? undefined : atStopEdge)) : undefined;
-      const shownWords = shown != null ? { periodText: shown, ...(wordsEdge ? { wordsEdge } : {}), ...(wordsEdge?.est?.length ? { estimatedMinutes: wordsEdge.est } : {}) } : {};
+      const shownEst = shown != null && !overnight ? estimatedMinutesOfWords(stopRow, period, matchingStopId, shown, leavingEdge ?? (marked ? undefined : atStopEdge)) : undefined, shownWords = shown != null ? { periodText: shown, ...(shownEst ? { estimatedMinutes: shownEst } : {}) } : {};
       const existing = entry.branches.get(branchKey);
       read.add(p);
       const patterns = (existing?.patterns ?? 0) + 1;
