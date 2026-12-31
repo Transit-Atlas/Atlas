@@ -40,7 +40,7 @@ import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { rescoreFeedQuality } from '../shared/feedQuality.js';
 import { applyOverrides, buildGateReport, formatGateSummary, gateRunId, unknownOverrideSlugs, writeGateReport, ALLOW_DROP_FLAG, type RegistryAgency } from './releaseDiff.js';
 import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, readRefreshLive, setGateRegistry } from './refresh/state.js';
-import { keptOnUnusualWeek, savedCopyReport } from './usualWeekAfterEnd.js';
+import { keptOnUnusualWeek, savedCopyDate, savedCopyLine, savedCopyReport } from './usualWeekAfterEnd.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { agencyFileUploads, refreshAgency } from './refresh/refreshAgency.js';
@@ -160,14 +160,14 @@ async function main() {
       }
       const heldStart = agency.heldFeedStart;
       const result = await refreshAgency(agency, manualBaseFareFor(fareOverrides, agency.slug, agency.fare), logger, allNightServiceRoutes);
-      const summary = result.summary;
+      const summary = result.summary, savedLine = savedCopyLine(agency.slug, result, agency.lastFeedCheckAt);
       if (result.processed) refreshedNightServiceAgencySlugs.add(agency.slug);
       if (result.stale) stale++;
       if (result.refused) refused.push(agency.slug);
       if (result.noUsableSource) noUsableSource.push(`${agency.slug}: ${result.noUsableSource}`);
-      else if (result.savedCopy) savedCopies.push(`${agency.slug}: ${result.savedCopy.reason}; ${result.savedCopy.ended ? 'the saved file ended' : 'the saved file runs to'} ${result.savedCopy.expiry ?? 'no end date'}, last checked ${agency.lastFeedCheckAt ?? 'unknown'} (${summary})`);
+      else if (savedLine) savedCopies.push(savedLine);
       // #2414: the source kind is this run's whenever some source was usable.
-      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(`${agency.slug}: timetable that started ${heldStart} (${summary})`);
+      else if (agency.lastFeedSourceKind === 'kept-copy' && !result.savedCopy) keptCopies.push(`${agency.slug}: timetable that started ${heldStart} (${summary})`);
       if (!result.processed && (result.stale || result.refused)) kept.push({ slug: agency.slug, why: summary });
       refreshStatuses[agency.slug] = result.processed ? 'processed' : result.stale ? 'stale' : result.refused ? 'refused' : 'unchanged';
       // CIV-533: a feed this run did not process (unchanged, stale, refused) keeps its measured rating,
@@ -211,11 +211,12 @@ async function main() {
       if (onHold.has(agency.slug)) return false;
       const night: NightServiceRouteEntry[] = [];
       let log = '';
-      const hold = holdOf(agency);
+      const hold = holdOf(agency), keepDate = savedCopyDate(agency);
       const result = await refreshAgency(agency, manualBaseFareFor(fareOverrides, agency.slug, agency.fare), { log: msg => { log += msg; } }, night, zip);
       console.log(`  ${agency.slug.padEnd(12)} ... built again for a route shown once (CIV-7517): ${result.summary}${log}`);
       if (!result.processed) return false;
       Object.assign(agency, hold);
+      keepDate();
       allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug), ...night);
       refreshedNightServiceAgencySlugs.add(agency.slug);
       if (result.hiddenRoutes) refreshedHiddenRoutes.set(agency.slug, result.hiddenRoutes);

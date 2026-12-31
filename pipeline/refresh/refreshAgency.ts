@@ -113,13 +113,15 @@ export async function refreshAgency(
         for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
         Object.assign(agency, before);
       }
-      // The status still says the download failed, and the last check is still the last time the agency's file was read.
-      agency.feedRefreshRetryCount = before.feedRefreshRetryCount;
-      markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });
-      if (before.lastFeedCheckAt === undefined) delete agency.lastFeedCheckAt;
-      else agency.lastFeedCheckAt = before.lastFeedCheckAt;
-      if (result.processed) keepAddedDate(agency, before.lastRefreshedAt);
-      if (result.processed || result.refused) return { ...result, savedCopy: { reason, ended: saved.ended, expiry: saved.expiry } };
+      if (result.processed || result.refused) {
+        // The status still says the download failed, and the last check is still the last time the agency's file was read.
+        agency.feedRefreshRetryCount = before.feedRefreshRetryCount;
+        markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });
+        if (before.lastFeedCheckAt === undefined) delete agency.lastFeedCheckAt;
+        else agency.lastFeedCheckAt = before.lastFeedCheckAt;
+        if (result.processed) keepAddedDate(agency, before.lastRefreshedAt);
+        return { ...result, savedCopy: { reason, ended: saved.ended, expiry: saved.expiry } };
+      }
     }
     markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });
     writeLog(`\n  [warn] refresh unavailable (${reason}) — retaining the last good artifact\n`);

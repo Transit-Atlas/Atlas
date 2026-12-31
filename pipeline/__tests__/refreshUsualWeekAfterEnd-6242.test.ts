@@ -118,6 +118,20 @@ it("a failed download on January 4 reads the map's own file from the archive, at
   expect(agency).toMatchObject({ lastFeedCheckAt: '20261228', feedObtainedAt: '20261228', expiredFeedCheckCount: 0, feedCheckProblem: 'download', feedRefreshStatus: 'stale', feedRefreshError: 'HTTP 503' });
 });
 
+it("a saved copy that changes nothing counts as one failed download, not two", async () => {
+  const agency = { slug: 'example', name: 'Example Transit', region: 'Michigan', feedUrl: 'https://example.com/gtfs.zip', center: [42.29, -83.73], timezone: 'America/Detroit' } as unknown as Parameters<typeof refreshAgency>[0];
+  const run = () => refreshAgency(agency, undefined as never, { log: () => {} } as never);
+  r2.feed = await feed();
+  at('2026-12-28');
+  await run();
+  r2.feed = null;
+  // The file ended the day before, and the week it ended in isn't over.
+  at('2027-01-03');
+  expect(await run()).toMatchObject({ stale: true, noUsableSource: 'HTTP 503' });
+  expect(agency.feedRefreshRetryCount).toBe(1);
+  expect(weekdayHeadways()).toEqual([120]);
+});
+
 // CIV-8073: the same where the file runs on (Savannah: its site answers with a bot check page, and its file runs to April).
 describe('a failed download on January 4 where the map\'s own file still runs', () => {
   const term = { calendar: ['spring,1,1,1,1,1,1,1,20270103,20270404'], end: '20270404' };

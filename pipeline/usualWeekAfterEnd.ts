@@ -8,6 +8,7 @@ import { isYmd } from '../shared/feedAvailability.js';
 import { mayHaveNewerFile, type NewerFile } from '../shared/mayHaveNewerFile.js';
 import { mondayOf } from './ordinaryService.js';
 import { r2NoWrite } from './r2.js';
+import { readUnusableFile } from './refreshMeta.js';
 
 export function restoresUsualWeek(opts: {
   /** The live map's `unusualWeek`. */
@@ -75,8 +76,8 @@ export async function savedLiveCopy(opts: {
     const { feedExpiry, feedVersion } = await opts.infoOf(buf);
     const expiry = isYmd(feedExpiry) ? feedExpiry : null, copy = { buf, expiry, version: feedVersion, key };
     if (expiry && expiry < todayYmd) return { ...copy, ended: true };
-    // A failed check alone says nothing of a newer file.
-    if (agency.refusedFeedSha256 || mayHaveNewerFile({ ...agency, feedCheckProblem: undefined })) return null;
+    // A failed download alone says nothing of a newer file.
+    if (agency.refusedFeedSha256 || readUnusableFile(agency) || mayHaveNewerFile({ ...agency, feedCheckProblem: undefined })) return null;
     if (!live.builtFeed || live.builtFeed !== opts.contentKeyOf(buf)) return null;
     // The map shows the week it was built in.
     const built = mapBuiltAt(agency)?.slice(0, 10).replace(/-/g, '');
@@ -102,6 +103,18 @@ export function keepAddedDate(agency: { lastRefreshedAt?: string | null; copyBui
   if (agency.lastRefreshedAt && agency.lastRefreshedAt > date) agency.copyBuiltAt = agency.lastRefreshedAt;
   agency.lastRefreshedAt = date;
   for (const match of [agency.sameSeasonMatch, agency.newPeriodMatch, agency.calendarSwitchMatch]) if (match) match.refreshedAt = date;
+}
+
+/** Read before a map just built from a saved copy is built once more (a route shown once, CIV-7517); called after it, its schedule still keeps its date. */
+export function savedCopyDate(agency: Parameters<typeof keepAddedDate>[0]): () => void {
+  const { copyBuiltAt, lastRefreshedAt } = agency;
+  return () => { if (copyBuiltAt) keepAddedDate(agency, lastRefreshedAt); };
+}
+
+/** The run report's line for an agency built from its saved copy; null where the release check refused that build and the map stayed. */
+export function savedCopyLine(slug: string, { savedCopy, processed, summary }: { savedCopy?: { reason: string; ended: boolean; expiry: string | null }; processed?: boolean; summary: string }, lastChecked: string | null | undefined): string | null {
+  if (!savedCopy || !processed) return null;
+  return `${slug}: ${savedCopy.reason}; ${savedCopy.ended ? 'the saved file ended' : 'the saved file runs to'} ${savedCopy.expiry ?? 'no end date'}, last checked ${lastChecked ?? 'unknown'} (${summary})`;
 }
 
 /** The run report's lines for the agencies built again from the file their holiday or break map was made from. */

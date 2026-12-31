@@ -3,8 +3,9 @@
 import JSZip from 'jszip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
+import { markFeedStale, stampFeedRead } from '../refreshMeta.js';
 import { lastOrdinaryWeek } from '../serviceWeekKey.js';
-import { keepAddedDate, keptOnUnusualWeek, mapBuiltAt, rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy } from '../usualWeekAfterEnd.js';
+import { keepAddedDate, keptOnUnusualWeek, mapBuiltAt, rehearsesFailedDownload, restoresUsualWeek, savedCopyDate, savedCopyLine, savedLiveCopy } from '../usualWeekAfterEnd.js';
 
 const um = { liveUnusual: 'break' as const, ends: ['20270102'], todayYmd: '20270104', sameFile: true };
 
@@ -86,6 +87,19 @@ it('a build from the saved copy keeps the date the schedule was added, and the r
   expect(agency.lastRefreshedAt).toBe('2026-12-28');
 });
 
+it('a map built once more after the saved copy keeps that date too, and one built from a downloaded file moves it', () => {
+  const again = (agency: Parameters<typeof savedCopyDate>[0]) => { const keep = savedCopyDate(agency); agency.lastRefreshedAt = '2027-01-04'; delete agency.copyBuiltAt; keep(); return agency; };
+  expect(again({ lastRefreshedAt: '2026-12-28', copyBuiltAt: '2027-01-04' })).toEqual({ lastRefreshedAt: '2026-12-28', copyBuiltAt: '2027-01-04' });
+  expect(again({ lastRefreshedAt: '2026-12-28' })).toEqual({ lastRefreshedAt: '2027-01-04' });
+});
+
+it('the run report lists a saved copy that was built, never one the release check refused', () => {
+  const savedCopy = { reason: 'HTTP 503', ended: false, expiry: '20270404' };
+  expect(savedCopyLine('x', { savedCopy, processed: true, summary: 'refreshed' }, '20261228')).toBe('x: HTTP 503; the saved file runs to 20270404, last checked 20261228 (refreshed)');
+  expect(savedCopyLine('x', { savedCopy, summary: 'refused (line-lost)' }, '20261228')).toBeNull();
+  expect(savedCopyLine('x', { processed: true, summary: 'refreshed' }, '20261228')).toBeNull();
+});
+
 // CIV-6242, CIV-8073: a download that fails on January 4 must not leave a holiday map up. The file it was built from stands in,
 // ended (the University of Michigan at 204 weekday trips instead of its usual 1,676) or still running (Savannah).
 describe('a failed download on a holiday map', () => {
@@ -129,7 +143,16 @@ describe('a failed download on a holiday map', () => {
   it.each([{ refusedFeedSha256: 'x' }, { refusedSince: '20261228' }, { heldFeedStart: '20270110' }, { endedFileSeen: '20261220' }, { replacedTimetableEnd: '20261220' }])('a running file never where Atlas has seen a newer one: %o', async seen => {
     expect(await read({ agency: { ...agency, ...seen } })).toBeNull();
   });
-  it('an earlier failed check is no sign of a newer file', async () => {
+  it('an earlier failed download is no sign of a newer file; a file read and not usable is, until the file is read again', async () => {
     expect(await read({ agency: { ...agency, feedCheckProblem: 'download' } })).toMatchObject({ ended: false });
+    for (const problem of ['invalid', 'no-routes'] as const) {
+      const seen: typeof agency & { feedCheckProblem?: 'invalid' | 'no-routes' | 'download' } = { ...agency, feedCheckProblem: problem };
+      stampFeedRead(seen, { ownFileRead: false });
+      markFeedStale(seen, { reason: 'HTTP 503', todayYmd: '20270104', problem: 'download' });
+      expect(await read({ agency: seen })).toBeNull();
+      stampFeedRead(seen, { ownFileRead: true });
+      stampFeedRead(seen, { ownFileRead: false });
+      expect(await read({ agency: seen })).toMatchObject({ ended: false });
+    }
   });
 });
