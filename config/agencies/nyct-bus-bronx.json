@@ -42,10 +42,10 @@
     "Morningside Heights, New York",
     "Bayside, New York"
   ],
-  "lastFeedCheckAt": "20261228",
+  "lastFeedCheckAt": "20261231",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270102",
+  "expiredFeedCheckExpiry": "20270327",
   "timezone": "America/New_York",
   "feedQuality": {
     "status": "healthy",
@@ -64,7 +64,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-28"
+    "checkedAt": "2026-12-28",
+    "scoredAt": "2026-12-31"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-528/latest.zip",
@@ -81,5 +82,6 @@
   "lastRawArchiveKey": "20270102-9f6091fe3d8e6c66",
   "lastFeedContentKey": "853eab68acb9295a",
   "historyWaiting": "holiday",
-  "lastServiceStart": "20261008"
+  "lastServiceStart": "20261008",
+  "heldFeedStart": "20270102"
 }

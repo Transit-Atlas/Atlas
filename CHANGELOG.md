@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **From 2 to 6 AM, stop cards list only destinations a bus leaves for then**: OC Transpo 75 said “every 42 min” at Dominion Station, where the last bus is at 11:23 PM.
+- **Stop cards leave a route off where only its branch stops and no bus leaves at that time**: Pace 808 said “every 58 min until 5:58 PM” at stops its last bus leaves by 1:17 PM.
+- **A large agency's routes appear a second or more sooner**: every visit repeated a check of the TTC's route cards that the weekly map update had already done; its answers now come with the agency's file.
 - **Stop cards no longer leave out early buses**: at some SEPTA 113 stops the card said “Runs only from 5–6 AM” though buses leave from 2:20, because it gave the whole route’s hours. Those lines now give the stop’s own trips and hours.
 - **The Night Service page draws a route only where its night buses run**: some routes were drawn at full length when part of the line has none for hours (CTA 79 past Lawndale). Their card says “Overnight service on part of the route”.
 - **Asked about right now, Atlas Studio no longer takes a stop with only a few of a route's buses for the whole direction**: Boston's SL3 read “first bus toward South Station at 1:02 AM”, though it runs all day.
