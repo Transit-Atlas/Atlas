@@ -34,7 +34,7 @@ import { estimatedMinutesOfWords, isOffPace, lateStartInstead, keepsLineWithoutW
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
-import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropLinesWithNoBuses, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, keepSharedTrips, loneBusesOnce, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteMap } from './stopRowStages';
+import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropLinesWithNoBuses, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, keepSharedTrips, noOwnBuses, loneBusesOnce, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteMap } from './stopRowStages';
 
 export { stopOwnTripsFigure } from './stopOwnTripsRows';
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
@@ -569,7 +569,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
           ...(ownEdge && leavesHere == null ? { ownEdge } : {}),
           ...(ownEdge && leavesHere == null && sameTimes ? { markedRow: p } : {}),
           ...(offPace ? { offPace, offPaceWaits } : {}),
-          ...(offPace && offPaceTrips === undefined && ![...(lone.get(loneKey(slug, p))?.minutes ?? [])].some(m => isHourInPeriod(Math.floor(m / 60), period as PeriodKey)) ? { noBusesHere: true as const } : {}),
+          ...(offPace && noOwnBuses(p, siblingIds, period as PeriodKey) && ![...(lone.get(loneKey(slug, p))?.minutes ?? [])].some(m => isHourInPeriod(Math.floor(m / 60), period as PeriodKey)) ? { noBusesHere: true as const } : {}),
           ...(offPaceWaits && [periodText, readOwnEdge, stopEdge && periodEdgeText(stopEdge), rowEdge && periodEdgeText(rowEdge), leavingOwn && periodEdgeText(leavingOwn)].some(w => isOffPace(offPace, w)) ? { paceLeftOut: offPaceWaits } : {}),
           ...(slowdownWords ? { slowdownWords: true as const } : {}),
           ...(period !== 'all' && stopEntry?.sharedOffPace?.[period as PeriodKey] != null ? { sharedOffPace: stopEntry.sharedOffPace[period as PeriodKey] } : {}),
@@ -634,7 +634,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   guardBroughtRows(routeMap, period);
   dropUnevenSharedLines(routeMap, day, period);
   keepSharedTrips(routeMap, period);
-  dropLinesWithNoBuses(routeMap, period);
+  dropLinesWithNoBuses(routeMap);
   // A route that serves the stop but has no trips here in the whole period is left off the card (Ryan, 2026-11-03,
   // reversing CIV-1052's "No trips from" row); if none of the stop's routes run, the card shows N35.
   // #1278: the stop's own route with trips here in the period that got no row (#750: no number in the period) is listed

@@ -277,11 +277,17 @@ export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
  * where the direction has another line. CTA 146 to Marine Drive & Wilson at 2355, weekday PM peak: its 11 buses all leave by 2:42 PM, so "11 trips" was
  * the whole day's. After keepSharedTrips, which reads every line. A line that kept its words stays.
  */
-export function dropLinesWithNoBuses(routeMap: RouteMap, period: TimePeriod): void {
+export function dropLinesWithNoBuses(routeMap: RouteMap): void {
   for (const entry of routeMap.values()) {
     for (const [key, b] of entry.branches) {
-      if (!b.noBusesHere || b.periodText || stopRowHeadway(b, period) != null) continue;
+      if (!b.noBusesHere || b.periodText) continue;
       if ([...entry.branches.values()].some(o => o !== b && o.dirKey === b.dirKey && !o.noBusesHere)) entry.branches.delete(key);
     }
   }
+}
+
+/** The build counted this row's own buses where its change of pace was left out and found none (offPaceTrips [0, 0, 0]), and no stop of the card has any. */
+export function noOwnBuses(p: ShapeProperties, siblingIds: ReadonlySet<string>, period: PeriodKey): boolean {
+  const counts = [...siblingIds].map(id => p.stopPeriodEdges?.[id]?.offPaceTrips?.[period]?.[2] ?? p.stopPeriodEdges?.[id]?.[period]?.[2]);
+  return counts.includes(0) && !counts.some(n => n != null && n > 0);
 }

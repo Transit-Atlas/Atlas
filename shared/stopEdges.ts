@@ -60,7 +60,7 @@ export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & {
    * only where these waits fit it.
    */
   offPaceWaits?: Partial<Record<PeriodKey, [own: number, all: number]>>;
-  /** CIV-7605: with offPace, this destination's own buses here (first, last, count), where the period's entry above isn't the same three numbers: the line gives these trips and hours, never a bus that goes to another destination. */
+  /** CIV-7605: with offPace, this destination's own buses here (first, last, count), where the period's entry above isn't the same three numbers: the line gives these trips and hours, never a bus that goes to another destination. [0, 0, 0] is none, and the card drops the line where the direction has another. */
   offPaceTrips?: Partial<Record<PeriodKey, StopPeriodEdge>>;
   /** CIV-7588: the periods where the Shared stretch line's change of pace doesn't hold for the direction's buses here, each with their longest wait (minutes). */
   sharedOffPace?: Partial<Record<PeriodKey, number>>;

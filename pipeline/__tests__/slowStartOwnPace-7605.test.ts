@@ -78,6 +78,9 @@ describe('the marks and the card', () => {
     const late = times('16:00 16:10 16:20 16:30 16:40 16:50 17:00 17:10 17:20 17:30 17:40 17:50 18:00 18:10 18:20 18:30 18:40 18:50');
     expect(stamp(late, { t: 'tail', v: 30, ...EDGE })?.offPace?.pmPeak).toEqual([{ ...EDGE, instead: { t: 'tail', v: 60, every: 10, from: at('16:00') }, late: true }]);
   });
+  it('saves that none of the line\'s own buses leave there (CTA 146 at 2355, weekday PM peak)', () => {
+    expect(stamp([], { t: 'limited' })?.offPaceTrips).toEqual({ pmPeak: [0, 0, 0] });
+  });
   it('writes nothing where both run it, and marks the Shared stretch line where the direction doesn\'t', () => {
     expect(stamp(BOTH, { t: 'limited' })).toBeUndefined();
     expect(stamp(BOTH, { t: 'limited' }, OWN)?.sharedOffPace).toEqual({ pmPeak: 30 });

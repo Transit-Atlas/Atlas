@@ -216,8 +216,9 @@ export function stampOffPace(
         const entry = ((row.stopPeriodEdges ??= {})[stopId] ??= {});
         const mine = inPeriod(ownBuses ??= stationBuses(own, platformsOf(stopId)));
         (entry.offPace ??= {})[pk] = found;
-        const saved = entry[pk], trips: StopPeriodEdge = [Math.min(...mine), Math.max(...mine), mine.length];
-        if (mine.length > 0 && !(saved && trips.every((n, i) => n === saved[i]))) (entry.offPaceTrips ??= {})[pk] = trips;
+        // None is saved too, as [0, 0, 0]: the card drops the line only where the build says so, never where an older file has no count.
+        const saved = entry[pk], trips: StopPeriodEdge = mine.length > 0 ? [Math.min(...mine), Math.max(...mine), mine.length] : [0, 0, 0];
+        if (!(saved && trips.every((n, i) => n === saved[i]))) (entry.offPaceTrips ??= {})[pk] = trips;
         (entry.offPaceWaits ??= {})[pk] = [
           mine.length > 1 ? longestWait(mine, start, end) : end - start,
           longestWait(inPeriod(allBuses ??= stationBuses(all, platformsOf(stopId))), start, end),
