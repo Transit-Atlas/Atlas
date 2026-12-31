@@ -233,7 +233,7 @@ jobs:
       archive_listing: ${{ needs.plan.outputs.archive_listing }}
     secrets: inherit
     # GitHub checks a called workflow's every job against these, the skipped publish job included, so they must
-    # cover its permissions. The dry-run job still sets its own token to contents: read, and the publish job
+    # cover its permissions. The dry-run job still sets its own token to read only, and the publish job
     # refuses anything but a workflow_dispatch.
     permissions:
       contents: write
@@ -320,9 +320,10 @@ jobs:
           git worktree add --detach tmp/base-src "$BASE"
           [ "$(git -C tmp/base-src rev-parse HEAD)" = "$BASE" ] || { echo "::error::tmp/base-src is not at $BASE"; exit 1; }
           # CIV-7191: in parts, one process each, since reading every agency in one took about 29 minutes.
+          # CIV-7730: the comparison fails after writing its summary, which still has to reach the run page.
+          trap 'cat tmp/compare/summary.md >> "$GITHUB_STEP_SUMMARY"' EXIT
           npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src --parts=4 \
             ${target:+--target="$target"} ${FEED_CHANGE:+--feed-change="$FEED_CHANGE"} --header="$CARRIES" --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
-          cat tmp/compare/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the comparison
         if: always()

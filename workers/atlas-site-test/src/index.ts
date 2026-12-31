@@ -2,6 +2,7 @@ import { API_PATH, APEX_SITE_URL, DEFAULT_R2_PUBLIC_URL, SITE_TEST_DATA_PATH, SI
 import vercelJson from '../../../vercel.json';
 import type { ReadData } from '../../../shared/request';
 import { runApi } from './api';
+import { withStorageCounts, type StorageCountsEnv } from '../../storageCounts';
 import { ASK_VERSION_HEADER, HASHED_FILE, HASHED_FILE_CACHE, HSTS, NOINDEX_HEADER, NOINDEX_VALUE, REDIRECT_CACHE, VERSION_HEADER, httpsAddress, withCharset } from './vercelDefaults';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
@@ -16,7 +17,8 @@ import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercel
  * address (APEX_SITE_URL) answers a 308 to the same path on SITE_URL, as Vercel's domain setting does today.
  * CIV-7223: an http request gets a 308 to the same address on https before anything else, as on Vercel.
  */
-interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string; CF_VERSION_METADATA?: { id: string } }
+/** WORKER_NAME: which of the three copies this is, for its storage count (CIV-7876). */
+interface Env extends StorageCountsEnv { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string; WORKER_NAME?: string; CF_VERSION_METADATA?: { id: string } }
 const config = vercelJson as VercelConfig;
 
 const NOINDEX = { [NOINDEX_HEADER]: NOINDEX_VALUE };
@@ -100,7 +102,7 @@ function sayVersion(response: Response, request: Request, env: Env): Response {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return sayVersion(await answer(request, env), request, env);
+    return sayVersion(await withStorageCounts(env, env.WORKER_NAME ?? 'atlas-site', own => answer(request, own)), request, env);
   },
 };
 
@@ -156,6 +158,25 @@ async function file(env: Env, request: Request, path: string, method = request.m
   return out;
 }
 
+/**
+ * A person's browser, as its name reads: every browser starts "Mozilla/", and so do some preview robots, which also say
+ * what they are ("compatible", "bot", facebookexternalhit, which iMessage's preview uses, or the preview service's name).
+ */
+export function isPersonsBrowser(userAgent: string): boolean {
+  return /^Mozilla\//.test(userAgent) && !/compatible;|bot\b|externalhit|cardyb|skypeuripreview|embedly|iframely/i.test(userAgent);
+}
+
+/**
+ * vercel.json's rewrite for this address. It sends an app's name in the browser name ("whatsapp", "bluesky") to the preview
+ * page made for robots, a bare link; an app's own browser can carry that name too, so a person there gets the page any
+ * other browser gets (Atlas-Internal #2281).
+ */
+function pageFor(request: Request, url: URL): string | null {
+  const target = rewriteFor(config, request, url);
+  if (!target?.startsWith(apiPath('share-preview')) || !isPersonsBrowser(request.headers.get('User-Agent') ?? '')) return target;
+  return rewriteFor(config, new Request(url), url);
+}
+
 export async function site(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const redirect = redirectFor(config, request, url);
@@ -169,7 +190,7 @@ export async function site(request: Request, env: Env): Promise<Response> {
     const answered = await apiCached(url.pathname + url.search, request, env);
     if (answered) return answered;
   }
-  const target = rewriteFor(config, request, url);
+  const target = pageFor(request, url);
   if (target) {
     if (/^https?:\/\//.test(target)) return fetch(new Request(target, { method: request.method, headers: request.headers }));
     if (target.startsWith(`${API_PATH}/`)) {

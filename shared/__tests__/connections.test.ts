@@ -13,7 +13,7 @@ const departure = (time: number, routeName = '1', distanceM = 100): LocalDepartu
 });
 
 describe('connectionWaits (CIV-101)', () => {
-  it('gives the real wait for the next local departure, with no cut-off', () => {
+  it('gives the real wait for the next local departure, with no cutoff', () => {
     const waits = connectionWaits([arrival(600), arrival(700)], [departure(590), departure(606, '2'), departure(900, '3')]);
     expect(waits.map(w => [w.waitMin, w.next?.routeName])).toEqual([[6, '2'], [200, '3']]);
   });

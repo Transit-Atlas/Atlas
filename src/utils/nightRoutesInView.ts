@@ -1,6 +1,7 @@
 import { routeRunsThroughNight, rowPassesNightGrade, type NightServiceFrequency } from '../../shared/nightService';
 import { agencyCount } from '../../shared/agencyGroups';
 import { boundingBox, lineCoordinates } from '../../shared/routeGeometry';
+import { nightDrawnParts } from './nightDrawnParts';
 
 export interface NightServiceFeatureProperties {
   nightService?: boolean;
@@ -19,10 +20,17 @@ export interface NightServiceFeatureProperties {
 
 export interface MapBounds { n: number; s: number; e: number; w: number }
 
-function featureIntersectsBounds(feature: GeoJSON.Feature, bounds: MapBounds): boolean {
-  const box = boundingBox(lineCoordinates(feature.geometry));
+function linesIntersectBounds(line: number[][], bounds: MapBounds): boolean {
+  const box = boundingBox(line as [number, number][]);
   if (!box) return false;
   return box.maxLng >= bounds.w && box.minLng <= bounds.e && box.maxLat >= bounds.s && box.minLat <= bounds.n;
+}
+
+/** Whether what the map draws of the row is in view: a route with night buses on only part of it counts by that part (CIV-7356). */
+function rowInView(feature: GeoJSON.Feature, frequency: NightServiceFrequency, bounds: MapBounds): boolean {
+  if (!linesIntersectBounds(lineCoordinates(feature.geometry), bounds)) return false;
+  if (feature.geometry.type !== 'LineString' || feature.properties?.nightServiceStops == null) return true;
+  return nightDrawnParts(feature as GeoJSON.Feature<GeoJSON.LineString>, frequency).some(part => linesIntersectBounds(part.coordinates, bounds));
 }
 
 /**
@@ -41,7 +49,7 @@ export function nightRoutesInView(
     for (const feature of collection.features) {
       const properties = feature.properties as NightServiceFeatureProperties | null;
       if (!rowPassesNightGrade(properties, frequency) || !everyDirection.has(nightRouteKey(agencySlug, properties!))) continue;
-      if (!featureIntersectsBounds(feature, bounds)) continue;
+      if (!rowInView(feature, frequency, bounds)) continue;
       routes.push({ agencySlug, properties: properties! });
     }
   }

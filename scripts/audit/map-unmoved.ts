@@ -11,10 +11,12 @@
  * --before and --after are checkouts of this repo. Exits 1 when the filter, a colour or a faded line moved, or a running direction
  * says "No trips" (CIV-6218).
  */
+import '../../shared/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
+import { forgetSavedMarks } from '../../shared/steadyCardRows';
 import { compareReadings, type CardReading, type LineReading, type Move } from './mapUnmoved';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
@@ -36,6 +38,7 @@ type Code = Awaited<ReturnType<typeof codeOf>>;
 
 function readAgency(code: Code, text: string): { lines: LineReading[]; cards: CardReading[] } {
   const features = JSON.parse(text).features.filter((f: { geometry?: { type?: string } }) => f.geometry?.type === 'LineString');
+  forgetSavedMarks(features); // CIV-7730: or both sides would read the release's saved marks, and a change to their code would not show
   code.normalizeRouteFilterFeatures(features);
   const steps: readonly number[] = code.PUBLIC_TIER_MAXES;
   const lines: LineReading[] = [];
@@ -58,7 +61,7 @@ function readAgency(code: Code, text: string): { lines: LineReading[]; cards: Ca
     const shows = (dir: number) => groups.some(g => Number(g.dirId) === dir && g.hasVisibleRows && (g.rows.length > 0 || g.shared != null || g.spanRows.length > 0));
     cards.push({ route: key, period, lines: code.cardLinesFor({ rows }, period).map((d: { lines: Array<{ label: string; value: string }> }) => d.lines.map(l => `${l.label}: ${l.value}`).join(' / ')).join(' || '),
       saysNoTrips: groups.filter(g => !g.hasVisibleRows && ran(g.dirId) > 0).length,
-      leftOut: groups.length > 0 && !model.collapseGroups ? dirs.filter(d => ran(d) > 0 && !shows(d)).map(d => `${d}:${ran(d)}`) : [] });
+      leftOut: groups.length > 0 ? dirs.filter(d => ran(d) > 0 && !shows(d)).map(d => `${d}:${ran(d)}`) : [] });
   }
   return { lines, cards };
 }

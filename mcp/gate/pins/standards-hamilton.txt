@@ -220,7 +220,7 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:58 AM",
    "last": "1:02 AM (after midnight)"
   },
   {
@@ -234,7 +234,7 @@ ok: true
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5 AM",
    "last": "1:15 AM (after midnight)"
   },
   {
@@ -289,7 +289,7 @@ ok: true
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:30 AM",
    "last": "1:20 AM (after midnight)"
   },
   {
@@ -364,11 +364,11 @@ ok: true
    "route": "34",
    "name": "34 — Upper Paradise",
    "figures": [
-    "Irregular",
+    "every 30–61 min",
     "every 62 min"
    ],
    "why": [
-    "Midday: every 61 min (Irregular), not every 15 min or better",
+    "Midday: every 61 min (every 30–61 min), not every 15 min or better",
     "Evening: every 93 min (every 62 min), not every 15 min or better"
    ],
    "first": "5:07 AM",
@@ -385,7 +385,7 @@ ok: true
     "Midday: every 40 min (every 20–40 min), not every 15 min or better",
     "Evening: every 61 min (Irregular), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:30 AM",
    "last": "1:20 AM (after midnight)"
   },
   {
@@ -413,7 +413,7 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
-   "first": "during the 5 AM hour",
+   "first": "5:10 AM",
    "last": "1:19 AM (after midnight)"
   },
   {

@@ -10,581 +10,708 @@ ok: true
  "routesRunningThroughNight": 0,
  "routesOnDay": 182,
  "routes": [],
- "routesNotMeetingGrade": 114,
+ "routesNotMeetingGrade": 116,
  "routesWithSomeTripsNoRegularFrequency": [
-  {
-   "route": "1",
-   "name": "1 — Harvard Square - Nubian Station",
-   "overnight": "some trips (6), but no regular frequency"
-  },
-  {
-   "route": "7",
-   "name": "7 — City Point - Otis Street & Summer Street",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "8",
-   "name": "8 — Harbor Point - Kenmore Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "9",
-   "name": "9 — City Point - Copley Square",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "10",
-   "name": "10 — City Point - Arlington Station",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "11",
-   "name": "11 — City Point - Chauncy Street & Summer Street",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "15",
-   "name": "15 — Fields Corner Station - Ruggles Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "16",
-   "name": "16 — Forest Hills Station - Andrew Station or Harbor Point",
-   "overnight": "some trips (13), but no regular frequency"
-  },
-  {
-   "route": "17",
-   "name": "17 — Fields Corner Station - Andrew Station",
-   "overnight": "some trips (5), but no regular frequency"
-  },
-  {
-   "route": "21",
-   "name": "21 — Ashmont Station - Forest Hills Station",
-   "overnight": "some trips (6), but no regular frequency"
-  },
-  {
-   "route": "22",
-   "name": "22 — Ashmont Station - Ruggles Station",
-   "overnight": "some trips (6), but no regular frequency"
-  },
   {
    "route": "23",
    "name": "23 — Ashmont Station - Ruggles Station",
-   "overnight": "some trips (12), but no regular frequency"
-  },
-  {
-   "route": "24",
-   "name": "24 — Wakefield Avenue & Truman Parkway - Ashmont Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "26",
-   "name": "26 — Ashmont Station - Norfolk Street Loop",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (12), but no regular frequency",
+   "meaning": "Of these 12, 4 are the night's last, with the last trip leaving at 2:17 AM (after midnight), and 8 are morning trips, in the 5 AM hour"
   },
   {
    "route": "28",
    "name": "28 — Mattapan Station - Ruggles Station",
-   "overnight": "some trips (11), but no regular frequency"
-  },
-  {
-   "route": "30",
-   "name": "30 — Mattapan Station - Forest Hills Station",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "31",
-   "name": "31 — Mattapan Station - Forest Hills Station",
-   "overnight": "some trips (11), but no regular frequency"
-  },
-  {
-   "route": "32",
-   "name": "32 — Wolcott Square - Forest Hills Station",
-   "overnight": "some trips (17), but no regular frequency"
-  },
-  {
-   "route": "34",
-   "name": "34 — Dedham Mall - Forest Hills Station",
-   "overnight": "some trips (6), but no regular frequency"
-  },
-  {
-   "route": "34E",
-   "name": "34E — Walpole Center - Forest Hills Station",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "35",
-   "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "36",
-   "name": "36 — Millennium Park or VA Hospital - Forest Hills Station",
-   "overnight": "some trips (5), but no regular frequency"
-  },
-  {
-   "route": "37",
-   "name": "37 — Baker Street & Vermont Street - Forest Hills Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "38",
-   "name": "38 — Wren Street - Forest Hills Station",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "39",
-   "name": "39 — Forest Hills Station - Back Bay Station",
-   "overnight": "some trips (5), but no regular frequency"
-  },
-  {
-   "route": "40",
-   "name": "40 — Georgetowne - Forest Hills Station",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "41",
-   "name": "41 — Centre Street & Eliot Street - JFK/UMass Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "42",
-   "name": "42 — Forest Hills Station - Nubian Station",
-   "overnight": "some trips (8), but no regular frequency"
-  },
-  {
-   "route": "43",
-   "name": "43 — Ruggles Station - Park Street Station",
-   "overnight": "some trips (4), but no regular frequency"
-  },
-  {
-   "route": "44",
-   "name": "44 — Jackson Square Station - Ruggles Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "45",
-   "name": "45 — Franklin Park - Ruggles Station",
-   "overnight": "some trips (4), but no regular frequency"
-  },
-  {
-   "route": "47",
-   "name": "47 — Central Square, Cambridge - Broadway Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (11), but no regular frequency",
+   "meaning": "Of these 11, 5 are the night's last, with the last trip leaving at 2:09 AM (after midnight), and 6 are morning trips, from the 4 AM hour"
   },
   {
    "route": "57",
    "name": "57 — Watertown Yard - Kenmore Station",
-   "overnight": "some trips (6), but no regular frequency"
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "Of these 6, 2 are the night's last, with the last trip leaving at 2:09 AM (after midnight), and 4 are morning trips, in the 5 AM hour"
   },
   {
-   "route": "60",
-   "name": "60 — Chestnut Hill - Kenmore Station",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "62",
-   "name": "62 — Bedford VA Hospital - Alewife Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "64",
-   "name": "64 — Oak Square - Kendall/MIT Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "65",
-   "name": "65 — Brighton Center - Ruggles Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "66",
-   "name": "66 — Harvard Square - Nubian Station",
-   "overnight": "some trips (7), but no regular frequency"
-  },
-  {
-   "route": "69",
-   "name": "69 — Harvard Square - Lechmere Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "70",
-   "name": "70 — Market Place Drive or Waltham Center - University Park",
-   "overnight": "some trips (6), but no regular frequency"
-  },
-  {
-   "route": "71",
-   "name": "71 — Watertown Square - Harvard Station",
-   "overnight": "some trips (8), but no regular frequency"
-  },
-  {
-   "route": "73",
-   "name": "73 — Waverley Square - Harvard Station",
-   "overnight": "some trips (9), but no regular frequency"
-  },
-  {
-   "route": "74",
-   "name": "74 — Belmont Center - Harvard",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "75",
-   "name": "75 — Belmont Center - Harvard",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "77",
-   "name": "77 — Arlington Heights - Harvard Station",
-   "overnight": "some trips (8), but no regular frequency"
-  },
-  {
-   "route": "78",
-   "name": "78 — Arlmont Village - Harvard Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "80",
-   "name": "80 — Arlington Center - Lechmere Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "83",
-   "name": "83 — Rindge Avenue - Central Square, Cambridge",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "86",
-   "name": "86 — Harvard Square - Reservoir Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "87",
-   "name": "87 — Arlington Center - Lechmere Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "88",
-   "name": "88 — Clarendon Hill - Lechmere Station",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "89",
-   "name": "89 — Clarendon Hill or Davis Station - Sullivan Square Station",
-   "overnight": "some trips (7), but no regular frequency"
-  },
-  {
-   "route": "91",
-   "name": "91 — Sullivan Square Station - Central Square, Cambridge",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "92",
-   "name": "92 — Sullivan Square Station - Downtown",
-   "overnight": "some trips (4), but no regular frequency"
-  },
-  {
-   "route": "93",
-   "name": "93 — Sullivan Square Station - Downtown",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "95",
-   "name": "95 — West Medford or Arlington Center - Sullivan Square Station",
-   "overnight": "some trips (6), but no regular frequency"
-  },
-  {
-   "route": "96",
-   "name": "96 — Medford Square - Harvard Station",
-   "overnight": "some trips (4), but no regular frequency"
-  },
-  {
-   "route": "100",
-   "name": "100 — Elm Street - Wellington Station",
-   "overnight": "some trips (4), but no regular frequency"
-  },
-  {
-   "route": "101",
-   "name": "101 — Malden Center Station - Sullivan Square Station",
-   "overnight": "some trips (5), but no regular frequency"
-  },
-  {
-   "route": "104",
-   "name": "104 — Malden Center Station - Airport Station",
-   "overnight": "some trips (6), but no regular frequency"
-  },
-  {
-   "route": "105",
-   "name": "105 — Malden Center Station - Sullivan Square Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "106",
-   "name": "106 — Lebanon Loop - Wellington Station",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "108",
-   "name": "108 — Linden Square - Wellington Station",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "109",
-   "name": "109 — Linden Square - Harvard Square",
-   "overnight": "some trips (8), but no regular frequency"
-  },
-  {
-   "route": "110",
-   "name": "110 — Wonderland Station - Wellington Station",
-   "overnight": "some trips (9), but no regular frequency"
+   "route": "89/93",
+   "name": "89/93 — Clarendon Hill - Haymarket Station",
+   "overnight": "Irregular"
   },
   {
    "route": "111",
    "name": "111 — Woodlawn - Haymarket Station",
-   "overnight": "some trips (21), but no regular frequency"
+   "overnight": "some trips (21), but no regular frequency",
+   "meaning": "Of these 21, 3 are the night's last, with the last trip leaving at 2:14 AM (after midnight), and 18 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "Worcester Line Shuttle",
+   "name": "Worcester Line Shuttle — Framingham - Back Bay (Express)",
+   "overnight": "Irregular"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 6 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTrips": [
+  {
+   "route": "1",
+   "name": "1 — Harvard Square - Nubian Station",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "7",
+   "name": "7 — City Point - Otis Street & Summer Street",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:26 PM, and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "8",
+   "name": "8 — Harbor Point - Kenmore Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:25 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "9",
+   "name": "9 — City Point - Copley Square",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "10",
+   "name": "10 — City Point - Arlington Station",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:15 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "11",
+   "name": "11 — City Point - Chauncy Street & Summer Street",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:15 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "15",
+   "name": "15 — Fields Corner Station - Ruggles Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "16",
+   "name": "16 — Forest Hills Station - Andrew Station or Harbor Point",
+   "overnight": "some trips (13), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:42 AM (after midnight), and these 13 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "17",
+   "name": "17 — Fields Corner Station - Andrew Station",
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:05 PM, and these 5 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "21",
+   "name": "21 — Ashmont Station - Forest Hills Station",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:39 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "22",
+   "name": "22 — Ashmont Station - Ruggles Station",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:17 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "24",
+   "name": "24 — Wakefield Avenue & Truman Parkway - Ashmont Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:04 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "26",
+   "name": "26 — Ashmont Station - Norfolk Street Loop",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:18 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "30",
+   "name": "30 — Mattapan Station - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:35 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "31",
+   "name": "31 — Mattapan Station - Forest Hills Station",
+   "overnight": "some trips (11), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:09 AM (after midnight), and these 11 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "32",
+   "name": "32 — Wolcott Square - Forest Hills Station",
+   "overnight": "some trips (17), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:26 AM (after midnight), and these 17 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "34",
+   "name": "34 — Dedham Mall - Forest Hills Station",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:35 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "34E",
+   "name": "34E — Walpole Center - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "35",
+   "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 9:13 PM, and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "36",
+   "name": "36 — Millennium Park or VA Hospital - Forest Hills Station",
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:30 AM (after midnight), and these 5 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "37",
+   "name": "37 — Baker Street & Vermont Street - Forest Hills Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 7:36 PM, and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "38",
+   "name": "38 — Wren Street - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:20 PM, and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "39",
+   "name": "39 — Forest Hills Station - Back Bay Station",
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 5 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "40",
+   "name": "40 — Georgetowne - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 9:35 PM, and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "41",
+   "name": "41 — Centre Street & Eliot Street - JFK/UMass Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 9:03 PM, and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "42",
+   "name": "42 — Forest Hills Station - Nubian Station",
+   "overnight": "some trips (8), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:50 AM (after midnight), and these 8 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "43",
+   "name": "43 — Ruggles Station - Park Street Station",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:45 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "44",
+   "name": "44 — Jackson Square Station - Ruggles Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "45",
+   "name": "45 — Franklin Park - Ruggles Station",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "47",
+   "name": "47 — Central Square, Cambridge - Broadway Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "60",
+   "name": "60 — Chestnut Hill - Kenmore Station",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:16 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "62",
+   "name": "62 — Bedford VA Hospital - Alewife Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:25 PM, and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "64",
+   "name": "64 — Oak Square - Kendall/MIT Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:03 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "65",
+   "name": "65 — Brighton Center - Ruggles Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:05 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "66",
+   "name": "66 — Harvard Square - Nubian Station",
+   "overnight": "some trips (7), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:02 AM (after midnight), and these 7 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "69",
+   "name": "69 — Harvard Square - Lechmere Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "70",
+   "name": "70 — Market Place Drive or Waltham Center - University Park",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "71",
+   "name": "71 — Watertown Square - Harvard Station",
+   "overnight": "some trips (8), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 8 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "73",
+   "name": "73 — Waverley Square - Harvard Station",
+   "overnight": "some trips (9), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:05 AM (after midnight), and these 9 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "74",
+   "name": "74 — Belmont Center - Harvard",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:15 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "75",
+   "name": "75 — Belmont Center - Harvard",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:13 PM, and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "77",
+   "name": "77 — Arlington Heights - Harvard Station",
+   "overnight": "some trips (8), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 8 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "78",
+   "name": "78 — Arlmont Village - Harvard Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:30 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "80",
+   "name": "80 — Arlington Center - Lechmere Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "83",
+   "name": "83 — Rindge Avenue - Central Square, Cambridge",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "86",
+   "name": "86 — Harvard Square - Reservoir Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:55 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "87",
+   "name": "87 — Arlington Center - Lechmere Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "88",
+   "name": "88 — Clarendon Hill - Lechmere Station",
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "89",
+   "name": "89 — Clarendon Hill or Davis Station - Sullivan Square Station",
+   "overnight": "some trips (7), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:38 AM (after midnight), and these 7 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "91",
+   "name": "91 — Sullivan Square Station - Central Square, Cambridge",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "92",
+   "name": "92 — Sullivan Square Station - Downtown",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:15 PM, and these 4 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "93",
+   "name": "93 — Sullivan Square Station - Downtown",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:40 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "95",
+   "name": "95 — West Medford or Arlington Center - Sullivan Square Station",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "96",
+   "name": "96 — Medford Square - Harvard Station",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:15 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "100",
+   "name": "100 — Elm Street - Wellington Station",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:42 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "101",
+   "name": "101 — Malden Center Station - Sullivan Square Station",
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:12 AM (after midnight), and these 5 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "104",
+   "name": "104 — Malden Center Station - Airport Station",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:13 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "105",
+   "name": "105 — Malden Center Station - Sullivan Square Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 7:25 PM, and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "106",
+   "name": "106 — Lebanon Loop - Wellington Station",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:30 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "108",
+   "name": "108 — Linden Square - Wellington Station",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:26 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "109",
+   "name": "109 — Linden Square - Harvard Square",
+   "overnight": "some trips (8), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:08 AM (after midnight), and these 8 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "110",
+   "name": "110 — Wonderland Station - Wellington Station",
+   "overnight": "some trips (9), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:07 AM (after midnight), and these 9 are morning trips, in the 5 AM hour"
   },
   {
    "route": "116",
    "name": "116 — Wonderland Station - Maverick Station",
-   "overnight": "some trips (14), but no regular frequency"
+   "overnight": "some trips (14), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:58 AM (after midnight), and these 14 are morning trips, in the 5 AM hour"
   },
   {
    "route": "119",
    "name": "119 — Northgate Shopping Center - Beachmont Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:30 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "120",
    "name": "120 — Orient Heights Station - Jeffries Point",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:15 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "132",
    "name": "132 — Redstone Shopping Center - Malden Center Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:25 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "134",
    "name": "134 — North Woburn - Wellington Station",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:12 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "137",
    "name": "137 — Reading Depot - Malden Center Station",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:36 PM, and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "201",
    "name": "201 — Fields Corner Loop",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:45 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "210",
    "name": "210 — Quincy Center Station - Fields Corner Station",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "216",
    "name": "216 — Houghs Neck - Quincy Center Station",
-   "overnight": "some trips (5), but no regular frequency"
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:21 AM (after midnight), and these 5 are morning trips, in the 5 AM hour"
   },
   {
    "route": "220",
    "name": "220 — Hingham Depot - Quincy Center Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:15 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "222",
    "name": "222 — Lovell Corners - Quincy Center Station",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:02 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "225",
    "name": "225 — Weymouth Landing - Quincy Center Station",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:45 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "230",
    "name": "230 — Montello Station - Quincy Center Station",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:50 PM, and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "238",
    "name": "238 — Holbrook/Randolph Station - Quincy Center Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:05 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "240",
    "name": "240 — Avon Square - Ashmont Station",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:57 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "426",
    "name": "426 — Central Square, Lynn - Haymarket or Wonderland Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:07 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "441",
    "name": "441 — Marblehead - Wonderland Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 7:20 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "441/442",
    "name": "441/442 — Marblehead - Wonderland Station",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 5:45 AM, and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "442",
    "name": "442 — Marblehead - Wonderland Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:35 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "450",
    "name": "450 — Salem Depot - Wonderland or Haymarket Station",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:18 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "455",
    "name": "455 — Salem Depot - Wonderland Station",
-   "overnight": "some trips (5), but no regular frequency"
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:30 AM (after midnight), and these 5 are morning trips, in the 5 AM hour"
   },
   {
    "route": "712",
    "name": "712 — Point Shirley - Orient Heights Station",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:35 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "713",
    "name": "713 — Point Shirley - Orient Heights Station",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "714",
    "name": "714 — Hull Ferry - Hingham Depot",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:39 PM, and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "B",
    "name": "Green Line B",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:02 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "Blue Line",
    "name": "Blue Line",
-   "overnight": "some trips (11), but no regular frequency"
+   "overnight": "some trips (11), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:52 AM (after midnight), and these 11 are morning trips, in the 5 AM hour"
   },
   {
    "route": "C",
    "name": "Green Line C",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:53 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "D",
    "name": "Green Line D",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:56 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "E",
    "name": "Green Line E",
-   "overnight": "some trips (10), but no regular frequency"
+   "overnight": "some trips (10), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:58 AM (after midnight), and these 10 are morning trips, in the 5 AM hour"
   },
   {
    "route": "Fairmount Line",
    "name": "Fairmount Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:17 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Fall River/New Bedford Line",
    "name": "Fall River/New Bedford Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:59 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Framingham/Worcester Line",
    "name": "Framingham/Worcester Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:45 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Haverhill Line",
    "name": "Haverhill Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:40 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Hingham/Hull Ferry",
    "name": "Hingham/Hull Ferry",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 9:55 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Kingston Line",
    "name": "Kingston Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:25 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Lowell Line",
    "name": "Lowell Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:45 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Mattapan Line",
    "name": "Mattapan Line",
-   "overnight": "some trips (7), but no regular frequency"
+   "overnight": "some trips (7), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:30 AM (after midnight), and these 7 are morning trips, in the 5 AM hour"
   },
   {
    "route": "Needham Line",
    "name": "Needham Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:13 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Newburyport/Rockport Line",
    "name": "Newburyport/Rockport Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:55 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Orange Line",
    "name": "Orange Line",
-   "overnight": "some trips (6), but no regular frequency"
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:30 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
   },
   {
    "route": "Providence/Stoughton Line",
    "name": "Providence/Stoughton Line",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:55 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Red Line",
    "name": "Red Line",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:30 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "SL1",
    "name": "SL1 — Logan Airport Terminals - South Station",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:12 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "SL2",
    "name": "SL2 — Design Center - South Station",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:45 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "SL3",
    "name": "SL3 — Chelsea Station - South Station",
-   "overnight": "some trips (12), but no regular frequency"
+   "overnight": "some trips (12), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:58 AM (after midnight), and these 12 are morning trips, in the 5 AM hour"
   },
   {
    "route": "SL4",
    "name": "SL4 — Nubian Station - South Station",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:34 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "SL5",
    "name": "SL5 — Nubian Station - Temple Place",
-   "overnight": "some trips (7), but no regular frequency"
+   "overnight": "some trips (7), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:07 AM (after midnight), and these 7 are morning trips, in the 5 AM hour"
   },
   {
    "route": "SLW",
    "name": "SLW — Silver Line Way - South Station",
-   "overnight": "some trips (6), but no regular frequency"
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:56 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 114 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
- "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 68 routes have no Overnight service.",
+ "routesWithOnlyMorningTripsNote": "Between 2 and 6 AM, these 110 routes run only the first trips of the morning. None of them runs through the night: never list them as night service, or count them among the routes that run at night.",
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 66 routes have no Overnight service.",
  "note": "No Massachusetts Bay Transportation Authority route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",

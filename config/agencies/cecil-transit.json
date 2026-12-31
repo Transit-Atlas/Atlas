@@ -74,5 +74,13 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "f3e0132ffcaf8907",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Elkton, Maryland",
+    "Newark, Delaware",
+    "Glasgow, Delaware",
+    "North East, Maryland",
+    "Perryville, Maryland",
+    "Wilmington, Delaware"
+  ]
 }

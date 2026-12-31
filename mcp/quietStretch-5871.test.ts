@@ -3,7 +3,7 @@ import { TOOLS } from './toolDefs';
 import { USE_WHEN } from './toolUseWhen';
 
 // CIV-5871 (#1781, RN8): "Are there stretches of the 504 where nothing has come for half an hour?" was answered from
-// route_bunching's past week at the model's own 3x cut-off; route_now was never called, so its noneSeen figure (stops
+// route_bunching's past week at the model's own 3x cutoff; route_now was never called, so its noneSeen figure (stops
 // no vehicle passed in its last half hour) never reached the answer. The phrasing says neither "right now" (route_now's
 // lead) nor bunching, so both descriptions now name it.
 describe('a quiet stretch goes to route_now (CIV-5871)', () => {

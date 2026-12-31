@@ -1,7 +1,7 @@
 import { agencyNames } from '../agencyName';
 import { agencyPossessiveSentenceStart } from '../agencyArticle';
 import { countOf, plural } from '../overflowText';
-import { delayAmount, headwayAbout, headwayOrBetter } from '../headwayText';
+import { headwayAbout, headwayOrBetter, longGapAmount } from '../headwayText';
 import { monthDay, shortDate } from '../dateText';
 
 // N2 timetable-ended, N3 manual-timetable-ended
@@ -13,9 +13,10 @@ const scheduleEndedSentence = (agencyName: string, expDateStr?: string): string 
 };
 export const expiredFeedSentence = (agencyName: string, expDateStr?: string): string =>
   `${scheduleEndedSentence(agencyName, expDateStr)} Times shown may be out of date.`;
-/** CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no times; the card says it ended, with the same sentence as N2. */
-export const scheduleEndedNoFiguresNotice = (agencyName: string, expDateStr?: string): string =>
-  `${scheduleEndedSentence(agencyName, expDateStr)} Times will show again when the agency publishes a new schedule.`;
+/** CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no times; the card says it ended, with the same sentence as N2.
+ *  CIV-7943: only that where our check has seen a newer file, or couldn't read the agency's (CIV-7983). */
+export const scheduleEndedNoFiguresNotice = (agencyName: string, expDateStr?: string, mayHaveNewerFile = false): string =>
+  `${scheduleEndedSentence(agencyName, expDateStr)}${mayHaveNewerFile ? '' : ' Times will show again when the agency publishes a new schedule.'}`;
 
 export function expiredFeedNotice(agencyName: string, expDateStr?: string, manualFeedSource = false): string {
   // N3 (Ryan): the kept-by-hand detail is in its explainer (E1's MANUAL_FEED piece, N76), not the notice.
@@ -96,7 +97,7 @@ export function stopRunsOnlyText(activeRange: string, trips?: number | null): st
 
 // N10 uneven-gaps (Ryan's wording, CIV-1202)
 export function unevenServiceNotice(longestGap: number): string {
-  return `Gaps between trips can be up to ${delayAmount(longestGap)}.`;
+  return `Gaps between trips can be up to ${longGapAmount(longestGap)}.`;
 }
 
 // N7 no-route-line. CIV-2896: the full sentence is E6's lead; the card shows it too until Ryan picks its short line.

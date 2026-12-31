@@ -24,7 +24,7 @@
  */
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, STRETCH_NIGHT_START_MIN } from '../shared/rules/periods.js';
 import { waitStandsOut } from '../shared/combinedService.js';
-import { DAY_TYPES, type DayType } from '../shared/rules/days.js';
+import { DAY_TYPES, NIGHT_BEFORE, type DayType } from '../shared/rules/days.js';
 
 /** The lists trips are read from: each day type's, the services that really run on the Monday after Sunday, and on the Friday before Saturday. */
 export type TripList = DayType | 'Monday' | 'Friday';
@@ -170,12 +170,14 @@ export function timesAtStop({ trips, stayed, gaveAway, ranOver }: ServiceDay, ti
   ].sort((a, b) => a - b);
 }
 
-const NIGHT_BEFORE: Record<DayType, DayType> = { Weekday: 'Weekday', Saturday: 'Weekday', Sunday: 'Saturday' };
 /**
- * Whether a night's bus can stand for one the next morning's list has, going to the same place: both before 2 AM, or both from then on.
- * The one place for a limit in minutes, which Strategy still has to set (CIV-7522, 3b3abcea).
+ * How far apart, in whole minutes, a night's bus and the next morning's can be and still be the same one (Strategy, CIV-7522, f2de915c). Where
+ * a bus comes every hour, two days' timetables can be 30 minutes apart at most once each bus is paired with its nearest.
  */
-const canStandFor = (night: number, morning: number) => (night >= STRETCH_NIGHT_START_MIN) === (morning >= STRETCH_NIGHT_START_MIN);
+const SAME_BUS_MAX_APART_MIN = 30;
+/** Whether a night's bus can stand for one the next morning's list has, going to the same place: close enough, and both before 2 AM or both from then on. */
+const canStandFor = (night: number, morning: number) => Math.abs(Math.floor(night) - Math.floor(morning)) <= SAME_BUS_MAX_APART_MIN
+  && (night >= STRETCH_NIGHT_START_MIN) === (morning >= STRETCH_NIGHT_START_MIN);
 
 /**
  * A day's own early departures at a stop that stay on its card, before 6:00 and in order: the ones no other day can take (`stayed`), and any
@@ -196,4 +198,15 @@ export function keptAtStop(
   const shown = new Set<number>(), used = new Set<number>();
   for (const { i, j } of pairs.sort((a, b) => a.apart - b.apart)) if (!shown.has(i) && !used.has(j)) { shown.add(i); used.add(j); }
   return [...at(stayed, t => t < DAY_STARTS), ...moving.filter((_, i) => !shown.has(i))].map(({ t }) => t).sort((a, b) => a - b);
+}
+
+/**
+ * A time in each hour before 6 AM that a Saturday's or Sunday's count of one direction's buses holds from two mornings, the day's own early buses
+ * beside its night's. Adding them up says more than come on either (King County 4 at 41255 on Saturday: 6, with 3 each morning), so no number is
+ * given there (CIV-7449, Strategy; CIV-7277 is to count them). A weekday's come from one list, one morning. `buses`: minutes on the day's clock.
+ */
+export function hoursOfTwoMornings(day: DayType, buses: readonly number[]): number[] {
+  if (day === 'Weekday') return [];
+  const hourOf = (t: number) => Math.floor(t / 60) % 24, own = new Set(buses.filter(t => t < DAY_STARTS).map(hourOf));
+  return buses.filter(t => t >= MINUTES_PER_DAY && t < NIGHT_ENDS && own.has(hourOf(t)));
 }

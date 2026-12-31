@@ -1,0 +1,12 @@
+trip_id,route_id,service_id,trip_headsign,direction_id,block_id,shape_id
+213,21,5-normal,,0,005,rt5
+211,21,5-ext,,,005,rt5
+212,21,5-ext,,,005,rt5-flex
+214,21,5-normal,,,005,rt5-flex
+215,21,5-normal,,,005,rt5
+216,21,5-normal,,,005,rt5-flex
+220,21,5-ext,,,005,rt5-flex
+219,21,5-normal,,,005,rt5
+218,21,5-normal,,,005,rt5-flex
+217,21,5-normal,,,005,rt5
+221,21,5-ext,,,005,rt5

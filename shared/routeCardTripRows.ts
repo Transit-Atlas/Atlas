@@ -1,6 +1,6 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { CardRow, CardRowDisplay } from './routeCardRowTypes';
-import { fewOwnTripsWords } from './keptRowWords';
+import { fewOwnTripsWords, type TripWords } from './keptRowWords';
 import { tooFewForDirectionNumber } from './rowTrips';
 
 /**
@@ -29,4 +29,15 @@ export function saysFewTrips(row: CardRow, pooled: ShapeProperties | undefined, 
     return { ...shown, value: { ...shown.value, ...noNumber, isLimited: true, tripCount: few.trips, tripSpan: few.span, tripHours: few.hours }, limitedLabel: few.words, singleLine: true, valueEnd: false, ...(tooFew ? { pieceNumber: undefined } : {}) };
   };
   return { ...row, display: saidTrips };
+}
+
+/**
+ * CIV-6822 (Strategy, 2026-12-24, under Ryan's CIV-6775 pick, "Say the trips"): a branch that runs only some weekdays says its 1 to 3 trips and
+ * their hours, as a destination row does (RTC Québec 236, two buses from 6-9 AM, read "Irregular"). Other one-off branches keep the word, and so
+ * does one of several to the same place in `inDirection`: the card draws one row for them, and one's trips aren't all of theirs.
+ */
+export function spanRowTrips(d: ShapeProperties, period: TimePeriod, inDirection: readonly ShapeProperties[]): TripWords | undefined {
+  const place = (x: ShapeProperties) => (x.headsign ?? '').trim().toLowerCase();
+  if (!d.partialWeekdayServiceByPeriod || d.withoutTripWords || inDirection.some(o => o !== d && place(o) === place(d))) return undefined;
+  return fewOwnTripsWords(d, period);
 }

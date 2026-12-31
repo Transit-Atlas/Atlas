@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OWN_BUSES_RANGE_ROUTES } from '../../shared/routeCardRowValue';
-import { OWN_TRIPS_CARDS, UNTRUE_FIGURE_CARDS } from '../../shared/routeCardEmptyCard';
+import { NO_BUS_CARDS, OWN_TRIPS_CARDS, UNTRUE_FIGURE_CARDS } from '../../shared/routeCardEmptyCard';
 import { CODE_EXCEPTIONS } from './codeExceptions';
 
 // CIV-4201 (#2191): every route the card reads as a range of its stretch and its own buses is a route-level exception, so
@@ -17,7 +17,7 @@ describe('CARTA XP1 range exception (CIV-4201)', () => {
 
 describe('cards with no row that are read by name (CIV-6855)', () => {
   it('every card named in shared/routeCardEmptyCard.ts is listed in the code exceptions', () => {
-    for (const key of [...OWN_TRIPS_CARDS, ...UNTRUE_FIGURE_CARDS]) {
+    for (const key of [...OWN_TRIPS_CARDS, ...UNTRUE_FIGURE_CARDS, ...NO_BUS_CARDS]) {
       const [agency] = key.split('::');
       expect(CODE_EXCEPTIONS.some(e => e.file === 'shared/routeCardEmptyCard.ts' && e.agency === agency && e.link != null && e.date != null), key).toBe(true);
     }

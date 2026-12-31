@@ -2,6 +2,7 @@
  * The options and result of processGtfsBuffer (process-core.ts), split out so process-core stays under the line cap.
  * Types only; process-core re-exports both.
  */
+import type { LeavingHoursByStop } from '../shared/leavingHours.js';
 import type { AgencyFeedConfig } from './agencyFeeds.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { NoTripPeriodsByRoute } from './noTripPeriods.js';
@@ -17,6 +18,7 @@ import type { QuietTailRow } from './quietTails.js';
 import type { MainStretchByVisits } from './mainStretchByVisits.js';
 import type { EndSectionRow } from './endSectionRows.js';
 import type { DirectionStretches } from './tripSets.js';
+import type { BareEndTimeRow } from './bareEndTimes.js';
 import type { FirstStopPeriodRow } from './firstStopPeriods.js';
 import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
@@ -28,6 +30,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
   readArchive?: { get: (key: string) => Promise<Buffer | null>; list: (prefix: string) => Promise<string[]> };
   /** CIV-4465: routes whose named parts of the day count buses by first-stop departure (pipeline/firstStopPeriods.ts). */
   firstStopPeriods?: FirstStopPeriodRow[];
+  /** CIV-7590: stop card lines that keep a bare wait because a later bus is in no row (pipeline/bareEndTimes.ts). */
+  bareEndTimes?: BareEndTimeRow[];
   /** #1292: per route and direction, the main stretch's reference stop where the middle stop is skipped by the route's own trips. */
   refStopOverrides?: Array<{ routeShortName: string; directionId: number; stopId: string }>;
   /** #1514: named route-periods whose slower branch is read by branch pooling (pipeline/branchReadCorrections.ts). */
@@ -40,6 +44,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
   branchLinesUnderNoNumberTrunk?: string[];
   /** CIV-6260: the agency's setting, described at AgencyFeedConfig. */
   sharedLineNamesBranches?: AgencyFeedConfig['sharedLineNamesBranches'];
+  /** CIV-7708: read after the feeds are merged (agencyFeeds.ts); here so that switching it on reprocesses the agency (processConfigKey). */
+  directionsFromSigns?: AgencyFeedConfig['directionsFromSigns'];
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
@@ -130,6 +136,8 @@ export interface ProcessResult {
   timetableJson: string;
   /** CIV-6221: stops where Atlas worked out some of the times the feed left blank: stop id -> [estimated stop times, all its stop times]. */
   estimatedStops?: Record<string, [estimated: number, all: number]>;
+  /** CIV-7449: the buses leaving each stop by hour, for the stop card's lines with no figure (leavingHoursByStop.ts); stored in the stop-edges file. */
+  leaving?: LeavingHoursByStop;
   featureCount: number;
   center: [number, number] | null;
   timezone: string | null;     // agency_timezone from agency.txt (IANA name, e.g. "America/Toronto"), or null if absent
@@ -154,8 +162,8 @@ export interface ProcessResult {
   serviceWeekStart: string | null;
   /** CIV-6050: the week read is a holiday or break week (RiderWeek.unusual), so History keeps its last ordinary reading. */
   unusualWeek?: 'holiday' | 'break' | null;
-  /** CIV-6069: each line on a temporary weekday schedule, or out for it, with its last day (temporaryWeekdays). */
-  temporaryWeekdays?: Record<string, string>;
+  /** CIV-6069, CIV-7694: each day type's lines on a temporary schedule, or out for it, with their last day (temporaryLinesByDay). */
+  temporaryLines?: import('./temporaryService.js').TemporaryLines;
   feedVersion: string | null;  // feed_version from feed_info.txt, or null if absent
   shapeAnomalies?: import('../types/gtfs.js').ShapeAnomaly[];
   feedQuality: FeedQuality;

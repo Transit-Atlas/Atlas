@@ -45,6 +45,10 @@ describe('a route with no current schedule (CIV-7489)', () => {
     expect(h.comparison.to.says).toMatch(/^Atlas has no weekday figures.*it has Sunday figures.*The last schedule Atlas has for it is from September 2019\.$/);
     expect(((await routeHistory(agency, '72', 'Saturday', { from_date: 2016 })) as any).noCurrentSchedule).toBeUndefined();
   });
+  it('names those days too where the number fits another route\'s on weekdays, which is never taken for it (Galveston\'s 1 and 1-3-4-2)', async () => {
+    days.Weekday = [['5', '71-72-74', 'Pembina']]; days.Sunday = [['9', '72', 'Pembina']];
+    expect((await ask()).comparison.to.says).toMatch(/^Atlas has no weekday figures.*it has Sunday figures.*from September 2019\.$/);
+  });
   describe('one held in the last 12 months, in a week with a public holiday (TTC 944)', () => {
     const lately = (label: string, year: number) => { history.snapshots = [snap('Sep 2016', 2016, { amPeak: 30 }), snap(label, year, { amPeak: 15 })]; };
     const holiday = (last: string) => `This route isn't in the week Atlas reads (Dec 21–27), which has a public holiday, so it may still run in an ordinary week. The last schedule Atlas has for it is from ${last}.`;

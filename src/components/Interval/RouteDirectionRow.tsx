@@ -6,9 +6,10 @@ import { frequencyShown, frequencyText } from '../../../shared/frequencyDisplay'
 import { FLAG_LABEL_PART, HeadwayBadge, LimitedBadge, twoPart } from './cardUi';
 // CIV-5626: keyboardFocusHover lives in cardUi (cardUi imported it back from this file, a cycle).
 import { keyboardFocusHover } from './cardUi/focusHover';
+import { CARD_ROW_WRAPS, CARD_WRAPPED_WORDS } from './cardUi/cardStyles';
 import RouteRowName from '../RouteRowName';
 import { keepLastWord } from '../../utils/keepLastWord';
-import { LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../../shared/noticeCopy';
 import { CARD_NOTICE, CURSOR_POINTER, LIST_ROW_DIM, TRANSITION_FAST } from '../../styles';
 
 interface Props {
@@ -62,7 +63,7 @@ interface Props {
   live?: boolean;
   // Limited service
   limited?: boolean;
-  /** Words for the limited state; "Irregular" where the filter says the route has none in the period. */
+  /** Words for a row with no number; "Irregular" unless the caller gives its own (History's "limited", CIV-7451). */
   limitedLabel?: string;
   // Filtering
   dimmed?: boolean;
@@ -74,6 +75,8 @@ interface Props {
   onClick?: () => void;
   /** While the sparkline is hovered: keep the row's pre-hover size so the card does not jump. */
   holdLayout?: boolean;
+  /** Where the size before pointing is kept, when another copy of this row reads it too; else the row keeps its own. */
+  heldSize?: React.RefObject<HeldSize | null>;
   /** A trailing chevron: the row opens a list (Live's direction rows). Off by default. */
   chevron?: boolean;
   /** Any other figure at the right end of the row, in place of a frequency (Live's vehicle delay). */
@@ -91,7 +94,7 @@ interface Props {
 /** Longer than this, a value counts as long: a plain value or range ("every 60–120 min", 16) stays beside the name. */
 export const LONG_VALUE_CHARS = 16;
 
-export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = LIMITED_SERVICE_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, holdLayout = false, chevron = false, value, estimatedTimes = false }: Props) {
+export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = IRREGULAR_PERIOD_SHORT_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, heldSize: heldSizeProp, holdLayout = false, chevron = false, value, estimatedTimes = false }: Props) {
   const interactive = !!(onHoverStart && onHoverEnd);
   const clickable = !!onClick;
   const faded = dimmed || branchDimmed;
@@ -126,7 +129,8 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
   // 9:45 AM, then every 8 min"): it is never narrower than its longest word, and the value column gives way instead.
   const labelMinWidth = listRow ? 'min-w-[max(6rem,min-content)]' : labelFit ? 'min-w-max' : 'min-w-[6rem]';
   // Measured only while not held, so the held size is always the pre-hover layout.
-  const heldSize = React.useRef<HeldSize | null>(null);
+  const ownSize = React.useRef<HeldSize | null>(null);
+  const heldSize = heldSizeProp ?? ownSize;
   React.useLayoutEffect(() => {
     if (holdLayout || !rowRef.current) return;
     heldSize.current = {
@@ -149,9 +153,9 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
       onMouseLeave={onHoverEnd}
       {...keyboardFocusHover(onHoverStart, onHoverEnd)}
     >
-      <div className={`flex ${singleLine || listRow || wrapName ? '' : 'flex-wrap'} items-start justify-between gap-2 ${fitOrBelow ? 'gap-y-0.5' : ''}`}>
+      <div className={`flex ${singleLine || listRow || wrapName ? (listRow ? 'narrow-large-text:flex-wrap' : '') : fitOrBelow ? CARD_ROW_WRAPS : 'flex-wrap'} items-start justify-between gap-2`}>
         <span
-          className={`${labelWeight === 'regular' ? 'font-normal' : 'font-bold'} ${labelEnd && fitOrBelow ? 'flex-1 basis-0' : fitOrBelow ? 'flex-auto' : 'flex-1'} ${labelMinWidth} ${longValue ? 'basis-full' : ''} ${singleLine ? 'truncate' : 'break-words'} leading-snug ${clickable ? '' : 'text-[var(--text-primary)]'}`}
+          className={`${labelWeight === 'regular' ? 'font-normal' : 'font-bold'} ${labelEnd && fitOrBelow ? 'flex-1 basis-0' : fitOrBelow ? 'flex-auto' : 'flex-1'} ${labelMinWidth} ${longValue ? 'basis-full' : listRow ? 'narrow-large-text:basis-full' : ''} ${singleLine ? 'truncate' : 'break-words'} leading-snug ${clickable ? '' : 'text-[var(--text-primary)]'}`}
           title={singleLine ? label : undefined}
           {...{ [FLAG_LABEL_PART]: '' }}
         >
@@ -161,7 +165,7 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
         {/* A row whose value sits on lines of its own keeps its chevron on the first line, after the vehicles ("3 vehicles ›"),
             never alone under the value (CIV-3158 follow-up). */}
         {chevron && valueBelow && <ChevronRight aria-hidden="true" data-testid="row-chevron" className="w-3 h-3 self-center text-[var(--text-dim)] shrink-0" />}
-        {hasValueCell && <span ref={valueRef} style={held.value} className={`inline-flex items-center justify-end gap-2 min-w-0 ${valueEnd || wrappedRight ? 'ml-auto' : ''} ${valueBelow ? 'basis-full' : ''}`}>
+        {hasValueCell && <span ref={valueRef} style={held.value} className={`inline-flex items-center justify-end gap-2 min-w-0 ${valueEnd || wrappedRight ? CARD_WRAPPED_WORDS : listRow ? 'narrow-large-text:ml-auto' : ''} ${valueBelow ? 'basis-full' : ''}`}>
           {limited && <LimitedBadge label={limitedLabel} estimatedTimes={estimatedTimes} />}
           {!limited && headway != null && !showRange && (
             <HeadwayBadge headway={headway} colorHeadway={colorHeadway} dotColor={dotColor} live={live} suffix={headwaySuffix} suffixTone={headwaySuffixTone} label={headwayLabel} stacked={listRow || twoLineValue} estimatedTimes={estimatedTimes} />

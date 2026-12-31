@@ -9,7 +9,8 @@ import { isoDate, monthYearText } from '../../shared/dateText';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { holidayWeekOf, weekReadOn } from './holidayWeek';
 import { otherDaysNote } from './closestNames';
-import { SAME_NAME_MAX_ROUTES, findRoute, routeInOtherFileNote, routeList } from './routes';
+import { SAME_NAME_MAX_ROUTES, routeInOtherFileNote, routeList } from './routes';
+import { findRouteOn } from './routeThatDay';
 import { stoppedRouteNote } from './stoppedRoutes';
 
 const plain = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
@@ -34,9 +35,11 @@ export async function noCurrentScheduleFor(agency: CatalogAgency, route: { name:
   if (!today.length) return null;
   const last = monthYearText(newest.month) ?? newest.label;
   const held = (words: string) => ({ says: words + MCP_ANSWER_NOTES.lastScheduleHeld(last), tell: words + MCP_ANSWER_NOTES.lastScheduleHeld(last) + MCP_ANSWER_NOTES.noCurrentScheduleSay });
-  if (findRoute(today, route.name)) {
-    const otherDays = day === 'Weekday' ? await otherDaysNote(agency, route.name, day, async d => findRoute(await routeList(agency, d), route.name) != null) : null;
-    return otherDays && !findRoute(await routeList(agency, day), route.name) ? held(otherDays) : null;
+  // CIV-7331: a day's own route of that name, never another the name also fits ("1-3-4-2" for a Saturday's 1).
+  const runsOn = async (d: DayType) => await findRouteOn(agency, route.name, d) != null;
+  if ((await Promise.all(DAY_TYPES.map(runsOn))).some(Boolean)) {
+    const otherDays = day === 'Weekday' ? await otherDaysNote(agency, route.name, day, runsOn) : null;
+    return otherDays && !await runsOn(day) ? held(otherDays) : null;
   }
   const stopped = await stoppedRouteNote(agency, route.name);
   if (stopped) return held(stopped);

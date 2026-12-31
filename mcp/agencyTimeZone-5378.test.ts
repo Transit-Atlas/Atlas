@@ -2,6 +2,7 @@
  * CIV-5378 (Atlas-Internal#1651): no tool gave an agency's time zone or UTC offset, so models named BC "Pacific" time from
  * memory. list_agencies rows now carry the agency's own zone (config's agency_timezone) and its offset at the server's now.
  */
+import '../src/test/savedReads';
 import { afterEach, describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { timeZoneText } from './nowClock';

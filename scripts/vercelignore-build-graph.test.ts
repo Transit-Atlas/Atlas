@@ -6,9 +6,10 @@
  * points and assert none of it is excluded from the upload.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { importGraph } from './importGraph';
 
 const ROOT = resolve(__dirname, '..');
 
@@ -21,35 +22,12 @@ function npmScriptFiles(name: string, scripts: Record<string, string>, seen = ne
   return files;
 }
 
-function resolveImport(fromFile: string, spec: string): string | null {
-  const base = resolve(dirname(fromFile), spec);
-  const candidates = [base, base.replace(/\.js$/, '.ts'), base.replace(/\.js$/, '.tsx'), `${base}.ts`, `${base}.tsx`, `${base}/index.ts`];
-  return candidates.find(c => existsSync(c) && !c.endsWith('/')) ?? null;
-}
-
 /** Every .ts/.tsx file under the dirs `tsc` (tsconfig.json "include") type-checks, test files included. */
 function tscFiles(): string[] {
   const { include } = JSON.parse(readFileSync(resolve(ROOT, 'tsconfig.json'), 'utf8')) as { include: string[] };
   return include.flatMap(dir => (readdirSync(resolve(ROOT, dir), { recursive: true }) as string[])
     .filter(f => /\.tsx?$/.test(f))
     .map(f => `${dir}/${f}`));
-}
-
-function importGraph(entries: string[]): string[] {
-  const seen = new Set<string>();
-  const stack = entries.map(e => resolve(ROOT, e));
-  while (stack.length) {
-    const file = stack.pop()!;
-    if (seen.has(file)) continue;
-    seen.add(file);
-    if (!/\.(ts|tsx|mjs|js)$/.test(file)) continue;
-    const src = readFileSync(file, 'utf8');
-    for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
-      const target = resolveImport(file, m[1]);
-      if (target) stack.push(target);
-    }
-  }
-  return [...seen].map(f => relative(ROOT, f));
 }
 
 describe('.vercelignore', () => {
@@ -68,7 +46,7 @@ describe('.vercelignore', () => {
     ];
     expect(entries).toContain('scripts/build-agency-catalog.ts');
 
-    const graph = importGraph(entries);
+    const graph = importGraph(ROOT, entries);
     const ignored = execFileSync(
       'git',
       ['ls-files', '--cached', '--others', '--ignored', '--exclude-from=.vercelignore', '--', ...graph],

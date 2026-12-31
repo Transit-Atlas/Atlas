@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import type { MapboxOverlay } from '@deck.gl/mapbox';
+import type { MapLibreOverlay } from '@deck.gl/maplibre';
 import { routeKey } from '../../../hooks/useIntervalStats';
 import { historyFeatureKey } from '../../../../shared/historyYearMap';
 import { buildRouteKey, dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
@@ -17,7 +17,7 @@ type Ref<T> = React.RefObject<T>;
 interface MapClickContext {
   mapRef: Ref<maplibregl.Map | null>;
   pageViewRef: Ref<boolean>;
-  deckOverlayRef: Ref<MapboxOverlay | null>;
+  deckOverlayRef: Ref<MapLibreOverlay | null>;
   selectedAgencySlugRef: Ref<string | null | undefined>;
   setSelectedAgencySlugRef: Ref<((slug: string | null) => void) | undefined>;
   setSelectedRouteRef: Ref<React.Dispatch<React.SetStateAction<string | null>>>;

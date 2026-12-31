@@ -55,6 +55,14 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
     agencySelectionUserChangedRef.current = true;
     setSelectedAgencies(value);
   }, []);
+  // CIV-7897: a link that lists its agencies names the one its route has moved from; the one showing the route now joins them, in the address too.
+  // The viewer's own saved choice of agencies is left alone, as for any link to a route they have off.
+  const addAgencyToLink = useCallback((slug: string) => {
+    if (!agencyUrlRuleRef.current || selectedAgencies.has(slug)) return;
+    const next = new Set([...selectedAgencies, slug]);
+    setSelectedAgencies(next);
+    syncUrlParams(encodeSelectionParams(next, agencies.map(a => a.slug)));
+  }, [agencies, selectedAgencies]);
   const knownAgencySlugsRef = useRef<Set<string>>(new Set(agencies.map(a => a.slug)));
   useEffect(() => {
     const newlyLoaded = agencies.filter(a => !knownAgencySlugsRef.current.has(a.slug));
@@ -111,7 +119,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   const [livePollingOnly, setLivePollingOnly] = useState(false);
   return {
     maxHeadway, setMaxHeadway,
-    selectedAgencies, setSelectedAgencies, setSelectedAgenciesByUser,
+    selectedAgencies, setSelectedAgencies, setSelectedAgenciesByUser, addAgencyToLink,
     agencyUrlRuleRef, agencySelectionUserChangedRef,
     selectedModes, setSelectedModes,
     period, setPeriod, periodSetting, setPeriodNow,

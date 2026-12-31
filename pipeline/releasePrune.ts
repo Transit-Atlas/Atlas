@@ -27,12 +27,16 @@ export interface PrunePlan {
   delete: string[];
   /** Newer than the live release (possibly mid-upload); never touched. */
   skippedNewer: string[];
+  /** Newer than the oldest kept release but not on the list: a publish may have failed to add it, so it stays this time. */
+  unlisted: string[];
 }
 
 /**
  * Keeps the live release plus the (keepCount - 1) releases published just before it, by history order.
- * Everything else older than live is deletable. Throws (so nothing is deleted) when the live id has no
- * prefix or history cannot name enough previous releases that still exist.
+ * CIV-7822: one Atlas went back past comes after the others, so the good release it went back to is kept.
+ * Anything older than the oldest of those is deletable. CIV-7815: a release in between that history doesn't name is left
+ * alone, since a list with a gap is how a way back was deleted. Throws (so nothing is deleted) when the live id has no
+ * prefix, history doesn't name the live release, or it cannot name enough previous releases that still exist.
  */
 export function planReleasePrune(args: {
   existingIds: string[];
@@ -48,10 +52,11 @@ export function planReleasePrune(args: {
   if (!existing.has(liveId)) throw new Error(`Live release ${liveId} has no objects under atlas/releases/; not pruning.`);
 
   const liveEntry = args.history.find(h => h.releaseId === liveId);
-  const liveTime = liveEntry ? Date.parse(liveEntry.generatedAt) : Infinity;
+  if (!liveEntry) throw new Error(`The list of past releases doesn't name the live release ${liveId}; not pruning.`);
+  const liveTime = Date.parse(liveEntry.generatedAt);
   const previous = [...args.history]
     .filter(h => h.releaseId !== liveId && existing.has(h.releaseId) && Date.parse(h.generatedAt) <= liveTime)
-    .sort((a, b) => Date.parse(a.generatedAt) - Date.parse(b.generatedAt))
+    .sort((a, b) => Number(!!b.wentBackPast) - Number(!!a.wentBackPast) || Date.parse(a.generatedAt) - Date.parse(b.generatedAt))
     .map(h => h.releaseId)
     .slice(-(keepCount - 1));
   if (previous.length < keepCount - 1) {
@@ -59,10 +64,13 @@ export function planReleasePrune(args: {
   }
   const keep = [...previous, liveId];
   const keepSet = new Set(keep);
-  const plan: PrunePlan = { keep, delete: [], skippedNewer: [] };
+  const plan: PrunePlan = { keep, delete: [], skippedNewer: [], unlisted: [] };
+  const listed = new Set(args.history.map(h => h.releaseId));
+  const oldestKept = [...keep].sort(compareReleaseIds)[0];
   for (const id of [...existing].sort(compareReleaseIds)) {
     if (keepSet.has(id)) continue;
     if (compareReleaseIds(id, liveId) > 0) plan.skippedNewer.push(id);
+    else if (!listed.has(id) && compareReleaseIds(id, oldestKept) > 0) plan.unlisted.push(id);
     else plan.delete.push(id);
   }
   return plan;
@@ -81,7 +89,7 @@ export function assertDeletableKeys(keys: string[], plan: PrunePlan): void {
 /**
  * CIV-6370: the keys of pruned releases that a kept release still serves. A release's MCP manifest names, in `reuse`, the
  * earlier release that holds each unchanged file group (shared/mcpSplitStore.ts mcpReuseGroup), so that group's files stay
- * when the rest of their release goes. `reuse` is each kept (or newer) release's MCP manifest's map, group -> holder id.
+ * when the rest of their release goes. CIV-7923: it may name a single file the same way, by its path. `reuse` is each kept (or newer) release's MCP manifest's map, group -> holder id.
  */
 export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Record<string, string>> | undefined>): Set<string> {
   const served = new Set<string>();
@@ -91,7 +99,7 @@ export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Re
     const id = releaseIdOfKey(key);
     const m = id ? /^atlas\/releases\/[^/]+\/mcp\/(.+)$/.exec(key) : null;
     const group = m ? mcpReuseGroup(m[1]) : null;
-    if (id && group && served.has(`${id}\u0000${group}`)) kept.add(key);
+    if (id && group && (served.has(`${id}\u0000${group}`) || served.has(`${id}\u0000${m![1]}`))) kept.add(key);
   }
   return kept;
 }
@@ -100,16 +108,15 @@ export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Re
  * CIV-6370 phase 2: the agency files of pruned releases that a kept (or newer) release still serves. A release manifest's
  * `agencyReuse` names the earlier release whose agencies/ folder holds each unchanged agency (shared/agencyReuse.ts), so
  * that agency's files stay when the rest of their release goes. `agencyReuse` is each such manifest's map, slug -> holder.
+ * CIV-7950: it may name one file by its name instead, which then stays where that says and not where the rest of its agency is.
  */
 export function agencyKeysStillServed(keys: string[], agencyReuse: ReadonlyArray<Readonly<Record<string, string>> | undefined>): Set<string> {
-  const served = new Set<string>();
-  for (const map of agencyReuse) for (const [slug, holder] of Object.entries(map ?? {})) served.add(`${holder}\u0000${slug}`);
   const kept = new Set<string>();
   for (const key of keys) {
     const id = releaseIdOfKey(key);
     const m = id ? /^atlas\/releases\/[^/]+\/agencies\/([^/]+)$/.exec(key) : null;
     const slug = m ? agencySlugOfFile(m[1]) : null;
-    if (id && slug && served.has(`${id}\u0000${slug}`)) kept.add(key);
+    if (id && slug && agencyReuse.some(map => (map?.[m![1]] ?? map?.[slug]) === id)) kept.add(key);
   }
   return kept;
 }

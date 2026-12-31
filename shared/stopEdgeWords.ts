@@ -5,6 +5,7 @@ import { rowOwnTreatment, rowRuleWords, rowTrips } from './rowTrips';
 import { PERIOD_MINUTES, type PeriodKey } from './config';
 import { MINUTES_PER_DAY } from './rules/periods';
 import { edgeHasTimes } from './periodEdge';
+import type { StopOffPace } from './stopEdges';
 
 /** CIV-5414: the stop card's from / until words for a row at a stop (split from stopRoutes.ts, output unchanged). */
 
@@ -35,6 +36,18 @@ export function rowOwnEdgeText(p: ShapeProperties, period: TimePeriod): string |
 export function stopOwnEdgeText(p: Pick<ShapeProperties, 'stopPeriodEdges'>, stopId: string, period: TimePeriod): string | undefined {
   const edge = period === 'all' ? undefined : p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey];
   return edge && edgeHasTimes(edge) ? periodEdgeText(edge) : undefined;
+}
+
+/**
+ * CIV-7587: this stop's own late start or early end where only some of the paths the row reads together serve it, and the row has another
+ * time at its measuring stop, which every path passes: Oakville 10 toward Oakville GO at stop 1222, weekday PM peak, last leaves at 5:48 PM,
+ * not 5:58. Only at the pace the row shows, so the words change a time and never a number. The pipeline writes an own edge beside a measuring stop's edge for such a stop alone, or where both are a change of pace (CIV-5413).
+ */
+export function stopOnOnePathEdge(p: ShapeProperties, stopId: string, period: TimePeriod): PeriodEdge | undefined {
+  if (period === 'all') return undefined;
+  const changesPace = (e: PeriodEdge) => e.then != null || e.before != null;
+  const here = p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey], measured = measuringStopEdges(p)?.[period];
+  return edgeHasTimes(here) && edgeHasTimes(measured) && here.every === measured.every && !(changesPace(here) && changesPace(measured)) ? here : undefined;
 }
 
 /**
@@ -80,6 +93,14 @@ export function rowOwnEdgeAtStop(p: ShapeProperties, period: TimePeriod, stopId:
     ? [Math.min(stopEdge[0], loneRange.first), Math.max(stopEdge[1], loneRange.last), stopEdge[2]]
     : stopEdge;
   const own = period !== 'all' ? measuringStopEdges(p)?.[period] : undefined;
+  // CIV-7590: the build says this stop's words are exactly the measuring stop's.
+  const entry = p.stopPeriodEdges?.[stopId];
+  if (own && edgeHasTimes(own) && entry?.same?.includes(period as PeriodKey)) {
+    if (shown !== periodEdgeText(own)) return undefined;
+    const { est: _est, ...edge } = own;
+    const estHere = entry.est?.[period as PeriodKey];
+    return estHere?.length ? { ...edge, est: estHere } : edge;
+  }
   // CIV-5413 (#1647): a slowdown or slow start ("every 31 min until 8:54 PM, then every 60 min") reads this stop's own such
   // edge, from its own trips (stopPeriodEdges' ownEdge), where the pipeline wrote one: OC Transpo 19 at Hurdman, weekday Evening.
   if (own && (own.then != null || own.before != null)) {
@@ -110,10 +131,14 @@ export function rowOwnWordsAtStop(p: ShapeProperties, period: TimePeriod, stopId
   const here = rowOwnEdgeAtStop(row, period, stopId, periodEdgeText(own), loneMinutes) ?? (atMeasuringStop ? own : undefined);
   // A first or last bus here within one wait of the period's edge is neither a late start nor an early end at this stop (TTC 96 at 11576,
   // Saturday evening: 10:56 PM, every 18, with the next at 11:16).
-  const plain = here != null && here.before == null && here.then == null;
-  const { start, end } = PERIOD_MINUTES[period as PeriodKey];
-  if (plain && ((here.from != null && here.from - start <= here.every) || (here.until != null && end - here.until <= here.every))) return undefined;
-  return here;
+  return nearPeriodEdge(here, period as PeriodKey) ? undefined : here;
+}
+
+/** Whether a plain first or last bus is within one wait of the period's edge, so it is neither a late start nor an early end. */
+export function nearPeriodEdge(edge: PeriodEdge | undefined, period: PeriodKey): boolean {
+  if (edge == null || edge.before != null || edge.then != null) return false;
+  const { start, end } = PERIOD_MINUTES[period];
+  return (edge.from != null && edge.from - start <= edge.every) || (edge.until != null && end - edge.until <= edge.every);
 }
 
 /**
@@ -181,4 +206,23 @@ export function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string
   if (rowRuleWords(card) != null) return card.partPeriod === periodEdgeText(edge) ? card.partPeriod : undefined;
   const own = rowOwnTreatment(p, period);
   return own?.t === 'tail' ? periodEdgeText(own) : undefined;
+}
+
+/** CIV-7588: whether a line's words are a slowdown the stop's own buses don't run (StopEdgesByPeriod.offPace), its named long wait aside. */
+export function isOffPace(offPace: readonly StopOffPace[] | undefined, words: string | undefined): boolean {
+  return words != null && (offPace?.some(o => words.startsWith(periodEdgeText({ until: o.until, every: o.every, then: o.then }))) ?? false);
+}
+
+/**
+ * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
+ * trip count. The row's raw headway is no guide: AVTA 785 weekday evening and CATA 08 Sunday AM peak carry one but read "Irregular"
+ * and "2 trips from 8–9 AM" (dry run 49164540608). Read only where a stand-in exists, so other rows pay nothing.
+ * Nor at a stop that counts the row's own buses (ownTrips a number, or null for 1 or 2: stopOwnTripsFigure). The pipeline read a
+ * late start or early end from those buses (stopOwnEdgeText); where it found none, another stop's clock time is wrong here. GO 41 at
+ * stop 00312, weekday late, said "until 12:59 AM" where its last bus is at 1:00 AM (CIV-6061); at stop 00144 it says "2 trips".
+ */
+export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod, ownTrips: number | null | undefined): boolean {
+  if (period === 'all' || p.rowSubstituteEdge?.[period as PeriodKey] == null) return false;
+  if (ownTrips !== undefined) return false;
+  return rowTrips(p, period).value != null;
 }

@@ -20,7 +20,7 @@
   "timezone": "America/Vancouver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=18",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270510",
@@ -41,21 +41,21 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270510-0f3ef76ae2691489",
-  "lastFeedContentKey": "bc5d04ee1022e4cc",
+  "lastRawArchiveKey": "20270510-ec3280fd36b7ab29",
+  "lastFeedContentKey": "996bd34e3514c127",
   "lastFeedExpiry": "20270510",
   "lastPeekedExpiry": "20270510",
-  "lastFeedStart": "20261219",
-  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedStart": "20261226",
+  "lastFeedVersion": "202612280/20261227 21:00:00/20261228 04:00:00",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4db41dba6cdd705e",
-  "feedObtainedAt": "20261221",
+  "lastServiceWeek": "bf135d2981e785a7",
+  "feedObtainedAt": "20261228",
   "lastTimetableKey": "4be4d2bfe625cce7",
   "timetableChangedAt": "20261127",
   "lastProcessConfigKey": "30886ef344f7ed68",
@@ -71,5 +71,6 @@
     "Nanaimo, British Columbia",
     "Downtown Vancouver, British Columbia"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226"
 }

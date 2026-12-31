@@ -8,9 +8,11 @@
  *   STEPS="failure Name of a step
  *   success Name of another" npx tsx scripts/ops/tell-quiet-failures.ts "<what the workflow is called in the issue's title>"
  *
- * Env: STEPS (one "<outcome> <step name>" a line, from steps.<id>.outcome), ISSUES_TOKEN, RUN_URL.
+ * Env: STEPS (one "<outcome> <step name>" a line, from steps.<id>.outcome), ISSUES_TOKEN, RUN_URL, and optionally REASONS_FILE:
+ * one reason a line, listed in the private issue under the failed steps and never printed here, where the log is public (CIV-7602).
  */
-import { pathToFileURL } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export interface StepOutcome { name: string; outcome: string }
@@ -44,6 +46,12 @@ export function failingNow(steps: readonly StepOutcome[], before: readonly strin
   return steps.filter(s => s.outcome === 'failure' || s.outcome === 'cancelled' || (s.outcome === 'skipped' && before.includes(s.name))).map(s => s.name);
 }
 
+/** What the private issue lists: the failed steps, then their reasons. The hidden line splits on " | ", so a reason can't hold one, nor a ">": every way of ending the comment (-->, --!>) needs it. */
+export function withReasons(failed: readonly string[], reasons: string): string[] {
+  if (!failed.length) return [];
+  return [...failed, ...new Set(reasons.split('\n').map(l => l.replace(/[|>]|--+!?/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
+}
+
 export function quietFailuresBody(workflow: string, failed: readonly string[], runUrl: string): string {
   return [
     `Part of "${workflow}" failed. The run itself can still look green, because these steps must not stop the rest of it.`,
@@ -68,11 +76,13 @@ async function main(): Promise<void> {
   const before = open ? failedInBody(open.body) : null;
   const failed = failingNow(steps, before ?? []);
   console.log(failed.length ? `Failed: ${failed.join('; ')}` : 'None of these steps failed.');
-  await applyIssueAction(oneIssueAction(failed, before), {
-    title, open, body: quietFailuresBody(workflow, failed, runUrl),
-    updateNote: `Failing now: ${failed.join('; ')}. Run: ${runUrl}`,
+  const reasonsFile = process.env.REASONS_FILE;
+  const listed = withReasons(failed, reasonsFile && existsSync(reasonsFile) ? readFileSync(reasonsFile, 'utf8') : '');
+  await applyIssueAction(oneIssueAction(listed, before), {
+    title, open, body: quietFailuresBody(workflow, listed, runUrl),
+    updateNote: `Failing now: ${listed.join('; ')}. Run: ${runUrl}`,
     closeNote: `Every step passed: ${runUrl}`,
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (ranDirectly(import.meta.url)) await main();

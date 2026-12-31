@@ -11,8 +11,8 @@
   "region": "Wisconsin",
   "ntdId": "50096",
   "lastFeedExpiry": "20270613",
-  "lastFeedVersion": "11/27/2026,Christmas,Fall 2026,Fall 2026 1/27,Memorial Day,New Year's Day,Winter 2027,Winter 2027",
-  "lastRefreshedAt": "2026-12-21",
+  "lastFeedVersion": "Fall 2026,Fall 2026 1/27,Memorial Day,New Year's Day,Winter 2027,Winter 2027",
+  "lastRefreshedAt": "2026-12-28",
   "websiteUrl": "https://www.waukesha-wi.gov/departments/transit.php",
   "cities": [
     "Waukesha, Wisconsin",
@@ -24,8 +24,8 @@
     "West Allis, Wisconsin"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270613-5b4bfbfba50a4861",
-  "lastFeedCheckAt": "20261221",
+  "lastRawArchiveKey": "20270613-6cdeecef34d631c0",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -49,18 +49,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastFeedStart": "20261126",
+  "lastFeedStart": "20261225",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "9c9d94ea925ab648",
-  "feedObtainedAt": "20261221",
-  "lastFeedContentKey": "ad214dcd87fadd9f",
-  "lastTimetableKey": "f60fbdc5208a61ee",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "ef66d36a5ab3a111",
+  "feedObtainedAt": "20261228",
+  "lastFeedContentKey": "4cc87210ded9d888",
+  "lastTimetableKey": "a21904c89d90a552",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "500a203aa669aba3",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261226"
 }

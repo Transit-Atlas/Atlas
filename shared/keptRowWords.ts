@@ -10,7 +10,7 @@ import { formatPeriodRangeLong } from './config';
 import { stopRunsOnlyText } from './noticeCopy';
 import { periodTripRanges } from './periodActiveRanges';
 import { readCardAtMapStop } from './routeCardMapStop';
-import { rowStretch } from './measuringStop';
+import { rowOwnStop } from './measuringStop';
 import { HOURS_ARE_ARRIVALS_ROUTES } from './arrivalHourCards';
 import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
 import { ownDeparturesAtMapStop, ownTripsKnown, rowRunsAllItsStretch } from './rowTrips';
@@ -41,11 +41,14 @@ export function withLoneTrips(byHour: Record<number, number> | undefined, loneMi
 }
 
 /** Whether the row's hours, read at this stop, are when its buses arrive there, not when they leave. */
-const hoursAreArrivals = (d: ShapeProperties, readAt: string | undefined): boolean =>
+const hoursAreArrivals = (d: ShapeProperties, readAt: string | null | undefined): boolean =>
   HOURS_ARE_ARRIVALS_ROUTES.has(`${d.agencySlug}::${d.routeId}`) || (readAt != null && !!d.arriveOnlyStops?.includes(readAt));
 
 /** A row's trips in words ("2 trips from 7–9 PM") with the count the words give; `trips` is left out where they are the no-number word. */
-export interface TripWords { words: string; trips?: number; /** The one span fewOwnTripsWords names, first hour to end, which can hide a break. */ span?: [number, number]; /** The runs of hours those trips are in, where they are known; none where the words give the whole period for want of them. */ hours?: Array<[number, number]> }
+export interface TripWords { words: string; trips?: number; /** The one span a card row's 1 to 3 trips name, first hour to end, which can hide a break (oneSpanWords). */ span?: [number, number]; /** The runs of hours those trips are in, where they are known; none where the words give the whole period for want of them. */ hours?: Array<[number, number]> }
+
+/** CIV-6775's one form for a card row's 1 to 3 trips (Ryan, 2026-12-22: "3 trips from 3–7 PM"): one span, from the first trip's hour to the last's. */
+const oneSpanWords = (span: [number, number], trips: number): TripWords => ({ words: stopRunsOnlyText(formatPeriodRangeLong(...span), trips), trips, span });
 
 /** The trips by hour in the stop card's words ("2 trips from 7–9 PM"), or the no-number word where there are none in the period. */
 export function tripsByHourWords(byHour: Record<number, number> | undefined, period: TimePeriod, noNumberWord: string, tripsAtStop?: number): string {
@@ -90,11 +93,21 @@ function stopHours([first, last]: readonly [number, number, number]): Record<num
  * trips there count too.
  */
 export function keptRowWords(feature: ShapeProperties, period: TimePeriod, noNumberWord: string, atStop?: readonly [number, number, number], loneMinutes?: readonly number[], ownTripsAtStop?: number, countedLone: readonly number[] = []): string {
-  return keptRowTrips(feature, period, noNumberWord, atStop, loneMinutes, ownTripsAtStop, countedLone).words;
+  return stopRowTrips(feature, period, noNumberWord, atStop, loneMinutes, ownTripsAtStop, countedLone).words;
 }
 
-/** keptRowWords with the count its words give (CIV-6775: the hide rule reads the count, never the words). */
-export function keptRowTrips(feature: ShapeProperties, period: TimePeriod, noNumberWord: string, atStop?: readonly [number, number, number], loneMinutes?: readonly number[], ownTripsAtStop?: number, countedLone: readonly number[] = []): TripWords {
+/**
+ * keptRowWords for a route card row, with the count its words give (CIV-6775: the hide rule reads the count, never the words).
+ * CIV-6925: 1 to 3 trips name one span as every other card row's do (fewOwnTripsWords), so one card never writes both "3 trips from
+ * 3–7 PM" and "3 trips from 3–4 PM and 5–7 PM" (NJ Transit 400, weekday PM peak). 4 or more, and overnight rows, keep each run of hours.
+ */
+export function keptRowTrips(...args: Parameters<typeof stopRowTrips>): TripWords {
+  const row = stopRowTrips(...args);
+  const { hours, trips } = row;
+  return args[1] !== 'overnight' && hours && hours.length > 1 && trips != null && trips < MIN_CARD_ROW_DEPARTURES ? { ...oneSpanWords([hours[0][0], hours[hours.length - 1][1]], trips), hours } : row;
+}
+
+function stopRowTrips(feature: ShapeProperties, period: TimePeriod, noNumberWord: string, atStop?: readonly [number, number, number], loneMinutes?: readonly number[], ownTripsAtStop?: number, countedLone: readonly number[] = []): TripWords {
   // CIV-5410: without the stop's own edges, its own trip count (stopOwnDepartures) still counts, with its lone trips.
   // `countedLone` (stopLoneInOwn): the lone trips both of the stop's own counts already hold, never added twice.
   const lone = (loneMinutes ?? []).filter(mins => !countedLone.includes(mins) && isHourInPeriod(Math.floor(mins / 60), period)).length;
@@ -125,8 +138,23 @@ export function ownTripsOfFilledRow(feature: ShapeProperties, period: TimePeriod
   const said = tripsByHour(feature.departuresByHour, period, noNumberWord).trips;
   if (own == null || said == null || own >= said) return undefined;
   // Hours read where its buses only arrive aren't when they leave, so the whole period (fewOwnTripsWords).
-  const words = hoursAreArrivals(feature, rowStretch(feature)?.refStop) ? tripsByHourWords({}, period, noNumberWord, own) : tripsInHours(feature.departuresByHour ?? {}, period, own);
+  const words = hoursAreArrivals(feature, rowOwnStop(feature)) ? tripsByHourWords({}, period, noNumberWord, own) : tripsInHours(feature.departuresByHour ?? {}, period, own);
   return words ? { words, trips: own } : undefined;
+}
+
+/**
+ * CIV-7449: the hours of the service day that trip words name ("2 trips from 4–6 AM": 28 and 29), or none where they name none ("Irregular") or can't be read.
+ * The words come from stopRunsOnlyText, whose hours are joined runs of formatPeriodRangeLong, so each run is matched whole.
+ */
+export function hoursNamedIn(words: string, period: TimePeriod): number[] {
+  const bounds = TIME_PERIODS.find(p => p.key === period), plain = (text: string) => text.replace(/\u2060/g, '').replace(/\u00a0/g, ' '), said = plain(words).split(/ from /)[1];
+  if (!bounds || !said) return [];
+  const runs = new Map<string, number[]>();
+  for (let start = bounds.startHour; start < bounds.endHour; start++) {
+    for (let end = start + 1; end <= bounds.endHour; end++) runs.set(plain(formatPeriodRangeLong(start, end)), Array.from({ length: end - start }, (_, i) => start + i));
+  }
+  const named = said.split(/ and |, /).map(run => runs.get(run));
+  return named.every(run => run) ? named.flatMap(run => run!) : [];
 }
 
 /** CIV-4537: a stop whose only service for the route's direction is lone trips: their count and hours, from the stop's minutes. */
@@ -174,8 +202,8 @@ export function fewOwnTripsWords(d: ShapeProperties, period: TimePeriod): TripWo
   const at = hours.map(([hour]) => (Number(hour) - bounds.startHour + 24) % 24);
   // Nor where the hours are those of a stop its buses only arrive at: they say when it gets there, not when it leaves (BC Ferries to Powell
   // River, Saturday midday: "from 11 AM–12 PM" for the 9:55 boat).
-  const readAt = atMap === own ? d.stopOrder?.[d.stopOrder.length - 1] : rowStretch(d)?.refStop;
+  const readAt = atMap === own ? d.stopOrder?.[d.stopOrder.length - 1] : rowOwnStop(d);
   const known = counted === count && atStop && !hoursAreArrivals(d, readAt);
   const span: [number, number] = known ? [bounds.startHour + Math.min(...at), bounds.startHour + Math.max(...at) + 1] : [bounds.startHour, bounds.endHour];
-  return { words: stopRunsOnlyText(formatPeriodRangeLong(...span), count), trips: count, span, hours: known ? [span] : undefined };
+  return { ...oneSpanWords(span, count), hours: known ? [span] : undefined };
 }

@@ -5,11 +5,14 @@
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { type PeriodKey } from './config';
+import { nearMissGrace } from './rules/frequency';
 import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
+import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
 import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
-import { partWeekListIrregular } from './partWeekRows';
+import { partWeekListIrregular, partWeekRowsLeavingIn } from './partWeekRows';
+import { hasTripInPeriod } from './routeRuns';
 import { cardRowReadings, markedByAll, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
@@ -44,7 +47,12 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
   // CIV-1251: in a time period a row with no number reads Irregular, whichever check found it (one word, row 4).
   if (routeListNoRegularService(features, period) || (period !== 'all' && display.limited)) display.noRegular = true;
   // CIV-6761 (Atlas-Internal#2021): a part-week route with no figure runs in the period too (Comox Valley 14, Tuesdays and Thursdays).
-  if (headway == null && period !== 'all' && partWeekListIrregular(features, period)) display.noRegular = true;
+  // CIV-7749: nor is a part of the day with a trip in it blank, however few (Burlington 48, one midday trip): only one with no trip is.
+  if (headway == null && period !== 'all') {
+    if (partWeekListIrregular(features, period)) display.noRegular = true;
+    // CIV-6822 (Strategy, 2026-12-30): by the card's own check, so a list is blank only where the card says there are no trips.
+    else if (!display.noRegular && (hasTripInPeriod(features, period) || (period !== 'overnight' && partWeekRowsLeavingIn(features, period).length > 0))) { display.noRegular = true; display.tripsOnly = true; }
+  }
   // CIV-1227: a range only where the one range rule shows it, as the cards and History do.
   const low = lowEndBelow(features, period, headway, shared);
   if (low != null && frequencyShown(low, headway)?.top != null) display.sharedHeadway = low;
@@ -132,7 +140,9 @@ function cardRouteListDisplay(features: readonly ShapeProperties[], period: Time
   // CIV-6940: a row mended on the card (borrowedRowFixes) never turns the list to "Irregular" where the data's rows gave it a number and
   // buses come evenly (GCRTA 19 Saturday 6-9 AM: two branches, an hour apart each). A mended card may show no number at all (NCTD 371).
   if (!display.noRegular || (range && !range.mended)) return display;
-  const before = listDisplayOf(features, period, routeCardRange(features, period, 'mainStretch', true));
+  // CIV-7034's number is judged against the card as drawn, above; the data's rows, which the card doesn't show, never give it.
+  const unmended = routeCardRange(features, period, 'mainStretch', true);
+  const before = listDisplayOf(features, period, unmended && { ...unmended, numbersOnly: undefined });
   return before.noRegular ? display : before;
 }
 
@@ -159,7 +169,10 @@ function listDisplayOf(features: readonly ShapeProperties[], period: TimePeriod,
   // for a number, the list says so (the one no-number word) instead of the other direction's faster number alone. His pick
   // covered the rows with words or a range too ("route 117 goes from 'every 30 min until 5:53 PM' to 'Irregular'"), so a
   // range, words naming a time or gap, and a period edge read Irregular as well.
-  if (followsMap && tierOfHeadway(filter.headway) === 'infrequent' && tierOfHeadway(card.high) !== 'infrequent') return { headway: null, limited: false, noRegular: true };
+  if (followsMap && tierOfHeadway(filter.headway) === 'infrequent' && tierOfHeadway(card.high) !== 'infrequent') {
+    if (!card.numbersOnly || !justOverAnHour(filter.headway!, card.high)) return { headway: null, limited: false, noRegular: true };
+    return card.low < card.high && card.range ? { headway: filter.headway, sharedHeadway: card.low, wideRange: true, limited: false } : { headway: filter.headway, limited: false };
+  }
   if (followsMap && !(card.low < card.high && card.range) && card.high > filter.headway! && tierOfHeadway(card.high) !== tierOfHeadway(filter.headway)) return filter;
   const display: RouteListDisplay = { headway: card.high, limited: filter.limited };
   if (filter.noRegular) display.noRegular = true;
@@ -218,6 +231,16 @@ function listDisplayOf(features: readonly ShapeProperties[], period: TimePeriod,
   if (display.sharedHeadway != null && display.edgeText == null && card.partHidesWait) return { headway: null, limited: false, noRegular: true };
   if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };
   return display;
+}
+
+/**
+ * CIV-7034 (Ryan, 2026-12-24, picked 1): "When the map's wait is 61 to 69 minutes and no more than 9 minutes above the slowest number on the
+ * route card, the route list shows the map's wait instead of 'Irregular', as long as every line on the card has a number and none names a
+ * time or a gap; where the card shows a range, the map's wait is its slow end." Both limits are the last tier's near-miss allowance.
+ */
+function justOverAnHour(wait: number, slowest: number): boolean {
+  const grace = nearMissGrace(PERIOD_COVERAGE_MAX_HEADWAY);
+  return wait <= PERIOD_COVERAGE_MAX_HEADWAY + grace && wait - slowest <= grace;
 }
 
 /** CIV-2969: the map's wait for the route is one direction's single longest gap (its filter number is that gap). */
