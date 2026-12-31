@@ -118,6 +118,19 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
   it('SEPTA 63 at 24468, Sunday, keeps "every 35" to Lankenau Medical Center via Produce Market', () => {
     expect(build('septa-63-24468-sunday-7567.json', 'septa', '63', ['24468'], 'overnight', 'Sunday')).toEqual(SEPTA_63_BEFORE);
   });
+  // Their day starts at about 3 AM, so the night rule counts these buses for the night before, and each read "Irregular" (Strategy, 2026-12-31; CIV-8064).
+  it.each([
+    ['dart-red-22729-sunday-7567.json', 'dart', 'RED', '22729', 'Sunday', 'RED LINE - PARKER ROAD', '2 trips from 3–4 AM and 5–6 AM'],
+    ['dart-orange-22749-sunday-7567.json', 'dart', 'ORANGE', '22749', 'Sunday', 'the route', 'Runs only from 5–6 AM'],
+    ['metro-transit-54-56680-saturday-7567.json', 'metro-transit', '54', '56680', 'Saturday', 'Ltd Stop / Mall Amer / Via Airport', '1 trip from 5–6 AM'],
+    ['pace-bus-379-379w0300-saturday-7567.json', 'pace-bus', '379', '379w0300', 'Saturday', 'Midway CTA Station', '1 trip from 3–4 AM'],
+  ] as const)('%s keeps its words from 2 to 6 AM', (file, slug, route, stop, day, sign, words) => {
+    expect(build(file, slug, route, [stop], 'overnight', day)).toEqual([[sign, words]]);
+  });
+  // The Weekday card there shows no line to Patapsco, so its two Saturday morning buses would be on no card (Strategy, 2026-12-31; CIV-7277).
+  it('Maryland 75 at 3320, Saturday, keeps "every 60" to Patapsco Station', () => {
+    expect(build('mta-maryland-75-3320-saturday-7567.json', 'mta-maryland', '75', ['3320'], 'overnight', 'Saturday').sort()).toEqual([['ARUNDEL MILLS SHOPPING CENTER', 60], ['PATAPSCO STATION', 60]]);
+  });
   // A file built before the night counts, or last week's put back, can't say which night a bus belongs to, so its cards read as they did then:
   // on SEPTA's live file 314 lines went though a bus ran that night (Strategy2, 2026-12-28).
   it.each([

@@ -16,6 +16,7 @@ import type { TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
 import { keepsWordsByName } from './cutTripStops';
+import { ownLineKeptAsMain } from './stopCardsKeptAsMain';
 import type { DayType } from './dayTypes';
 import { hoursNamedIn, tripsByHourWords } from './keptRowWords';
 import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, stopsCountTwoMornings, type LeavingByAgency } from './leavingHours';
@@ -105,6 +106,7 @@ export function dropOtherNightsWords(lines: Map<string, StopRoute>, names: Reado
     const ids = idsOf.get(name), saved = ids && leavingByAgency?.[ids.slug];
     if (!line.noNumber || !names.has(name) || line.noNumber.own != null) continue;
     const stops = ids ? [...siblingIdsByAgency[ids.slug] ?? []] : [], text = line.noNumber.text;
+    if (ids && ownLineKeptAsMain(ids.slug, ids.routeIds, stops, day, period)) continue;
     const leaving = saved?.hours && !countLeavesOneOut(saved.hours, ids!.routeIds, stops, day, period) ? routeLeavesIn(saved.hours, ids!.routeIds, stops, saved.stationOf, day, period) : null;
     const named = hoursNamedIn(text, period), count = /^\D*(\d+)\D* trips?\b/.exec(text.replace(/[\u00a0\u2060]/g, c => (c === '\u00a0' ? ' ' : '')))?.[1];
     const holds = !!leaving && named.length > 0 && named.length === Object.keys(leaving).length && named.every(hour => leaving[hour])
