@@ -65,17 +65,20 @@ jobs:
     timeout-minutes: 45
     outputs:
       sha: ${{ steps.site.outputs.sha }}
+      vercel_called: ${{ steps.hook.outputs.called }}
       mcpgate: ${{ steps.mcpgate.outcome }}
       beta: ${{ steps.beta.outcome }}
       ondemand: ${{ steps.ondemand.outcome }}
       version_unread: ${{ steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread }}
     steps:
       - name: Call the atlas Deploy Hook (production, main)
+        id: hook
         if: ${{ !inputs.check_only }}
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
           set -euo pipefail
+          echo "called=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           [ -n "$HOOK" ] || { echo "VERCEL_DEPLOY_HOOK_URL is not set: create the Deploy Hook (atlas project, branch main) and add it as a repository secret."; exit 1; }
           curl -fsS -X POST "$HOOK" | head -c 500; echo
       # Read straight after the hook call: the hook builds main's head as it is now, so this is the site's commit (a push
@@ -310,7 +313,7 @@ jobs:
         run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
 
   # Vercel's ignored-build step lets a build through only while this run is in progress. This starts with the run, so there is no
-  # moment between two jobs when nothing runs; the site's builds then keep the run going past it.
+  # moment between two jobs when nothing runs; vercel-answers below then keeps the run going for as long as Vercel needs.
   vercel-wait:
     if: ${{ !inputs.check_only }}
     runs-on: ubuntu-latest
@@ -318,6 +321,29 @@ jobs:
     steps:
       - name: Stay running while Vercel starts the build (the ignored build step checks for this run)
         run: sleep 600
+
+  # Vercel usually answers within 3 minutes, but on December 28 beta's answer took 17 (run 52339268534), and a build that starts
+  # after this run has ended is skipped. So the run stays open until Vercel has answered for both sites, 20 minutes at most.
+  # Its answers are the marks it leaves on the commit; one from before this run's call was for a push. It fails nothing: Vercel's
+  # copy is the way back, not the site.
+  vercel-answers:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Stay running until Vercel has answered for both sites
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.deploy.outputs.sha }}
+          CALLED: ${{ needs.deploy.outputs.vercel_called }}
+        run: |
+          for try in $(seq 1 40); do
+            [ "$try" = 1 ] || sleep "${WAIT_SECONDS:-30}"
+            if ! answers=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses?per_page=100" --jq '[.[] | select((.context | startswith("Vercel")) and .created_at >= env.CALLED)] | group_by(.context)[] | max_by(.created_at) | select(.state != "pending") | "\(.context): \(.description)"'); then continue; fi
+            if [ "$(printf '%s' "$answers" | grep -c .)" -ge 2 ]; then echo "$answers"; exit 0; fi
+          done
+          echo "::warning::Vercel hasn't answered for both sites in 20 minutes, so its copy may be older than $SHA. It answered: ${answers:-nothing}"
 
   deploy-report:
     needs: [deploy, live-recorder, vercel-wait]
