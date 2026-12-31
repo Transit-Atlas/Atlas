@@ -4,7 +4,6 @@ import { totalDepartures } from './combinedService';
 import type { DayType } from './dayTypes';
 import { countLeavesOneOut, routeLeavesIn, type LeavingByAgency } from './leavingHours';
 import { buildRouteFacts } from './routeFacts';
-import { isHourInPeriod } from './rules/periods';
 import { rowLeavingFrom } from './stopLeavingValues';
 
 /** The card's stops and data, as routesAtStop has them. */
@@ -17,15 +16,13 @@ interface CardData {
   period: PeriodKey;
 }
 
-/** One pattern's buses leaving the stops, its lone trips too; a station's count is never passed by the sum of its bays'. */
+/**
+ * One pattern's own buses leaving the stops; a station's count is never passed by the sum of its bays'. Its lone trips aren't counted: some go
+ * elsewhere (Metro-North 2 at Melrose, weekday evening: the 7:05 PM to Mt Vernon West is saved with North White Plains' trains).
+ */
 function patternBuses(published: ShapeProperties, stopIds: ReadonlySet<string>, stationOf: (id: string) => string | null | undefined, period: PeriodKey): number {
   const p = rowLeavingFrom(published, stopIds, period);
-  const at = (id: string): number => {
-    const alone = (p.stopLoneDepartures?.[id] ?? []).filter(m => !p.stopLoneInOwn?.[id]?.includes(m));
-    // A trip a feed writes in clock time after midnight (0:46) is in the late part's last hours (24:46).
-    const inPart = alone.filter(m => isHourInPeriod(Math.floor(m / 60) + (period === 'late' && m < 6 * 60 ? 24 : 0), period)).length;
-    return ((p.stopOwnDepartures?.[id] ?? p.stopBranchDepartures?.[id])?.[period] ?? 0) + inPart;
-  };
+  const at = (id: string): number => (p.stopOwnDepartures?.[id] ?? p.stopBranchDepartures?.[id])?.[period] ?? 0;
   const byPlace = new Map<string, string[]>();
   for (const id of stopIds) { const place = stationOf(id) || id; byPlace.set(place, [...(byPlace.get(place) ?? []), id]); }
   return totalDepartures([...byPlace].map(([place, ids]) => {
