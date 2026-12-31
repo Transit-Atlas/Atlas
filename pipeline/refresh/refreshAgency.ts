@@ -17,7 +17,7 @@ import { todayUtcIsoDate } from '../utils.js';
 import { formatOverrideUserFacingClearedLog, formatOverrideResolvedLog, reconcileExcludeRouteShortNames, routeShortNamesInGtfsZip } from '../overrideAudit.js';
 import { configNames } from '../agencyIdentity.js';
 import { compareStopSnapshots, formatStopAuditLog, type AuditedStop } from '../stopAudit.js';
-import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, feedServiceEnd, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, isRollingFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
+import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, stampEndedFileSeen, stampFeedRead, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, feedServiceEnd, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, isRollingFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
 import { historyV2Enabled } from '../historyV2.js';
 import { historyV2InputFor } from '../historyRefreshSidecar.js';
@@ -107,10 +107,12 @@ export async function refreshAgency(
     }
   }
   const firstCandidateError = picked.firstCandidateError;
+  // CIV-7983: a step that starts again reads Atlas's own copy, so it leaves this check's answer alone.
+  if (!again) stampFeedRead(agency, { ownFileRead: !!buf && (selectedCandidate?.kind === 'configured' || !firstCandidateError) });
 
   if (!buf || !selectedCandidate) {
     const reason = firstCandidateError?.message ?? `no usable feed source for ${agency.slug}`;
-    markFeedStale(agency, { reason, todayYmd: today });
+    markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });
     writeLog(`\n  [warn] refresh unavailable (${reason}) — retaining the last good artifact\n`);
     return { summary: `stale (feed unavailable: ${reason})`, stale: true, noUsableSource: reason };
   }
@@ -175,7 +177,7 @@ export async function refreshAgency(
       loaded = await loadSupplementalFeeds(agency, downloadFeed);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      markFeedStale(agency, { reason, todayYmd: today });
+      markFeedStale(agency, { reason, todayYmd: today, problem: 'supplemental' });
       writeLog(`\n  [warn] ${reason} — retaining the last good artifact\n`);
       return { summary: `stale (${reason})`, stale: true };
     }
@@ -187,6 +189,7 @@ export async function refreshAgency(
 
   const ends = [peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)];
   const allExpired = shouldSkipAllExpiredFeeds(ends, expiryToday);
+  const sameFile = rawFeedDigest(buf) === rawArchiveKeyDigest(agency.lastRawArchiveKey) || (!!agency.lastFeedContentKey && zipContentKey(buf) === agency.lastFeedContentKey);
   // CIV-6242: a holiday or break map whose file has ended is built once more, from that same file, with its usual week.
   // CIV-7517: so is one that gains or loses a route shown once.
   const ordinaryWeek = peekedServiceEnd && (again ? allExpired : shouldSkipAllExpiredFeeds(ends, mapWeekToday) && restoresUsualWeek({
@@ -194,7 +197,7 @@ export async function refreshAgency(
     liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
     ends,
     todayYmd: mapWeekToday,
-    sameFile: rawFeedDigest(buf) === rawArchiveKeyDigest(agency.lastRawArchiveKey) || (!!agency.lastFeedContentKey && zipContentKey(buf) === agency.lastFeedContentKey),
+    sameFile,
   })) ? await lastOrdinaryWeek(buf, peekedServiceEnd, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }).catch(() => null) : null;
   const usualAfterEnd = ordinaryWeek != null;
   if (usualAfterEnd) writeLog(`\n  [info] the timetable ended ${peekedServiceEnd}${again ? '' : ' on a holiday or break week'}: built again from its last ordinary week, ${ordinaryWeek}\n`);
@@ -202,6 +205,7 @@ export async function refreshAgency(
   if (!forceRefresh && !usualAfterEnd && allExpired) {
     const reason = `all available feeds expired (latest ${peekedServiceEnd ?? 'unknown'})`;
     markFeedStale(agency, { reason, todayYmd: today });
+    if (!again) stampEndedFileSeen(agency, { end: peekedServiceEnd, start: peekedPeriodStart, sameFile });
     // CIV-3926: an ended feed newer than the timetable on show ends that timetable too.
     if (!hasSupplementals && stampReplacedTimetable(agency, { candidateExpiry: peekedExpiry, candidateStart: peekedPeriodStart })) {
       writeLog(`\n  [warn] the timetable on show was replaced by one that ended ${peekedExpiry}; recorded as ended\n`);
@@ -339,7 +343,7 @@ export async function refreshAgency(
       // CIV-3620 (#2047): name each error, so a stale agency's cause can be read from the run log (Duluth failed 7 runs with no detail).
       for (const line of validationErrorLines(err.report)) writeLog(`    ${line}\n`);
       // Do not stamp lastFeed* — leave previous metadata so a later good feed can run.
-      markFeedStale(agency, { reason: `GTFS validation failed (${err.report.errors} error(s))`, todayYmd: today });
+      markFeedStale(agency, { reason: `GTFS validation failed (${err.report.errors} error(s))`, todayYmd: today, problem: 'invalid' });
       return { summary: 'stale (GTFS validation failed)', stale: true };
     }
     throw err;
@@ -362,7 +366,7 @@ export async function refreshAgency(
     // skip-if-unchanged treat a permanently-empty extract as "healthy" and never retry.
     const reason = featureCount === 0 ? 'pipeline produced 0 features' : 'pipeline produced 0 route lines';
     writeLog(`  [warn] ${reason} — retaining the last good artifact (flex/microtransit feed?)\n`);
-    markFeedStale(agency, { reason, todayYmd: today });
+    markFeedStale(agency, { reason, todayYmd: today, problem: 'no-routes' });
     return { summary: `stale (${reason})`, stale: true };
   }
 

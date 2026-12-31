@@ -148,12 +148,12 @@ describe('dates', () => {
 
   it('doesn’t say the agency has published nothing newer once our check has seen a newer file (CIV-7925)', () => {
     const kansasCity = { lastRefreshedAt: '2026-12-28', validThrough: '20270102' };
-    const text = (seen?: boolean) => agencyDatesText({ ...kansasCity, ...(seen ? { newerFileSeen: true } : {}) }, '2026-12-28T00:00:00Z', '20270103');
+    const text = (seen?: boolean) => agencyDatesText({ ...kansasCity, ...(seen ? { mayHaveNewerFile: true } : {}) }, '2026-12-28T00:00:00Z', '20270103');
     expect(text(true)).toBe('Based on the agency’s published schedule. This schedule ended on Jan 2, 2027. This page was last updated Dec 28, 2026.');
     // None seen, and an agency the check has never run for (no field either way): today's words.
     expect(text()).toContain('This schedule ended on Jan 2, 2027; the agency hasn’t published a newer one yet.');
     // Before it ends the sentence is the same with or without a newer file.
-    expect(agencyDatesText({ ...kansasCity, newerFileSeen: true }, '2026-12-28T00:00:00Z', '20270102')).toBe(agencyDatesText(kansasCity, '2026-12-28T00:00:00Z', '20270102'));
+    expect(agencyDatesText({ ...kansasCity, mayHaveNewerFile: true }, '2026-12-28T00:00:00Z', '20270102')).toBe(agencyDatesText(kansasCity, '2026-12-28T00:00:00Z', '20270102'));
   });
 
   it('ends on the map’s date: the day after the last day, in the agency’s own time zone (#1229)', () => {

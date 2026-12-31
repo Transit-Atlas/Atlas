@@ -390,6 +390,36 @@ describe('publish-data-release', () => {
     expect(putKeys()[0]).toBe('atlas/release.json');
   });
 
+  it('matches a blank route number at one agency to a filled one at the other, whichever of them leaves the route out (CIV-7517)', async () => {
+    const lines = (slug: string) => Array.from({ length: 12 }, (_, i) => ({ routeId: `${slug}-${i + 1}`, routeShortName: `${slug}-${i + 1}` }));
+    const filled = { routeId: 'rt-1', routeShortName: '1' };
+    const blank = { routeId: '6049', routeShortName: '', routeLongName: 'Route 1' };
+    type Route = { routeId: string; routeShortName: string; routeLongName?: string };
+    const file = (stamp: string, routes: Route[]) => JSON.stringify({ atlasReleaseId: stamp, type: 'FeatureCollection', features: routes.map(r => {
+      const [feature] = JSON.parse(routeFile(stamp, r.routeId)).features;
+      return { ...feature, properties: { ...feature.properties, ...r } };
+    }) });
+    /** Beta leaves its route 1 out for alpha; `there` is what alpha's files in this release have. */
+    const publish = async (here: Route, there: Route[]) => {
+      stockBucket();
+      fs.writeFileSync(writtenManifest, JSON.stringify(manifest)); // A publish that goes out removes it.
+      fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: [agency('alpha'), { ...agency('beta'), shownUnder: { 1: 'alpha' }, excludeRouteShortNames: ['1'] }] }));
+      bucket.set('atlas/alpha.json', file('release-old0', [...lines('alpha'), ...there]));
+      bucket.set('atlas/beta.json', file('release-old0', [...lines('beta'), here]));
+      bucket.set(`${manifest.agencyPrefix}/alpha.json`, file(RELEASE, [...lines('alpha'), ...there]));
+      bucket.set(`${manifest.agencyPrefix}/beta.json`, file(RELEASE, lines('beta')));
+      await runScript();
+    };
+    await expect(publish(filled, [])).rejects.toThrow(/release diff gate blocked beta/);
+    await expect(publish(filled, [{ ...blank, routeLongName: 'Route 2' }])).rejects.toThrow(/release diff gate blocked beta/);
+    expect(r2Put).not.toHaveBeenCalled();
+    await publish(filled, [blank]);
+    expect(putKeys()[0]).toBe('atlas/release.json');
+    r2Put.mockClear();
+    await publish(blank, [filled]);
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+
   it('rejects an --allow for an agency the registry does not know before reading R2', async () => {
     await expect(runScript(['--allow', 'nowhere:drop'])).rejects.toThrow(/nowhere:drop: unknown agency/);
     expect(fetch).not.toHaveBeenCalled();

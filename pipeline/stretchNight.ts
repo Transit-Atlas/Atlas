@@ -170,17 +170,22 @@ export type NightVerdict = 'pass' | 'partial' | 'fail';
  * spacing only: the night is read along the line as before the split.
  */
 const nightTail = (t: Stretch) => !t.byTrips && !t.thin;
+/** The stretches a direction's full night verdict reads: the main stretch and every tail that runs at night. */
+function nightVerdictStretches(d: DirectionStretches): Stretch[] {
+  if (!d.main) return [];
+  const running = d.tails.filter(nightTail).filter(stretchRunsAtNight);
+  // Disconnected: the main stretch is only one piece, so it drops out like a tail when it does not run at
+  // night (NYC subway S's 42 St shuttle).
+  return d.disconnected && !stretchRunsAtNight(d.main) ? running : [d.main, ...running];
+}
 function fullNightVerdict(d: DirectionStretches, gap: number): boolean {
-  if (!d.main) return false;
-  const runsAtNight = (t: Stretch) => stretchRunsAtNight(t);
-  const passes = (t: Stretch) => stretchNight(t, gap) === true;
-  if (d.disconnected) {
-    // The main stretch is only one piece, so it drops out like a tail when it does not run at
-    // night (NYC subway S's 42 St shuttle).
-    const running = [d.main, ...d.tails.filter(nightTail)].filter(runsAtNight);
-    return running.length > 0 && running.every(passes);
-  }
-  return passes(d.main) && d.tails.filter(nightTail).filter(runsAtNight).every(passes);
+  const read = nightVerdictStretches(d);
+  return read.length > 0 && read.every(t => stretchNight(t, gap) === true);
+}
+/** CIV-7356: the stretches a passing direction's grade was read on: its own, or its night version's when only that passes. */
+export function gradedNightStretches(d: DirectionStretches, gap: number): Stretch[] {
+  const verdict = directionNightVerdict(d, gap);
+  return verdict === 'pass' ? nightVerdictStretches(d) : verdict === 'partial' && d.night ? nightVerdictStretches(d.night) : [];
 }
 export function directionNightVerdict(d: DirectionStretches, gap: number): NightVerdict {
   if (fullNightVerdict(d, gap)) return 'pass';
