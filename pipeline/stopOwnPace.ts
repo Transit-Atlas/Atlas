@@ -216,6 +216,7 @@ export function stampOffPace(
         const entry = ((row.stopPeriodEdges ??= {})[stopId] ??= {});
         const mine = inPeriod(ownBuses ??= stationBuses(own, platformsOf(stopId)));
         (entry.offPace ??= {})[pk] = found;
+        if (mine.length > 0 && !entry[pk]) (entry.offPaceTrips ??= {})[pk] = [Math.min(...mine), Math.max(...mine), mine.length];
         (entry.offPaceWaits ??= {})[pk] = [
           mine.length > 1 ? longestWait(mine, start, end) : end - start,
           longestWait(inPeriod(allBuses ??= stationBuses(all, platformsOf(stopId))), start, end),

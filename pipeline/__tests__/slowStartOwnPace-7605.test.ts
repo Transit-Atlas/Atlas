@@ -163,6 +163,14 @@ describe('a first bus that comes late (Strategy, 2026-12-26: never the number al
   it('gives one bus as its trip', () => {
     expect(entry('17:43')?.offPace?.pmPeak).toEqual([{ ...EDGE, late: true }]);
   });
+  it('saves the line\'s own first and last bus where its words go, and only where the period has none saved (NJ Transit 2 at 43622)', () => {
+    const edge = { from: at('17:10'), every: 39, before: 60 }, buses = times('15:30 16:30 17:00 17:40 18:10');
+    expect(entry('15:30 16:30 17:00 17:40 18:10', { branch: false, edge })?.offPaceTrips).toEqual({ pmPeak: [at('15:30'), at('18:10'), 5] });
+    const row = { rowPeriodEdge: { pmPeak: edge }, stopHeadways: { S: 30 }, stopPeriodEdges: { S: { pmPeak: [at('15:31'), at('18:11'), 5] } } } as unknown as Parameters<typeof stampOffPace>[0];
+    stampOffPace(row, [], new Map([['S', buses]]), new Map([['S', buses]]), id => [id], () => null);
+    expect(row.stopPeriodEdges?.S).toMatchObject({ pmPeak: [at('15:31'), at('18:11'), 5], offPace: { pmPeak: [edge] } });
+    expect(row.stopPeriodEdges?.S?.offPaceTrips).toBeUndefined();
+  });
   it('leaves words that name their early buses alone', () => {
     const edge = { from: at('17:00'), every: 10, before: 25, early: times('16:15 16:40') };
     expect(periodEdgeText(edge)).toMatch(/^At 4:15 PM and 4:40 PM, then/);

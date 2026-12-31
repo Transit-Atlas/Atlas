@@ -95,7 +95,10 @@ export function noTripsAtStopInPeriod(p: ShapeProperties, stopId: string, period
  */
 function noNumberWords(p: ShapeProperties, stopId: string, period: PeriodKey, siblingIds: ReadonlySet<string>, lone: readonly number[], published: ShapeProperties = p): string {
   const word = noNumberRowLabel({ nightView: false });
-  const edge = stopPeriodEdge(p, stopId, period);
+  // CIV-7605: a line left with its trips by a change of pace reads this stop's own hours, only where they count the same buses (NJ Transit 2's
+  // express at 43622, weekday PM peak: 3:30 to 6:10, not "from 4–7 PM").
+  const saved = p.stopPeriodEdges?.[stopId]?.offPaceTrips?.[period];
+  const edge = stopPeriodEdge(p, stopId, period) ?? (saved && saved[2] === ownTripsAtStop(p, stopId, period) ? saved : undefined);
   const ids = [...siblingIds];
   // A trip a feed writes in clock time after midnight (0:46) is in the late part's last hours (24:46).
   const times = lone.map(mins => (period === 'late' && mins < 6 * 60 ? mins + MINUTES_PER_DAY : mins));
