@@ -17,8 +17,8 @@ const REAL = JSON.parse(readFileSync(new URL('./__fixtures__/stations-civ7593.js
 const plain = (s: string | undefined) => s?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 
 /** The line to `to` at the stop in one part of the day (late), on the site's card and in Studio's answer. */
-async function bothAnswers(slug: string, day: 'Weekday' | 'Sunday', stopId: string, to: string, period: PeriodKey = 'late') {
-  const { features, file } = REAL[slug];
+async function bothAnswers(slug: string, day: 'Weekday' | 'Sunday', stopId: string, to: string, period: PeriodKey = 'late', real = REAL[slug]) {
+  const { features, file } = real;
   const layers = { [slug]: { type: 'FeatureCollection', features: structuredClone(features) } } as never;
   const stop = openStop(layers, `${slug}::${stopId}`)!;
   const site = stopCardLines(stop, stopCardReader(layers, stop, { [slug]: file })(day, period), period).flatMap(r => r.lines).filter(l => l.branch?.headsign === to && l.kind !== 'shared').map(l => plain(stopCardLineText(l)));
@@ -42,6 +42,12 @@ it.each(['STN_C05', 'PF_C05_1'])('WMATA Silver to Largo at Rosslyn (%s), Sunday 
 // A lone bus is listed only at the platform it leaves from (4:28 PM at 0_12575; 9:06 PM at Palo Alto's bay 4836), so the station's line read "1 trip".
 it('Rock Region 13 to River Cities (1_12575), Sunday PM peak: the lone bus at the platform counts too', async () => {
   expect(await bothAnswers('rockregion', 'Sunday', '1_12575', 'River Cities', 'pmPeak')).toEqual({ site: ['2 trips from 3–5 PM'], studio: ['2 trips from 3–5 PM'] });
+});
+
+it('a lone bus that is one of the saved ones counts once, though its time has seconds (3:39:30 PM)', async () => {
+  const features = structuredClone(REAL.rockregion.features);
+  for (const { properties: p } of features) if (p?.stopLoneDepartures?.['0_12575']) p.stopLoneDepartures['0_12575'].push(15 * 60 + 39.5);
+  expect((await bothAnswers('rockregion', 'Sunday', '1_12575', 'River Cities', 'pmPeak', { ...REAL.rockregion, features })).site).toEqual(['2 trips from 3–5 PM']);
 });
 
 it('VTA 21 to Santa Clara at Palo Alto Transit Center, weekday evening: the lone bus at the bay counts too', async () => {
