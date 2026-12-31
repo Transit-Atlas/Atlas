@@ -75,12 +75,45 @@ export function lastServiceDay(now: Date, timeZone: string, endHour: number): st
   return daysAfter(serviceDate(now.getTime(), timeZone, endHour), -1);
 }
 
+/** The history days and lastDay, oldest first. */
+const watchDays = (lastDay: string): string[] =>
+  Array.from({ length: STUDIO_LIVE_WATCH_HISTORY_DAYS + 1 }, (_, i) => daysAfter(lastDay, i - STUDIO_LIVE_WATCH_HISTORY_DAYS));
+
 /**
- * The UTC date folders to list for the history days and lastDay: a service day runs past midnight into the next UTC
- * date (west of UTC, until midday), and east of UTC starts on the UTC date before.
+ * The UTC date folders a service day can touch: it runs past midnight into the next UTC date (west of UTC, until midday),
+ * and east of UTC starts on the UTC date before.
  */
-export function watchFolders(lastDay: string): string[] {
-  return Array.from({ length: STUDIO_LIVE_WATCH_HISTORY_DAYS + 3 }, (_, i) => daysAfter(lastDay, i - STUDIO_LIVE_WATCH_HISTORY_DAYS - 1));
+const foldersOf = (serviceDay: string): string[] => [-1, 0, 1].map(n => daysAfter(serviceDay, n));
+
+/** The UTC date folders to read for the history days and lastDay, leaving out those only `saved` days need. */
+export function watchFolders(lastDay: string, saved: ReadonlyMap<string, number> = new Map()): string[] {
+  return [...new Set(watchDays(lastDay).filter(d => !saved.has(d)).flatMap(foldersOf))].sort();
+}
+
+/** CIV-7607: the history days that can only be worked out again by listing a folder, which is billed like a write. */
+export const listedDays = (lastDay: string, needsListing: (utcDay: string) => boolean): string[] =>
+  watchDays(lastDay).filter(d => d !== lastDay && foldersOf(d).some(needsListing));
+
+/** The most minutes a service day can hold: 25 hours, when the clocks go back. */
+const MAX_DAY_MINUTES = 25 * 60;
+
+/**
+ * CIV-7607: the minutes an earlier run saved (healthKey) for `days`. Those recordings are finished, so their minutes don't
+ * change. A day with no sound row is left out, and is listed as before; so is every day of a file that isn't this feed's.
+ */
+export function savedMinutes(file: unknown, slug: string, days: readonly string[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const f = file as { slug?: unknown; rows?: unknown } | null;
+  if (f?.slug !== slug || !Array.isArray(f.rows)) return out;
+  for (const r of f.rows as ({ date?: unknown; minutes?: unknown } | null)[]) {
+    if (typeof r?.date === 'string' && days.includes(r.date) && Number.isInteger(r.minutes) && (r.minutes as number) >= 0 && (r.minutes as number) <= MAX_DAY_MINUTES) out.set(r.date, r.minutes as number);
+  }
+  return out;
+}
+
+/** Minutes worked out from the recordings, with each saved day's own figure in place of what its part-read folders gave (0: no recording, so no day). */
+export function withSavedMinutes(minutes: ReadonlyMap<string, number>, saved: ReadonlyMap<string, number>): Map<string, number> {
+  return new Map([...minutes, ...saved].filter(([d]) => (saved.get(d) ?? 1) > 0));
 }
 
 /**
