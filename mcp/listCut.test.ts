@@ -57,7 +57,7 @@ const TEXT_SLICES: Record<string, string[]> = {
   'atlasData/ranking.ts': ['want.slice(0, -1)'],
   // CIV-7811: takes a line's own ending off its words, to name its last bus instead.
   'stopLongestWaits.ts': ['out[label].slice(0, -to.length)'],
-  'atlasData/stopsNear.ts': ['parts.slice(0, end)', 'split[0].slice(0, end)', 'query.slice(0, comma)'],
+  'atlasData/stopsNear.ts': ['parts.slice(0, end)', 'split[0].slice(0, end)'],
   'atlas-mcp.ts': ['questionId.trim().slice(0, 100)'],
   'call-local.ts': ['buf.slice(0, i)'],
   'devReload.ts': ['at?.slice(0, 9)'],

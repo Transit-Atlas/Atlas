@@ -118,8 +118,6 @@ export const LIST_PAGE_DEFAULT = 40;
 export const LIST_PAGE_MAX = 200;
 /** list_agencies near a place (CIV-5339): the distance in km searched when none is asked for. */
 export const AGENCIES_NEAR_DEFAULT_KM = 60;
-/** CIV-5279: how many of a city's agencies are searched for a stop typed with it ("Union Station, Toronto"), its own first. */
-export const STOP_IN_CITY_AGENCIES = 6;
 /** on_demand_zones (#2247, CIV-4385): the most zone entries one answer lists, zones with the same hours and rules counted as one entry; the rest are asked for by place. */
 export const ON_DEMAND_ZONES_MAX = 20;
 /**
