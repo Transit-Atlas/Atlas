@@ -158,6 +158,13 @@ fi
 # CIV-7571: the street background needs CARTO's key, which a cloud job doesn't have, so nobody reads its absence as a fault in the map.
 [ ${#ports[@]} -eq 0 ] || echo "cloud job: map pictures from this job have no street background (CIV-7571)" >> "$out/output.txt"
 
+# CIV-8059: a count from a dry run names the public agencies that run didn't build, so it never looks complete when it isn't.
+for dry in tmp/dry-run/*/; do
+  [ -d "${dry}change" ] && [ -x node_modules/.bin/tsx ] || continue
+  said=$(node_modules/.bin/tsx scripts/audit/leftOutAgencies.ts "$dry" 2>/dev/null) || said="could not tell which agencies dry run $(basename "$dry") left out"
+  echo "cloud job: $said" >> "$out/output.txt"
+done
+
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
 { git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' ':(exclude)tmp/cloud-count' > "$out/changes.patch"; } \
   || { echo "cloud job: could not collect the changed files" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }

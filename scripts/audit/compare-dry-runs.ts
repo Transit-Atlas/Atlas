@@ -51,9 +51,9 @@ import { loadMapColourCode, OWN_MAP_COLOURS, rowColourChanges, type MapColourCod
 import { normalizeAgencyCollection } from './normalize-agency-json.js';
 import { diffOverlays, loadOverlayFn, overlayShapes, type OverlayFn } from './overlayDiffs.js';
 import { emptyCounts, mergeCounts, routeDayCountLines, sideCounts } from './routeDayCounts.js';
+import { agencyList, leftOutAgencies, leftOutLine, othersLine, type GateReport, type LeftOut } from './leftOutAgencies.js';
 import { marksVerdict, marksVersionOf, overstatedMarks } from './savedMarksCheck.js';
 import { diffStopCards, loadStopCardCode, stopCardRows, type StopCardCode } from './stopCardDiffs.js';
-import { NOT_ON_SITE_REASON } from '../../pipeline/reprocessArgs.js';
 import { ALLOW_TIMETABLE_MISMATCH, intendedFeeds, intendedNote, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
 import type { AgencyStopEdges } from '../../shared/stopEdges.js';
 
@@ -234,7 +234,6 @@ export function diffStopDirections(slug: string, base: StopsMetaLike, change: St
   return out;
 }
 
-export interface GateReport { agencies?: Array<{ slug: string; status?: string; reason?: string }> }
 export interface GateFlagRow { slug: string; flag: string; level: string; message?: string }
 
 /** Each agency's dry-run verdict and its gate flags, base against change. */
@@ -311,35 +310,6 @@ export function cardRowFieldCounts(diffs: readonly Diff[]): Array<[string, numbe
   const counts = new Map<string, number>();
   for (const d of diffs) if (d.kind === 'card rows') for (const f of d.what.split(', ')) counts.set(f, (counts.get(f) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
-
-/** An agency the site shows that the run didn't compare, with why. */
-export interface LeftOut { slug: string; reason: string }
-const NO_FILE = 'no agency file on one side';
-
-/** CIV-7101: every agency either side tried that isn't on both, from the runs' own reports. Agencies the site doesn't show aren't counted. */
-export function leftOutAgencies(base: GateReport | null, change: GateReport | null, compared: ReadonlySet<string>): LeftOut[] {
-  const out = new Map<string, string>();
-  for (const a of [...change?.agencies ?? [], ...base?.agencies ?? []]) {
-    if (compared.has(a.slug) || a.reason === NOT_ON_SITE_REASON) continue;
-    // The side that didn't build it says why; one built on both but with a file missing has no reason of its own.
-    if (a.status !== 'processed') { if (!out.has(a.slug) || out.get(a.slug) === NO_FILE) out.set(a.slug, a.reason ?? a.status ?? NO_FILE); }
-    else if (!out.has(a.slug)) out.set(a.slug, NO_FILE);
-  }
-  return [...out].map(([slug, reason]) => ({ slug, reason })).sort((a, b) => a.slug.localeCompare(b.slug));
-}
-
-/** The report's first line when agencies are missing: how many, then each by name under its reason (dates taken out, so one reason is one group). */
-export function leftOutLine(leftOut: readonly LeftOut[], compared: number): string {
-  const groups = new Map<string, string[]>();
-  for (const { slug, reason } of leftOut) {
-    const short = reason.startsWith('release diff gate: ')
-      ? `held by the release gate (${[...new Set([...reason.matchAll(/--allow \S+?:([a-z-]+) after review/g)].map(m => m[1]))].join(', ') || 'no flag named'})`
-      : reason.replace(/\(?\b\d{8}\b\)?/g, '').replace(/gtfs\/archive\/\S+/g, 'zip').replace(/\s+([,;)]|$)/g, '$1').replace(/\s{2,}/g, ' ').trim();
-    groups.set(short, [...(groups.get(short) ?? []), slug]);
-  }
-  const list = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([reason, slugs]) => `${reason} (${slugs.length}): ${slugs.join(', ')}`);
-  return `**Not every agency: ${compared} of ${compared + leftOut.length} compared, ${leftOut.length} left out.** ${list.join('. ')}.`;
 }
 
 /** The summary: agencies changed outside the target first, then counts by kind, then up to 20 examples of each. */
@@ -513,7 +483,7 @@ export function comparedAgencies(base: Side, change: Side): Map<string, number> 
     .map(([slug, file]) => [slug, statSync(file).size + statSync(base.agencies.get(slug)!).size]));
 }
 
-export function compareSides(base: Side, change: Side, overlays?: Overlays, stopCards?: StopCards, colours?: Colours, inParts?: ReadonlyMap<string, AgencyCompared<Diff>>, marksBase?: number | null): { diffs: Diff[]; compared: number; leftOut: LeftOut[]; notes: string[]; sizes: string[]; counts: string[]; overstated: string[] } {
+export function compareSides(base: Side, change: Side, overlays?: Overlays, stopCards?: StopCards, colours?: Colours, inParts?: ReadonlyMap<string, AgencyCompared<Diff>>, marksBase?: number | null, onSite?: ReadonlySet<string>): { diffs: Diff[]; compared: number; leftOut: LeftOut[]; notes: string[]; sizes: string[]; counts: string[]; overstated: string[] } {
   const notes: string[] = [];
   const diffs: Diff[] = [];
   if (base.periodFigures && change.periodFigures) {
@@ -583,7 +553,7 @@ export function compareSides(base: Side, change: Side, overlays?: Overlays, stop
     const check = runDateCheck(sideRunDate(base.settingsDir), sideRunDate(change.settingsDir));
     if (check.error) notes.push(`**Warning:** ${check.error}`);
   }
-  return { diffs, compared: both.length, leftOut: leftOutAgencies(base.report, change.report, new Set(both)), notes, sizes, counts: both.length || oneSide.length ? routeDayCountLines(counts.base, counts.change) : [], overstated };
+  return { diffs, compared: both.length, leftOut: leftOutAgencies(base.report, change.report, new Set(both), onSite), notes, sizes, counts: both.length || oneSide.length ? routeDayCountLines(counts.base, counts.change) : [], overstated };
 }
 
 /** CIV-5556: a file kind compared by content: how many agencies' files changed (the first named), and any on one side only. */
@@ -621,12 +591,14 @@ async function main(): Promise<void> {
     writePart(readFileSync(arg('part-slugs')!, 'utf8').split('\n').filter(Boolean), partOut, slug => compareAgencySides(slug, base, change, overlays, stopCards, colours, marksBase));
     return;
   }
+  const list = agencyList();
   const parts = Number(arg('parts') ?? 1);
   if (!Number.isInteger(parts) || parts < 1 || parts > 8) throw new Error(`--parts must be 1 to 8, got: ${arg('parts')}`);
   const inParts = parts > 1 ? await compareInParts<Diff>(comparedAgencies(base, change), parts) : undefined;
-  const { diffs, compared, leftOut, notes, sizes, counts, overstated } = compareSides(base, change, overlays, stopCards, colours, inParts, marksBase);
+  const { diffs, compared, leftOut, notes, sizes, counts, overstated } = compareSides(base, change, overlays, stopCards, colours, inParts, marksBase, list.onSite);
   const marks = marksVerdict(overstated, marksBase);
   notes.unshift(marks.note);
+  notes.push(othersLine(list.others));
   const timetableNote = timetables.error ?? timetables.warning;
   if (timetableNote) notes.unshift(timetableNote);
   const feedNote = intendedNote(timetables.intended);
