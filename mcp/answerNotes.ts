@@ -15,7 +15,7 @@ import { periodWithHours } from '../shared/config';
 import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { STUDIO_FLEET_PAGE } from './pageWords';
-import { longDate, longMonthDay } from '../shared/dateText';
+import { longDate } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
 import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
