@@ -70,8 +70,9 @@ describe('a stop card line that goes (CIV-7449)', () => {
   });
 });
 
-describe('the two lines that stay by name (CIV-7449)', () => {
-  it('names two, each in one part of one day', () => expect([...KEPT_STOP_LINES]).toEqual(['metrohouston::237|11605|Weekday|overnight', 'valleymetro::685|2014|Weekday|overnight']));
+describe('the lines that stay by name (CIV-7449, CIV-7802)', () => {
+  it('names four, each in one part of one day', () => expect([...KEPT_STOP_LINES]).toEqual([
+    'metrohouston::237|11605|Weekday|overnight', 'valleymetro::685|2014|Weekday|overnight', 'cta::82|11177|Saturday|overnight', 'cta::82|15673|Saturday|overnight']));
   it.each([['Houston 237 at Baytown Park & Ride', HOUSTON_237, 'Runs only from 5–6 AM'], ['Valley Metro 685 at Thomas Rd & Desert Sky TC', VALLEY_METRO_685, '1 trip from 2–3 AM']])('%s keeps today\'s words', async (_, line, words) => {
     const { before, now } = await cardOf(line);
     expect(now).toEqual(before);
@@ -82,5 +83,11 @@ describe('the two lines that stay by name (CIV-7449)', () => {
     const held = (day: string, period: string, stops = ['11605']) => keepsWordsByName('metrohouston', ['237'], stops, day, period);
     expect(held('Weekday', 'overnight')).toBe(true);
     expect([held('Weekday', 'late'), held('Saturday', 'overnight'), held('Weekday', 'overnight', ['90994'])]).toEqual([false, false, false]);
+  });
+  // CIV-7802: Friday night's last bus is on Saturday's list, so the count is one too many at these two stops of Chicago's 82.
+  it.each(['11177', '15673'])('Chicago 82 at %s keeps its words from 2 to 6 AM on Saturday, and on no other day', stop => {
+    const held = (day: string, period: string, at = stop) => keepsWordsByName('cta', ['82'], [at], day, period);
+    expect(held('Saturday', 'overnight')).toBe(true);
+    expect([held('Sunday', 'overnight'), held('Weekday', 'overnight'), held('Saturday', 'late'), held('Saturday', 'overnight', '11178')]).toEqual([false, false, false, false]);
   });
 });
