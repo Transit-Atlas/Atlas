@@ -29,6 +29,22 @@ describe('a stop\'s range on a destination\'s line (CIV-7604)', () => {
     // Live gaps are still judged against the direction's usual wait.
     expect(stopRouteDirectionGap(rows, 'evening')).toBe(50);
   });
+  it('keeps it on a line kept by name, at its stops, day and part of the day only (London 02 at WESTPHA1, Sunday midday)', () => {
+    const range = (stop: string, day = 'Sunday', headsign = '2B Natural Science via Dundas') => {
+      const row = (sign: string, i: number) => ({
+        type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
+        properties: {
+          routeId: '02', routeShortName: '02', directionId: 1, day, headsign: sign, stretchRole: 'tail', stretchIndex: i, stretchCovers: ['main', i], headwayByPeriod: { midday: 30 }, headway: 30, stopHeadways: { [stop]: 30 },
+          stopPeriodHeadways: { [stop]: { midday: 30 } }, stopPeriodRangeLows: { [stop]: { midday: 18 } }, stopOwnDepartures: { [stop]: { midday: 9 } }, stopOwnPeriodHeadways: { [stop]: { midday: 30 } }, departuresByHour: { 9: 2, 10: 2, 11: 2, 12: 2, 13: 1 },
+        } as unknown as ShapeProperties,
+      });
+      const rows = buildStopRoutes({
+        siblingIdsByAgency: { london: new Set([stop]) }, routesByAgency: { london: new Set(['02']) }, layers: { london: { type: 'FeatureCollection', features: [row(headsign, 0), row('Elsewhere', 1)] } as unknown as GeoJSON.FeatureCollection }, day, period: 'midday',
+      })[0].branches;
+      return stopRowRangeLow(rows.find(r => r.headsign === headsign)!, 'midday');
+    };
+    expect([range('WESTPHA1'), range('WESTPHA2'), range('WESTPHA1', 'Saturday'), range('WESTPHA1', 'Sunday', '2A Fanshawe College')]).toEqual([18, null, null, null]);
+  });
   it('keeps it where every train here is the line\'s own (Newark Light Rail to Penn Station, "every 11–34")', () => {
     expect(says(card([{ headsign: 'Ogden', own: 4, every: 60 }]), 'Ogden')).toEqual([50, 60]);
     expect(says(card([{ headsign: 'Ogden', own: 4, every: 60 }, { headsign: 'North Temple', own: 0, every: 60 }]), 'Ogden')).toEqual([50, 60]);

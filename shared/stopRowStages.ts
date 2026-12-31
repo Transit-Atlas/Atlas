@@ -246,11 +246,34 @@ export const UNEVEN_SHARED_LINES: Readonly<Record<string, readonly number[]>> = 
  * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave these two stops after
  * 2:44 PM, and one bus to Foster & Broadway keeps the line there. CIV-8070 takes it off.
  * MVTA 465 and Roaring Fork SM: no bus of theirs leaves these stops from 6 to 9 AM (the first is 10:29 AM at 17780, 9:10 AM at 660), so no count of trips is true there either.
+ * The rest (Strategy, 2026-12-31) keep a range whose longer number alone isn't their own buses' usual wait: TARC 01 to Shawnee Park, weekday PM peak, "every 16–30",
+ * with buses every 15 and one 30-minute wait. CapMetro 550 keeps its words because the Shared stretch line there comes more often than the buses. CIV-7277 step 3.1 takes these over.
  */
 export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2355', '2357'],
   'mvta::465::0|Weekday|amPeak|UMN': ['17780', '17863', '17865', '44062', '53307', '53308', '53309'],
   'rfta::SM::0|Weekday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Saturday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Sunday|amPeak|Snowmass': ['660'],
+  'beeline::13::0|Weekday|amPeak|Port Chester': ['280'],
+  'capmetro::550::1|Weekday|midday|Leander Station NB': ['5537', '5538', '6519'],
+  'cdta::13::1|Weekday|amPeak|Slingerlands': ['00589'],
+  'centro::Sy 68::0|Weekday|amPeak|168 East Fayette - Erie/Walmart': ['17649'],
+  'cta::53::0|Saturday|evening|Pulaski & Erie': ['8999'],
+  'cta::9::1|Weekday|late|Ashland & 74th Street': ['6162'],
+  'lacmta::108::0|Saturday|pmPeak|Passons / Slauson': ['1637'],
+  'london::02::1|Sunday|midday|2B Natural Science via Dundas': ['WESTPHA1', 'WESTPHA3'],
+  'miami-dade-transit::24::1|Saturday|amPeak|FIU TERMINAL': ['78'],
+  'mta-maryland::53::1|Sunday|late|CROMWELL BRIDGE': ['598'],
+  'nice::n16C::0|Weekday|amPeak|Hempstead': ['3513'],
+  'pace-bus::301::1|Weekday|amPeak|Ardmore Ave & Roosevelt Rd': ['301w0175'],
+  'psta::4::1|Weekday|evening|PSTA Complex 4A via 62nd Ave S': ['2414'],
+  'septa::63::1|Sunday|pmPeak|Food Center': ['24492', '24493'],
+  'tarc::01::0|Saturday|pmPeak|Shawnee Park': ['14960', '19490', '19495', '19505', '19515', '19595', '19615', '19635', '19645', '19660', '19665', '19685', '19700', '19710', '19725', '19735', '19745', '19750', '19755', '24850', '24855', '24860', '24875', '24880', '24890', '24900', '24915', '24925', '24935', '24945', '24955', '24970', '24985', '25000', '25005'],
+  'tarc::01::0|Weekday|pmPeak|Shawnee Park': ['14960', '19635', '19645', '19660', '19665', '19685', '19700', '19710', '19725', '19735', '19745', '19750', '19755', '24850', '24855', '24860', '24875', '24880', '24890', '24900', '24915', '24925', '24935', '24945', '24955', '24970', '24985', '25000', '25005'],
+  'translink::321::1|Weekday|late|White Rock Centre': ['12916', '5049'],
+  'via::609::0|Saturday|pmPeak|Kel-Lac Transit Center': ['35479', '36817'],
+  'via::609::0|Sunday|pmPeak|Kel-Lac Transit Center': ['35479', '36817'],
+  'via::96::1|Weekday|amPeak|Vance Jackson / Downtown': ['34963'],
+  'west-kootenay::3::1|Weekday|amPeak|1 Uphill': ['160290', '160375'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
