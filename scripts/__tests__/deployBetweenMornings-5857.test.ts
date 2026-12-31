@@ -99,7 +99,6 @@ describe('the workflows', () => {
   it('between mornings it writes no data and leaves an unchanged recorder alone', () => {
     const step = (name: string) => site.jobs.deploy.steps.find(s => s.name === name)!;
     expect(step("Publish the on-demand zones' beta release").if).toContain('!inputs.between');
-    expect(step('Deploy the Live recorder Worker').if).toContain('!inputs.between');
     expect(site.jobs['mcp-files'].if).toContain('!inputs.between');
     const recorder = site.jobs['live-recorder'];
     for (const s of [recorder, recorder.steps.find(s => s.name === 'Deploy the Live recorder when its files changed')!]) expect(s.if).not.toContain('between');

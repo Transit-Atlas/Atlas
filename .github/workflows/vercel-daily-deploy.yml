@@ -231,20 +231,6 @@ jobs:
         working-directory: workers/daily-deploy-cron
         run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc
 
-      # CIV-5746 (the one-week bar, CIV-3490): the cloud Live recorder (atlas-live-recorder, wrangler.recorder.toml) deploys here
-      # at the site's commit, so a change to which feeds it reads (shared/liveArchiveFeeds.ts) or how (v2.ts) goes live
-      # without a hand deploy. Runs even after an MCP failure, as the other Workers do. Its secrets live in Cloudflare and
-      # survive a deploy.
-      - name: Type Check the Live recorder Worker
-        id: recorder_types
-        if: ${{ !cancelled() && !inputs.check_only && steps.cloudflare.outcome == 'success' }}
-        run: npx tsc --noEmit -p tsconfig.workers.json
-      - name: Deploy the Live recorder Worker
-        # Between mornings the changed-files step below is enough: this one replaces the recorder every time.
-        if: ${{ !cancelled() && !inputs.between && steps.recorder_types.outcome == 'success' }}
-        working-directory: workers/gtfs-rt-archiver
-        run: npx --yes wrangler@4.164.0 deploy -c wrangler.recorder.toml
-
       # CIV-4640 (Ryan picked 1 on CIV-4639, "add the step to the daily automatic update"; the one-week bar, CIV-3490): the
       # on-demand zones' beta release goes live here, so a new zone needs no hand publish. The beta release lives in the
       # staging bucket, which only a .env.staging can name (pipeline/loadEnv.ts refuses a staging run without one), so the
@@ -301,13 +287,18 @@ jobs:
           token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           missing-note: the Live recorder was not deployed.
-      # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here when the files it bundles
-      # (scripts/live/recorder-sources.mjs) changed since its stamped build, after a dry run, outside the hourly pack minutes
+      - name: Type Check the Live recorder Worker
+        id: recorder_types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc --noEmit -p tsconfig.workers.json
+      # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here, and nowhere else (CIV-7774: a second
+      # step replaced it every morning with no check, so a rollback went back to the same code), when what it bundles or is
+      # built with (scripts/live/recorder-daily-deploy.ts, rule 1) changed since its stamped build, after a dry run, outside the hourly pack minutes
       # (it waits them out: this run starts at 10:05 UTC), then checks a snapshot lands and rolls back if none does. A redeploy
       # loses no minute (a stateless cron Worker). Runs whenever the token check passed, like atlas-live-read.
       - name: Deploy the Live recorder when its files changed
         # Without the site's commit (the call to Vercel failed), the checkout above is another one, so nothing deploys from it.
-        if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.install.outcome == 'success' && (inputs.check_only || needs.deploy.outputs.sha != '') }}
+        if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.recorder_types.outcome == 'success' && (inputs.check_only || needs.deploy.outputs.sha != '') }}
         env:
           CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
