@@ -13,7 +13,7 @@ import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
 import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
-import { findRoute, routeList } from './routes';
+import { findRoute } from './routes';
 import { findRouteOn } from './routeThatDay';
 import { noCurrentScheduleFor } from './noCurrentSchedule';
 import { vehiclesWordForLabels } from '../../shared/modeVehicles';
