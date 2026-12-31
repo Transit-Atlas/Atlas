@@ -19,7 +19,7 @@ import { isNamedRow, LATE_START_ROWS, NO_BUS_ROWS, WRONG_COUNT_ROWS } from '../.
 import { LIST_READS_DIRECTION } from '../../shared/routeListRange';
 import { READ_WITHOUT_LINE, ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import { KEEPS_FIRST_PLATFORM } from '../../shared/stopRoutes';
-import { nameWithoutTimetable, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
+import { KEPT_PACE_LINES, nameWithoutTimetable, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
 import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
 import { STOP_ROWS_KEPT_AS_MAIN } from '../../shared/stopCardsKeptAsMain';
 
@@ -31,11 +31,12 @@ import { STOP_ROWS_KEPT_AS_MAIN } from '../../shared/stopCardsKeptAsMain';
  * `day`: agency::short name::day::part of the day.
  * `platform`: as `stop`, for a route the station's other platforms would add to this stop's card; it need not run in the file's week (OC Transpo 302).
  * `stopRow`: agency::stop id|day|part of the day|route id|destination, or (route) for the route's own line, a line on a stop card (CIV-7567).
+ * `signStop`: agency::short name (route id where it has none)::direction|day|part of the day|destination|stop id, a line on a stop card (CIV-7605).
  * `way`: agency::short name::day::part of the day::direction[::sign], as routeCardSetOffRows names a row, where the card can draw it from a sister route.
  * `row`: named as `way`, and read by the row's own short name only (isNamedRow).
  * `card`: agency::short name[ route ids]::direction|day|part of the day, as the route's card is put together (countsOtherRoutesBuses).
  */
-export type NameKind = 'line' | 'route' | 'short' | 'list' | 'stop' | 'shortStop' | 'platform' | 'stopRow' | 'day' | 'way' | 'row' | 'card';
+export type NameKind = 'line' | 'route' | 'short' | 'list' | 'stop' | 'shortStop' | 'platform' | 'stopRow' | 'signStop' | 'day' | 'way' | 'row' | 'card';
 export interface NamedList { list: string; kind: NameKind; names: ReadonlySet<string>; /** Where it is, as scripts/audit/codeExceptions.ts names it. */ file: string; /** The day each name was read, where the list itself says. */ dates?: ReadonlyMap<string, string> }
 
 interface AgencyConfigRow { route: string; day: string; period: string; stopIds: string[]; date?: string }
@@ -82,6 +83,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'LATE_START_ROWS', kind: 'row', names: LATE_START_ROWS, file: 'shared/routeCardSetOffRows.ts' },
   { list: 'NO_STRETCH_LINE_CARDS', kind: 'card', names: NO_STRETCH_LINE_CARDS, file: 'shared/lastStopLines.ts' },
   { list: 'UNEVEN_SHARED_LINES', kind: 'card', names: new Set(Object.keys(UNEVEN_SHARED_LINES)), file: 'shared/stopRowStages.ts' },
+  { list: 'KEPT_PACE_LINES', kind: 'signStop', names: new Set(Object.entries(KEPT_PACE_LINES).flatMap(([line, stops]) => stops.map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
   { list: 'OTHER_ROUTES_BUSES_CARDS', kind: 'card', names: OTHER_ROUTES_BUSES_CARDS, file: 'shared/lastStopLines.ts' },
   ...AGENCY_CONFIG_LISTS.map(list => agencyConfigList(list, agencyConfigs())),
 ];
@@ -141,6 +143,13 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
     const calls = new Set(features.flatMap(({ properties: p }) => (p.stopId == null ? [] : ((p.routeIds ?? []) as string[]).map(id => `${id}|${p.stopId}`))));
     return own.filter(name => { const [stop, day, , route, sign] = name.slice(agency.length + 2).split('|'); return !calls.has(`${route}|${stop}`) || !lines.some(({ properties: p }) => String(p.routeId) === route && p.day === day && (sign === '(route)' || p.headsign === sign)); });
   }
+  if (kind === 'signStop') {
+    const calls = new Set(features.flatMap(({ properties: p }) => (p.stopId == null ? [] : ((p.routeIds ?? []) as string[]).map(id => `${id}|${p.stopId}`))));
+    return own.filter(name => {
+      const [, route, rest] = name.split('::'), [direction, day, , sign, stop] = rest.split('|');
+      return !lines.some(({ properties: p }) => cardName(p) === route && String(p.directionId ?? 0) === direction && p.day === day && String(p.headsign ?? '') === sign && calls.has(`${p.routeId}|${stop}`));
+    });
+  }
   if (kind === 'list') {
     const days = new Set(lines.map(({ properties: p }) => `${agency}::${p.routeId}|${p.day}`));
     return own.filter(name => !days.has(place(name)));
@@ -182,8 +191,8 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
 export function routeOffThatDay(kind: NameKind, name: string, agency: string, features: readonly Feature[]): boolean {
   const day = /[|:](Weekday|Saturday|Sunday)[|:]/.exec(name)?.[1], parts = name.split('::')[1].split('|'), route = kind === 'stopRow' ? parts[3] : parts[0];
   if (!day || kind === 'platform') return false; // a platform's name doesn't depend on the day
-  const byShort = kind === 'shortStop' || kind === 'card' || kind === 'day' || kind === 'way' || kind === 'row';
-  const own = features.map(f => f.properties).filter(p => p.routeId != null && p.stopId == null && (byShort ? route === (kind === 'shortStop' ? String(p.routeShortName || p.routeId) : kind === 'card' ? cardName(p) : String(p.routeShortName ?? '')) || (kind === 'card' && route.startsWith(`${cardName(p)} `)) : route === String(p.routeId)));
+  const byShort = kind === 'shortStop' || kind === 'card' || kind === 'signStop' || kind === 'day' || kind === 'way' || kind === 'row';
+  const own = features.map(f => f.properties).filter(p => p.routeId != null && p.stopId == null && (byShort ? route === (kind === 'shortStop' ? String(p.routeShortName || p.routeId) : kind === 'card' || kind === 'signStop' ? cardName(p) : String(p.routeShortName ?? '')) || (kind === 'card' && route.startsWith(`${cardName(p)} `)) : route === String(p.routeId)));
   return own.length > 0 && !own.some(p => p.day === day);
 }
 
