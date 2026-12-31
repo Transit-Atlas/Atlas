@@ -88,7 +88,7 @@ describe('a stop typed with its city, in list_agencies near', () => {
     try {
       const res = await near('Main Street, Toronto');
       expect(res.centredOn).toBe('the city of Toronto, Ontario');
-      expect(res.note).toContain('several places named "Main Street" in Toronto, Ontario (Main Street (Toronto Transit Commission); Main Street (GO Transit)), so these distances are from the city: say so and ask which is meant.');
+      expect(res.note).toContain('several places named "Main Street" at the agencies serving Toronto, Ontario (Main Street (Toronto Transit Commission); Main Street (GO Transit)), so these distances are from the city: say so and ask which is meant.');
       expect(await data.stopInCity('Main Street, Toronto')).toBeNull();
     } finally { data.useStore(storeOf(AGENCIES)); }
   });
