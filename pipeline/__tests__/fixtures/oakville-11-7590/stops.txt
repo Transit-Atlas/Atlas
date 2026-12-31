@@ -1,0 +1,77 @@
+stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,wheelchair_boarding
+1545,2303,Devon Rd + Maple Grove Dr,,43.476172,-79.653225,0
+812,2309,Linbrook Rd + Chartwell Rd,,43.462370,-79.670043,0
+984,2310,Devon Rd + Wedgewood Dr,,43.472509,-79.656556,0
+243,2311,Devon Rd + Maple Grove Dr,,43.475900,-79.653300,0
+358,2318,Clarkson GO Station,,43.512500,-79.632700,0
+1153,2478,Linbrook Dr at St Mildred's School,,43.463800,-79.668300,0
+16,2487,Linbrook Rd + Chamberlain Ln,,43.466000,-79.666100,0
+446,2488,Ford Dr. south of Royal Windsor Dr.,,43.488564,-79.651313,0
+1199,2492,Morrison Rd + Linbrook Rd,,43.468000,-79.663500,0
+770,2512,Reynolds St south of Cornwall Rd,,43.455300,-79.678300,0
+426,2513,Reynolds St + Spruce St,,43.454400,-79.676400,0
+1300,2564,Cross Ave + Argus Rd,,43.456147,-79.683864,0
+79,2565,Reynolds St + Spruce St,,43.454473,-79.676819,0
+1079,2566,MacDonald Rd + Reynolds St,,43.454300,-79.675100,0
+689,2567,MacDonald Rd + Reynolds St (Oakville Trafalgar Community Centre),,43.454200,-79.675000,0
+1211,2595,Maple Ave + Chartwell Rd,,43.462100,-79.670200,0
+376,2596,Maple Ave + Bohemia Cr,,43.460100,-79.672300,0
+436,2597,Maple Ave + Bohemia Cr,,43.460500,-79.672300,0
+1098,2598,Maple Ave + Watson Ave,,43.458400,-79.674000,0
+1156,2599,Maple Ave + Watson Ave,,43.458588,-79.673670,0
+283,2600,MacDonald Rd + Watson Ave,,43.456600,-79.672500,0
+179,2601,MacDonald Rd + Watson Ave,,43.456600,-79.672300,0
+690,2602,Linbrook Rd at Linbrook Public School,,43.464300,-79.667900,0
+682,2603,Linbrook Rd + Morrison Heights Dr,,43.465700,-79.666200,0
+339,2604,Linbrook Rd + Morrison Rd,,43.467900,-79.663800,0
+1028,2605,Devon Rd + Morrison Rd,,43.467000,-79.661900,0
+1063,2606,Morrison Rd + Devon Rd,,43.466900,-79.662200,0
+662,2607,Devon Rd + Cairncroft Rd,,43.469011,-79.658924,0
+67,2608,Devon Rd + Cairncroft Rd,,43.469271,-79.658833,0
+17,2610,Devon Rd + Ash Rd,,43.471092,-79.657965,0
+1204,2611,Devon Rd + Wedgewood Dr,,43.472200,-79.656700,0
+453,2782,Devon Rd + Donnybrook Rd,,43.478000,-79.650400,0
+889,2786,Devon Rd at Oakville Trafalgar H.S.,,43.473311,-79.655294,0
+1187,2829,Devon Rd + Ford Dr,,43.479900,-79.641100,0
+81,2834,Ford Dr south of Royal Windsor Dr,,43.488638,-79.650988,0
+195,2918,Lakeshore Rd East + Ford Dr,,43.476100,-79.635500,0
+746,2919,Lakeshore Rd East + Kingsford Pl,,43.476000,-79.635400,0
+1130,2920,Lakeshore Rd East east of Kingsford Pl,,43.477400,-79.633900,0
+584,2921,Devon Rd + Lakeshore Rd East,,43.479392,-79.632124,0
+751,2922,Devon Rd + Lakeshore Rd East,,43.479800,-79.632400,0
+597,2923,Devon Rd + Canso Rd,,43.480500,-79.633600,0
+357,2924,Devon Rd + Canso Rd,,43.480629,-79.633557,0
+498,2925,Devon Rd + Breton Close,,43.481700,-79.635000,0
+867,2926,Devon Rd + Breton Close,,43.481610,-79.635085,0
+1084,2927,Devon Rd + Deer Run Park,,43.482400,-79.637400,0
+1129,2928,Devon Rd + Deer Run Park,,43.482500,-79.637400,0
+153,2929,Devon Rd + Canning Ct,,43.481500,-79.639900,0
+316,2930,Devon Rd + Canning Ct,,43.481200,-79.640100,0
+647,2931,Devon Rd + Ford Dr,,43.480300,-79.641000,0
+573,2932,Devon Rd + Elmhurst Ave,,43.478680,-79.644023,0
+279,2933,Devon Rd + Ash Tree Way,,43.478720,-79.643996,0
+342,2934,Devon Rd + Adair Cr,,43.479313,-79.646410,0
+1045,2935,Devon Rd + Brookmill Rd,,43.479359,-79.648372,0
+1185,2997,2401 Royal Windsor Dr,,43.492738,-79.649921,0
+797,2998,2402 Royal Windsor Dr,,43.492747,-79.649535,0
+1058,3002,Cornwall Rd + Reynolds St,,43.455400,-79.679200,0
+439,3053,Cross Ave + Lyons Lane,,43.453920,-79.686338,0
+566,3089,Ford Dr + Dunedin Rd,,43.485700,-79.648400,0
+1120,3090,Ford Dr + Aspen Forest Dr (Second Stop),,43.485500,-79.648000,0
+301,3091,Ford Dr + Constance Dr,,43.482982,-79.645030,0
+126,3092,Ford Dr + Aspen Forest Dr (First Stop),,43.482800,-79.644500,0
+924,3093,Ford Dr + Devon Rd,,43.480015,-79.640799,0
+1105,3094,Ford Dr + Devon Rd,,43.480200,-79.641300,0
+872,3133,Royal Windsor Dr + Winston Churchill Blvd,,43.497300,-79.645100,0
+1212,3172,Oakville GO Station,,43.455800,-79.682400,0
+89,3246,Royal Windsor Dr + Winston Churchill Blvd,,43.496100,-79.645900,0
+633,3270,Royal Windsor Dr east of Winston Churchill Blvd,,43.497823,-79.644043,0
+1092,3272,Royal Windsor Dr + 2645 Royal Windsor Dr,,43.498643,-79.643575,0
+1201,3273,Royal Windsor Dr + 2555 Royal Windsor Dr,,43.499813,-79.642327,0
+284,3274,2480 Royal Windsor Dr,,43.501357,-79.640189,0
+731,3275,Royal Windsor Dr + Avonhead Rd,,43.504874,-79.636399,0
+612,3276,2400 Royal Windsor Dr,,43.503668,-79.637709,0
+725,3277,Royal Windsor Dr + 2399 Royal Windsor Dr,,43.503616,-79.638187,0
+1173,3278,Royal Windsor Dr + 2265 Royal Windsor Dr,,43.506063,-79.635588,0
+692,3279,Royal Windsor Dr + 2165 Royal Windsor Dr,,43.508545,-79.632911,0
+961,3280,2200 Royal Windsor Dr,,43.507682,-79.633227,0

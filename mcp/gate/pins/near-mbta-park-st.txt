@@ -73,7 +73,7 @@ ok: true
     "Chauncy St @ Summer St"
    ],
    "weekdayService": {
-    "first": "during the 5 AM hour",
+    "first": "5:30 AM",
     "last": "1 AM (after midnight)",
     "breaks": []
    }
@@ -91,7 +91,7 @@ ok: true
     "Chauncy St @ Summer St"
    ],
    "weekdayService": {
-    "first": "during the 5 AM hour",
+    "first": "5:14 AM",
     "last": "1:10 AM (after midnight)",
     "breaks": []
    }
@@ -127,7 +127,7 @@ ok: true
     "Chauncy St @ Summer St"
    ],
    "weekdayService": {
-    "first": "during the 5 AM hour",
+    "first": "5:05 AM",
     "last": "2:09 AM (after midnight)",
     "breaks": []
    }
@@ -175,7 +175,7 @@ ok: true
     "State St @ Washington Mall - State St Sta"
    ],
    "weekdayService": {
-    "first": "during the 5 AM hour",
+    "first": "5 AM",
     "last": "1:58 AM (after midnight)",
     "breaks": []
    }
@@ -309,7 +309,7 @@ ok: true
     "Government Center"
    ],
    "weekdayService": {
-    "first": "during the 5 AM hour",
+    "first": "5:10 AM",
     "last": "12:56 AM (after midnight)",
     "breaks": []
    }

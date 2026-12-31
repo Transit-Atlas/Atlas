@@ -31,9 +31,10 @@ export const MCP_DAILY_CALL_CAP_DEFAULT = 300;
 /**
  * CIV-5531: the calls a day Generate fills in for each kind, in one place. Defaults only (Ryan: "Keep in mind those limits
  * are defaults only and can be changed for all 3 tiers"): Calls a day stays editable for every kind. Internal is blank, as an
- * Internal link with no cap of its own is unlimited (CIV-4347); External and Agency get the shared cap.
+ * Internal link with no cap of its own is unlimited (CIV-4347); External gets the shared cap. Agency staff start at 2,000 (CIV-4353,
+ * CIV-7413; Ryan: "I wouldn't want them to easily hit the limit").
  */
-export const MCP_DAILY_CAP_BY_KIND: Readonly<Record<McpLinkKind, number | null>> = { internal: null, tester: MCP_DAILY_CALL_CAP_DEFAULT, agency: MCP_DAILY_CALL_CAP_DEFAULT };
+export const MCP_DAILY_CAP_BY_KIND: Readonly<Record<McpLinkKind, number | null>> = { internal: null, tester: MCP_DAILY_CALL_CAP_DEFAULT, agency: 2000 };
 /** CIV-4819 (Ryan: "why not put tools the first 2 then +X more", then "first 3 actually the +x more after that"): the call log's Tools column shows this many tools, then "+X more". */
 export const MCP_CALL_TOOLS_SHOWN = 3;
 /** The MCP page's usage chart: the days it can show, ending today (UTC). The local API reads the longest. */
@@ -44,6 +45,10 @@ export const MCP_USAGE_DAY_CHOICES = [7, 14, 28] as const;
  * the value 3.
  */
 export const MCP_TOOL_CHART_MIN_CALLS = 3;
+/** CIV-7285 (Ryan: "what if we only label like 5 of these then the rest show on hover u know"): how many of the tools chart's
+ *  dots are named, and how many of those are the most-called; the rest of the names go to the slowest (toolsToName). */
+export const MCP_TOOL_CHART_NAMES = 5;
+export const MCP_TOOL_CHART_NAMES_MOST_CALLED = 2;
 export type McpUsageDayChoice = typeof MCP_USAGE_DAY_CHOICES[number];
 /** CIV-2944 (Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28"); superseded by CIV-5526: it opens on 14 days. */
 // CIV-5526 (Ryan: "maybe we make it 14 days by default so they look less empty").

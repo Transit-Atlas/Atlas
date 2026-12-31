@@ -1,9 +1,11 @@
 import React from 'react';
 import { HEADING_GAP, HOVER_TRANSITION, LIST_ROW_DIM, LIST_ROW_PRIMARY, PANEL_SECTION_HEAD, SELECTION_ACTIVE_TEXT } from '../../styles';
 import type { AgencySearchGroup } from '../../utils/agencySearch';
+import { SEARCH_RESULTS_PROPS } from '../../utils/searchRegion';
 import type { RouteSearchResult, StopSearchResult } from '../../utils/searchResults';
 import RouteListRow from '../RouteListRow';
 import AgencyName from '../ui/AgencyName';
+import Announcement from '../ui/Announcement';
 import { routeRowRight, stoppedRouteRight } from './SearchSuggestionsPanel';
 import { splitRouteKey } from '../../../shared/routeKey';
 import { nameCase, routesShortLabel } from '../../../shared/format';
@@ -210,7 +212,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           <ListRow
             variant="spaced"
             selected={selectedStop === s.key}
-            className="items-start gap-3"
+            className="items-start gap-3 narrow-large-text:flex-wrap narrow-large-text:gap-y-1"
             onClick={() => {
               saveRecentSearch(query);
               setQuery('');
@@ -218,11 +220,11 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
               setSelectedStop(s.key);
             }}
           >
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 narrow-large-text:basis-full">
               <p className={`${LIST_ROW_PRIMARY} line-clamp-2 leading-snug ${selectedStop === s.key ? SELECTION_ACTIVE_TEXT : ''} break-words`} title={name}>{name}</p>
               {s.stopCode && <p className={`${LIST_ROW_DIM} truncate mt-0.5`}>Stop {s.stopCode}</p>}
             </div>
-            <div className="flex flex-col items-end text-right ml-2 shrink-0 min-w-0 max-w-[34%]">
+            <div className="flex flex-col items-end text-right ml-2 shrink-0 min-w-0 max-w-[34%] narrow-large-text:ml-0 narrow-large-text:max-w-full narrow-large-text:items-start narrow-large-text:text-left">
               {s.routes.length > 0 && (
                 // The routes and agency in the route rows' right-hand style (CIV-971).
                 <span className={`${LIST_ROW_DIM} truncate max-w-full`}>
@@ -245,8 +247,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     displayRouteResults.length === 0 &&
     displayStopResults.length === 0;
 
+  // CIV-7391: what a screen reader is told, in the words already on screen: each list's heading, or that nothing matched.
+  const announcement = noResults
+    ? (searchPending ? '' : emptyText)
+    : [
+      areaBlock && searchGroupHeadLabel('areas', areaResults.length),
+      agencyBlock && agencyResultsHeadLabel,
+      routeBlock && routeResultsHeadLabel,
+      stopBlock && stopResultsHeadLabel,
+    ].filter(Boolean).join(', ');
+
   return (
-    <div className="-mx-4 mb-4 flex flex-col gap-5">
+    <div {...SEARCH_RESULTS_PROPS} className="-mx-4 mb-4 flex flex-col gap-5">
+      <Announcement text={announcement} />
       {noResults ? (
         // Stops and agencies are searched everywhere, so with nothing found the only miss can be a route outside the
         // loaded map area (CIV-959 gap 6).

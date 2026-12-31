@@ -15,17 +15,20 @@ ok: true
   {
    "route": "EV",
    "name": "EV — East Vail",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, because they count trips partway along the route, but a trip leaves at 2 AM (after midnight); Atlas has no frequency for it."
   },
   {
    "route": "WVG",
    "name": "WVG — West Vail Green",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, because they count trips partway along the route, but a trip leaves at 2 AM (after midnight); Atlas has no frequency for it."
   },
   {
    "route": "WVR",
    "name": "WVR — West Vail Red",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, because they count trips partway along the route, but a trip leaves at 2 AM (after midnight); Atlas has no frequency for it."
   }
  ],
  "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 3 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",

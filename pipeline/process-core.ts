@@ -18,7 +18,7 @@ import { computeRouteBaseFares } from './route-metadata.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
-import { applyLoneTripStops, addOffListDepartures, loneStopDepartures } from './loneTripStops.js';
+import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures, markOffListCounted } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
@@ -109,8 +109,8 @@ export async function processGtfsBuffer(
   });
   const {
     serviceIdToDayTypes, railRouteIds, metricHeadsign, featureMetricHeadsign, weekdayCounts, representativeWeekday, tripGroupByTripId,
-    stopDepsByGroup, stopPatternsByKey, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departuresOf, leavesFromOf, boardableStopsByShape, stopDepsByGroupNight,
-    mondayMorningByGroup, stretchVisitsByGroup, stretchTripHeadsign, stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
+    stopDepsByGroup, stopPatternsByKey, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departuresOf, leavesFromOf, endingsOf, boardableStopsByShape, stopDepsByGroupNight,
+    mondayMorningByGroup, mondayNightVisitsByGroup, stretchVisitsByGroup, stretchTripHeadsign, stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
     firstDepartureByTripId, lastDepartureByTripId, stopTimesByTripId, chainedTripEnds, estimatedDeps,
   } = stopDepIndex;
   // #2109 (CIV-3852): per stop and period, the departures that go to a row's destination (stopDeparturesToward.ts).
@@ -254,6 +254,7 @@ export async function processGtfsBuffer(
 
   // CIV-1052: the periods each route visits each stop in, per day type, so the stop card can say a route
   // has no trips there in a period only where the schedule proves it.
+  const leavingBits = new Map<string, Map<string, number>>(), uncountedBits = new Map<string, Map<string, number>>();
   const stopRoutePeriodBits = buildStopRoutePeriodBits({
     trips: gtfs.trips ?? [],
     stopTimesByTripId,
@@ -262,6 +263,8 @@ export async function processGtfsBuffer(
     frequencyRowsByTripId,
     firstDepartureByTripId,
     lastDepartureByTripId,
+    leavingBits,
+    uncountedBits,
   });
   // CIV-5670: each stop's destinations per route and period, for a stop card row with no number.
   const stopHeadsignBits = buildStopHeadsignBits(stretchVisitsByGroup, stretchTripHeadsign, childToParent);
@@ -281,7 +284,7 @@ export async function processGtfsBuffer(
   const MAX_STOP_DEV2 = MAX_STOP_DEV * MAX_STOP_DEV;
 
 
-  const { headsignTripStarts, directionMiddayWait, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt } = createNightReaders({
+  const { headsignTripStarts, directionMiddayWait, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, nextDayGroups } = createNightReaders({
     chainedTripEnds, tripById, stopTimesByTripId, tripGroupByTripId, firstDepartureByTripId, frequencyTemplateTripIds,
     stopDepsByGroup, stopDepsByHeadsignGroup, mondayMorningByGroup, stopsById,
   });
@@ -290,17 +293,19 @@ export async function processGtfsBuffer(
   // CIV-5483: the routes with no direction_id in the feed, where a lone trip may sit in the other inferred direction.
   const noDirectionIdRouteIds = new Set([...(gtfs.inferredDirectionRouteIds ?? []), ...(gtfs.synthesizedDirectionRouteIds ?? [])]);
   const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
+  const loneOfDestination = loneByDestination(loneByRow);
   const rowRunsAtNight = new Map<GeoJsonFeature, boolean>();
   const rowNightStops = new Map<GeoJsonFeature, string[]>();
+  const rowShapeStops: StopRowContext['rowShapeStops'] = new Map();
   // CIV-5726: what the row pass reads (stopRowPass.ts), gathered once; processStopRow runs each row.
   const stopRowContext: StopRowContext = {
     MAX_STOP_DEV2, absorbedShapesOf, boardableStopsByShape, branchIndex, branchPoolTimesAt, branchPoolTrips,
     branchTerminalTimes, chainedTripEnds, childToParent, departuresOf, directionMiddayWait, drawnHeadsigns,
     drawnMembers, featureBranchTripCount, featureMetricHeadsign, featureShapeId, featuresUnderHeadsign, firstDepartureByTripId, gtfs,
-    headlineStretchEndOf, headsignTripStarts, leavesFromOf, loneByRow, maplessStopSequence, middayMembers,
+    headlineStretchEndOf, headsignTripStarts, leavesFromOf, endingsOf, loneByRow, loneOfDestination, maplessStopSequence, middayMembers,
     nextDaysAt, nextMorningAt, nightHandoverAt, options, otherWeekdayPools, ownCoverageStopsOf,
     partialWeekdayFeatures, railRouteIds, readOnlyDepsOf, readOnlySharersFor, readStretchOf, readsRushPool,
-    readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight,
+    readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight, rowShapeStops,
     rushHourOnlyFeatures, rushPatternKeys, rushSharersFor, sharedPatternKey, shortTurnStopsOf,
     sparseOvernightBranchHw, stopDeparturesToward, stopDepsByGroup, stopDepsByGroupNight, stopDepsByHeadsignGroup,
     stopDepsByReadOnlyMember, stopDepsByRushMember, stopDepsByShapeGroup, stopDepsByShapeRoute,
@@ -314,6 +319,11 @@ export async function processGtfsBuffer(
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
+  // CIV-7834: the ones a row counts there itself are marked, so the stop card never adds them twice.
+  markOffListCounted(featureStopHeadwaySlots, (row, slot) => {
+    const served = stopDepsByHeadsignGroup.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${featureMetricHeadsign(row)}`);
+    return served && departuresOf.get(served);
+  });
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);
@@ -324,10 +334,10 @@ export async function processGtfsBuffer(
   // Everything after the row pass (resultAssembly.ts): the closing row steps, the stretch shadow pass, corridors, centre,
   // stops index, running times, feed quality and the result.
   return assembleResult({
-    onStatus, gtfs, options, features, routeById, featureStopHeadwaySlots, stretchVisitsByGroup, stopsById, stopDepsByGroup,
-    stopDepsByHeadsignGroup, stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign,
+    onStatus, gtfs, options, features, routeById, featureStopHeadwaySlots, stretchVisitsByGroup, stretchTripHeadsign, stopsById, stopDepsByGroup,
+    stopDepsByHeadsignGroup, stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, nextDayGroups, mondayNightVisitsByGroup, featureMetricHeadsign,
     branchIndex, firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
-    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, sharedPatternKey, featureShapeId, sharedPatternsOf, childToParent, ownCoverageStopsOf,
-    shapeFilterForPhase1, week, validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts, estimatedDeps,
+    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, rowShapeStops, sharedPatternKey, featureShapeId, sharedPatternsOf, childToParent, ownCoverageStopsOf,
+    shapeFilterForPhase1, week, validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts, leavingBits, uncountedBits, estimatedDeps,
   });
 }

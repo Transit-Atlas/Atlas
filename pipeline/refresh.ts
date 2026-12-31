@@ -21,29 +21,36 @@
  *
  * The index.json stores feed sources + metadata. Artifact URLs are derived from slug.
  */
-import { appendFileSync, readFileSync, writeFileSync, renameSync } from 'fs';
-import { resolve } from 'path';
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
+import { dirname, resolve } from 'path';
 import { canRebuildPmtilesAfterRefresh, clearDataRefreshHandoff, writeDataRefreshMarker, writeRefreshRunResult, type RefreshAgencyStatus } from './dataRefreshMarker.js';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import './loadEnv.js';
-import { r2Put, r2Get } from './r2.js';
+import { r2Put, r2Get, r2GetArchiveBuffer } from './r2.js';
 import { buildAgencyIndex } from './agencyIndex.js';
 import { mergeNightServiceIndex, type NightServiceIndexFile, type NightServiceRouteEntry } from './nightServiceIndex.js';
 import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
 import { configFromIndexEntry } from '../shared/agencyRegistryName.js';
 import { runWithConcurrency } from './utils.js';
 import { logGateRun } from './gateHoldLog.js';
-import { shouldClearStaged } from './refreshMeta.js';
+import { markFeedHeld, shouldClearStaged } from './refreshMeta.js';
 import { COUNTRY_LAUNCH_FLAG, isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
 import { type HiddenRouteRecord } from './hiddenRoutes.js';
 import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { rescoreFeedQuality } from '../shared/feedQuality.js';
 import { applyOverrides, buildGateReport, formatGateSummary, gateRunId, unknownOverrideSlugs, writeGateReport, ALLOW_DROP_FLAG, type RegistryAgency } from './releaseDiff.js';
-import { gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, setGateRegistry } from './refresh/state.js';
+import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, readRefreshLive, setGateRegistry } from './refresh/state.js';
+import { keptOnUnusualWeek } from './usualWeekAfterEnd.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
-import { refreshAgency } from './refresh/refreshAgency.js';
+import { agencyFileUploads, refreshAgency } from './refresh/refreshAgency.js';
+import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
+import { agencyTodayYmd } from '../shared/feedAvailability.js';
+import { shownOncePairs } from './shownOnce.js';
+import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
+
+const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
 function writeJsonAtomically(filePath: string, value: unknown): void {
   const tempPath = `${filePath}.tmp-${process.pid}`;
@@ -108,6 +115,7 @@ async function main() {
   const refused: string[] = [];
   const noUsableSource: string[] = [];
   const keptCopies: string[] = [];
+  const kept: Array<{ slug: string; why: string }> = [];
   const refreshStatuses: Record<string, RefreshAgencyStatus> = {};
   const allNightServiceRoutes: NightServiceRouteEntry[] = [];
   const refreshedNightServiceAgencySlugs = new Set<string>();
@@ -121,6 +129,9 @@ async function main() {
     }
   }
   const refreshedHiddenRoutes = new Map<string, HiddenRouteRecord[]>();
+  for (const pair of shownOncePairs(index.agencies)) for (const slug of [pair.usual, pair.other]) shownOnceZips.set(slug, null);
+  const sharedBefore = new Map(await Promise.all(index.agencies.filter(a => shownOnceZips.has(a.slug)).map(async a =>
+    [a.slug, { agency: structuredClone(a), files: await saveBeforeRun(a.slug, r2Get).catch(() => ({})) }] as const)));
   const tasks = targets.map(agency => async () => {
     let logBuffer = '';
     const logger = {
@@ -154,7 +165,8 @@ async function main() {
       if (result.refused) refused.push(agency.slug);
       if (result.noUsableSource) noUsableSource.push(`${agency.slug}: ${result.noUsableSource}`);
       // #2414: the source kind is this run's whenever some source was usable.
-      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(`${agency.slug}: timetable that started ${heldStart} (${summary})`);
+      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(heldStart ? `${agency.slug}: timetable that started ${heldStart} (${summary})` : `${agency.slug}: its ended file, read again for its usual week after a holiday or break week (CIV-6242; ${summary})`);
+      if (!result.processed && (result.stale || result.refused)) kept.push({ slug: agency.slug, why: summary });
       refreshStatuses[agency.slug] = result.processed ? 'processed' : result.stale ? 'stale' : result.refused ? 'refused' : 'unchanged';
       // CIV-533: a feed this run did not process (unchanged, stale, refused) keeps its measured rating,
       // re-scored for today's date; a processed feed already has this run's rating.
@@ -174,6 +186,7 @@ async function main() {
     } catch (e) {
       failures++;
       refreshStatuses[agency.slug] = 'failed';
+      kept.push({ slug: agency.slug, why: `failed (${e instanceof Error ? e.message : e})` });
       console.log(`  ${agency.slug.padEnd(12)} ... FAILED — ${e instanceof Error ? e.message : e}${logBuffer}`);
     }
   });
@@ -185,6 +198,56 @@ async function main() {
     );
   }
   await runWithConcurrency(tasks, 5);
+  const { sent, same } = agencyFileUploads.counts();
+  console.log(`Agency files: ${sent} sent, ${same} not sent since the stored one has the same bytes.`);
+
+  // CIV-7517: a route two agencies' files hold is shown once, read from the files this run leaves in place.
+  const settled = await settleShownOnce(index.agencies, new Set(targets.map(a => a.slug)), {
+    zipOf: async agency => shownOnceZips.get(agency.slug) ?? (agency.lastRawArchiveKey ? r2GetArchiveBuffer(`gtfs/archive/${agency.slug}/${agency.lastRawArchiveKey}.zip`) : null),
+    todayYmd: agency => agencyTodayYmd(agency),
+    rebuild: async (agency, zip) => {
+      if (onHold.has(agency.slug)) return false;
+      const night: NightServiceRouteEntry[] = [];
+      let log = '';
+      const hold = holdOf(agency);
+      const result = await refreshAgency(agency, manualBaseFareFor(fareOverrides, agency.slug, agency.fare), { log: msg => { log += msg; } }, night, zip);
+      console.log(`  ${agency.slug.padEnd(12)} ... built again for a route shown once (CIV-7517): ${result.summary}${log}`);
+      if (!result.processed) return false;
+      Object.assign(agency, hold);
+      allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug), ...night);
+      refreshedNightServiceAgencySlugs.add(agency.slug);
+      if (result.hiddenRoutes) refreshedHiddenRoutes.set(agency.slug, result.hiddenRoutes);
+      refreshStatuses[agency.slug] = 'processed';
+      uploads++;
+      writeJsonAtomically(indexPath, index);
+      writeAgencySource(agency);
+      return true;
+    },
+    keepLive: async agency => {
+      const before = sharedBefore.get(agency.slug)!;
+      if (!await restoreLiveFiles(agency.slug, before.files, { get: r2Get, put: r2Put })) return false;
+      for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
+      Object.assign(agency, before.agency);
+      markFeedHeld(agency, agencyTodayYmd(agency));
+      allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug));
+      refreshedNightServiceAgencySlugs.delete(agency.slug);
+      refreshedHiddenRoutes.delete(agency.slug);
+      refreshStatuses[agency.slug] = 'refused';
+      writeJsonAtomically(indexPath, index);
+      writeAgencySource(agency);
+      return true;
+    },
+  });
+  for (const line of settled.toLookAt) console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${line}`);
+  for (const { slug, text } of settled.neither) {
+    // Only when their live files couldn't be put back: a route on neither agency's map must never go out.
+    failures++;
+    refreshStatuses[slug] = 'failed';
+    console.error(`::error title=A route is missing from both agencies (CIV-7517)::${text}`);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY && settled.toLookAt.length + settled.neither.length) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Routes two agencies share that need a look\n\n${[...settled.neither.map(n => n.text), ...settled.toLookAt].map(l => `- ${l}`).join('\n')}\n`);
+  }
 
   const gateReport = buildGateReport(gateRunId('refresh'), 'refresh', gateChecked, gateOverrides, applyOverrides(gateFlags, gateOverrides));
   console.log(`\n${formatGateSummary(gateReport, writeGateReport(gateReport))}`);
@@ -201,10 +264,10 @@ async function main() {
   }
   // A full run always has agencies that kept their live data (country-gated,
   // stale, drop-refused); those still match the tiles, so only a failure
-  // blocks the PMTiles rebuild. refresh-release still requires `complete`.
+  // blocks the PMTiles rebuild.
   if (canRebuildPmtilesAfterRefresh(refreshResult)) {
     if (uploads > 0) bumpCacheBuild();
-    writeDataRefreshMarker('refresh', targets.map(agency => agency.slug));
+    writeDataRefreshMarker('refresh', [...targets.map(agency => agency.slug), ...settled.rebuilt]);
     console.log(`  ${uploads > 0 ? `cache build bumped (${uploads} agencies uploaded)` : 'no agency data changed'}`);
   }
   if (!canRebuildPmtilesAfterRefresh(refreshResult)) {
@@ -233,6 +296,25 @@ async function main() {
   if (keptCopies.length > 0) {
     for (const line of keptCopies) console.warn(`::warning title=Used the copy Atlas kept::${line}`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, keptCopyReport(keptCopies));
+  }
+
+  // CIV-7321: said on the run page here; scripts/ops/agency-id-issues.ts keeps one issue per agency and id from the file.
+  rmSync(AGENCY_ID_NOTES_PATH, { force: true });
+  if (agencyIdNotes.length > 0) {
+    for (const note of agencyIdNotes) console.warn(`::warning title=Agency id not in the config::${agencyIdLine(note)}`);
+    mkdirSync(dirname(AGENCY_ID_NOTES_PATH), { recursive: true });
+    writeFileSync(AGENCY_ID_NOTES_PATH, JSON.stringify(agencyIdNotes));
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, agencyIdReport(agencyIdNotes));
+  }
+
+  // CIV-6242: an agency that kept its map keeps a holiday or break week too, after it is over. Named, so each is looked at the same day.
+  const onBreakMap = await keptOnUnusualWeek(kept, readRefreshLive);
+  if (onBreakMap.length > 0) {
+    console.error(`\nSTILL ON A HOLIDAY OR BREAK WEEK: ${onBreakMap.length} agencies kept that map because nothing newer was built:`);
+    for (const line of onBreakMap) console.error(`::warning title=Still on a holiday or break week::${line}`);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Still on a holiday or break week (${onBreakMap.length})\n\nEach kept its last map because its download failed, its file was held or it has no newer file. Look at each today.\n\n${onBreakMap.map(l => `- ${l}`).join('\n')}\n`);
+    }
   }
 
   await writeHiddenRoutes([...refreshedHiddenRoutes.entries()].map(([agencySlug, routes]) => ({ agencySlug, routes })), index.agencies);

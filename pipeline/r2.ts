@@ -10,9 +10,12 @@
  *   R2_ACCESS_KEY_ID
  *   R2_SECRET_ACCESS_KEY
  */
+import '../shared/count-reads.mjs';
 import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
+import { s3Text } from '../shared/storedText.js';
 import { createHash } from 'node:crypto';
+import { keptReleaseText } from './keptReleaseReads.js';
 import { appendFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { stagingBucketProblem } from './stagingGuard.js';
@@ -47,6 +50,8 @@ export function privateLiveBucketName(): string {
 export function requireEnv(key: string): string {
   const v = process.env[key];
   if (v) return v;
+  // Set only in tests (src/test/noRealStorage.ts, CIV-7888): a test that gets here forgot to mock storage, whoever swallows this error.
+  (globalThis as { atlasStorageAsked?: (key: string) => void }).atlasStorageAsked?.(key);
   if (R2_WRITE_KEYS.has(key)) {
     throw new Error(
       `Missing env var: ${key}. Refusing to talk to R2 without write keys. ` +
@@ -157,11 +162,17 @@ export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export interface R2PutOptions {
   /** Stored on the object and served as its Cache-Control header. */
   cacheControl?: string;
+  /** How the body is compressed (CIV-7760). Only for r2PutBytes: the rclone fallback doesn't pass it on. */
+  contentEncoding?: string;
 }
 
 /** The S3 object metadata shared by every upload path, so single PUT, multipart and rclone agree. */
-export function r2ObjectHeaders(contentType: string, options: R2PutOptions = {}): { ContentType: string; CacheControl?: string } {
-  return options.cacheControl ? { ContentType: contentType, CacheControl: options.cacheControl } : { ContentType: contentType };
+export function r2ObjectHeaders(contentType: string, options: R2PutOptions = {}): { ContentType: string; CacheControl?: string; ContentEncoding?: string } {
+  return {
+    ContentType: contentType,
+    ...(options.cacheControl ? { CacheControl: options.cacheControl } : {}),
+    ...(options.contentEncoding ? { ContentEncoding: options.contentEncoding } : {}),
+  };
 }
 
 async function rclonePutFile(key: string, filePath: string, bucket: string, options: R2PutOptions = {}): Promise<void> {
@@ -223,6 +234,11 @@ async function r2PutRaw(key: string, body: string | Buffer | import('fs').ReadSt
 export async function r2Put(key: string, body: string, contentType = 'application/json', options: R2PutOptions = {}): Promise<string> {
   await r2PutRaw(key, body, contentType, publicBucketName(), undefined, options);
   return r2PublicUrl(key);
+}
+
+/** Upload bytes to R2 in one request. */
+export async function r2PutBytes(key: string, body: Buffer, contentType: string, options: R2PutOptions = {}): Promise<void> {
+  await r2PutRaw(key, body, contentType, publicBucketName(), body.length, options);
 }
 
 /**
@@ -306,11 +322,13 @@ export async function r2PutArchiveJson(key: string, body: string): Promise<void>
 }
 
 async function r2GetRaw(key: string, bucket: string): Promise<string | null> {
+  const kept = process.env.ATLAS_KEPT_RELEASE && bucket === publicBucketName() ? await keptReleaseText(key) : null; // CIV-7773: dry runs only
+  if (kept !== null) return kept;
   const client = getR2Client();
   return withR2Retries(async () => {
     try {
       const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-      return await res.Body!.transformToString();
+      return await s3Text(res);
     } catch (err) { return nullIfMissing(err); }
   });
 }
@@ -374,6 +392,22 @@ export async function r2List(prefix: string): Promise<string[]> {
 /** List public-bucket objects with sizes (read-only). */
 export async function r2ListObjects(prefix: string): Promise<R2ObjectInfo[]> {
   return r2ListAllObjects(publicBucketName(), prefix);
+}
+
+/**
+ * What sits directly under a prefix of the public bucket, without listing what is inside its folders: "atlas/releases/" gives the
+ * release ids as folders, and "atlas/" the top-level agency files as objects.
+ */
+export async function r2ListOneLevel(prefix: string): Promise<{ folders: string[]; objects: R2ObjectInfo[] }> {
+  const folders: string[] = [], objects: R2ObjectInfo[] = [];
+  let token: string | undefined;
+  do {
+    const page = await withR2Retries(() => getR2Client().send(new ListObjectsV2Command({ Bucket: publicBucketName(), Prefix: prefix, Delimiter: '/', ContinuationToken: token })));
+    for (const { Prefix } of page.CommonPrefixes ?? []) if (Prefix) folders.push(Prefix.slice(prefix.length, -1));
+    for (const { Key, LastModified, Size, ETag } of page.Contents ?? []) if (Key) objects.push({ key: Key, lastModified: LastModified ?? null, size: Size ?? null, etag: ETag?.replace(/"/g, '') ?? null });
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return { folders, objects };
 }
 
 /** Delete keys from the public bucket in batches of 1000. Callers own the safety checks. */

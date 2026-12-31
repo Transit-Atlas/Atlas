@@ -2,8 +2,8 @@
 # Merge finished branches into local main, the manager's way, in one command (CIV-3950, CIV-3948 d; batches CIV-4423).
 #
 #   scripts/ops/merge-ready.sh <branch> <CIV-ID> [--summary "what it does"] [--area "path/ other/path"]
-#                            [--validated "TTC, Rennes"] [--yes] [--check-only] [--cloud]
-#   scripts/ops/merge-ready.sh --batch <file> [--yes] [--check-only] [--cloud]
+#                            [--validated "TTC, Rennes"] [--carries CIV-x,CIV-y] [--yes] [--check-only] [--cloud]
+#   scripts/ops/merge-ready.sh --batch <file> [--carries CIV-x,CIV-y] [--yes] [--check-only] [--cloud]
 #
 # A batch file has one branch per line: branch|CIV-ID|summary|area|validated (the last three may be empty; blank lines
 # and lines starting with # are skipped). Run it from the main checkout (on main, nothing uncommitted). In order:
@@ -11,6 +11,8 @@
 #   2. Flags what needs a second look (MANAGER.md §5, CIV-3783): files a branch deletes, files it puts back to an
 #      older version from main's history (a stale-file revert), and, with an area, files outside those paths.
 #      Any flag stops here with the list; rerun with --yes once you've read them.
+#      It also names the base and every other CIV item in the branch's commits (CIV-7099, carried-items.sh): one whose own
+#      commits are on it stops the run until --carries names it, and --yes doesn't skip that; one only mentioned is listed. In a batch too, where the other item's branch can be left out. Exit 11.
 #      Then, for a branch that changes something visible, it wants a complete check record for each of its Linear items
 #      (CIV-6029, scripts/ops/ask-check-gate.ts): every one of Ryan's quotes met, every step done, and every difference
 #      accepted in his own words or on an open Linear item. --yes doesn't skip this. A branch that changes nothing
@@ -47,10 +49,10 @@
 #      (scripts/ops/check-installed.mjs). When it doesn't (a merge changed the lockfile, or it was missed before), it runs
 #      npm ci here through run-heavy.sh and checks again; still wrong, it stops before merging (exit 9), or after main
 #      moved says so and ends with exit 9. Ten packages were left a Dependabot batch behind for three days without it.
-#   5. Deletes each merged branch (and a short-lived worktree holding it; chat homes stay and are named). Such a worktree
-#      with git-ignored files that setup and the tools don't make again is listed in step 2 and stops the run there, since
-#      removing it deletes them without a word (CIV-6880's tool files went that way); --yes removes it. Files that turn up
-#      after that list keep the worktree.
+#   5. Deletes each merged branch and the worktree holding it. Only a locked worktree is a chat home (CIV-7190): it stays
+#      and moves to a fresh branch from main. In any other, git-ignored files that setup and the tools don't make again
+#      are saved first to _keep/handoff/worktree-files/ (CIV-6880's tool files went without a word). A worktree with
+#      uncommitted work, a process in it, another worktree's link into it or a real .env file stays, and is named.
 #   6. Brings the review bundle (worktree `bundle`) up to main.
 #   7. Prints each merge SHA and the Linear line to post: Ready to Ship only for an item whose check is complete with
 #      nothing still open; otherwise what is still open. The script only reads Linear.
@@ -60,13 +62,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() { sed -n '2,/^set -uo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 
-branch="" civ="" summary="" area="" validated="" yes=0 check_only=0 batch_file="" cloud=0
+branch="" civ="" summary="" area="" validated="" yes=0 check_only=0 batch_file="" cloud=0 carries=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --summary) summary="${2:-}"; shift 2 ;;
     --area) area="${2:-}"; shift 2 ;;
     --validated) validated="${2:-}"; shift 2 ;;
     --batch) batch_file="${2:-}"; shift 2 ;;
+    --carries) carries="${2:-}"; shift 2 ;;
     --yes) yes=1; shift ;;
     --check-only) check_only=1; shift ;;
     --cloud) cloud=1; shift ;;
@@ -165,34 +168,47 @@ leftovers() {
     done
 }
 worktree_of() { git worktree list --porcelain | awk -v b="refs/heads/$1" '/^worktree /{p=substr($0,10)} $0=="branch "b{print p}'; }
-# Chat homes are never removed (CIV-4362): every worktree named in the chat list (chats-linear.md, "worktree `name`"),
-# plus this built-in list in case the file is missing or a name is added there later than here. CIV-4568: and a worktree
-# is removed only when it was made for the branch (named after it, or carrying its item number, as admin2-2121 for
-# fix/gh-2121-... or rev4165 for review/civ-4165-...); any other worktree is a home (admin2, admin-b, ux-new ...)
-# whatever the list says, and a clean home is switched to a fresh branch from main so the merged branch can go.
-chats_file="${ATLAS_CHATS_FILE:-$HOME/Developer/Agents/on-demand/atlas/chats-linear.md}"
-homes=" live live2 history studio data data2 ux admin mcp bundle "
-if [ -r "$chats_file" ]; then
-  while IFS= read -r h; do homes+="$h "; done \
-    < <(grep -oE 'worktree `[A-Za-z0-9._-]+`' "$chats_file" | sed -E 's/^worktree `(.*)`$/\1/')
-fi
-# CIV-4568: a worktree made for this branch: its name is the branch's last part or the branch with / as -, or it
-# carries one of the branch's item numbers (3+ digits).
-made_for_branch() {
-  local name="$1" b="$2" n
-  [ "$name" = "${b##*/}" ] || [ "$name" = "${b//\//-}" ] && return 0
-  for n in $(grep -oE '[0-9]{3,}' <<<"$b"); do [[ "$name" == *"$n"* ]] && return 0; done
-  return 1
+# CIV-7190: a chat home is a locked worktree and nothing else. Going by the chat list and by names (CIV-4362, CIV-4568) took
+# every worktree it didn't know for a home, and 43 were left behind, each on a fresh branch of its own.
+is_home() { git worktree list --porcelain | awk -v w="$1" '/^worktree /{p=substr($0,10)} /^locked/&&p==w{f=1} END{exit !f}'; }
+# Why a worktree can't go yet, or nothing. A chat or helper still working in it counts, as does another worktree's link.
+held_by() {
+  local wt="$1" real cwds
+  [ -z "$(git -C "$wt" status --porcelain)" ] || { echo "has uncommitted work"; return; }
+  leftovers "$wt" | grep -qE '(^|/)\.env(\.|$)' && { echo "has a real .env file"; return; }
+  # Removing it would take a worktree inside it too, with any commits only that one holds; git status hides one in tmp/.
+  git worktree list --porcelain | awk -v w="$wt/" '/^worktree /&&index(substr($0,10),w)==1{f=1} END{exit !f}' && { echo "has another worktree inside it"; return; }
+  real="$(cd "$wt" && pwd -P)"
+  if command -v lsof >/dev/null; then cwds="$(lsof -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')"; else cwds="$(readlink /proc/[0-9]*/cwd 2>/dev/null)"; fi
+  awk -v w="$real" '$0==w||index($0,w"/")==1{f=1} END{exit !f}' <<<"$cwds" && { echo "has a process running in it"; return; }
+  find "$(dirname "$wt")" -maxdepth 2 -type l -not -path "$wt/*" -exec readlink {} + 2>/dev/null |
+    awk -v n="/$(basename "$wt")" '{l="/"$0"/"} index(l,n"/"){f=1} END{exit !f}' && echo "is linked into by another worktree"
 }
-short_lived() { local name; name="$(basename "$1")"; [[ "$homes" != *" $name "* ]] && made_for_branch "$name" "$2"; }
+# Saves a worktree's loose files as one archive and prints its path; fails if any can't be read, or over 500 MB (downloads).
+save_loose() {
+  local wt="$1" keep="${tools}/../_keep/handoff/worktree-files" out kb
+  kb="$(leftovers "$wt" | (cd "$wt" && tr '\n' '\0' | xargs -0 du -k) | awk '{n+=$1} END{print n+0}')"
+  [ "$kb" -le "${MERGE_LOOSE_MAX_KB:-512000}" ] || return 1
+  mkdir -p "$keep" && out="$(cd "$keep" && pwd)/$(basename "$wt")-$(date +%Y%m%d-%H%M%S).tgz" || return 1
+  leftovers "$wt" | tar -czf "$out" -C "$wt" -T - || { rm -f "$out"; return 1; }
+  echo "$out"
+}
 
 step "diffstat"
 # ---- Steps 1-2: each branch's diffstat and what needs a second look ---------------------------------
-flags=() left_named=$'\n'
+flags=() unnamed=()
+carries=" $(tr ',[:lower:]' ' [:upper:]' <<<"$carries") "
 for i in "${!B[@]}"; do
   b="${B[$i]}"; base="$(git merge-base main "$b")"
   echo "== $b -> main (${C[$i]})"
   git --no-pager log --oneline "main..$b"
+  echo "Base: $(git rev-parse --short "$base")"
+  carried="$("$here/carried-items.sh" main "$b" "${C[$i]}")" || { echo "Could not read which items $b carries." >&2; exit 2; }
+  [ -z "$carried" ] || { echo "Also carries:"; sed 's/^/  /' <<<"$carried"; }
+  while read -r id rest; do
+    # A stop for every mention would have --carries pasted unread (the manager, December 25).
+    [ -z "$id" ] || [[ "$rest" == "only mentioned,"* ]] || [[ "$carries" == *" $id "* ]] || unnamed+=("$b: $id")
+  done <<<"$carried"
   echo
   git --no-pager diff --stat "main...$b"
   echo
@@ -215,15 +231,6 @@ for i in "${!B[@]}"; do
       fi
     done < <(git rev-list -n 200 "$base" -- "$f")
   done < <(git diff --name-only --diff-filter=AMR "main...$b")
-  wt="$(worktree_of "$b")"
-  if [ -n "$wt" ] && short_lived "$wt" "$b"; then
-    left="$(leftovers "$wt")"
-    if [ -n "$left" ]; then
-      while IFS= read -r f; do left_named+="$b:$f"$'\n'; done <<<"$left"
-      count="$(grep -c . <<<"$left")"
-      flags+=("${tag}only in the worktree $wt, which the merge removes (git ignores them, so no commit has them): $(head -n 12 <<<"$left" | paste -sd ' ' -)$([ "$count" -gt 12 ] && echo " and $((count - 12)) more")")
-    fi
-  fi
   if [ -n "${A[$i]}" ]; then
     while IFS= read -r f; do
       [ -n "$f" ] || continue
@@ -247,6 +254,13 @@ if [ ${#flags[@]} -gt 0 ]; then
   echo "--yes given: going ahead."
 else
   echo "Nothing deleted, restored or out of area."
+fi
+if [ ${#unnamed[@]} -gt 0 ]; then
+  echo
+  echo "Items these branches carry that --carries doesn't name:"
+  printf '  - %s\n' "${unnamed[@]}"
+  echo "Stopped before merging. If each is meant to go in, rerun with --carries $(printf '%s\n' "${unnamed[@]##* }" | sort -u | paste -sd, -). --yes does not skip it."
+  exit 11
 fi
 # CIV-6058, CIV-7131: what the commit-msg hook would refuse, or a private file on the branch, named here instead of at the merge. Such a branch is left out (step 3b);
 # it never stops the rest of the batch.
@@ -297,18 +311,18 @@ ensure_installed || { echo "FAILED: node_modules doesn't match package-lock.json
 # trial_merges (CIV-5842): the whole batch tried with git merge-tree before anything else: nothing checked out, no
 # hook and no rebuild run. Every branch that clashes (with main or with a branch before it in the batch) is found in
 # this one pass and left out (CLASH[i] names the files and the other side); the rest are tried on together. Clashes
-# only in generated files or shrink-only baselines don't count (the merge rebuilds those). Returns 0, or 2 when
+# only in the files the merge settles by itself (settled_files) don't count. Returns 0, or 2 when
 # merge-tree itself fails.
 CLASH=()
 trial_merges() {
-  local cur="$before" i j f out rc tree files real other gen base done_=()
-  gen="$(generated_files)"; base="$(baseline_files)"
+  local cur="$before" i j f out rc tree files real other settled done_=()
+  settled="$(settled_files)"
   for i in "${!B[@]}"; do
     [ -z "${REFUSED[$i]:-}" ] || continue
     out="$(git merge-tree --write-tree --name-only --no-messages "$cur" "${REF[$i]}")"; rc=$?
     [ "$rc" -le 1 ] || { echo "git merge-tree failed on ${B[$i]} (exit $rc). main is unchanged." >&2; return 2; }
     tree="$(head -1 <<<"$out")"; files="$(sed '1d' <<<"$out")"; real=""
-    for f in $files; do printf '%s\n%s\n' "$gen" "$base" | grep -qxF "$f" || real+="$f "; done
+    for f in $files; do grep -qxF "$f" <<<"$settled" || real+="$f "; done
     real="${real% }"
     if [ -n "$real" ]; then
       other="main"
@@ -382,6 +396,7 @@ cloud_checks() {
       pass) todo+=("$i") ;;
       fail) bad+=("$i"); WHY[$i]="$rest" ;;
       log) WHY_LOG[$i]="${WHY_LOG[$i]:-}  $rest"$'\n' ;;
+      internal) echo "FIX IN ATLAS-INTERNAL (no branch caused it, none was turned back for it): $i $rest" >&2 ;; # CIV-7623
       tree) tree="$i" ;;
       final) final="$i" ;;
       stop) echo "The cloud run stopped: $i $rest ($url). main is unchanged." >&2; rm -rf "$dir"; return 4 ;;
@@ -509,7 +524,7 @@ fi
 
 step "cleanup"
 # ---- Step 5: delete the branches -----------------------------------------------------------------
-# Which worktrees go and which stay: see made_for_branch above.
+# Which worktrees go and which stay: see is_home and held_by above.
 for i in "${todo[@]}"; do
   b="${B[$i]}"; wt_left=""
   if [ -n "${REF[$i]:-}" ] && [ "$(git rev-parse "$b")" != "${REF[$i]}" ]; then
@@ -517,30 +532,39 @@ for i in "${todo[@]}"; do
   fi
   wt="$(worktree_of "$b")"
   if [ -n "$wt" ]; then
-    name="$(basename "$wt")"
-    if ! short_lived "$wt" "$b"; then
+    name="$(basename "$wt")"; why="" saved="" loose=""
+    if is_home "$wt"; then
       fresh="$name/next-$(git rev-parse --short main)"
-      if [ -z "$(git -C "$wt" status --porcelain)" ] && ! git show-ref -q --verify "refs/heads/$fresh" \
-        && git -C "$wt" switch -q -c "$fresh" main; then
+      if [ -z "$(git -C "$wt" status --porcelain)" ] \
+        && { ! git show-ref -q --verify "refs/heads/$fresh" || git merge-base --is-ancestor "$fresh" main; } \
+        && git -C "$wt" switch -q -C "$fresh" main; then
         echo "Chat home $name had $b checked out: switched it to $fresh (from main)."
       else
         echo "Branch $b is checked out in chat home $name: that chat switches to a fresh branch, then: git branch -d $b"
         wt_left="$name"
       fi
-    elif new_left="$(leftovers "$wt" | while IFS= read -r f; do [[ "$left_named" == *$'\n'"$b:$f"$'\n'* ]] || echo "$f"; done)"; [ -n "$new_left" ]; then
-      echo "Worktree $wt has files git ignores that weren't there at the start; left in place (the branch $b stays too): $(head -n 12 <<<"$new_left" | paste -sd ' ' -)"
-      wt_left="$name"
-    elif git worktree remove "$wt"; then
-      echo "Removed short-lived worktree $wt."
     else
-      echo "Worktree $wt has changes; left in place (the branch $b stays too)."
-      wt_left="$name"
+      why="$(held_by "$wt")"
+      [ -z "$why" ] && loose="$(leftovers "$wt")"
+      if [ -n "$loose" ]; then saved="$(save_loose "$wt")" || why="has files git ignores that couldn't be saved, or over 500 MB of them"; fi
+      if [ -z "$why" ] && git worktree remove "$wt"; then
+        echo "Removed worktree $wt."
+        [ -z "$saved" ] || { echo "Saved its $(grep -c . <<<"$loose") files that git ignores in $saved:"; sed 's/^/  /' <<<"$loose"; }
+      else
+        echo "Worktree $wt ${why:-could not be removed}; left in place (the branch $b stays too)."
+        wt_left="$name"
+      fi
     fi
   fi
   if [ -z "$wt_left" ]; then
     git branch -d "$b" && echo "Deleted branch $b."
   fi
 done
+
+# CIV-7190: a home's earlier next- branches, and any left by a worktree that is gone, once nothing on them is missing from main.
+while read -r old; do
+  [ -z "$(worktree_of "$old")" ] && git branch -q -d "$old" && echo "Deleted old branch $old."
+done < <(git for-each-ref --merged main --format='%(refname:short)' 'refs/heads/*/next-*')
 
 step "bundle"
 # ---- Step 6: the review bundle ---------------------------------------------------------------------
@@ -582,6 +606,13 @@ for i in "${todo[@]}"; do
     else echo "Linear ($item): merged ${SHA[$i]}, still open: $why. Keep it In Progress and tell Ryan."; fi
   done <<<"${GATE[$i]}"
 done
+# CIV-7396: the settled rules in Atlas-Internal say whether their fix is on main. The merge stands if this can't be written;
+# the check after it, and Atlas-Internal's daily one, then name the line. Only in the real repo, never a test's.
+if [[ "$(git remote get-url origin 2>/dev/null)" =~ Transit-Atlas/Atlas(\.git)?$ ]]; then
+  still_open="$(for i in "${todo[@]}"; do awk -F'|' '$2 == "open" { print $1 }' <<<"${GATE[$i]}"; done | paste -sd, -)"
+  "$tsx" "$here/rule-status.ts" merged "$before" "$merged" --open "$still_open" || echo "The settled rules' Status lines weren't updated (above); the merge stands."
+  "$tsx" "$here/rule-status.ts" check --open "$still_open" || true
+fi
 for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
 if [ ${#bad[@]} -gt 0 ]; then
   for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; why_lines "$i"; done

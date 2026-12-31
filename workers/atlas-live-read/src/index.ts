@@ -33,24 +33,28 @@ import { latestSnapshot } from '../../../shared/liveSource';
 import { liveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { WORKER_HEALTH_PATH, liveReadPath, LIVE_READ_PATH, apiPath } from '../../../shared/rules/paths';
 import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
-import { bucketBytes, bucketText } from '../../bucketReaders';
+import { bucketBytes, bucketGet, bucketText } from '../../bucketReaders';
+import { withStorageCounts, type StorageCountsEnv } from '../../storageCounts';
 
 // Agency names for the handlers' sentences ("TTC 7 is held back"), from the current release's catalog, the one the MCP
-// reads: the Worker has no config/agencies folder. Read once per isolate; a failed read is tried again next time.
+// reads: the Worker has no config/agencies folder. Read once per isolate; a failed read is tried again next time. From the
+// bucket itself (CIV-7529): at its public address the bot check could refuse this Worker, and a
+// sentence then gave the short id, not the name.
 let catalogNames: Promise<Map<string, string>> | null = null;
 setAgencyNameLookup(async slug => {
   catalogNames ??= (async () => {
-    const check = await checkMcpRelease(R2_PUBLIC_URL);
+    const get = boundData ? bucketGet(boundData) : fetch;
+    const check = await checkMcpRelease(R2_PUBLIC_URL, undefined, get);
     if (check.kind !== 'ready') throw new Error('no release');
-    return new Map((await splitStore(urlReader(check.base)).catalog()).map(a => [a.slug, a.name]));
+    return new Map((await splitStore(urlReader(check.base, undefined, get)).catalog()).map(a => [a.slug, a.name]));
   })().catch(e => { catalogNames = null; throw e; });
   return (await catalogNames).get(slug) ?? null;
 });
 
 /** LIVE_ARCHIVE: the recorder (atlas-live). MCP_LIVE: the daily Live analysis files (atlas-mcp-live, studio-live/). Both read only. */
 /** BUILD_SHA: the commit the daily deploy shipped (wrangler --var), read back by its parity check (CIV-3658). */
-/** ATLAS_DATA (CIV-4013): the public data bucket, read only, for the published route, stops and trips files. */
-interface Env { LIVE_ARCHIVE: R2Bucket; MCP_LIVE: R2Bucket; ATLAS_DATA?: R2Bucket; BUILD_SHA?: string }
+/** ATLAS_DATA (CIV-4013): the public data bucket, read only, for the published route, stops and trips files and the agency names. */
+interface Env extends StorageCountsEnv { LIVE_ARCHIVE: R2Bucket; MCP_LIVE: R2Bucket; ATLAS_DATA?: R2Bucket; BUILD_SHA?: string }
 
 /** CIV-2914: the Live card's own reads, served by local-api's handlers so the answers are the same; agency-gated here too. */
 const ROUTE_HANDLERS: Record<string, { fetch: (req: Request) => Promise<Response> }> = {
@@ -126,12 +130,14 @@ const json = (body: unknown, status: number, headers: Record<string, string>) =>
  * vehicle reads; the MCP calls it only for a request whose link opens one.
  */
 export class MacLiveRead extends WorkerEntrypoint<Env> {
-  async fetch(request: Request): Promise<Response> { return serve(request, this.env, true); }
+  async fetch(request: Request): Promise<Response> { return counted(request, this.env, true); }
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> { return serve(request, env, false); },
+  async fetch(request: Request, env: Env): Promise<Response> { return counted(request, env, false); },
 };
+
+const counted = (request: Request, env: Env, macOnlyOpen: boolean) => withStorageCounts(env, 'atlas-live-read', own => serve(request, own, macOnlyOpen));
 
 async function serve(request: Request, env: Env, macOnlyOpen: boolean): Promise<Response> {
     const url = new URL(request.url);

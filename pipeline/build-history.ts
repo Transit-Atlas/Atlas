@@ -19,7 +19,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { historyKeepsAgency } from './historyKeepsAgency.js';
 import { config } from 'dotenv';
-import { r2ListArchive, r2Get, r2Put } from './r2.js';
+import { r2Get, r2Put } from './r2.js';
+import { packedHistoryArchive, storageArchive } from './historyArchivePack.js';
 import { mergeAliasedRoutes, foldDirectionTripDurations, aliasesFromDirectionSplits, withGeneratedAliases, projectArchiveByDay, projectSidecarByDay, worseArchiveChange, worseSidecarEntry, type HistoryRouteAliases } from './historyIdentity.js';
 import { newBuildReport } from './historyV2Build.js';
 import { historyV2FromEnv, v1OverV2Refusal } from './historyV2Flag.js';
@@ -86,22 +87,29 @@ async function main() {
   // into the maps in listed-key order after the parallel download. Route order, agency order and the
   // first-name fallback all follow insertion order, so a build now reads the same bytes whatever order
   // the downloads finish in.
-  const keys = (await r2ListArchive('history/')).sort();
+  // CIV-7818: a release reads the files that haven't changed from one packed copy.
+  const packed = process.env.ATLAS_HISTORY_PACK === '1' ? await packedHistoryArchive() : null;
+  const archive = packed ?? storageArchive;
+  const keys = (await archive.list('history/')).sort();
   console.log(`Found ${keys.length} files in atlas-archive/history/`);
 
   // 1b. List trip-duration files: trip-duration/{slug}/{routeKey}/{periodKey}.json
-  const tripDurationRoutes = await readTripDurationRoutes();
+  const tripDurationRoutes = await readTripDurationRoutes(archive);
 
   const failures = newReadFailures();
-  const { archiveRoutes, coverageBySlug, concurrency, periodExcludes } = await readArchiveChanges(keys, failures);
+  const { archiveRoutes, coverageBySlug, concurrency, periodExcludes } = await readArchiveChanges(keys, failures, archive);
 
   // 1c. v2 sidecars: history-v2/{slug}/{periodKey}.json (one per agency period, all routes).
   // Joined to the per-route change files by period key, never by label.
   const { sidecarRoutes, sidecarSupplementalPeriods, holidayDrops, repickedPeriods, holidayPeriods, sidecarRefDates } =
-    await readV2Sidecars(v2, localArchive, concurrency, periodExcludes, failures);
+    await readV2Sidecars(v2, localArchive, concurrency, periodExcludes, failures, archive);
   // 1d. v2 route shapes: history-v2-shapes/{slug}/{periodKey}.json (written only by the v2 backfill with --shapes).
   // Flag-gated like the sidecars: unset, nothing is listed or read.
-  const shapePeriods = await readV2Shapes(v2, localArchive, failures);
+  const shapePeriods = await readV2Shapes(v2, localArchive, failures, archive);
+  if (packed) {
+    console.log(packed.summary());
+    if (!dryRun && !verifyOnly) await packed.save();
+  }
   const routeAliases: HistoryRouteAliases = v2 ? JSON.parse(readFileSync(resolve('config/history-route-aliases.json'), 'utf8')) : {};
   // #1289: keys whose archived values mixed separate lines (Metro St Louis's Missouri and Illinois
   // routes shared numbers) are kept in the archive but not published; the lines start fresh under

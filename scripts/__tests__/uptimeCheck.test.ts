@@ -9,7 +9,7 @@ import { sharePreviewHtml } from '../../shared/sharePreview';
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
 describe('the uptime check', () => {
   it('checks the site and beta (each at its address and its Worker), the data bucket, the hosted MCP and atlas-live-read, one GET each', () => {
-    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Shared link preview', 'Shared link preview (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
+    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Bare address', 'Shared link preview', 'Shared link preview (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
   });
   it('both site Workers keep the workers.dev address the check asks (CIV-6012)', () => {
     for (const site of ['live', 'beta']) {
@@ -55,6 +55,8 @@ describe('what a good answer holds', () => {
   const shell = '<head><script type="module" crossorigin src="/assets/index-abc.js"></script></head><body><div id="root"></div></body>';
   const pointer = JSON.stringify({ releaseId: 'release-a', agencyPrefix: 'atlas/releases/release-a/agencies', pmtilesKey: 'atlas/releases/release-a/atlas.pmtiles', overviewPmtilesKey: 'atlas/releases/release-a/atlas-overview.pmtiles' });
   const target = (kind: string) => UPTIME_TARGETS.find(t => t.kind === kind)!;
+  const js = (body = 'app()', type = 'text/javascript; charset=utf-8') => new Response(body, { headers: { 'Content-Type': type } });
+  const isScript = (url: string) => new URL(url).pathname.endsWith('.js');
   const answer = (make: (method: string) => Response) => vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => make(init?.method ?? 'GET'));
 
   it('wants the app shell, not a blank or an error page', () => {
@@ -80,8 +82,62 @@ describe('what a good answer holds', () => {
     expect(await check(target('pointer'))).toEqual({ reason: null });
     answer(() => new Response('<title>Security Checkpoint</title>', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
     expect(uptimeLine('Site', await check(target('page')))).toBe('not read: Site (a bot check answered)');
-    answer(() => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } }));
-    expect(await check(target('pointer'))).toEqual({ reason: null, botCheck: 'cloudflare' }); // #2170: never an alarm
+  });
+  // CIV-7680: from December 24 GitHub's machines met the bot check there on every run, so a broken pointer went unnoticed.
+  it("reads the pointer from the bucket through the site's Worker where the bot check hides it, and is down when that is broken", async () => {
+    const t = target('pointer'), asked: string[] = [];
+    const challenge = () => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } });
+    const inBucket = async (own: () => Response, file: (key: string) => Response = () => new Response(null)) => {
+      asked.length = 0;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        asked.push(url);
+        if (new URL(url).host === new URL(t.url).host) return challenge();
+        return init?.method === 'HEAD' ? file(new URL(url).pathname) : own();
+      });
+      return uptimeLine('Pointer', await check(t));
+    };
+    const { keys } = uptimePointerFiles(pointer) as { keys: string[] };
+    expect(await inBucket(() => new Response(pointer))).toBe('up   Pointer (a bot check answered; the bucket itself has the pointer and the files it names)');
+    expect(asked.map(u => new URL(u).pathname)).toEqual([new URL(t.url).pathname, `/atlas-data${new URL(t.url).pathname}`, ...keys.map(k => `/atlas-data/${k}`)]); // Four storage reads a run.
+    for (const key of keys) {
+      const missing = await inBucket(() => new Response(pointer), path => new Response(null, { status: path.endsWith(key) ? 404 : 200 }));
+      expect(missing).toBe(`DOWN Pointer: a bot check answered, and the bucket, read through the site's Worker, says: the release's file ${key}: HTTP 404`);
+    }
+    expect(await inBucket(() => new Response(pointer), challenge)).toMatch(/^DOWN Pointer: .*a bot check too$/);
+    expect(await inBucket(() => new Response('{"releaseId": '))).toMatch(/^DOWN Pointer: .*not valid JSON$/);
+    expect(await inBucket(() => new Response('{"releaseId":"release-a"}'))).toMatch(/^DOWN Pointer: .*does not name a release and its files$/);
+    expect(await inBucket(() => new Response('', { status: 404 }))).toMatch(/^DOWN Pointer: .*HTTP 404$/);
+    expect(await inBucket(challenge)).toMatch(/^DOWN Pointer: .*a bot check too$/);
+  });
+  // CIV-7195: a page whose script doesn't load shows blank, with its tag in place.
+  describe("the page's main script", () => {
+    const serve = (script: () => Response) => {
+      const asked: string[] = [];
+      vi.stubGlobal('fetch', async (url: string) => (asked.push(url), isScript(url) ? script() : new Response(shell)));
+      return asked;
+    };
+    const own = UPTIME_TARGETS.find(t => t.name === 'Site (Cloudflare Worker)')!;
+    const line = async () => uptimeLine('Site', await check(own));
+
+    it('is up when it loads, asked at the address under check and marked as our own visit', async () => {
+      const asked = serve(() => js());
+      expect(await check(own)).toEqual({ reason: null });
+      expect(asked[1]).toBe(`${new URL(own.url).origin}/assets/index-abc.js?${INTERNAL_TEST_PARAM}=1`);
+    });
+    it('is down when it is missing, answers with a page, is empty or is not a 200', async () => {
+      serve(() => new Response('not found', { status: 404 }));
+      expect(await line()).toBe("DOWN Site: the page's main script: HTTP 404");
+      serve(() => js('<!doctype html>', 'text/html; charset=utf-8'));
+      expect(await line()).toBe("DOWN Site: the page's main script: not JavaScript (text/html; charset=utf-8)");
+      serve(() => js(''));
+      expect(await line()).toBe("DOWN Site: the page's main script: empty");
+      serve(() => new Response(null, { status: 204 }));
+      expect(await line()).toBe("DOWN Site: the page's main script: HTTP 204");
+    });
+    it('says not read, and raises nothing, when a bot check answers for it', async () => {
+      serve(() => new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } }));
+      expect(await line()).toBe("not read: Site's main script (a bot check answered; the page was read)");
+    });
   });
   it('reads a 200 blank page as down', async () => {
     answer(() => new Response(''));
@@ -131,7 +187,12 @@ describe("behind Cloudflare's bot check", () => {
   const wwwHost = new URL(site.url).host;
   const worker = new URL(site.workerOrigin!).host.split('.')[0]!;
   const botCheck = () => new Response('Just a moment', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } });
-  const world = (www: () => Response, own: () => Response) => vi.stubGlobal('fetch', async (url: string) => (new URL(url).host === wwwHost ? www() : own()));
+  const script = () => new Response('app()', { headers: { 'Content-Type': 'text/javascript' } });
+  // A Worker or page that serves the shell serves its script too.
+  const world = (www: () => Response, own: () => Response) => vi.stubGlobal('fetch', async (url: string) => {
+    const page = new URL(url).host === wwwHost ? www() : own();
+    return new URL(url).pathname.endsWith('.js') && page.ok ? script() : page;
+  });
   const leadsTo = (to: string | undefined, routesSeen = true): WorkerRoutes => ({ readAt: '2026-12-26T10:10:00.000Z', byHost: to === undefined ? {} : { [wwwHost]: to }, routesSeen });
 
   it('is up when all three hold: the challenge, the Worker\'s real page, and the route to that Worker', async () => {
@@ -161,7 +222,7 @@ describe("behind Cloudflare's bot check", () => {
   it('beta, on a custom domain, stays up when the list came without routes', async () => {
     const beta = UPTIME_TARGETS.find(t => t.name === 'Beta site')!;
     const host = new URL(beta.url).host;
-    vi.stubGlobal('fetch', async (url: string) => (new URL(url).host === host ? botCheck() : new Response(shell)));
+    vi.stubGlobal('fetch', async (url: string) => (new URL(url).host === host ? botCheck() : new URL(url).pathname.endsWith('.js') ? script() : new Response(shell)));
     const list: WorkerRoutes = { readAt: '2026-12-26T10:10:00.000Z', byHost: { [host]: new URL(beta.workerOrigin!).host.split('.')[0]! }, routesSeen: false };
     expect(await check(beta, list)).toEqual({ reason: null, botCheck: 'cloudflare', shown: true });
   });
@@ -178,9 +239,14 @@ describe("behind Cloudflare's bot check", () => {
     expect((await check(UPTIME_TARGETS.find(t => t.name === 'Site (Cloudflare Worker)')!)).reason).toContain('where there should be none');
   });
   it('every address on our own domain but the data bucket names the Worker it leads to', () => {
-    for (const t of UPTIME_TARGETS) expect(Boolean(t.workerOrigin), t.name).toBe(new URL(t.url).host.endsWith('.transitatlas.fyi') && t.kind !== 'pointer');
+    for (const t of UPTIME_TARGETS) expect(Boolean(t.workerOrigin), t.name).toBe(/(^|\.)transitatlas\.fyi$/.test(new URL(t.url).host) && t.kind !== 'pointer');
   });
 
+  it("stays up when the Worker's own page is read and only its script is hidden, and says the script wasn't read", async () => {
+    vi.stubGlobal('fetch', async (url: string) => (new URL(url).host === wwwHost || new URL(url).pathname.endsWith('.js') ? botCheck() : new Response(shell)));
+    expect(uptimeLine('Site', await check(site, leadsTo(worker)))).toContain('its script not read');
+    expect((await check(site, leadsTo('atlas-site-test'))).reason).toContain('leads to the Worker atlas-site-test');
+  });
   it('is down when the list of where each address leads is missing', async () => {
     world(botCheck, () => new Response(shell));
     expect((await check(site, savedWorkerRoutes(undefined, 0))).reason).toBe("a bot check answered, and the daily deploy's list of where each address leads is missing");

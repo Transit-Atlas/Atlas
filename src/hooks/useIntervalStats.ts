@@ -4,7 +4,7 @@ import type { HoveredBranch, ShapeProperties, TimePeriod } from '../../shared/ca
 import { featureBbox, featureInViewport, matchesRouteQuery, searchRouteResults, searchStopResults } from '../utils/searchResults';
 import { FEATURES, PERIOD_LABELS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { buildRouteTileFilter, hoveredDirectionOf } from '../../shared/routeTileFilter';
-import { collectStopHubSiblings, stopHubCandidates } from '../utils/stopHub';
+import { collectStopHubSiblings, stopHubCandidates } from '../../shared/stopHub';
 import { isLimitedService } from '../../shared/irregularRoutes';
 import { buildRouteKey } from '../../shared/routeKey';
 import { cardIrregularFeatures } from '../../shared/frequencySegmentFilters';

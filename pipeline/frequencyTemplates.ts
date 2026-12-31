@@ -240,10 +240,6 @@ export function findChainedTripEnds(
  * visits interleaves two departures per trip and halves the headway (#712,
  * same rule as the stop_times pass, AI-121).
  */
-// Sorted by stop_sequence here, while the stop_times pass walks file order.
-// GTFS does not require stop_times.txt to be sorted, so stop_sequence is the
-// correct order; the stop_times pass is shared by every agency and is left as
-// it is (feeds in practice write each trip in sequence order, so the two agree).
 export function firstVisitStopTimes<T extends { stop_id: string; stop_sequence?: string | number }>(tripStops: readonly T[]): T[] {
   const ordered = [...tripStops].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
   const seen = new Set<string>();

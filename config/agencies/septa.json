@@ -1,5 +1,8 @@
 {
   "slug": "septa",
+  "searchAliases": [
+    "The El"
+  ],
   "officialName": "SEPTA",
   "fullNames": [
     "Southeastern Pennsylvania Transportation Authority"
@@ -284,6 +287,20 @@
       "date": "2026-12-05"
     }
   },
+  "bareEndTimes": [
+    {
+      "route": "T5",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "20949",
+        "20950"
+      ],
+      "reason": "The time would be 12:41 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "10f1bafe8fad0a1e",
   "historyWaiting": "holiday"
 }

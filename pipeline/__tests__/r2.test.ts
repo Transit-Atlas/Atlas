@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { getR2Client, IMMUTABLE_CACHE_CONTROL, isRetryableR2Error, privateLiveBucketName, r2ObjectHeaders, r2PutFile } from '../r2.js';
+import { takeRefused } from '../../src/test/noRealStorage.js';
 
 function connectAggregateError(codes: string[]): AggregateError {
   const children = codes.map(code => Object.assign(new Error(`connect ${code}`), { code }));
@@ -73,6 +74,7 @@ describe('getR2Client', () => {
 describe('release object Cache-Control (#840)', () => {
   it('adds Cache-Control only when asked', () => {
     expect(r2ObjectHeaders('application/json')).toEqual({ ContentType: 'application/json' });
+    expect(r2ObjectHeaders('application/json', { contentEncoding: 'br' })).toEqual({ ContentType: 'application/json', ContentEncoding: 'br' });
     expect(r2ObjectHeaders('application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL }))
       .toEqual({ ContentType: 'application/octet-stream', CacheControl: 'public, max-age=31536000, immutable' });
   });
@@ -129,5 +131,6 @@ describe('privateLiveBucketName (CIV-2988)', () => {
     withEnv({ MCP_LIVE_BUCKET: '', R2_BUCKET_NAME: 'atlas' }, () => {
       expect(() => privateLiveBucketName()).toThrow(/MCP_LIVE_BUCKET/);
     });
+    expect(takeRefused()).toEqual(['MCP_LIVE_BUCKET asked for']); // the missing name is what this checks (CIV-7888)
   });
 });

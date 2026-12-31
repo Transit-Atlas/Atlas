@@ -13,19 +13,16 @@ ok: true
  "routesNotMeetingGrade": 13,
  "routesWithSomeTripsNoRegularFrequency": [
   {
-   "route": "12",
-   "name": "12 — Niagara Falls / Burlington",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
    "route": "18",
    "name": "18 — Lakeshore West",
-   "overnight": "some trips (5), but no regular frequency"
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "Of these 5, 3 are the night's last, with the last trip leaving at 2:30 AM (after midnight), and 2 are morning trips, from the 4 AM hour"
   },
   {
    "route": "21",
    "name": "21 — Milton",
-   "overnight": "some trips (14), but no regular frequency"
+   "overnight": "some trips (14), but no regular frequency",
+   "meaning": "Of these 14, 9 are the night's last, with the last trip leaving at 2:20 AM (after midnight), and 5 are morning trips, in the 5 AM hour"
   },
   {
    "route": "31",
@@ -33,29 +30,10 @@ ok: true
    "overnight": "some trips (3), but no regular frequency"
   },
   {
-   "route": "36",
-   "name": "36 — Brampton / North York Express",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "37",
-   "name": "37 — Orangeville / Brampton",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "38",
-   "name": "38 — Bolton / Malton",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "40",
-   "name": "40 — Hamilton / Richmond Hill",
-   "overnight": "some trips (6), but no regular frequency"
-  },
-  {
    "route": "65",
    "name": "65 — Newmarket / Toronto",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "Of these 4, 1 is the night's last, with the last trip leaving at 2:12 AM (after midnight), and 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "71",
@@ -65,20 +43,56 @@ ok: true
   {
    "route": "90",
    "name": "90 — Lakeshore East",
-   "overnight": "some trips (2), but no regular frequency"
-  },
-  {
-   "route": "92",
-   "name": "92 — Oshawa / Yorkdale",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "Of these 2, 1 is the night's last, with the last trip leaving at 2:20 AM (after midnight), and 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "94",
    "name": "94 — Pickering / Square One",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "Of these 3, 2 are the night's last, with the last trip leaving at 2:30 AM (after midnight), and 1 is a morning trip, in the 5 AM hour"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 13 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 7 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTrips": [
+  {
+   "route": "12",
+   "name": "12 — Niagara Falls / Burlington",
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:46 PM, and these 2 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "36",
+   "name": "36 — Brampton / North York Express",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:55 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "37",
+   "name": "37 — Orangeville / Brampton",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:26 PM, and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "38",
+   "name": "38 — Bolton / Malton",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:45 PM, and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "40",
+   "name": "40 — Hamilton / Richmond Hill",
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:50 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "92",
+   "name": "92 — Oshawa / Yorkdale",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:50 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
+  }
+ ],
+ "routesWithOnlyMorningTripsNote": "Between 2 and 6 AM, these 6 routes run only the first trips of the morning. None of them runs through the night: never list them as night service, or count them among the routes that run at night.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 31 routes have no Overnight service.",
  "note": "No GO Transit route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2027-01-01",

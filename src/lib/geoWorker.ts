@@ -20,6 +20,9 @@ function send(slug: string, type: string, data: GeoJSON.FeatureCollection, key?:
   }
 }
 
+/** Says a download has started: agencyGeo.ts then waits as long as the file may take, not just for a sign of life. */
+const started = (slug: string, key?: string): void => self.postMessage({ slug, key, reading: true });
+
 /** Features per message: small enough that reading one part stays a short task on a slow phone. */
 const FEATURES_PER_MESSAGE = 150;
 
@@ -31,7 +34,7 @@ async function readDays(e: MessageEvent): Promise<void> {
   const { slug, key, name, weekVer, parts } = e.data as { slug: string; key: string; name: string; weekVer: string; parts: Array<[string, string]> };
   const files: GeoJSON.FeatureCollection[] = [];
   for (const [url, part] of parts) {
-    const got = await readCachedOrFetch<GeoJSON.FeatureCollection>(url, `${slug}-day-${part}-${weekVer}`, weekVer);
+    const got = await readCachedOrFetch<GeoJSON.FeatureCollection>(url, `${slug}-day-${part}-${weekVer}`, weekVer, undefined, () => started(slug, key));
     if ('status' in got) {
       self.postMessage({ slug, key, type: 'geo', success: false, error: `HTTP ${got.status}`, status: got.status });
       return;
@@ -60,7 +63,7 @@ self.addEventListener('message', async (e: MessageEvent) => {
         const p = f.properties as Record<string, unknown> | null;
         if (p) p.agencyName = name;
       }
-    });
+    }, () => started(slug));
     if ('status' in got) {
       // The status goes back with the error so a missing file (404) can be told apart from a failed load (#1899).
       self.postMessage({ slug, type, success: false, error: `HTTP ${got.status}`, status: got.status });

@@ -16,6 +16,9 @@ import { redistributionExclusion } from '../shared/rules/redistribution';
 /** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
 export const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } => { const cut = cutList(held, 8); return cut.shown ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${cut.rows.map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {}; };
 
+/** How many agencies with a name in their route names are listed beside the agencies found. */
+const ROUTE_NAME_AGENCIES_SHOWN = 8;
+
 type ListedAgency = Awaited<ReturnType<typeof data.availableAgencies>>[number];
 type ListedGroup = AgencyGroup<ListedAgency>;
 
@@ -37,7 +40,7 @@ export async function matchAgencies(c: { q: string; query: unknown; all: ListedA
   // A mode typed beyond the agency's names ("County Transit Rail") keeps only agencies that may run it, by their ranking rows.
   const rankRows = !byWords.length && q ? new Map(((await data.rankAgencies().catch(() => null)) ?? []).map(x => [x.slug, x])) : null;
   const tie = !byWords.length && q ? await data.agenciesMatching(String(query), all, slug => { const r = rankRows?.get(slug); return r ? data.modesMaybeRun(r) : null; }) : { agencies: [] };
-  const hitGroups = tie.agencies.length ? entries.filter(g => g.members.some(m => tie.agencies.includes(m)) && groupInPlace(g)) : byWords;
+  const hitGroups = tie.agencies.length ? entries.filter(g => g.members.some(m => tie.agencies.includes(m)) && groupInPlace(g)) : q ? closestNamedFirst(byWords, q, namesOf) : byWords;
   return { operator, namedBy, matches, rankRows, tie, hitGroups };
 }
 
@@ -69,7 +72,9 @@ export async function noHitAnswer(c: NoHitContext) {
   }
   if (q) {
     const excluded = await data.excludedAgencyNote(q, false, x => inRegionAndCountry(x.region, reg, ctry));
-    if (excluded) return { matches: 0, note: excluded };
+    // CIV-7460: a left-out agency's name can be other agencies' line too (MAX Transit in Birmingham, and Calgary's MAX lines).
+    const inRoutes = excluded && !reg && !ctry ? await data.agenciesWithRouteName(q) : [], shown = cutList(inRoutes, ROUTE_NAME_AGENCIES_SHOWN);
+    if (excluded) return { matches: 0, note: excluded, ...(inRoutes.length ? { alsoInRouteNames: shown.rows, alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRoutes.length, ROUTE_NAME_AGENCIES_SHOWN) } : {}) };
   }
   {
     // #1687: agencies Atlas has that this server carries no schedules for (the hosted pilot): say so instead of nothing.
@@ -131,10 +136,25 @@ export async function listNotes(c: { q: string; reg: string; ctry: string; query
   const { endedNote, endedRecentlyNote } = endedNotes(hits);
   const onDemandNote = onDemand.length ? { onDemandOnly: onDemandRows, onDemandOnlyNote: MCP_ANSWER_NOTES.onDemandOnly } : {};
   const totals = !q && (reg || ctry) ? await networkTotals(reg, ctry) : null;
-  const ROUTE_NAME_AGENCIES_SHOWN = 8;
   // #1656 (CIV-5383): a name search also says which other agencies have it in route names ("Express": TTC's 900s, MiWay's 101).
   const inRouteNames = q && hits.length && !reg && !ctry ? (await data.agenciesWithRouteName(q).catch(() => [])).filter(x => !hits.some(h => h.name === x.agency)) : [];
   const inRouteNamesCut = inRouteNames.length ? cutList(inRouteNames, ROUTE_NAME_AGENCIES_SHOWN) : null;
   const inRoutesNote = inRouteNamesCut ? { alsoInRouteNames: inRouteNamesCut.rows, alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRouteNames.length, ROUTE_NAME_AGENCIES_SHOWN) } : {};
   return { othersNote, heldMatching, endedNote, endedRecentlyNote, onDemandNote, totals, inRoutesNote };
+}
+
+/**
+ * CIV-5279: a name search's rows, closest first, so the agency meant isn't far down a list of others that serve the place
+ * ("Richmond" had Richmond, Virginia's agency 16th of 18): one named exactly so, then one with the words in its own name, then one
+ * whose main place it is, then the rest; among equals, a parent of more feeds first (New York for "MTA").
+ */
+function closestNamedFirst(groups: readonly ListedGroup[], q: string, namesOf: ReadonlyMap<string, string[]>): ListedGroup[] {
+  const query = data.withoutAccents(q);
+  const place = (g: ListedGroup) => {
+    const own = [...(g.parent ? [g.parent.slug, g.parent.name] : []), ...g.members.flatMap(a => [a.slug, a.name, ...(namesOf.get(a.slug) ?? [])])].map(data.withoutAccents);
+    if (own.some(n => n.toLowerCase() === query)) return 0;
+    if (own.some(n => data.hasWordsAt(n, query))) return 1;
+    return g.members.some(a => data.hasWordsAt(data.withoutAccents(a.cities?.[0] ?? ''), query)) ? 2 : 3;
+  };
+  return groups.map(g => ({ g, place: place(g) })).sort((x, y) => x.place - y.place || y.g.members.length - x.g.members.length).map(x => x.g);
 }

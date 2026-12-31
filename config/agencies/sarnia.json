@@ -13,7 +13,7 @@
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
   "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -36,10 +36,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "timezone": "America/Toronto",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -58,5 +59,8 @@
     "Sarnia, Ontario",
     "Point Edward, Ontario"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "refusedFeedSha256": "2729e9cd1ad9fdaeee296ae878dce7d96c21ddb52bc5e71646caace5b97675a4",
+  "refusedSince": "20261228",
+  "refusedConfigKey": "8211c5c2cd42f607"
 }

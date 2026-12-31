@@ -1,0 +1,7 @@
+{
+  "about": "CIV-6242: lines a person let the release gate drop for a holiday or a break, and that should run again. The gate no longer looks for a line let through by hand, so scripts/ops/lines-back-check.ts does: from `from` it reads the live release after every data run and once a day, and keeps one issue open in Atlas-Internal naming the lines still missing. After `until` it stops looking for lines it hasn't reported, so the next holiday raises nothing; one already reported stays open until it is back. Lines are named as the gate names them (route_short_name).",
+  "expected": [
+    { "slug": "ttc", "lines": ["830", "938", "941", "943", "944", "985"], "from": "2027-01-05", "until": "2027-02-28", "linear": "CIV-6416", "why": "off the holiday board (S1000546, to January 2)" },
+    { "slug": "cata-lansing", "lines": ["30", "31", "33", "34", "35", "36", "39"], "from": "2027-01-19", "until": "2027-02-28", "linear": "CIV-6539", "why": "campus routes whose fall calendars ended December 20; the file that ends January 17 doesn't have them again" }
+  ]
+}

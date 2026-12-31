@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { resolve } from 'path';
-import { r2ListArchive, r2GetArchive } from './r2.js';
+import { storageArchive, type HistoryArchive } from './historyArchivePack.js';
 import { runWithConcurrency } from './utils.js';
 import { latestSupersedingKeys, SUPERSEDING_PREFIX } from './historyV2.js';
 import type { HistoryV2Sidecar, HistoryPeriodShapes } from '../shared/historyV2.js';
@@ -28,8 +28,8 @@ export function periodReading<T extends { sc?: HistoryV2Sidecar; mainStretch?: b
   return superseding;
 }
 
-async function listV2Archive(prefix: string, localArchive: string | null): Promise<string[]> {
-  const keys = new Set(await r2ListArchive(prefix));
+async function listV2Archive(prefix: string, localArchive: string | null, archive: HistoryArchive): Promise<string[]> {
+  const keys = new Set(await archive.list(prefix));
   if (localArchive && existsSync(resolve(localArchive, prefix))) {
     for (const slug of readdirSync(resolve(localArchive, prefix))) {
       const dir = resolve(localArchive, prefix, slug);
@@ -40,13 +40,13 @@ async function listV2Archive(prefix: string, localArchive: string | null): Promi
   return [...keys];
 }
 /** A v2 archive object, the local --local-archive copy first (CIV-415). */
-async function getV2Archive(key: string, localArchive: string | null): Promise<string | null> {
+async function getV2Archive(key: string, localArchive: string | null, archive: HistoryArchive): Promise<string | null> {
   if (localArchive && existsSync(resolve(localArchive, key))) return readFileSync(resolve(localArchive, key), 'utf8');
-  return r2GetArchive(key);
+  return archive.get(key);
 }
 
 /** 1c. v2 sidecars, with the holiday-week periods left out and the re-picked ones noted. */
-export async function readV2Sidecars(v2: boolean, localArchive: string | null, concurrency: number, periodExcludes: HistoryPeriodExcludes, failures: ReadFailures) {
+export async function readV2Sidecars(v2: boolean, localArchive: string | null, concurrency: number, periodExcludes: HistoryPeriodExcludes, failures: ReadFailures, archive: HistoryArchive = storageArchive) {
   // Joined to the per-route change files by period key, never by label.
   const sidecarRoutes: Record<string, Record<string, SidecarRouteEntry[]>> = {};
   const sidecarSupplementalPeriods: Record<string, Record<string, string[]>> = {};
@@ -58,12 +58,12 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
   // Each sidecar period's in-service date, so a trip-duration file with the same period key can be
   // dated by when its feed ran, not when it ends (CIV-1124).
   const sidecarRefDates: Record<string, Record<string, string>> = {};
-  const sidecarKeys = !v2 ? [] : (await listV2Archive('history-v2/', localArchive)).filter(k => k.split('/').length === 3 && k.endsWith('.json')).sort();
+  const sidecarKeys = !v2 ? [] : (await listV2Archive('history-v2/', localArchive, archive)).filter(k => k.split('/').length === 3 && k.endsWith('.json')).sort();
   if (v2) console.log(`Found ${sidecarKeys.length} v2 sidecar files in atlas-archive/history-v2/`);
   type SidecarRead = { key: string; sc?: HistoryV2Sidecar; mainStretch?: boolean; failed?: boolean };
   const sidecarReads = await runWithConcurrency(sidecarKeys.map(key => async (): Promise<SidecarRead> => {
     try {
-      const raw = await getV2Archive(key, localArchive);
+      const raw = await getV2Archive(key, localArchive, archive);
       if (!raw) return { key, failed: true };
       const sc = JSON.parse(raw) as HistoryV2Sidecar;
       return sc.version === 2 && sc.routes ? { key, sc, mainStretch: readByMainStretch(raw, sc) } : { key };
@@ -74,14 +74,14 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
   }), concurrency);
   // CIV-3209: a period read again with different figures has superseding sidecars beside its first one; the latest
   // stands in for it (the first file is never changed). Flag-gated like the sidecars.
-  const supersedingByPeriod = !v2 ? new Map<string, string>() : latestSupersedingKeys(await listV2Archive(SUPERSEDING_PREFIX, localArchive));
+  const supersedingByPeriod = !v2 ? new Map<string, string>() : latestSupersedingKeys(await listV2Archive(SUPERSEDING_PREFIX, localArchive, archive));
   if (v2) console.log(`Found ${supersedingByPeriod.size} superseded v2 periods in atlas-archive/${SUPERSEDING_PREFIX}`);
   await runWithConcurrency(sidecarReads.map(read => async () => {
     if (!read.sc) return;
     const latest = supersedingByPeriod.get(`${read.key.split('/')[1]}/${read.key.split('/')[2].replace('.json', '')}`);
     if (!latest) return;
     try {
-      const raw = await getV2Archive(latest, localArchive);
+      const raw = await getV2Archive(latest, localArchive, archive);
       const sc = raw ? JSON.parse(raw) as HistoryV2Sidecar : null;
       if (raw && sc?.version === 2 && sc.routes) Object.assign(read, periodReading(read, { sc, mainStretch: readByMainStretch(raw, sc) }));
       else failures.record(latest);
@@ -114,15 +114,15 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
 }
 
 /** 1d. v2 route shapes: history-v2-shapes/{slug}/{periodKey}.json (written only by the v2 backfill with --shapes). */
-export async function readV2Shapes(v2: boolean, localArchive: string | null, failures: ReadFailures): Promise<Record<string, Map<string, HistoryPeriodShapes>>> {
+export async function readV2Shapes(v2: boolean, localArchive: string | null, failures: ReadFailures, archive: HistoryArchive = storageArchive): Promise<Record<string, Map<string, HistoryPeriodShapes>>> {
   // Flag-gated like the sidecars: unset, nothing is listed or read.
   const shapePeriods: Record<string, Map<string, HistoryPeriodShapes>> = {};
-  const shapeKeys = !v2 ? [] : (await listV2Archive('history-v2-shapes/', localArchive)).filter(k => k.split('/').length === 3 && k.endsWith('.json')).sort();
+  const shapeKeys = !v2 ? [] : (await listV2Archive('history-v2-shapes/', localArchive, archive)).filter(k => k.split('/').length === 3 && k.endsWith('.json')).sort();
   if (v2) console.log(`Found ${shapeKeys.length} v2 shape files in atlas-archive/history-v2-shapes/`);
   type ShapeRead = { key: string; ps?: HistoryPeriodShapes; failed?: boolean };
   const shapeReads = await runWithConcurrency(shapeKeys.map(key => async (): Promise<ShapeRead> => {
     try {
-      const raw = await getV2Archive(key, localArchive);
+      const raw = await getV2Archive(key, localArchive, archive);
       if (!raw) return { key, failed: true };
       const ps = JSON.parse(raw) as HistoryPeriodShapes;
       return ps.version === 1 && ps.routes ? { key, ps } : { key };

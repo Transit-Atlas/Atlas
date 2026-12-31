@@ -48,6 +48,20 @@ describe('stop card with none of its routes in the chosen time', () => {
     expect(text).toContain('No routes stop here on Sundays.');
   });
 
+  // CIV-6818: Big Blue Bus 7's evening buses all end their trip at Wilshire/Western.
+  it('where buses come but pick no one up, it says so', () => {
+    const text = render(
+      <StopCard
+        currentStop={{ stopName: 'Western NB & Wilshire FS' }}
+        setSelectedStop={vi.fn()} setSelectedRoute={vi.fn()}
+        stopAgencies={['Big Blue Bus']} stopAgencyFilter={null} setStopAgencyFilter={vi.fn()}
+        filteredStopRoutes={[]} stopRoutes={[]} noPickups period="evening" day="Weekday" nearbyConnections={[]}
+      />,
+    ).container.textContent?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ') ?? '';
+    expect(text).toContain('No routes pick up riders here from 7–11 PM.');
+    expect(text).not.toContain('No routes stop here');
+  });
+
   it('says nothing when the agency pill, not the day, empties the list', () => {
     // The picked agency has no Sunday route here, but another agency does (in stopRoutes, before the pill):
     // the card must not claim no routes stop here on Sundays.

@@ -3,7 +3,7 @@
 // Mississauga Campus" ("to" matched inside "Toronto").
 import { describe, expect, it } from 'vitest';
 import { cleanHeadsign } from '../../../../../shared/cleanHeadsign';
-import { stopRouteListed } from '../stopRouteListed';
+import { stopRouteListed } from '../../../../../shared/stopCardLines';
 import type { StopBranch } from '../../../../../shared/stopRoutes';
 
 const branch = (headsign: string | null, directionId = 0, endStopName?: string) =>

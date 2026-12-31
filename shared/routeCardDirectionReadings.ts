@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { mainStretchEdge } from './effectiveHeadway';
-import { cardStretchLine, groupTrunkHeadway, sharedStretchHeadway, shouldShowTrunkSummary, stretchSharedHeadway } from './routeCardTrunk';
+import { cardStretchLine, dirIdNum, groupTrunkHeadway, sharedStretchHeadway, shouldShowTrunkSummary, stretchSharedHeadway } from './routeCardTrunk';
 import { hasStretchRoles, stretchRowFeatures } from './stretchCard';
 import { anyTrunkPieceTreatments, directionPieceTreatments } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
@@ -11,7 +11,8 @@ import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardD
 import { copyPeriodEdge, edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { PERIOD_MINUTES } from './rules/periods';
-import { ownDeparturesInPeriod } from './ownDepartures';
+import { ownDeparturesInPeriod, rowShowsNothing } from './ownDepartures';
+import { partWeekRowsLeavingIn } from './partWeekRows';
 import { heldToBestPart } from './combinedService';
 import { rowTrips } from './rowTrips';
 import { directionHourSeries, type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
@@ -223,6 +224,22 @@ export function routeCardSharedStretchEdge(features: readonly ShapeProperties[],
 }
 
 /**
+ * CIV-6822 (Atlas-Internal#2046): a row with no figure whose part-week trip runs in the period, by the data, reads the card's word for no
+ * regular number ("Irregular"), as a row that has only such trips already does. It had shown its name alone (AVTA 94, weekday 9 AM-3 PM).
+ */
+export function partWeekRowsWorded(groups: CardGroup[], period: TimePeriod, word: string): { groups: CardGroup[]; worded: boolean } {
+  if (period === 'all') return { groups, worded: false };
+  let worded = false;
+  const wordless = (r: CardRow) => !r.night && partWeekRowsLeavingIn([r.feature], period as PeriodKey).length > 0 && rowShowsNothing(r.display(null).value);
+  const out = groups.map(g => (!g.rows.some(wordless) ? g : { ...g, rows: g.rows.map(r => {
+    if (!wordless(r)) return r;
+    worded = true;
+    return { ...r, display: (hour: number | null) => { const d = r.display(hour); return { ...d, value: { ...d.value, isLimited: true }, limitedLabel: word }; } };
+  }) }));
+  return { groups: out, worded };
+}
+
+/**
  * #2103 (CIV-3800): a direction whose every row runs that day but has none of its own trips in the period, and shows no
  * figure, keeps its rows, each reading the period's no-trips words ("to Sud: No trips from 3–7 PM", STM 480 weekday PM
  * peak, whose Sud trips all run 6:45–10:17 AM), as the direction notice and the stop card say it (CIV-1251), instead of a
@@ -258,4 +275,41 @@ export function noTripsInPeriodGroups(groups: CardGroup[], period: TimePeriod): 
       return { ...d, value: { ...d.value, isLimited: true }, limitedLabel: text, singleLine: true };
     } })) };
   });
+}
+
+/**
+ * A route's direction readings, for the hour chart and its checks: `of` reads a direction group the card shows, and
+ * `headlineIn` gives each direction's headline in each period, over the direction groups the card builds for that period
+ * (`groupsFor`).
+ */
+export function directionReadings(input: {
+  directions: ShapeProperties[];
+  agencyFeatures?: readonly GeoJSON.Feature[];
+  maxHeadway: number;
+  nightView: boolean;
+  groupsFor: (period: TimePeriod) => RouteCardDirectionGroup[];
+  branchReadings?: boolean;
+  hours?: readonly number[];
+}): { headlineIn: SharedStretchIn; of: (group: RouteCardDirectionGroup, period: TimePeriod) => DirectionReading } {
+  const ctx: DirectionReadingContext = { ...input, stretchMode: hasStretchRoles(input.directions) };
+  const groups = new Map<TimePeriod, RouteCardDirectionGroup[]>();
+  // CIV-3887 (refactor P4-d): each period's headline is the one the release stamped (CIV-3885) where it has one for this
+  // view, as the card reads it (stampedHeadline, CIV-3886), else the direction's own reading. The hour chart's bars read
+  // every hour's period through this, so the chart and the card read the same figure.
+  const headlineIn: SharedStretchIn = (dirId, period) => {
+    if (!groups.has(period)) groups.set(period, input.groupsFor(period));
+    const group = groups.get(period)!.find(g => dirIdNum(g.dirId) === dirIdNum(dirId));
+    if (!group) return null;
+    // A stamped figure wins. A stamped null, or none, reads the direction itself, so a direction with no row in the period
+    // still gets its stretch features' figure (CIV-3923) on a release stamped before that fallback existed.
+    const stamped = stampedHeadline(group, period, input);
+    if (stamped) return stamped;
+    // CIV-3923: a direction with no row in the period reads its stretch features' pieces, as the card does (buildRouteCardModel).
+    // CIV-3885: only where the card has no row at all; a span row (an irregular route, Drummondville A400) keeps the card's
+    // reading, which has no Shared stretch line.
+    return directionReading(group, period, ctx).headline
+      ?? (group.realTier.length === 0 && group.span.length === 0 && group.idleStretchFeatures
+        ? directionReading({ ...group, directionFeatures: group.idleStretchFeatures }, period, ctx).headline : null);
+  };
+  return { headlineIn, of: (group, period) => directionReading(group, period, { ...ctx, headlineIn }) };
 }

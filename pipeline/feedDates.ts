@@ -2,6 +2,7 @@
  * A GTFS zip's own service dates and calendar tables (CIV-5611: split out of archiveSelection.ts, unchanged): what the
  * archive pick, refresh and the history scripts read from inside a zip.
  */
+import { publishedRouteNumber } from '../shared/publishedRouteNumber.js';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
 import { calendarWithTrips, latestAdvertisedServiceDate, effectiveFeedStart, calendarBlanketYearEnd } from './feedFreshness.js';
@@ -73,7 +74,7 @@ export async function readFeedTables(buf: Buffer, excludeRouteShortNames?: reado
   const routes = await readRows('routes.txt');
   if (excludeRouteShortNames?.length) {
     const excluded = new Set(excludeRouteShortNames);
-    const excludedRouteIds = new Set(routes.filter(r => excluded.has(r.route_short_name ?? '')).map(r => r.route_id));
+    const excludedRouteIds = new Set(routes.filter(r => excluded.has(publishedRouteNumber(r))).map(r => r.route_id));
     if (excludedRouteIds.size > 0) {
       const keptServices = new Set(trips.filter(t => !excludedRouteIds.has(t.route_id)).map(t => t.service_id));
       calendar = calendar.filter(row => keptServices.has(row.service_id));

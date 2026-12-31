@@ -21,3 +21,12 @@ describe('not-found and load-error notes close like a card (CIV-1145)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+it('with keys, a route that couldn’t load, or wasn’t found, takes lost focus (CIV-7391)', () => {
+  fireEvent.keyDown(document.body, { key: 'Enter' });
+  const load = render(<SelectionLoadPanel kind="route" failed onClose={() => {}} />);
+  expect(document.activeElement).toBe(load.container.firstElementChild);
+  load.unmount();
+  const missing = render(<SelectionNoticePanel message={STOP_NOT_FOUND} onClose={() => {}} />);
+  expect(document.activeElement).toBe(missing.container.firstElementChild);
+});

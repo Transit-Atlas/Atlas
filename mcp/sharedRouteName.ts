@@ -7,11 +7,13 @@
 import { DAY_TYPES, dayInSentence, type DayType } from '../shared/rules/days';
 import { hasYet, MCP_ANSWER_NOTES } from './answerNotes';
 import * as data from './atlasData';
-import { exactRouteMatches, sameNameService } from './atlasData/routes';
+import { exactRouteMatches, routesBeginning, sameNameService } from './atlasData/routes';
 import { stopById } from './atlasData/stopsNear';
 import { liveRouteNames, liveNameOf } from './liveTools';
 import { recordingSlugsNow } from '../shared/liveAccess';
+import { isInputError } from '../shared/mcpInputError';
 import { isLiveEligibleSlug } from '../shared/livePollingConfig';
+import { routeByNickname } from '../shared/routeNicknames';
 import { isNow } from './nowClock';
 import { routeName } from './routeName';
 import { routeServiceSpan } from './routeSpanTools';
@@ -129,7 +131,11 @@ async function onlyOneThere(a: Agency, all: readonly Route[], use: NameUse, args
 /** One typed name: the route it means here, or the question to ask; null where it isn't a shared name. */
 async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args: Args): Promise<Settled> {
   if (!typed) return null;
-  const lists = await Promise.all(DAY_TYPES.map(async d => [d, exactRouteMatches(await data.routeList(a, d).catch(() => [] as Route[]), typed).filter(runs)] as const));
+  const listed = await Promise.all(DAY_TYPES.map(async d => [d, await data.routeList(a, d).catch(() => [] as Route[])] as const));
+  // CIV-5279: with no route of exactly that name, the several whose names begin with it; where one route is what the words mean, it stands.
+  const exact = listed.some(([, rs]) => exactRouteMatches(rs, typed).length > 0);
+  const byId = listed.some(([, rs]) => rs.some(r => [r.key, ...r.routeIds].some(id => [typed, `id:${typed}`].some(t => t.toLowerCase() === id.toLowerCase()))));
+  const lists = listed.map(([d, rs]) => [d, (exact ? exactRouteMatches(rs, typed) : byId ? [] : routesBeginning(rs, typed)).filter(runs)] as const);
   const byKey = new Map(lists.flatMap(([, rs]) => rs.map(r => [r.key, r] as const)));
   if (byKey.size < 2) return null;
   const all = [...byKey.values()], today = lists.find(([d]) => d === day)![1];
@@ -167,7 +173,7 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
       goesTo: [...new Set(rows.flatMap(x => x.headsign?.trim() || []))], day: on, service: await sameNameService(a, own, o => routeServiceSpan(a.slug, o, on)),
     };
   }));
-  return { ask: { agency: a.name, route: typed, matches, note: MCP_ANSWER_NOTES.routeNameTie(typed), scheduleValidThrough: validThrough(a) } };
+  return { ask: { agency: a.name, route: typed, matches, note: exact ? MCP_ANSWER_NOTES.routeNameTie(typed) : MCP_ANSWER_NOTES.routeNameBegins(typed), scheduleValidThrough: validThrough(a) } };
 }
 
 /** Every tool's route names settled first (NAME_USES). */
@@ -188,7 +194,9 @@ export function withSharedNamesSettled<T extends Handlers>(handlers: T): T {
         const nowAsked = use.now || isNow(args.period) || isNow(args.from_time);
         const day = nowAsked && args.day == null ? await nowAt(a).then(n => n.day, () => data.parseDay(undefined)) : data.parseDay(args.day);
         const settled: string[] = [];
-        for (const name of typed) {
+        for (const asked of typed) {
+          const number = routeByNickname(a.slug, asked), name = number ?? asked;
+          if (number) notes.push(MCP_ANSWER_NOTES.routeNickname(asked, a.name, number));
           const s = await settle(a, name, day, use, args);
           if (s && 'ask' in s) return withScheduleWarning({ [tool]: (_: Args) => s.ask })[tool]({ agency: a.name });
           if (s?.note) notes.push(s.note);
@@ -198,7 +206,8 @@ export function withSharedNamesSettled<T extends Handlers>(handlers: T): T {
         }
         if (settled.some((s, i) => s !== typed[i])) next[arg] = Array.isArray(args[arg]) ? settled : settled[0];
       }
-      const res = await h(next);
+      // CIV-7331: a tool that finds no route by the name that day refuses, and the refusal alone would lose that several routes go by it.
+      const res = await (async () => h(next))().catch((e: unknown) => { if (noService && firsts.length && isInputError(e)) return { note: (e as Error).message }; throw e; });
       if (!(notes.length || firsts.length) || !res || typeof res !== 'object' || Array.isArray(res)) return res;
       // No service that day says why the stop has no departures; the card's own guesses at why would contradict it.
       const { servedWithoutDeparturesNote, thisRoute, ...rest } = res as Record<string, unknown>;

@@ -17,8 +17,9 @@ import { readFile, readdir, stat } from 'fs/promises';
 import { resolve } from 'path';
 import { privateBucket } from './privateBucket.js';
 import { agencyShows } from '../shared/agencyShows.js';
+import type { StoredPart } from '../shared/storedText.js';
 import { LIVE_READER_KEPT_CHARS } from '../shared/rules/live.js';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, type StudioLivePointer } from '../scripts/studioLiveRun.js';
+import { STUDIO_LIVE_POINTER, studioFilePlaces, studioLiveRunPrefix, type StudioLivePointer } from '../scripts/studioLiveRun.js';
 
 export interface LiveFiles {
   /** Every file name the source has. */
@@ -42,22 +43,22 @@ export function folderLiveFiles(dir: string): LiveFiles {
 /** How long a read pointer is trusted before it is read again (the cloud writes it once a day). */
 const POINTER_TTL_MS = 5 * 60_000;
 
-/** The file names a pointer names, each with the object key it is read from and its run. */
-export function pointerFiles(pointer: StudioLivePointer): Map<string, { key: string; run: string }> {
-  const out = new Map<string, { key: string; run: string }>();
+/** The file names a pointer names, each with the object key it is read from, its bytes there when joined (CIV-7705), and its run. */
+export function pointerFiles(pointer: StudioLivePointer): Map<string, { key: string; run: string; part?: StoredPart }> {
+  const out = new Map<string, { key: string; run: string; part?: StoredPart }>();
   for (const [slug, a] of Object.entries(pointer.agencies)) {
     if (!/^[a-z0-9-]+$/.test(slug)) continue;
     // CIV-4212: an agency whose Live analysis this process may not show (Spokane anywhere but the Mac) is left out of the
     // pointer, so a reader that runs as public never names its files, whatever else gates it.
     if (!agencyShows(slug, 'liveAnalysis')) continue;
-    for (const f of a.files) if (/^[A-Za-z0-9-]+\.json$/.test(f)) out.set(f, { key: `${studioLiveRunPrefix(a.run)}${slug}/${f}`, run: a.run });
+    for (const [f, { file, part }] of studioFilePlaces(a)) if (/^[A-Za-z0-9-]+\.json$/.test(f)) out.set(f, { key: `${studioLiveRunPrefix(a.run)}${slug}/${file}`, run: a.run, ...(part ? { part } : {}) });
   }
   return out;
 }
 
-/** The cloud source over a reader of the private bucket. */
-export function cloudLiveFiles(get: (key: string) => Promise<string | null>, now: () => number = Date.now): LiveFiles {
-  let pointer: { at: number; files: Map<string, { key: string; run: string }> } | null = null;
+/** The cloud source over a reader of the private bucket: a whole object, or one file's bytes in a joined one. */
+export function cloudLiveFiles(get: (key: string, part?: StoredPart) => Promise<string | null>, now: () => number = Date.now): LiveFiles {
+  let pointer: { at: number; files: ReturnType<typeof pointerFiles> } | null = null;
   const texts = new Map<string, Promise<string | null>>();
   // CIV-6170: what is kept is capped, oldest use first out: with every TTC route analysed, keeping each file opened would
   // have passed the cloud reader's memory.
@@ -80,11 +81,12 @@ export function cloudLiveFiles(get: (key: string) => Promise<string | null>, now
     read: async name => {
       const f = (await files()).get(name);
       if (!f) return null;
-      let t = texts.get(f.key);
-      if (t) { texts.delete(f.key); texts.set(f.key, t); return t; } // used again: now the newest
-      t = get(f.key).catch(() => null);
-      texts.set(f.key, t);
-      void t.then(v => { if (v == null) texts.delete(f.key); else keep(f.key, v.length); });
+      const id = f.part ? `${f.key}@${f.part.offset}` : f.key;
+      let t = texts.get(id);
+      if (t) { texts.delete(id); texts.set(id, t); return t; } // used again: now the newest
+      t = (f.part ? get(f.key, f.part) : get(f.key)).catch(() => null);
+      texts.set(id, t);
+      void t.then(v => { if (v == null) texts.delete(id); else keep(id, v.length); });
       return t;
     },
     stamp: async name => (await files()).get(name)?.run ?? null,
@@ -103,6 +105,6 @@ export function liveFiles(): LiveFiles {
   if (shared) return shared;
   // CIV-2914: no read-only keys throws (privateBucket), never an empty source that reads as "no files built".
   const bucket = privateBucket();
-  shared = cloudLiveFiles(key => bucket.get(key));
+  shared = cloudLiveFiles((key, part) => bucket.get(key, part));
   return shared;
 }
