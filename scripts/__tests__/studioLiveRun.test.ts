@@ -75,7 +75,7 @@ describe('the cloud script (public repository)', () => {
     // CIV-3866: how many kept agencies each side of the good-days rule held back (totals, not per agency).
     'keptNoRoutes', 'keptThisWeek', 'keptLastWeek',
     // CIV-7607: the daily watch's days taken from saved minutes or listed, and a dry run's comparison of the two (totals over the feeds).
-    'daysSaved', 'daysListed', 'savedChecked', 'feedsRelisted', 'savedWrong',
+    'daysSaved', 'daysListed', 'savedChecked', 'feedsRelisted', 'savedWrong', 'feedsCorrected',
     // CIV-5256: how many kept their files because recording started under a day ago (a total).
     'keptNotRecordedYet',
     // CIV-4072: how many route Speed files were built and how many stretches in them have a figure (totals, not per agency).

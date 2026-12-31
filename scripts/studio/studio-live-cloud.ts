@@ -301,7 +301,7 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const healthBySlug = new Map<string, HealthRow[]>();
   const listFailed: string[] = [];
   const dayLists: Parameters<typeof recordedSlots>[4] = new Map();
-  let daysSaved = 0, daysListed = 0, feedsRelisted = 0, savedChecked = 0, savedWrong = 0;
+  let daysSaved = 0, daysListed = 0, feedsRelisted = 0, savedChecked = 0, savedWrong = 0, feedsCorrected = 0;
   const WATCH_FEEDS_RELISTED = 4;
   /** A feed's saved health file, or null when it is missing or can't be read. */
   const savedHealth = async (slug: string): Promise<unknown> => {
@@ -324,7 +324,10 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
       if (saved.size && feedsRelisted < WATCH_FEEDS_RELISTED) {
         feedsRelisted++;
         const listed = await minutesIn(watchFolders(lastDay));
-        for (const [day, minutes] of saved) { savedChecked++; if ((listed.get(day) ?? 0) !== minutes) savedWrong++; }
+        const wrong = [...saved].filter(([day, minutes]) => (listed.get(day) ?? 0) !== minutes).length;
+        savedChecked += saved.size;
+        savedWrong += wrong;
+        if (wrong) { feedsCorrected++; minutesBySlug.set(slug, listed); }
       }
       lastDays.set(slug, lastDay);
       const matchFile = matchReportFile(work, slug);
@@ -380,7 +383,7 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
     writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
   }
   console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files. Days before slot files: ${daysSaved} from saved minutes, ${daysListed} listed.`);
-  console.log(`Saved minutes checked: ${savedChecked} saved days listed again for ${feedsRelisted} feeds; ${savedWrong} differ.`);
+  console.log(`Saved minutes checked: ${savedChecked} saved days listed again for ${feedsRelisted} feeds; ${savedWrong} differ, so ${feedsCorrected} feeds use the listing.`);
 }
 
 /** An agency's files as the joined ones hold them: compressed one by one when the switch says so (CIV-7760). */
