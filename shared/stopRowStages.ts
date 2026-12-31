@@ -3,6 +3,7 @@ import { buildRouteStopMetric, type RouteLabel } from './routeFacts';
 import { periodEdgeText, type PeriodEdge } from './effectiveHeadway';
 import { stopBranchReading } from './branchReadings';
 import type { PeriodKey } from './config';
+import { MINUTES_PER_DAY } from './rules/periods';
 import { keptRowWords, loneTripWords, tripsAtStopWords } from './keptRowWords';
 import { noNumberRowLabel } from './noticeCopy';
 import { ownTripsAtStop } from './stopOwnTripsRows';

@@ -55,6 +55,10 @@ describe('a line\'s trips count only its own destination\'s buses', () => {
     expect(at({ T: [930] })).toBe('11 trips from 3–7 PM');
     expect(at({ S: [1027], T: [1028] })).toBe('10 trips from 4–7 PM');
   });
+  it('reads one a feed writes as 0:46 with the late buses, after midnight', () => {
+    const late = { S: { late: [times('23:10')[0], times('24:20')[0], 3] } }, clean = (w?: string) => w?.replace(/[\u00a0\u2060]/g, m => (m === '\u00a0' ? ' ' : ''));
+    expect(clean(offPaceTripWords({ stopPeriodEdges: late, departuresByHour: { 23: 2, 24: 2 } } as unknown as ShapeProperties, 'S', 'late', new Map([['T', times('0:46')]]), id => id))).toMatch(/^4 trips from 11 PM–1 AM$/);
+  });
 });
 
 describe('a bus with no line', () => {
