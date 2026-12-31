@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1368 config exceptions across 421 agencies (365 with reason, link and date); 241 in code.
+1368 config exceptions across 421 agencies (365 with reason, link and date); 242 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -219,6 +219,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | london | `shared/stopRowStages.ts` | route 02 to 2B Natural Science via Dundas at stops WESTPHA1 and WESTPHA3 on Sundays from 9 AM to 3 PM keeps the words it had before CIV-7605 | it keeps its range, because the longer number alone isn't its own buses' usual wait; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2026-12-31 |
 | miami-dade-transit | `shared/stopRowStages.ts` | route 24 to FIU TERMINAL at stop 78 on Saturdays from 6 to 9 AM keeps the words it had before CIV-7605 | it keeps its range, because the longer number alone isn't its own buses' usual wait; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2026-12-31 |
 | mta-maryland | `shared/stopRowStages.ts` | route 53 to CROMWELL BRIDGE at stop 598 on Sundays from 11 PM to 2 AM keeps the words it had before CIV-7605 | it keeps its range, because the longer number alone isn't its own buses' usual wait; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2026-12-31 |
+| mtd-champaign | `shared/stopRowStages.ts` | route 5 to Parkland College at stops GRN2ND:1, GRN4TH:1, GRN6TH:1 and GRNLCST:1 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | its count holds a bus to another place that has no line there, and the Shared stretch line doesn't come to take it; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2026-12-31 |
 | nice | `shared/stopRowStages.ts` | route n16C to Hempstead at stop 3513 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | it keeps its range, because the longer number alone isn't its own buses' usual wait; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2026-12-31 |
 | pace-bus | `shared/stopRowStages.ts` | route 301 to Ardmore Ave & Roosevelt Rd at stop 301w0175 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | it keeps its range, because the longer number alone isn't its own buses' usual wait; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2026-12-31 |
 | psta | `shared/stopRowStages.ts` | route 4 to PSTA Complex 4A via 62nd Ave S at stop 2414 on weekdays from 7 to 11 PM keeps the words it had before CIV-7605 | it keeps its range, because the longer number alone isn't its own buses' usual wait; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2026-12-31 |

@@ -247,7 +247,7 @@ export const UNEVEN_SHARED_LINES: Readonly<Record<string, readonly number[]>> = 
  * 2:44 PM, and one bus to Foster & Broadway keeps the line there. CIV-8070 takes it off.
  * MVTA 465 and Roaring Fork SM: no bus of theirs leaves these stops from 6 to 9 AM (the first is 10:29 AM at 17780, 9:10 AM at 660), so no count of trips is true there either.
  * The rest (Strategy, 2026-12-31) keep a range whose longer number alone isn't their own buses' usual wait: TARC 01 to Shawnee Park, weekday PM peak, "every 16–30",
- * with buses every 15 and one 30-minute wait. CapMetro 550 keeps its words because the Shared stretch line there comes more often than the buses. CIV-7277 step 3.1 takes these over.
+ * with buses every 15 and one 30-minute wait. Champaign 5 keeps its count, which holds a bus to Illinois Terminal that has no line. CapMetro 550 keeps its words because the Shared stretch line there comes more often than the buses. CIV-7277 step 3.1 takes these over.
  */
 export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2355', '2357'],
@@ -263,6 +263,7 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'london::02::1|Sunday|midday|2B Natural Science via Dundas': ['WESTPHA1', 'WESTPHA3'],
   'miami-dade-transit::24::1|Saturday|amPeak|FIU TERMINAL': ['78'],
   'mta-maryland::53::1|Sunday|late|CROMWELL BRIDGE': ['598'],
+  'mtd-champaign::5::1|Weekday|amPeak|Parkland College': ['GRN2ND:1', 'GRN4TH:1', 'GRN6TH:1', 'GRNLCST:1'],
   'nice::n16C::0|Weekday|amPeak|Hempstead': ['3513'],
   'pace-bus::301::1|Weekday|amPeak|Ardmore Ave & Roosevelt Rd': ['301w0175'],
   'psta::4::1|Weekday|evening|PSTA Complex 4A via 62nd Ave S': ['2414'],
