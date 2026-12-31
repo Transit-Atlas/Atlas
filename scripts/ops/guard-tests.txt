@@ -122,6 +122,7 @@ pipeline/__tests__/historyV2Restore-6037.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
 pipeline/__tests__/irregularRange-4731.test.ts
 pipeline/__tests__/leftOutAgencyIds-7321.test.ts
+pipeline/__tests__/listArchiveOnce-7818.test.ts
 pipeline/__tests__/liveReportRefreshWorkflow.test.ts
 pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
@@ -147,6 +148,7 @@ pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
+pipeline/__tests__/savedCardMarks-7730.test.ts
 pipeline/__tests__/searchPrune.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
 pipeline/__tests__/stopNoPlace-7785.test.ts
@@ -218,6 +220,7 @@ scripts/__tests__/keepGateReport-5461.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/lateNotSwap-5435.test.ts
 scripts/__tests__/layerBoundaries.test.ts
+scripts/__tests__/leftOutAgencies-7101.test.ts
 scripts/__tests__/linesBack-6242.test.ts
 scripts/__tests__/liveAgencyConfig.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
@@ -317,6 +320,7 @@ scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
 scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
+scripts/audit/namedCardRows.test.ts
 scripts/build/build-agency-page-summaries.test.ts
 scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts
@@ -645,5 +649,6 @@ scripts/__tests__/livePiecesByTimetable-7398.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
+scripts/__tests__/savedMarksComparison-8074.test.ts
 mcp/hostedVersion-7862.test.ts
 scripts/__tests__/versionUnread-7868.test.ts

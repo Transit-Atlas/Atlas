@@ -8,6 +8,7 @@
  * CIV-7761: public agencies' timetables are kept the same way, and a map tile file read in many parts is downloaded once.
  * CIV-6370: `/` answers how many reads it has made, counts and kinds only (public logs); the workflow prints it after the job.
  * CIV-7913: a small file asked for again within five minutes is answered from memory (askedAgain.ts).
+ * CIV-8076: with RELEASE_PIN=<file>, the live release is the one that file names once it is there (pinnedPointer).
  *
  *   npx tsx scripts/ops/cloud-job-data.ts <port> [folder]
  */
@@ -26,7 +27,7 @@ import { kindOf } from '../../shared/count-reads.mjs';
 import type { AgencyFilePointer } from '../../shared/agencyReuse.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
 import { askedAgain, BrokeOff, wantsNewest } from './askedAgain.js';
-import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey, publicName } from './cloudJobData.js';
+import { jobReadsText, keptPart, packPart, pinnedPointer, plainRange, publicDataAnswer, publicDataKey, publicName } from './cloudJobData.js';
 import { DRY_RUN_FILES, isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, statusOf, type Listed, TIMETABLES, upToWhole, why } from './releaseCopy.js';
 import { publicTimetableSlugs } from './publicTimetables.js';
 import { isTileFile, tileFiles } from './tileFiles.js';
@@ -154,6 +155,12 @@ const unlessDisk = (error: unknown): null => { if (isDiskError(error)) return nu
 createServer(async (req, res) => {
   const key = publicDataKey(req.method, req.url);
   if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), failed, tiles.counts(), { kinds, again: again.answered() }) : undefined); return; }
+  const pinned = pinnedPointer(process.env.RELEASE_PIN, key, req.url);
+  if (pinned) {
+    const { status, headers } = publicDataAnswer({ ContentLength: pinned.length, ContentType: 'application/json' });
+    res.writeHead(status, headers).end(req.method === 'HEAD' ? undefined : pinned);
+    return;
+  }
   try {
     const tilePart = req.method === 'GET' && isTileFile(key) ? plainRange(req.headers.range) : null, part = tilePart ?? packPart(key, req.headers.range);
     // Null when the disk can't take it: the answer is then streamed from R2, as for any other file.

@@ -18,6 +18,7 @@ import { departuresByPeriod } from '../shared/ownDepartures.js';
 import { computePeriodHeadways } from './headway/periods.js';
 import { departuresInWindow } from './headway/windows.js';
 import type { StopLeavingValues } from '../shared/stopLeavingValues.js';
+import type { AbsorbedStops } from './absorbedStopValues.js';
 import { leavingEdges } from './stopDeparturesToward.js';
 
 type PeriodHw = Record<string, Partial<Record<PeriodKey, number>>>;
@@ -80,8 +81,8 @@ export interface StopDataPublishContext {
   readStop: (stopId: string) => ReturnType<typeof stopReading>;
   /** CIV-7566: every bus the row's line stands for at a stop, given its own there (createSameSignDepartures). */
   sameSignAt?: (stopId: string, own: readonly number[]) => SameSignBuses;
-  /** CIV-3943: adds stop values at the stops only the row's absorbed patterns serve; takes the drawn stations. */
-  absorbedStopValues: (drawnStations: ReadonlySet<string>) => Record<string, StopLeavingValues> | null | undefined;
+  /** CIV-3943: adds stop values at the stops only the row's absorbed patterns serve; takes the drawn stations, returns its buses there. */
+  absorbedStopValues: (drawnStations: ReadonlySet<string>) => AbsorbedStops;
   /** Receives the drawn stops' every-gap grades (CIV-152) once built. */
   setPublishedStopTiers: (stopTiers: Record<string, string>) => void;
 }
@@ -107,6 +108,12 @@ export function loneInOwnTimes(lone: Record<string, number[]> | undefined, stopI
     if (held.length > 0) out[stopId] = held;
   }
   return Object.keys(out).length > 0 ? out : null;
+}
+
+/** CIV-7626: the buses in each part of the day, each from the list with the most in it; a part with none is left out. */
+function mostByPeriod(lists: ReadonlyArray<readonly number[]>): Partial<Record<PeriodKey, number>> {
+  const counts = lists.map(list => departuresByPeriod([...new Set(list)], PERIOD_KEYS));
+  return Object.fromEntries(PERIOD_KEYS.map(pk => [pk, Math.max(0, ...counts.map(c => c[pk] ?? 0))] as const).filter(([, n]) => n > 0));
 }
 
 /** A list of times as trips per period, and the wait in each period that has one; null for none. */
@@ -238,7 +245,8 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     feature.properties.stopPeriodHeadways = lonePublished.periodHw;
   }
   if (Object.keys(lonePublished.rangeLows).length > 0) feature.properties.stopPeriodRangeLows = lonePublished.rangeLows;
-  const absorbedLeaving = absorbedStopValues(new Set(onShape.map(p => childToParent.get(p.stopId) ?? p.stopId)));
+  const { branchStops, leavingValues: absorbedLeaving } = absorbedStopValues(new Set(onShape.map(p => childToParent.get(p.stopId) ?? p.stopId)));
+  if (branchStops.size > 0) feature.properties.stopBranchDepartures = Object.fromEntries([...branchStops].map(([stopId, lists]) => [stopId, mostByPeriod(lists)]));
   // #2109 (CIV-3852): the stop card's sole destination row reads the departures that go to its destination.
   const towardAt = new Map<string, readonly number[]>();
   const towardStops = ctx.stopDeparturesToward(onShape.map(p => p.stopId), stopPeriodHeadways, (stopId, departures) => towardAt.set(stopId, departures));

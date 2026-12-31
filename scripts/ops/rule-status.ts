@@ -3,10 +3,13 @@
  * CIV-7396: keeps the settled rules' Status: lines (ruleStatus.ts) true. Plain node 24 runs it.
  *
  *   node scripts/ops/rule-status.ts check [<Atlas-Internal checkout>] [--main <ref>] [--open CIV-1,CIV-2]
- *       compares every line with main; exit 1 when one is wrong. Atlas-Internal's daily job runs it. With no checkout
+ *       compares every line with main, and checks how the Scope: and Decided by: lines are written (CIV-8056: they stopped a
+ *       push of main before anyone was told); exit 1 when one is wrong. Atlas-Internal's daily job runs it. With no checkout
  *       named it reads GitHub's copy, since the shared checkout can be behind. (Closed items with unmerged work: CIV-7417.)
  *   node scripts/ops/rule-status.ts merged <before> <after> [--open CIV-1,CIV-2]
- *       after a merge: writes "on main since" for the items it finishes and pushes that to Atlas-Internal's main. An item
+ *       after a merge: writes "on main since" for the items it finishes and pushes that to Atlas-Internal's main. Where every
+ *       commit says "Visible: no" it may only prepare the rule, so the line stays "not on main yet" and names the merge
+ *       (CIV-8056); --done CIV-1 says the rule is whole. An item
  *       in --open merged with something left, so its lines are named for a person to settle; check --open passes over them.
  *
  * Output can be public: it names files, lines and item numbers, never a rule's title.
@@ -18,7 +21,8 @@ import { join, resolve } from 'node:path';
 import { atlasInternalDir } from '../lib/atlasInternal.ts';
 import { arg } from '../lib/cliArg.ts';
 import { ranDirectly } from '../lib/ranDirectly.ts';
-import { disagreements, itemsFinished, markMerged, statusLines, statusProblems, type Merged } from './ruleStatus.ts';
+import { decidedByProblems, ruleScopeProblems } from './ruleScopeCheck.mjs';
+import { disagreements, itemsFinished, markMerged, readStatus, saysNothingVisible, statusLines, statusProblems, type Merged } from './ruleStatus.ts';
 
 const DIR = 'docs/product/decisions';
 const gitIn = (cwd: string) => (...args: string[]): string => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -35,10 +39,11 @@ function stepsOnMain(atlas: Git, range: string[]): Array<Merged & { at: number }
     const [sha, time, parents, subject] = l.split('\t');
     const second = parents.split(' ')[1];
     const inside = second ? [`${sha}^1..${second}`] : ['-1', sha];
+    const bodies = atlas('log', '--no-merges', '--format=%B%x00', ...inside).split('\0').map(b => b.trim()).filter(Boolean);
     const partOf = [...atlas('log', '--format=%B', ...inside).matchAll(/^Part of:\s*(.+)$/gim)].flatMap(m => m[1].match(/\bCIV-\d+\b/g) ?? []);
     const changed = lines(atlas('diff', '--name-only', `${sha}^1`, sha));
     return {
-      items: itemsFinished(subject, lines(atlas('log', '--no-merges', '--format=%s', ...inside)), partOf), date: day(+time), sha: sha.slice(0, 10), at: +time,
+      items: itemsFinished(subject, lines(atlas('log', '--no-merges', '--format=%s', ...inside)), partOf), date: day(+time), sha: sha.slice(0, 10), at: +time, quiet: saysNothingVisible(bodies),
       storedData: changed.some(f => /^(pipeline|config\/agencies)\//.test(f) && !/(^|\/)__tests__\/|\.test\.ts$/.test(f)),
     };
   });
@@ -99,21 +104,26 @@ function inFreshCopy<T>(internalDir: string, work: (dir: string) => T): T {
   }
 }
 
-/** Writes the merged items' lines and pushes them to Atlas-Internal's main. Returns how many lines changed. */
-function writeMerged(dir: string, steps: readonly Merged[]): number {
+/** Writes the merged items' lines and pushes them to Atlas-Internal's main. Returns the lines now saying "on main", and those left open after a quiet merge. */
+function writeMerged(dir: string, steps: readonly Merged[]): { n: number; quiet: string[] } {
   const here = gitIn(dir);
   for (let attempt = 1; ; attempt++) {
-    let changed = 0;
+    let n = 0;
+    const quiet: string[] = [];
     for (const { file, text } of decisionFiles(dir)) {
       const next = steps.reduce(markMerged, text);
       if (next === text) continue;
       const old = text.split('\n');
-      changed += next.split('\n').filter((l, i) => l !== old[i]).length;
+      next.split('\n').forEach((l, i) => {
+        if (l === old[i]) return;
+        const s = readStatus(l, i + 1)!;
+        if (s.state === 'open') quiet.push(`${s.item} at ${file}:${s.line}`); else n++;
+      });
       writeFileSync(join(dir, DIR, file), next);
     }
-    if (!changed) return 0;
+    if (!n && !quiet.length) return { n, quiet };
     here('commit', '-q', '-a', '-m', `Status lines after a merge into Atlas main: ${[...new Set(steps.flatMap(s => s.items))].join(', ')}`);
-    try { here('push', '-q', 'origin', 'HEAD:main'); return changed; } catch (error) {
+    try { here('push', '-q', 'origin', 'HEAD:main'); return { n, quiet }; } catch (error) {
       if (attempt === 3) throw error;
       // Another chat pushed first: start again from its version.
       here('fetch', '-q', 'origin', 'main');
@@ -129,21 +139,23 @@ const heldLines = (dir: string, held: readonly string[]): string[] => decisionFi
 if (ranDirectly(import.meta.url)) {
   const [what, a, b] = process.argv.slice(2);
   const atlasDir = resolve(import.meta.dirname, '../..');
-  const open = (arg('--open') ?? '').split(',').filter(Boolean);
+  const ids = (name: string) => (arg(name) ?? '').split(',').filter(Boolean);
+  const open = ids('--open'), done = ids('--done');
   if (what === 'merged' && a && b) {
     const all = stepsOnMain(gitIn(process.cwd()), [`${a}..${b}`]);
-    const steps = all.map(s => ({ ...s, items: s.items.filter(i => !open.includes(i)) }));
-    const { n, held } = inFreshCopy(atlasInternalDir(), dir => ({ n: writeMerged(dir, steps), held: heldLines(dir, all.flatMap(s => s.items.filter(i => open.includes(i)))) }));
+    const steps = all.map(s => s.items.filter(i => !open.includes(i)).map(i => ({ ...s, items: [i], quiet: s.quiet && !done.includes(i) }))).flat();
+    const { n, quiet, held } = inFreshCopy(atlasInternalDir(), dir => ({ ...writeMerged(dir, steps), held: heldLines(dir, all.flatMap(s => s.items.filter(i => open.includes(i)))) }));
     if (n) console.log(`Settled rules: ${n} Status line${n === 1 ? '' : 's'} now ${n === 1 ? 'says' : 'say'} "on main".`);
-    if (held.length) console.log(`Settled rules: merged but still open, so not changed: ${held.join(', ')}. If the rule itself is on main, run "node scripts/ops/rule-status.ts merged ${a} ${b}"; if not, name in brackets what is left.`);
-    if (!n && !held.length) console.log('Settled rules: no Status line waits for these items.');
+    if (quiet.length) console.log(`Settled rules: merged with nothing changed on screen, so still "not on main yet": ${quiet.join(', ')}. If the rule is whole, run "node scripts/ops/rule-status.ts merged ${a} ${b} --done <CIV-id>".`);
+    if (held.length) console.log(`Settled rules: merged but still open, so not changed: ${held.join(', ')}. If the rule itself is on main, run "node scripts/ops/rule-status.ts merged ${a} ${b} --done <CIV-id>"; if not, name in brackets what is left.`);
+    if (!n && !quiet.length && !held.length) console.log('Settled rules: no Status line waits for these items.');
   } else if (what === 'check') {
-    const compare = (dir: string) => wrongStatusLines(atlasDir, dir, arg('--main') ?? 'main', open);
+    const compare = (dir: string) => [...ruleScopeProblems(dir).problems, ...decidedByProblems(dir), ...wrongStatusLines(atlasDir, dir, arg('--main') ?? 'main', open)];
     const wrong = a && !a.startsWith('--') ? compare(resolve(a)) : inFreshCopy(atlasInternalDir(), compare);
-    console.log(wrong.length ? `Settled rules' Status lines to correct (${wrong.length}):\n${wrong.map(w => `  - ${w}`).join('\n')}` : "Every settled rule's Status: line matches main.");
+    console.log(wrong.length ? `Settled rules' lines to correct (${wrong.length}):\n${wrong.map(w => `  - ${w}`).join('\n')}` : "Every settled rule's Status: line matches main, and its Scope: and Decided by: lines are right.");
     process.exitCode = wrong.length ? 1 : 0;
   } else {
-    console.error('Usage: rule-status.ts check [<Atlas-Internal>] [--main <ref>] | merged <before> <after> [--open <ids>]');
+    console.error('Usage: rule-status.ts check [<Atlas-Internal>] [--main <ref>] | merged <before> <after> [--open <ids>] [--done <ids>]');
     process.exitCode = 2;
   }
 }

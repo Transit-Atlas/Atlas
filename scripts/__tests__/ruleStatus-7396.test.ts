@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { disagreements, itemsFinished, markMerged, readStatus, statusProblems } from '../ops/ruleStatus';
+import { disagreements, itemsFinished, markMerged, readStatus, saysNothingVisible, statusProblems } from '../ops/ruleStatus';
 
 const SHA = 'a2ff7eee5b';
 describe('a Status: line', () => {
@@ -44,6 +44,19 @@ describe('a Status: line', () => {
   it('counts an item as finished by its own merge or commits, not by a mention or a "Part of:"', () => {
     expect(itemsFinished('Merge a/b (CIV-1: x)', ['CIV-2: y', 'Words for CIV-3'], ['CIV-2'])).toEqual(['CIV-1']);
     expect(itemsFinished('Merge a/b (CIV-1: x)', ['CIV-1: part'], ['CIV-1'])).toEqual([]);
+  });
+
+  it('stays open after a merge that changed nothing on screen, and names that merge once (CIV-8056)', () => {
+    expect(saysNothingVisible(['CIV-1: a\n\nVisible: no - moved code', 'CIV-1: b\n\nVisible: no - code moved back'])).toBe(true);
+    for (const last of ['CIV-1: b\n\nVisible: yes', 'CIV-1: b']) expect(saysNothingVisible(['CIV-1: a\n\nVisible: no - moved code', last]), last).toBe(false);
+    expect(saysNothingVisible([])).toBe(false);
+    const merged = (sha: string, quiet: boolean) => ({ items: ['CIV-1'], date: '2026-12-30', sha, storedData: false, quiet });
+    const note = (sha: string) => `merged ${sha} with nothing changed on screen`;
+    const once = markMerged('  - Status: CIV-1 not on main yet (rows).\n- Status: CIV-2 not on main yet; built as part of CIV-1.', merged(SHA, true));
+    expect(once.split('\n')).toEqual([`  - Status: CIV-1 not on main yet (rows; ${note(SHA)}).`, `- Status: CIV-2 not on main yet (${note(SHA)}); built as part of CIV-1.`]);
+    expect(once.split('\n').map(l => readStatus(l)?.state)).toEqual(['open', 'open']);
+    expect(markMerged(once, merged('0123456789', true))).toBe(once.replaceAll(SHA, '0123456789'));
+    expect(markMerged(once, merged('0123456789', false)).split('\n')[0]).toBe('  - Status: CIV-1 on main since 2026-12-30 (0123456789).');
   });
 
   it('must say the same in the log and the rule', () => {
@@ -146,5 +159,32 @@ describe('against a real main', { timeout: 60_000 }, () => {
     expect(readFileSync(join(dir, 'internal', LOG), 'utf8')).toContain(`\n- Status: CIV-7034 on main since 2026-12-20 (${sha}).\n`);
     expect(readFileSync(join(dir, 'internal', RULES), 'utf8')).toContain(`\n  - Status: CIV-7034 on main since 2026-12-20 (${sha}).\n`);
     expect(await wrong([])).toEqual([]);
+  });
+
+  // CIV-8056: on December 30, 2026 a merge that only moved CIV-7605's functions to their own files made its rule read "on main".
+  it('leaves an item open when its merge only prepares the rule, until someone says the rule is whole', async () => {
+    git('internal', 'push', '-q', 'origin', 'main');
+    const before = git('atlas', 'rev-parse', 'HEAD');
+    const sha = mergeItem('CIV-1', 'shared/moved.ts', 'Visible: no - moved code only, nothing reads differently');
+    clock += 60;
+    const out = run('merged', before, sha).out;
+    expect(out).toContain('so still "not on main yet": CIV-1 at 2026-12.md:2, CIV-1 at rules-map.md:3.');
+    expect(out).not.toContain('now say');
+    git('internal', 'pull', '-q', 'origin', 'main');
+    expect(readFileSync(join(dir, 'internal', LOG), 'utf8')).toContain(`- Status: CIV-1 not on main yet (merged ${sha} with nothing changed on screen).\n- Status: CIV-2 not on main yet.`);
+    expect(await check()).toEqual([]);
+
+    expect(run('merged', before, sha, '--done', 'CIV-1').out).toContain('2 Status lines now say "on main"');
+    git('internal', 'pull', '-q', 'origin', 'main');
+    expect(readFileSync(join(dir, 'internal', LOG), 'utf8')).toContain(`- Status: CIV-1 on main since 2026-12-20 (${sha}).`);
+  });
+
+  it('the check after a merge also names a badly written Scope: or Decided by: line (CIV-8056)', () => {
+    // No open line, so the script has nothing to look up in this repo's own history.
+    put('internal', LOG, '### 2026-12-31 — One (CIV-1)\n- Status: CIV-1 dropped 2026-12-31: not needed.\n', 'log');
+    put('internal', RULES, '- **One**\n  - What: x\n  - Status: CIV-1 dropped 2026-12-31: not needed.\n', 'rule');
+    const out = run('check', join(dir, 'internal')).out;
+    expect(out).toMatch(/rules-map\.md:1 .*Scope/);
+    expect(out).toMatch(/2026-12\.md:1 .*Decided by/);
   });
 });

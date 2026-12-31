@@ -8,6 +8,9 @@ import type { StopLeavingValues } from '../shared/stopLeavingValues.js';
 
 import type { UnevenStops } from '../shared/unevenStops.js';
 import { unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
+/** The row's own buses at each stop only its absorbed patterns serve (CIV-7626), and the card's figures there without the ones that end (CIV-7591). */
+export interface AbsorbedStops { branchStops: Map<string, number[][]>; leavingValues?: Record<string, StopLeavingValues> | null }
+
 /** CIV-3943: what a row's absorbed-stop values read (moved from process-core so it stays under its size cap). */
 export interface AbsorbedStopContext {
   feature: GeoJsonFeature;
@@ -18,6 +21,10 @@ export interface AbsorbedStopContext {
   featureShapeId: Map<GeoJsonFeature, string>;
   stopDepsByShapeRoute: Map<string, Map<string, number[]>>;
   departuresOf: WeakMap<Map<string, number[]>, Map<string, number[]>>;
+  /** The row's own destination's buses at each stop, as its drawn stops are counted. */
+  headsignMap?: Map<string, number[]> | null;
+  /** The stops each of those lists leaves from, a trip's arrival at its own last stop left out (#2271). */
+  leavesFromOf: WeakMap<Map<string, number[]>, Set<string>>;
   endingsOf: WeakMap<Map<string, number[]>, EndingArrivals>;
   childToParent: Map<string, string>;
   ownCoverageStopsOf: Map<GeoJsonFeature, string[]>;
@@ -33,17 +40,25 @@ export interface AbsorbedStopContext {
  * from those patterns' own departures: TTC 305 weekday draws shp-305-01, and shp-305-03's 10 trips on to Broadview at
  * Langley (1759) gave that stop no 305 row. Only the stop value fields: the drawn stop list (stopOrder), which the trip
  * counts, piece names and corridors read, and every row figure stay on the drawn shape.
- * CIV-7591: returns the stop card's figures at those stops without the buses that end there (Winnipeg F6 to South St. Vital at 50827:
+ * Returns the row's own buses leaving each stop it gave a value (CIV-7626), as two lists: its destination's, and its patterns' own, whose
+ * typical weekday or sign can differ (TransLink 640 to Scott Rd at 4967). Both are empty where every bus ends there.
+ * CIV-7591: and the stop card's figures at those stops without the buses that end there (Winnipeg F6 to South St. Vital at 50827:
  * every bus ends there, and the card said "every 12 min").
  */
 export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
   const {
-    feature, day, shortName, isMapless, absorbedShapesOf, featureShapeId, stopDepsByShapeRoute, departuresOf, endingsOf, childToParent,
-    ownCoverageStopsOf, shortTurnStopsOf, computeStopValues,
+    feature, day, shortName, isMapless, absorbedShapesOf, featureShapeId, stopDepsByShapeRoute, departuresOf, leavesFromOf, endingsOf, childToParent,
+    ownCoverageStopsOf, shortTurnStopsOf, computeStopValues, headsignMap,
   } = ctx;
-  return (drawnStations: ReadonlySet<string>): Record<string, StopLeavingValues> | null | undefined => {
+  const signTwin = headsignMap ? departuresOf.get(headsignMap) : undefined;
+  return (drawnStations: ReadonlySet<string>): AbsorbedStops => {
+    const added = new Map<string, number[][]>();
+    const ownLeaving = new Map<string, number[]>();
+    const count = (stopId: string, twin: Map<string, number[]> | undefined, times: readonly number[]) => {
+      if (!twin || leavesFromOf.get(twin)?.has(stopId)) ownLeaving.set(stopId, [...(ownLeaving.get(stopId) ?? []), ...times]);
+    };
     const absorbed = isMapless ? undefined : absorbedShapesOf.get(feature);
-    if (!absorbed?.shapes.length) return;
+    if (!absorbed?.shapes.length) return { branchStops: added };
     // A pattern's trips signed for the row's own destination only (the headsigns its slot took it under): another
     // row's trips that run the same shape go elsewhere and are not this row's buses (CIV-918; Brampton 15's
     // "BRAMALEA/INSPIRE" trips on a shape "BRAMALEA NORTH" absorbs). A pattern with no headsign reads the whole shape.
@@ -67,13 +82,14 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
             if (pass && ratedStops.has(stopId)) continue;
             const boards = twin ? twin.get(stopId) ?? [] : times;
             departures.set(stopId, [...(departures.get(stopId) ?? []), ...boards]);
+            count(stopId, twin, boards);
             addLeaving(twin, stopId, boards);
           }
         }
       }
       if (!pass) for (const stopId of departures.keys()) ratedStops.add(stopId);
     }
-    if (departures.size === 0) return;
+    if (departures.size === 0) return { branchStops: added };
     // The drawn pattern's own trips at those stops count too: a stop it serves but that isn't in its drawn station set
     // (off the drawn line) read only the absorbed patterns' trips, an undercount where both serve it (IndyGo 10).
     const drawnShape = featureShapeId.get(feature);
@@ -84,6 +100,7 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
         const own = twin ? twin.get(stopId) : drawnMap.get(stopId);
         if (!own?.length) continue;
         departures.set(stopId, [...departures.get(stopId)!, ...own]);
+        count(stopId, twin, own);
         addLeaving(twin, stopId, own);
       }
     }
@@ -92,7 +109,6 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
     const stopHw = { ...(feature.properties.stopHeadways as Record<string, number> | undefined) };
     const periodHw = { ...(feature.properties.stopPeriodHeadways as Record<string, Partial<Record<PeriodKey, number>>> | undefined) };
     const coverageHw = { ...(feature.properties.stopPeriodCoverageHeadways as Record<string, HeadwayByPeriod> | undefined) };
-    const added: string[] = [];
     for (const stopId of [...departures.keys()].sort()) {
       // A stop the row already gives a value (a remapped platform of a drawn station, CIV-226) keeps its own.
       if ((departures.get(stopId)?.length ?? 0) === 0 || stopId in stopHw || stopId in coverageHw) continue;
@@ -101,19 +117,19 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
       if (periods && Object.keys(periods).length > 0) periodHw[stopId] = periods;
       coverageHw[stopId] = values.allStopPeriodCoverageHw[stopId];
       if (!ratedStops.has(stopId)) shortTurnStopsOf.set(feature, (shortTurnStopsOf.get(feature) ?? new Set<string>()).add(stopId));
-      added.push(stopId);
+      added.set(stopId, [signTwin && leavesFromOf.get(signTwin)?.has(stopId) ? signTwin.get(stopId) ?? [] : [], ownLeaving.get(stopId) ?? []]);
     }
-    if (added.length === 0) return;
+    if (added.size === 0) return { branchStops: added };
     ownCoverageStopsOf.set(feature, Object.keys((feature.properties.stopPeriodCoverageHeadways as Record<string, unknown> | undefined) ?? {}));
     // A night-only line publishes no all-day stop values (CIV-3920): it gets none here either unless it absorbed one.
     if (Object.keys(stopHw).length > 0 || feature.properties.stopHeadways !== undefined) feature.properties.stopHeadways = stopHw;
     if (Object.keys(periodHw).length > 0) feature.properties.stopPeriodHeadways = periodHw;
     feature.properties.stopPeriodCoverageHeadways = coverageHw;
-    const ended = added.filter(id => leaving.get(id)!.length < departures.get(id)!.length);
+    const ended = [...added.keys()].filter(id => leaving.get(id)!.length < departures.get(id)!.length);
     // CIV-7566: the number here comes from these buses, not the row's own (Brampton 1 to Queen East at 7520, all signed 1A). Only those people can board count.
     const markUneven = (left: Record<string, StopLeavingValues> | null | undefined) => {
       const uneven = { ...(feature.properties.stopUneven as UnevenStops | undefined) };
-      for (const stopId of added) {
+      for (const stopId of added.keys()) {
         const own = [...leaving.get(stopId)!].sort((a, b) => a - b), numbers = [values.allStopPeriodHw[stopId], left?.[stopId]?.periods];
         const [every, endingHere, otherSigns, afterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
         const marks = Object.entries(unevenPeriods(own, numbers, every, endingHere, otherSigns, afterMidnight)).filter(([pk]) => numbers.some(n => n?.[pk as PeriodKey] != null));
@@ -121,14 +137,14 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
       }
       if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;
     };
-    if (ended.length === 0) { markUneven(null); return; }
+    if (ended.length === 0) { markUneven(null); return { branchStops: added }; }
     const left = new Map(ended.map(id => [id, leaving.get(id)!.sort((a, b) => a - b)])), without = computeStopValues(left, left, null);
     const figures = (v: typeof values) => ({ stopHw: v.allStopHw, periodHw: v.allStopPeriodHw, rangeLows: {}, coverage: v.allStopPeriodCoverageHw });
     const out = leavingStopValues(ended, departures, id => left.get(id), { with: figures(values), without: figures(without) });
     // These stops have no count of the row's own buses, so only the parts of the day when some end there gain one.
     for (const v of Object.values(out ?? {})) for (const field of [v.trips, v.own ?? {}]) for (const pk of Object.keys(field) as PeriodKey[]) if (!v.edges?.[pk]) delete field[pk];
     markUneven(out);
-    return out;
+    return { branchStops: added, leavingValues: out };
   };
 }
 
@@ -161,7 +177,7 @@ export function dropShortTurnStopsOthersServe(features: readonly GeoJsonFeature[
     const key = `${p.routeShortName ?? p.routeId}::${p.day}`;
     for (const stopId of stops) {
       if (!valued.get(`${key}::${stopId}`)?.size) continue;
-      for (const field of ['stopHeadways', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways', 'stopLeavingValues', 'stopUneven'] as const) {
+      for (const field of ['stopHeadways', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways', 'stopBranchDepartures', 'stopLeavingValues', 'stopUneven'] as const) {
         const map = p[field] as Record<string, unknown> | undefined;
         if (map && stopId in map) delete map[stopId];
       }

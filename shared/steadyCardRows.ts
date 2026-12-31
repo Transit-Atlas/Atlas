@@ -8,6 +8,10 @@
  * per route-day, from the card's own model; the card shows it and the map filter reads it (tiles: srv_ keys). Both the
  * pipeline's tile build and the app's loader run it through normalizeRouteFilterFeatures, so they cannot disagree.
  * CIV-4269: the same pass marks the lines the map draws faded (partPeriodLineByPeriod, tiles: ppl_; stampPartPeriodLines).
+ *
+ * CIV-7730: the release build saves both kinds of mark in the agency's file (pipeline/saveCardMarks.ts), so a browser no longer
+ * works them out on every visit (TTC took 2 seconds). Saved marks win until the next refresh, so a card and its map line always
+ * come from one build (Strategy, 2026-12-27).
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { PERIOD_KEYS, type PeriodKey } from './config';
@@ -61,18 +65,33 @@ export function startStopCardRows(features: readonly ShapeProperties[], period: 
 type Feature = { geometry?: { type?: string } | null; properties?: Record<string, unknown> | null };
 
 /**
+ * The version of the saved marks. Raise it when a change removes a steady number or makes one longer: the old number would
+ * overstate service, and a new version makes every reader work the marks out again until the next refresh, except the map tiles,
+ * which keep the old ones until then. Any other difference waits for the refresh. The all-agency dry run fails when this was
+ * needed and not done (scripts/audit/savedMarksCheck.ts).
+ */
+export const CARD_MARKS_VERSION = 1;
+
+/** Drops the note that a file's marks were saved, so this code works them out itself: for the build, and audits of the code. */
+export function forgetSavedMarks(features: readonly Feature[]): void {
+  for (const f of features) if (f.properties) delete f.properties.cardMarksVersion;
+}
+
+/**
  * Stamps steadyRowHeadwayByPeriod on every line that is a card row of its own reading "Irregular" with a steady figure,
  * per route-day and period; clears it everywhere else first, so running it twice gives the same result.
  * CIV-4269: also stamps partPeriodLineByPeriod (stampPartPeriodLines), cleared and rebuilt the same way.
+ * CIV-7730: a route-day whose lines all carry this code's CARD_MARKS_VERSION keeps its saved marks, none included.
  */
 export function stampSteadyRowHeadways(features: readonly Feature[]): void {
   const groups = new Map<string, ShapeProperties[]>();
   for (const f of features) {
     const p = f.properties;
     if (!p) continue;
-    delete p.steadyRowHeadwayByPeriod;
-    delete p.partPeriodLineByPeriod;
-    if (f.geometry?.type !== 'LineString' || p.stopId != null || p.routeId == null || p.routeFilterHeadwayByPeriod == null) continue;
+    if (f.geometry?.type !== 'LineString' || p.stopId != null || p.routeId == null || p.routeFilterHeadwayByPeriod == null) {
+      clearMarks(p);
+      continue;
+    }
     const row = p as unknown as ShapeProperties;
     const k = `${routeGroupKey(row.routeShortName ?? null, row.routeId)}|${row.day ?? ''}`;
     const group = groups.get(k);
@@ -80,6 +99,8 @@ export function stampSteadyRowHeadways(features: readonly Feature[]): void {
     else groups.set(k, [row]);
   }
   for (const rows of groups.values()) {
+    if (rows.every(r => r.cardMarksVersion === CARD_MARKS_VERSION)) continue;
+    for (const r of rows) clearMarks(r);
     if (rows.some(r => r.rowSteadyByPeriod)) {
       const routeValue = rows[0].routeFilterHeadwayByPeriod;
       for (const period of PERIOD_KEYS) {
@@ -91,6 +112,12 @@ export function stampSteadyRowHeadways(features: readonly Feature[]): void {
     }
     stampPartPeriodLines(rows);
   }
+}
+
+function clearMarks(p: Pick<ShapeProperties, 'steadyRowHeadwayByPeriod' | 'partPeriodLineByPeriod' | 'cardMarksVersion'>): void {
+  delete p.steadyRowHeadwayByPeriod;
+  delete p.partPeriodLineByPeriod;
+  delete p.cardMarksVersion;
 }
 
 /**

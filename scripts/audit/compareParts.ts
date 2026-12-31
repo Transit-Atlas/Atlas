@@ -20,6 +20,8 @@ export interface AgencyCompared<D> {
   stopCardRows: number;
   stopCardFailed: boolean;
   overlayFailed: boolean;
+  /** Saved steady numbers this change's code removes or makes longer (CIV-7730). */
+  overstated: string[];
 }
 
 /** Each part's agencies: the largest first, each to the part with the least to read so far. */
