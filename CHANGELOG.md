@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Stop cards no longer leave out early buses**: at some SEPTA 113 stops the card said “Runs only from 5–6 AM” though buses leave from 2:20, because it gave the whole route’s hours. Those lines now give the stop’s own trips and hours.
+- **Stop card lines no longer borrow another destination's buses**: “every 36 min, then every 10 from 6:03 PM” or “every 25–40 min” now shows only where that line's own buses run that way (NJ Transit 113 and 107).
 - **The Night Service page draws a route only where its night buses run**: some routes were drawn at full length when part of the line has none for hours (CTA 79 past Lawndale). Their card says “Overnight service on part of the route”.
 - **Asked about right now, Atlas Studio no longer takes a stop with only a few of a route's buses for the whole direction**: Boston's SL3 read “first bus toward South Station at 1:02 AM”, though it runs all day.
 - **An agency’s page no longer says there’s no newer schedule when Atlas couldn’t check**: Savannah’s said so though its new schedule had started, because the agency’s website turned our download away.

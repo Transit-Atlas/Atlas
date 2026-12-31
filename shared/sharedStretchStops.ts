@@ -38,7 +38,8 @@ export function sharedStretchStopsTop(
     for (const route of buildStopRoutes({ siblingIdsByAgency: { [key]: new Set([stopId]) }, routesByAgency: { [key]: new Set([first.routeId]) }, layers: { [key]: layer }, day: first.day ?? 'Weekday', period })) {
       if (route.noNumber) continue;
       const branches = route.branches.filter(b => b.directionId == null || Number(b.directionId) === Number(group.dirId));
-      const v = branches.length ? stopRouteLineHeadway(branches, period) : null;
+      // CIV-7605: a stop card line left out by name still counts here, so the route card stays as it is.
+      const v = branches.length ? stopRouteLineHeadway(branches.map(b => ({ ...b, sharedNumberLeftOut: undefined })), period) : null;
       if (v != null) values.push(v);
     }
   }

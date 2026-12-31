@@ -88,6 +88,7 @@ export function annotateRowEstimated(p: Props, estimatedDeps: EstimatedDeps, gro
       const takenEst = taken ? estimatedAmong(minutes, edgeClockMinutes(taken)) : [];
       if (takenEst.length > 0) (entry.est ??= {})[pk] = takenEst;
       markEdge(entry.ownEdge?.[pk], minutes);
+      for (const { instead } of entry.offPace?.[pk] ?? []) if (instead?.t === 'tail') markEdge(instead, minutes);
     }
   }
 }

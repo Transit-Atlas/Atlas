@@ -56,3 +56,20 @@ export function variantOwnTripsRow(p: ShapeProperties, period: TimePeriod, sibli
   return period !== 'all' && period !== 'overnight' && p.stretchRole === 'variant'
     && !fewOwnTripsAtStop(p, period, siblingIds) && keptByOwnTripsAtStop(p, period as PeriodKey, siblingIds);
 }
+
+/**
+ * CIV-4832 B (Ryan, 2026-12-09, picked 1: "Stop card rows read their own buses at that stop, with a number only when 3 or
+ * more buses come there"): the row's number from its own destination's buses at the stop in the period (stopOwnDepartures,
+ * stopOwnPeriodHeadways); undefined where the data has no own count at the stop (older data keeps the route row's figure).
+ * The minimum is the settled one (MIN_SCHEDULE_DEPARTURES: "A value needs 3 departures", #571, CIV-321), as Ryan's words say;
+ * the route card's CIV-2232 4-trip minimum for waits over an hour is not applied here (not in his pick).
+ */
+export function stopOwnTripsFigure(p: ShapeProperties, stopId: string, period: TimePeriod): number | null | undefined {
+  if (period === 'all' || period === 'overnight') return undefined;
+  const counts = p.stopOwnDepartures?.[stopId];
+  if (counts == null) return undefined;
+  const key = period as PeriodKey;
+  const trips = counts[key] ?? 0;
+  const hw = p.stopOwnPeriodHeadways?.[stopId]?.[key];
+  return trips < MIN_SCHEDULE_DEPARTURES || typeof hw !== 'number' ? null : hw;
+}

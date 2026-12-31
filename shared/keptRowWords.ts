@@ -116,6 +116,15 @@ function stopRowTrips(feature: ShapeProperties, period: TimePeriod, noNumberWord
   const loneHere = (loneMinutes ?? []).filter(mins => isHourInPeriod(Math.floor(mins / 60), period));
   if (!atStop && ownTripsAtStop != null && loneHere.length > 0 && loneHere.length === ownTripsAtStop + lone) return tripsByHour(withLoneTrips({}, loneHere), period, noNumberWord);
   if (!atStop) return tripsByHour(withLoneTrips(byHourAtMapStop(feature), loneMinutes), period, noNumberWord, ownTripsAtStop != null ? ownTripsAtStop + lone : undefined);
+  return tripsAtStop(atStop, period, noNumberWord, lone, loneMinutes);
+}
+
+/** A stop's trips in a period (first, last, count) in words: one run of hours, from the first trip's to the last's. */
+export function tripsAtStopWords(atStop: readonly [number, number, number], period: TimePeriod, noNumberWord: string): string {
+  return tripsAtStop(atStop, period, noNumberWord, 0, undefined).words;
+}
+
+function tripsAtStop(atStop: readonly [number, number, number], period: TimePeriod, noNumberWord: string, lone: number, loneMinutes: readonly number[] | undefined): TripWords {
   const bounds = TIME_PERIODS.find(p => p.key === period);
   if (period === 'all' || !bounds) return { words: noNumberWord };
   const trips = atStop[2] + lone;

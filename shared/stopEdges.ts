@@ -23,14 +23,17 @@ export type StopPeriodEdge = [number, number, number];
  * stop's (ownEdgesAtStop), so the stop card words it the same way.
  */
 /**
- * CIV-7588: a slowdown ("every 17 min until 4:58 PM, then every 33 min") this stop's own buses don't run, and what the line reads
- * instead; none given: the no-number words.
+ * CIV-7588, CIV-7605: a change of pace this stop's own buses don't run, and what the line reads instead; none given: the no-number words.
+ * A slowdown ("every 17 min until 4:58 PM, then every 33 min") has `until` and `then`, a slow start ("every 36 min, then every 10 from
+ * 6:03 PM") `from` and `before`; `late` where the first bus here comes too late for a number alone (CIV-7605).
  */
-export type StopOffPace = { until: number; every: number; then: number; instead?: PieceTreatment };
+export type StopOffPace = PaceChange & { instead?: PieceTreatment; late?: true };
+/** What an edge says of a change of pace, without its named long wait or its worked-out times. */
+export type PaceChange = Pick<PeriodEdge, 'until' | 'every' | 'then' | 'from' | 'before' | 'early'>;
 
-/** The entry for the slowdown an edge names, among those the stop's buses don't run. */
-export function sameSlowdown(a: StopOffPace, edge: Pick<PeriodEdge, 'until' | 'every' | 'then'>): boolean {
-  return a.until === edge.until && a.every === edge.every && a.then === edge.then;
+/** Whether two edges name the same change of pace. */
+export function samePace(a: PaceChange, b: PaceChange): boolean {
+  return a.every === b.every && a.until === b.until && a.then === b.then && a.from === b.from && a.before === b.before;
 }
 
 /** A wait fits "every N" within the usual grace, whichever of the two is more. */
@@ -49,17 +52,20 @@ export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & {
    * (Oakville 11 at stop 342, weekday Evening: "every 60" where the last bus is 9:23 PM).
    */
   same?: PeriodKey[];
-  /** CIV-7588: per period, the slowdowns this destination's own buses don't run here. */
+  /** CIV-7588: per period, the changes of pace this destination's own buses don't run here. */
   offPace?: Partial<Record<PeriodKey, StopOffPace[]>>;
   /**
-   * CIV-7588: with offPace, the longest wait here in minutes, of this destination's buses and of the whole direction's. The first counts
-   * from the period's start to its end, so a bus that comes once has the whole period; the second is between buses. A number that takes
-   * the slowdown's place shows only where these waits fit it.
+   * CIV-7588: with offPace, the longest wait here in minutes, of this destination's buses and of the whole direction's. Both count
+   * from the period's start to its end, so a bus that comes once has the whole period. A number that takes the slowdown's place shows
+   * only where these waits fit it.
    */
   offPaceWaits?: Partial<Record<PeriodKey, [own: number, all: number]>>;
-  /** CIV-7588: the periods where the Shared stretch line's slowdown doesn't hold for the direction's buses here, each with their longest wait (minutes). */
+  /** CIV-7588: the periods where the Shared stretch line's change of pace doesn't hold for the direction's buses here, each with their longest wait (minutes). */
   sharedOffPace?: Partial<Record<PeriodKey, number>>;
+  /** CIV-7605: in those periods and offPace's, every bus of the direction leaving here (first, last, count) and the destinations they go to, so the card can tell a bus that has no line. */
+  sharedTrips?: Partial<Record<PeriodKey, SharedTrips>>;
 };
+export interface SharedTrips { at: [first: number, last: number, count: number]; signs: string[] }
 
 /** CIV-7593: a bus that leaves a stop: its minute (GTFS), its trip and where it goes. CIV-7277's list has the same names. */
 export interface LeavingBus { minute: number; trip: string; destination: string }

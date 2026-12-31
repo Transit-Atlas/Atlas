@@ -78,6 +78,32 @@ describe('a row that keeps its wait (CIV-7593)', () => {
   });
 });
 
+describe('a row that lost its number just before (CIV-7605)', () => {
+  /** NJ Transit 73 to East Orange at 27295, weekday midday: one bus, 12:27 PM, where the row's hours are read an hour later on its path. */
+  const tripsText = (more: object, minutes = [747]) => {
+    const p = { headsign: 'EAST ORANGE', stopFewBuses: { a: { midday: minutes.map(minute => ({ trip: `t${minute}`, minute, destination: 'X' })) } }, stopOwnDepartures: { a: { midday: minutes.length } } } as unknown as ShapeProperties;
+    const branches = new Map([['X', { dirKey: 'r|0', headsign: 'EAST ORANGE', rowHeadway: null, ownTripsAtStop: true, tripsText: '1 trip from 1–2 PM', ...more } as unknown as StopBranch & { dirKey: string; headsign: string | null }]]);
+    dropWaitsOfFewBuses(new Map([['r', { agencySlug: 's', branches }]]), {
+      layers: { s: { type: 'FeatureCollection', features: [] } }, siblingIdsByAgency: { s: new Set(['a']) }, directionFeaturesByKey: new Map([['r|0', [p]]]), lone: new Map(), period: 'midday',
+    });
+    return branches.get('X')!;
+  };
+  it("gives its bus's own hour, and keeps what the route's line compares with", () => {
+    const row = tripsText({ waitLeftOut: true, numberLeftOut: 63 });
+    expect([plain(row.tripsText), row.numberLeftOut, row.lineRow]).toEqual(['1 trip from 12–1 PM', 63, undefined]);
+  });
+  it('so does a row whose buses start late, or whose change of pace is another line\'s', () => {
+    expect([{ startsLate: true }, { offPace: [] }].map(x => plain(tripsText(x).tripsText))).toEqual(['1 trip from 12–1 PM', '1 trip from 12–1 PM']);
+  });
+  it('two buses hours apart keep an hour each (NJ Transit 107 at 2217, weekday midday)', () => {
+    expect(plain(tripsText({ startsLate: true }, [550, 710]).tripsText)).toBe('2 trips from 9–10 AM and 11 AM–12 PM');
+    expect(plain(tripsText({ startsLate: true }, [550, 610]).tripsText)).toBe('2 trips from 9–11 AM');
+  });
+  it('a row that never had a number stays as it was', () => {
+    expect(tripsText({}).tripsText).toBe('1 trip from 1–2 PM');
+  });
+});
+
 describe('the overnight row (CIV-1764)', () => {
   /** A row that says "every 30", at a stop where two of its buses are saved in the part of the day. */
   const words = (period: 'late' | 'overnight') => {

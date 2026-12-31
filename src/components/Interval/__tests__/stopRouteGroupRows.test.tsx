@@ -172,5 +172,13 @@ describe('keyboardFocusHover (CIV-1053)', () => {
     const text = document.body.textContent?.replace(/[\u00a0\u202f\u2060]/g, ' ') ?? '';
     expect(text).toContain('Shared stretchevery 15 min from 8:07 AM');
   });
+
+  it('CIV-7605: the Shared stretch row reads its trips where they are all it can say, once and with no wait', () => {
+    const rows = ['Dunellen', 'Parkway'].map(h => ({ ...branch(h, 0, 30), rowHeadway: null, sharedOffPace: 63, periodText: 'every 25 min from 5:43 PM', sharedTripsText: '9 trips from 3–7 PM' }));
+    render(<StopRouteGroup shortName="113" label={routeLabels({ shortName: '113', longName: 'Newark' })} longName="Newark" branches={rows} period="pmPeak" onOpenRoute={() => {}} />);
+    const text = (document.body.textContent ?? '').replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+    expect(text.split('Shared stretch')).toHaveLength(2);
+    expect(text).toMatch(/Shared stretch9 trips from 3–7 PMto Dunellenevery 25 min from 5:43 PMto Parkwayevery 25/);
+  });
 });
 

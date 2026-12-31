@@ -17,6 +17,7 @@ import { LATE_START_ROWS, NO_BUS_ROWS, WRONG_COUNT_ROWS } from '../../shared/rou
 import { LIST_READS_DIRECTION } from '../../shared/routeListRange';
 import { READ_WITHOUT_LINE, ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import { KEEPS_FIRST_PLATFORM } from '../../shared/stopRoutes';
+import { nameWithoutTimetable, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
 import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
 
 /**
@@ -51,22 +52,25 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'NO_BUS_ROWS', kind: 'way', names: NO_BUS_ROWS, file: 'shared/routeCardSetOffRows.ts' },
   { list: 'LATE_START_ROWS', kind: 'way', names: LATE_START_ROWS, file: 'shared/routeCardSetOffRows.ts' },
   { list: 'NO_STRETCH_LINE_CARDS', kind: 'card', names: NO_STRETCH_LINE_CARDS, file: 'shared/lastStopLines.ts' },
+  { list: 'UNEVEN_SHARED_LINES', kind: 'card', names: new Set(Object.keys(UNEVEN_SHARED_LINES)), file: 'shared/stopRowStages.ts' },
   { list: 'OTHER_ROUTES_BUSES_CARDS', kind: 'card', names: OTHER_ROUTES_BUSES_CARDS, file: 'shared/lastStopLines.ts' },
 ];
 
 type Feature = { properties: Record<string, unknown> };
+/** The name a card is listed under: its short name, or where the agency gives none (LA Metro, Metro-North), its route id. */
+const cardName = (p: Record<string, unknown>): string => String(p.routeShortName || nameWithoutTimetable(String(p.routeId)));
 /** A name without its part of the day. */
 const place = (name: string): string => name.slice(0, name.lastIndexOf('|'));
 
 /** The names the agency's cards answer to on one day, by the card's own short name and by that with its route ids. */
 function cardPlaces(agency: string, features: readonly Feature[], day: string, shortNames: ReadonlySet<string>): Set<string> {
   const held = new Set<string>(), layers = { [agency]: { type: 'FeatureCollection', features } } as unknown as Record<string, GeoJSON.FeatureCollection>;
-  const keys = new Set(features.filter(f => f.properties.day === day && shortNames.has(String(f.properties.routeShortName))).map(f => buildRouteFacts(f.properties as unknown as ShapeProperties, agency).key));
+  const keys = new Set(features.filter(f => f.properties.day === day && shortNames.has(cardName(f.properties))).map(f => buildRouteFacts(f.properties as unknown as ShapeProperties, agency).key));
   for (const key of keys) {
     const card = buildCurrentRoute(key, layers, day as never, 'midday' as TimePeriod);
     if (!card) continue;
-    const ids = [...new Set(card.directions.map(d => d.routeId))].sort().join('+');
-    for (const d of card.directions) for (const route of [card.routeShortName, `${card.routeShortName} ${ids}`]) held.add(`${agency}::${route}::${d.directionId}|${d.day}`);
+    const short = nameWithoutTimetable(card.routeShortName), ids = [...new Set(card.directions.map(d => d.routeId))].sort().join('+');
+    for (const d of card.directions) for (const route of [short, `${short} ${ids}`]) held.add(`${agency}::${route}::${d.directionId}|${d.day}`);
   }
   return held;
 }
@@ -116,7 +120,7 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
     const day = place(name).slice(place(name).lastIndexOf('|') + 1);
     if (!byDay.has(day)) {
       const routes = own.map(n => n.split('::')[1]);
-      byDay.set(day, cardPlaces(agency, lines, day, new Set(lines.map(f => String(f.properties.routeShortName)).filter(short => routes.some(r => r === short || r.startsWith(`${short} `))))));
+      byDay.set(day, cardPlaces(agency, lines, day, new Set(lines.map(f => cardName(f.properties)).filter(short => routes.some(r => r === short || r.startsWith(`${short} `))))));
     }
     return !byDay.get(day)!.has(place(name));
   });
@@ -130,7 +134,7 @@ export function routeOffThatDay(kind: NameKind, name: string, agency: string, fe
   const day = /[|:](Weekday|Saturday|Sunday)[|:]/.exec(name)?.[1], route = name.split('::')[1].split('|')[0];
   if (!day) return false;
   const byShort = kind === 'card' || kind === 'day' || kind === 'way';
-  const own = features.map(f => f.properties).filter(p => p.routeId != null && p.stopId == null && (byShort ? route === (p.routeShortName ?? '') || (kind === 'card' && route.startsWith(`${p.routeShortName} `)) : route === String(p.routeId)));
+  const own = features.map(f => f.properties).filter(p => p.routeId != null && p.stopId == null && (byShort ? route === (kind === 'card' ? cardName(p) : String(p.routeShortName ?? '')) || (kind === 'card' && route.startsWith(`${cardName(p)} `)) : route === String(p.routeId)));
   return own.length > 0 && !own.some(p => p.day === day);
 }
 

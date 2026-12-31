@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
-import { keptRowWords } from './keptRowWords';
+import { keptRowWords, tripsByHourWords } from './keptRowWords';
 import { noNumberRowLabel } from './noticeCopy';
 import { rowBoardsAt } from './ownDepartures';
 import { edgeHasTimes, type PeriodEdge } from './periodEdge';
@@ -100,6 +100,12 @@ export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly 
   return most == null ? null : Math.max(most, notSaved > 0 ? totalDepartures([savedBusesHere(rows, stops.flat(), period)?.[2] ?? 0, notSaved]) : 0);
 }
 
+/** 1 or 2 buses with each one's own hour, as a row that already gave trips says it: NJ Transit 1 to Exchange Place at 2178, weekday evening, "2 trips from 8–9 PM and 10–11 PM". */
+const hoursOf = ([first, last, count]: StopPeriodEdge, period: PeriodKey, word: string): string => {
+  const hours = [first, last].slice(0, count).map(m => Math.floor(m / 60));
+  return tripsByHourWords(Object.fromEntries(hours.map(h => [h, hours.filter(x => x === h).length])), period, word);
+};
+
 /**
  * The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's: none where they only end or
  * let people off (Pace 411 to its garage at 411v0005, weekday PM peak).
@@ -146,14 +152,16 @@ export function stopsCountedOnce(features: readonly GeoJSON.Feature[], stopIds: 
  * CIV-7593: last of all, whatever gave a row its words: where only 1 or 2 of its buses leave here in the period it gives its trips and hours,
  * no wait. Never overnight, whose number is the route's Night Service one (CIV-1764).
  */
-export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; headsign: string | null; wordsEdge?: PeriodEdge }>(routeMap: ReadonlyMap<string, { agencySlug: string; branches: Map<string, B> }>, c: { layers: Record<string, GeoJSON.FeatureCollection>; siblingIdsByAgency: Record<string, Set<string>>; directionFeaturesByKey: Map<string, ShapeProperties[]>; lone: Map<string, { minutes: Set<number> }>; period: TimePeriod }): void {
+export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; headsign: string | null; wordsEdge?: PeriodEdge; offPace?: readonly unknown[] }>(routeMap: ReadonlyMap<string, { agencySlug: string; branches: Map<string, B> }>, c: { layers: Record<string, GeoJSON.FeatureCollection>; siblingIdsByAgency: Record<string, Set<string>>; directionFeaturesByKey: Map<string, ShapeProperties[]>; lone: Map<string, { minutes: Set<number> }>; period: TimePeriod }): void {
   const { period } = c, noNumberWord = noNumberRowLabel({ nightView: false });
   if (period === 'all' || period === 'overnight') return;
   const stopsBySlug = new Map<string, string[][]>();
   for (const entry of routeMap.values()) {
     const shown = new Set([...entry.branches.values()].map(b => `${b.dirKey}::${b.headsign ?? ''}`));
     for (const [key, b] of entry.branches) {
-      if (b.periodText === noNumberWord || (!b.periodText && stopRowHeadway(b, period) == null)) continue;
+      // A row whose number or change of pace was already left out (CIV-7588, CIV-7605) still takes its buses' own hours: NJ Transit 73 to East Orange at 27295, weekday midday, 12:27 PM.
+      const alreadyOut = !!(b.waitLeftOut || b.startsLate || b.offPace);
+      if (b.periodText === noNumberWord || (!alreadyOut && !b.periodText && stopRowHeadway(b, period) == null)) continue;
       const slug = entry.agencySlug;
       const rows = (c.directionFeaturesByKey.get(b.dirKey) ?? []).filter(p => (p.headsign ?? '') === (b.headsign ?? ''));
       const saved = savedBusesHere(rows, c.siblingIdsByAgency[slug], period as PeriodKey);
@@ -169,7 +177,7 @@ export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; hea
       const row = withoutWait(b, saved[2] >= (published ?? 0) ? keptRowWords(rows[0], period, noNumberWord, saved) : undefined);
       // Words that count 3 or more trips say the number has its buses (LA Metro 62 to Civic Center / Ibex beside stop 13597: 4 trips).
       if (parseInt(row.tripsText ?? '', 10) >= MIN_SCHEDULE_DEPARTURES) continue;
-      entry.branches.set(key, row);
+      entry.branches.set(key, alreadyOut && !b.periodText && stopRowHeadway(b, period) == null ? { ...b, tripsText: saved[2] <= 2 && saved[2] >= (published ?? 0) ? hoursOf(saved, period, noNumberWord) : row.tripsText } : row);
     }
   }
 }

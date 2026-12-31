@@ -103,8 +103,10 @@ export function stopRouteLines({ shortName, longName, branches, stopName, period
     // CIV-1251 row 8: a shared stretch that starts late or ends early gives its own words ("every 15 min from 8:07 AM").
     const edge = branch.sharedEdge;
     const headway = edge?.every ?? (rows.length > 1 ? stopRouteLineHeadway(rows.map(other => ({ ...other.branch, label: other.label, hw: other.hw })), period) : null);
-    return headway == null ? [line] : [{
-      kind: 'shared' as const, label: SHARED_STRETCH_LABEL, directionId, headway, headwayLabel: edge?.text, limited: false, estimated: edge?.estimated ?? estimatedTimes,
+    // CIV-7605: where neither holds at this stop and a bus would be on no line, every bus's trips and hours ("9 trips from 3–7 PM").
+    const trips = headway == null ? branch.sharedTripsText : undefined;
+    return headway == null && !trips ? [line] : [{
+      kind: 'shared' as const, label: SHARED_STRETCH_LABEL, directionId, headway, headwayLabel: edge?.text, limited: !!trips, limitedLabel: trips, estimated: edge?.estimated ?? estimatedTimes,
     }, line];
   });
 }

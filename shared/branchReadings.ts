@@ -8,7 +8,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { pieceAtStop, type PieceReadings, type PieceTreatment } from './pieceReadings';
 import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
-import { sameSlowdown, type StopOffPace } from './stopEdges';
+import { samePace, type StopOffPace } from './stopEdges';
 import { periodEdgeText } from './effectiveHeadway';
 import type { RouteCardRowValue } from './routeCardRowValue';
 import { noNumberRowLabel } from './noticeCopy';
@@ -99,16 +99,16 @@ export function stopBranchReading(
   stopId: string,
   period: TimePeriod,
   offPace?: readonly StopOffPace[],
-): { periodText?: string; rowHeadway?: number; /** The tail periodText is written from. */ edge?: PeriodEdge; /** CIV-7588: no number because the slowdown isn't this line's: the row counts its trips here. */ ownTrips?: true; /** CIV-7588: the line's slowdown was left out here. */ leftOut?: true } | null {
+): { periodText?: string; rowHeadway?: number; /** The tail periodText is written from. */ edge?: PeriodEdge; /** CIV-7588: no number because the change of pace isn't this line's: the row counts its trips here. */ ownTrips?: true; /** CIV-7605: nor any other number, as its buses start late here. */ startsLate?: true; /** CIV-7588: the line's change of pace was left out here. */ leftOut?: true } | null {
   if (period === 'all' || period === 'overnight' || !directionFeatures) return null;
   const piece = pieceAtStop(directionFeatures.map(f => f.pieceReadings), stopId);
   if (!piece || piece.kind !== 'branch') return null;
   const own = piece.ownPath?.[period as PeriodKey], read = own === undefined ? piece.periods[period as PeriodKey] : own;
   if (!read) return null;
-  // CIV-7588: a slowdown this line's own buses don't run at this stop is left out.
-  const off = read.t === 'tail' ? offPace?.find(o => sameSlowdown(o, read)) : undefined;
+  // CIV-7588: a change of pace this line's own buses don't run at this stop is left out.
+  const off = read.t === 'tail' ? offPace?.find(o => samePace(o, read)) : undefined;
   const t: PieceTreatment = off ? off.instead ?? { t: 'limited' } : read;
-  if (t.t === 'limited') return { periodText: noNumberRowLabel({}), ...(off ? { ownTrips: true as const, leftOut: true as const } : {}) };
+  if (t.t === 'limited') return { periodText: noNumberRowLabel({}), ...(off ? { ownTrips: true as const, leftOut: true as const } : {}), ...(off?.late ? { startsLate: true as const } : {}) };
   if (t.t === 'tail') return { periodText: tailText(t), edge: copyPeriodEdge(t), ...(off ? { leftOut: true as const } : {}) };
   return { rowHeadway: t.v, ...(off ? { leftOut: true as const } : {}) };
 }

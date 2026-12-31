@@ -36,6 +36,12 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(namesMatchingNothing(list, 'samtrans', [f(samtrans)])).toEqual([]);
     for (const change of [{ routeShortName: '138X' }, { directionId: 1 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'samtrans', [f({ ...samtrans, ...change })])).toEqual(['samtrans::138::0|Weekday|pmPeak']);
   });
+  it('a card of an agency with no short names is found by its route id, whatever its timetable number (LA Metro 910)', () => {
+    const j = { ...samtrans, routeShortName: '', routeId: '910-13207', directionId: 1 }, list = card('lacmta::910::1|Weekday|pmPeak');
+    expect(namesMatchingNothing(list, 'lacmta', [f(j)])).toEqual([]);
+    expect(namesMatchingNothing(list, 'lacmta', [f({ ...j, routeId: '910-13999' })])).toEqual([]);
+    expect(namesMatchingNothing(list, 'lacmta', [f({ ...j, routeId: '950-13207' })])).toHaveLength(1);
+  });
   it('a card named with its route ids is missed once one of them leaves it or takes a new id', () => {
     const list = card('mtd-champaign::3 LAVENDER+LAVENDER ALT::0|Weekday|midday');
     const real = fixtures['champaign-3'] as unknown as Array<{ properties: Record<string, unknown> }>;
