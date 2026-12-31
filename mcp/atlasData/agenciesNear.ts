@@ -39,7 +39,7 @@ async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[numb
   return out;
 }
 
-interface StopInCity { lat: number; lon: number; stop: string }
+interface StopInCity { lat: number; lon: number; stop: string; agency: string }
 /**
  * A stop typed with its city ("Union Station, Toronto"), read at the agencies serving that city, its own first (CIV-5279), all of them together
  * (CIV-7436): `found` where they have one such place between them, else the city and the `places` found there, to measure from the city and say so.
@@ -64,8 +64,9 @@ async function readStopInCity(query: string): Promise<{ city: Place; stop: strin
   // The timetable's own name for it, the shortest where its platforms differ, never the words typed.
   const nameOf = (site: (typeof sites)[number]) => site.reduce((a, b) => (b.name.length < a.name.length ? b : a));
   if (sites.length !== 1) return { city, stop, split, serving, found: null, places: sites.map(nameOf).map(s => `${s.name} (${s.agency})`) };
+  const { name: stopName, agency } = nameOf(sites[0]);
   const mean = (of: (s: McpStop) => number) => sites[0].reduce((n, s) => n + of(s), 0) / sites[0].length;
-  return { city, stop, split, serving, places: [], found: { lat: mean(s => s.lat), lon: mean(s => s.lon), stop: nameOf(sites[0]).name } };
+  return { city, stop, split, serving, places: [], found: { lat: mean(s => s.lat), lon: mean(s => s.lon), stop: stopName, agency } };
 }
 /** The one stop of that name in the city typed with it; null where there is none, several, or no city. */
 export const stopInCity = async (query: string): Promise<StopInCity | null> => (await readStopInCity(query))?.found ?? null;
@@ -97,7 +98,7 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   const fromTyped = () => {
     if (!typed) return;
     const { name, region, lat, lon } = typed.city;
-    if (typed.found) { centre = [typed.found.lat, typed.found.lon]; near = `${typed.found.stop}, ${name}, ${region}`; centredOn = `${typed.found.stop} in ${name}, ${region}`; return; }
+    if (typed.found) { centre = [typed.found.lat, typed.found.lon]; centredOn = `the stop ${typed.found.stop} (${typed.found.agency})`; notes.push(MCP_ANSWER_NOTES.stopCityNotRecorded); return; }
     centre = [lat, lon]; near = `${name}, ${region}`; centredOn = `the city of ${near}`;
     notes.push(MCP_ANSWER_NOTES.stopNotInCity(typed.stop, near, cutList(typed.places, 4).rows, typed.places.length));
   };

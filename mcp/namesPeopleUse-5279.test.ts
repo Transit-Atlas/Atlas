@@ -137,7 +137,7 @@ describe('a route asked with no agency (CIV-5279)', () => {
 describe('a stop typed with its city (CIV-5279)', () => {
   it.each([{ query: 'Union Station, Toronto' }, { near: 'Union Station, Toronto' }])('%j lists the agencies near that stop', async args => {
     const res = await call('list_agencies', args) as unknown as { centredOn: string; agencies: unknown[] };
-    expect(res.centredOn).toBe('Union Station in Toronto, Ontario');
+    expect(res.centredOn).toBe('the stop Union Station (Toronto Transit Commission (TTC))');
     expect(res.agencies.length).toBeGreaterThan(0);
   });
   it('a stop no agency there has, and a stop with no city, find none', async () => {
