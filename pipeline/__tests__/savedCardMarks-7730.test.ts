@@ -163,15 +163,20 @@ describe('CIV-7730: a change that would leave overstated numbers on the cards fa
 
   it('the comparison stops with an error on it, and the run page still gets the summary', () => {
     expect(readFileSync('scripts/audit/compare-dry-runs.ts', 'utf8')).toMatch(/if \(marks\.fails\) \{[\s\S]{0,300}process\.exitCode = 1;/);
-    expect(readFileSync('.github/workflows/dryrun-tag.yml', 'utf8')).toMatch(/trap 'cat tmp\/compare\/summary\.md >> "\$GITHUB_STEP_SUMMARY"' EXIT\n\s+npx tsx scripts\/audit\/compare-dry-runs\.ts/);
+    expect(readFileSync('.github/workflows/dryrun-tag.yml', 'utf8')).toMatch(/^\s+trap 'cat tmp\/compare\/summary\.md >> "\$GITHUB_STEP_SUMMARY"' EXIT\n\s+npx tsx scripts\/audit\/compare-dry-runs\.ts/m);
   });
 
   it('audits that compare two versions of the code ignore saved marks', () => {
-    for (const file of ['scripts/audit/map-unmoved.ts', 'scripts/audit/audit-card-text.ts']) expect(readFileSync(file, 'utf8')).toMatch(/^\s+forgetSavedMarks\(/m);
+    // CIV-8074: right before the file is read, since the reading is what uses the saved marks.
+    for (const file of ['scripts/audit/map-unmoved.ts', 'scripts/audit/audit-card-text.ts']) expect(readFileSync(file, 'utf8')).toMatch(/^\s+forgetSavedMarks\(.*\n\s+(?:code\.)?normalizeRouteFilterFeatures\(/m);
     // card-compare writes an agency's file in two places, the release's and --change-data's, and neither as it came.
     const compare = readFileSync('scripts/audit/card-compare.ts', 'utf8');
     expect(compare).toContain("name === `${slug}.json` ? withoutSavedMarks(body) : body");
     expect(compare).toContain("writeFileSync(join(dir, `${slug}.json`), withoutSavedMarks(readFileSync(join(from, `${slug}.json`), 'utf8')))");
+    // CIV-8074: and the changed side reads that copy, never --change-data's own folder.
+    expect(compare).toContain("const afterData = changeData ? join(work, 'change-data') : dataDir;");
+    expect(compare).toContain('batch = changedData(afterData, batch);');
+    expect(compare).toMatch(/out: join\(work, 'change'\), data: afterData \}/);
     const planted = saved();
     steady(planted).midday = 5;
     expect(steady(loaded(structuredClone(planted))).midday).toBe(5);
