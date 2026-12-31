@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
 import { lastOrdinaryWeek } from '../serviceWeekKey.js';
-import { keptOnUnusualWeek, rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy } from '../usualWeekAfterEnd.js';
+import { keepAddedDate, keptOnUnusualWeek, rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy } from '../usualWeekAfterEnd.js';
 
 const um = { liveUnusual: 'break' as const, ends: ['20270102'], todayYmd: '20270104', sameFile: true };
 
@@ -72,6 +72,14 @@ describe('a rehearsed failed download', () => {
     vi.stubEnv('ATLAS_NO_WRITE', '');
     expect(rehearsesFailedDownload('guelph')).toBe(false);
   });
+});
+
+it('a build from the saved copy keeps the date the schedule was added, and the release still takes what the refresh let through', () => {
+  const agency = { slug: 'x', lastRefreshedAt: '2027-01-04', calendarSwitchMatch: { live: 'a', next: 'b', refreshedAt: '2027-01-04' } };
+  keepAddedDate(agency, '2026-12-28');
+  expect(agency).toEqual({ slug: 'x', lastRefreshedAt: '2026-12-28', calendarSwitchMatch: { live: 'a', next: 'b', refreshedAt: '2026-12-28' } });
+  keepAddedDate(agency, null);
+  expect(agency.lastRefreshedAt).toBe('2026-12-28');
 });
 
 // CIV-6242, CIV-8073: a download that fails on January 4 must not leave a holiday map up. The file it was built from stands in,

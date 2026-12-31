@@ -35,7 +35,7 @@ import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { unchangedSkipper } from '../unchangedUploads.js';
-import { rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy, type SavedLiveCopy } from '../usualWeekAfterEnd.js';
+import { keepAddedDate, rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy, type SavedLiveCopy } from '../usualWeekAfterEnd.js';
 import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readHiddenPeer, readRefreshLive, refreshLiveListed } from './state.js';
 import { shownElsewhere } from '../shownOnce.js';
 import { shownOnceZips } from './settleShownOnce.js';
@@ -118,6 +118,7 @@ export async function refreshAgency(
       markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });
       if (before.lastFeedCheckAt === undefined) delete agency.lastFeedCheckAt;
       else agency.lastFeedCheckAt = before.lastFeedCheckAt;
+      if (result.processed) keepAddedDate(agency, before.lastRefreshedAt);
       if (result.processed || result.refused) return { ...result, savedCopy: { reason, ended: saved.ended, expiry: saved.expiry } };
     }
     markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });

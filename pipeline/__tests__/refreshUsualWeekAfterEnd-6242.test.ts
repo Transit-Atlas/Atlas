@@ -141,6 +141,7 @@ describe('a failed download on January 4 where the map\'s own file still runs', 
     expect(map().unusualWeek).toBeUndefined();
     expect(weekdayHeadways()).toEqual([30]);
     expect(agency).toMatchObject({ lastFeedCheckAt: '20261228', feedObtainedAt: '20261228', feedCheckProblem: 'download', feedRefreshStatus: 'stale', feedRefreshError: 'HTTP 503', feedRefreshRetryCount: 1 });
+    expect(agency.lastRefreshedAt).toBe('2026-12-28');
     expect(agency.usualWeekAfterEnd).toBeUndefined();
 
     // Once: the map is an ordinary week now, so the next failed download keeps it.
@@ -148,6 +149,13 @@ describe('a failed download on January 4 where the map\'s own file still runs', 
     at('2027-01-11');
     expect(await run()).toMatchObject({ stale: true, noUsableSource: 'HTTP 503' });
     expect(r2.files).toEqual(before);
+
+    // The day the download works again, a newer file is taken as usual, and every date moves.
+    r2.feed = await feed(undefined, { calendar: ['spring,1,1,1,1,1,1,1,20270103,20270601'], end: '20270601' });
+    at('2027-01-12');
+    expect(await run(), log.join('')).toMatchObject({ processed: true });
+    expect(agency).toMatchObject({ lastFeedExpiry: '20270601', lastRefreshedAt: '2027-01-12', lastFeedCheckAt: '20270112', feedObtainedAt: '20270112', feedRefreshStatus: 'current' });
+    expect(agency.feedCheckProblem).toBeUndefined();
   });
   it('nothing moves while the holiday week runs', async () => {
     const { run } = await start(term);

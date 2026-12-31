@@ -88,6 +88,17 @@ export async function savedLiveCopy(opts: {
   }
 }
 
+type Dated = { refreshedAt: string } | null;
+/**
+ * A build from a saved copy adds nothing, so "This schedule was added on" keeps its date (Strategy, 2026-12-31, CIV-8073). What the refresh
+ * let through goes with it: publish-data-release takes such a match only while its date is the agency's (acceptRecorded).
+ */
+export function keepAddedDate(agency: { lastRefreshedAt?: string | null; sameSeasonMatch?: Dated; newPeriodMatch?: Dated; calendarSwitchMatch?: Dated }, date: string | null | undefined): void {
+  if (!date) return;
+  agency.lastRefreshedAt = date;
+  for (const match of [agency.sameSeasonMatch, agency.newPeriodMatch, agency.calendarSwitchMatch]) if (match) match.refreshedAt = date;
+}
+
 /** The run report's lines for the agencies built again from the file their holiday or break map was made from. */
 export function savedCopyReport(lines: readonly string[]): string {
   return `\n### Download failed, built from our saved copy (${lines.length})\n\nThe map was still on a holiday or break week that is over, so it was built again from the same file. Atlas has not seen the agency's file since the date shown as last checked.\n\n${[...lines].sort().map(l => `- ${l}`).join('\n')}\n`;
