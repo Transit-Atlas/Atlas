@@ -53,6 +53,36 @@ jobs:
           have=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=card-timetable-$id" --jq '[.artifacts[] | select(.expired | not)] | length')
           if [ "$have" != 0 ] && [ "$FORCE" != true ]; then echo "$id was checked already."; exit 0; fi
           echo "release=$id" >> "$GITHUB_OUTPUT"
+      # CIV-7818: one listing of the archive for all eight parts. Each agency's folder was listed on its own, over 600 a release, and a
+      # listing is billed like a write.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ steps.release.outputs.release != '' }}
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: ${{ steps.release.outputs.release != '' }}
+        with:
+          node-version: '24'
+          cache: npm
+      - if: ${{ steps.release.outputs.release != '' }}
+        run: npm ci
+      - name: List the archive once
+        if: ${{ steps.release.outputs.release != '' }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ steps.release.outputs.release != '' }}
+        with:
+          name: card-timetable-archive-listing
+          path: tmp/archive-listing/archive-listing.json
+          retention-days: 2
+          if-no-files-found: error
 
   check:
     needs: plan
@@ -77,9 +107,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsx scripts/write-agency-data.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: card-timetable-archive-listing
+          path: tmp/archive-listing
       - name: Compare this part's route cards with their timetables
         env:
           PART: ${{ matrix.part }}
+          ATLAS_ARCHIVE_LISTING: tmp/archive-listing/archive-listing.json
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}

@@ -13,6 +13,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import '../../pipeline/loadEnv.js';
+import { listArchiveOnce } from '../../pipeline/archiveListingPin.js';
 import { reprocessArchivePick, type ArchivePickAgency } from '../../pipeline/archivePick.js';
 import { r2GetArchiveBuffer, r2ListArchiveObjects } from '../../pipeline/r2.js';
 import type { TimetableReport } from '../../pipeline/timetablesUsed.js';
@@ -25,6 +26,8 @@ const message = readFileSync(file, 'utf8');
 const index = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: (ArchivePickAgency & { slug: string })[] };
 const agencies = new Map(index.agencies.map(a => [a.slug, a]));
 const reports = dryRunReports(message, existsSync).map(path => JSON.parse(readFileSync(path, 'utf8')) as TimetableReport);
+/** CIV-7818: a job that asked for 40 agencies' feeds listed the archive 40 times, and a listing is billed like a write. */
+const listArchive = listArchiveOnce(r2ListArchiveObjects);
 let fromRun = 0;
 for (const { feed, name, sha256, fromRun: pinned } of feedsToRead(feedRequests(message), reports)) {
   const prefix = `gtfs/archive/${feed}/`;
@@ -32,7 +35,7 @@ for (const { feed, name, sha256, fromRun: pinned } of feedsToRead(feedRequests(m
   if (!name) {
     const agency = agencies.get(feed);
     if (!agency) throw new Error(`No agency ${feed} in config/agencies`);
-    const pick = await reprocessArchivePick(await r2ListArchiveObjects(prefix), agency, agencyTodayYmd(agency as never), r2GetArchiveBuffer);
+    const pick = await reprocessArchivePick(await listArchive(prefix), agency, agencyTodayYmd(agency as never), r2GetArchiveBuffer);
     if (!pick) throw new Error(`${feed} has no archived feed`);
     if ('refuse' in pick) throw new Error(`${feed}: ${pick.refuse}`);
     key = pick.key;
