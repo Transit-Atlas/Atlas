@@ -70,8 +70,17 @@ async function readStopInCity(query: string): Promise<{ city: Place; stop: strin
 }
 /** The one stop of that name in the city typed with it; null where there is none, several, or no city. */
 export const stopInCity = async (query: string): Promise<StopInCity | null> => (await readStopInCity(query))?.found ?? null;
-/** Whether the words are a stop's name with its city, one place there or several: list_agencies then lists the agencies near it, or says which places it could be. */
-export const namesStopInCity = async (query: string): Promise<boolean> => { const typed = await readStopInCity(query); return !!typed?.found || !!typed?.places.length; };
+/**
+ * Whether the words are a stop's name with its city, one place there or several: list_agencies then lists the agencies near it, or says which
+ * places it could be. `guessed` are agencies the words only resemble: as in agenciesNear, a stop typed with a comma comes before them ("Main
+ * Street, Toronto" fits MST in Monterey), and several places only where none of them serves that city ("Metro, Los Angeles").
+ */
+export async function namesStopInCity(query: string, guessed: readonly string[] = []): Promise<boolean> {
+  const typed = await readStopInCity(query);
+  if (!typed) return false;
+  if (typed.found) return !guessed.length || !typed.split;
+  return typed.places.length > 0 && !typed.serving.some(a => guessed.includes(a.slug));
+}
 
 /**
  * Agencies whose centre is within `km` of a place. An agency's exact name measures from its area's centre; otherwise a

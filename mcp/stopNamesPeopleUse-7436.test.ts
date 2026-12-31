@@ -101,7 +101,10 @@ describe('a stop typed with its city, in list_agencies near', () => {
   it('an agency of that city by the name comes before several stops that hold the word (Metro, Seattle)', async () => {
     const metro = { ...AGENCIES.find(a => a.slug === 'kingcountymetro')!, stops: [['Metro Hall', 47.61, -122.33], ['Metro Base', 47.7, -122.33]] as Row[] };
     data.useStore(storeOf([metro]));
-    try { expect((await near('Metro, Seattle')).centredOn).toBe("the centre of King County Metro's area"); } finally { data.useStore(storeOf(AGENCIES)); }
+    try {
+      expect((await near('Metro, Seattle')).centredOn).toBe("the centre of King County Metro's area");
+      expect(await data.namesStopInCity('Metro, Seattle', ['kingcountymetro'])).toBe(false);
+    } finally { data.useStore(storeOf(AGENCIES)); }
   });
   it('a place that is no stop there measures from the city, and says so', async () => {
     const res = await near('Pike Place, Seattle');

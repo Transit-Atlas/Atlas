@@ -247,7 +247,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (!q && !reg && !ctry) return allAgenciesAnswer(entries);
     const { operator, namedBy, matches, rankRows, tie, hitGroups } = await matchAgencies({ q, query, all, entries, groupInPlace });
     // CIV-5279: a stop and its city typed as the name ("Union Station, Toronto") lists the agencies near that stop.
-    if (!hitGroups.length && !reg && !ctry && (await data.namesStopInCity(String(query ?? '')))) return agenciesNearAnswer(String(query), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
+    if ((!hitGroups.length || tie.agencies.length) && !reg && !ctry && (await data.namesStopInCity(String(query ?? ''), tie.agencies.map(a => a.slug)))) return agenciesNearAnswer(String(query), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
     const resolved = tie.agencies;
     const earliest = (xs: Array<string | null>) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
     // CIV-2081: when its schedule runs out (the earliest of a parent's feeds). #1905: no "schedule added" date: Atlas records
