@@ -244,7 +244,7 @@ export const UNEVEN_SHARED_LINES: Readonly<Record<string, readonly number[]>> = 
  * CIV-7605 (Strategy, 2026-12-31): lines, by name (agency::route:direction|day|part of the day|destination) and stop, that keep the words they have without
  * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave these two stops after
  * 2:44 PM, and one bus to Foster & Broadway keeps the line there. CIV-8070 takes it off.
- * MVTA 465 and Roaring Fork SM: no bus of theirs leaves these stops from 6 to 9 AM (first at 10:29 and 9:10 AM), so no count of trips is true there either.
+ * MVTA 465 and Roaring Fork SM: no bus of theirs leaves these stops from 6 to 9 AM (the first is 10:29 AM at 17780, 9:10 AM at 660), so no count of trips is true there either.
  */
 export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2355', '2357'],
