@@ -678,12 +678,12 @@ async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[numb
   return out;
 }
 
-interface StopInCity { lat: number; lon: number; stop: string; city: string }
+interface StopInCity { lat: number; lon: number; stop: string }
 /**
  * A stop typed with its city ("Union Station, Toronto"), read at the agencies serving that city, its own first (CIV-5279), all of them together
  * (CIV-7436): `found` where they have one such place between them, else the city and the `places` found there, to measure from the city and say so.
  */
-async function readStopInCity(query: string): Promise<{ found: StopInCity; split: boolean } | { found: null; city: Place; stop: string; places: string[] } | null> {
+async function readStopInCity(query: string): Promise<{ city: Place; stop: string; split: boolean; found: StopInCity | null; places: string[] } | null> {
   const asked = cityAndStop(query);
   if (!asked?.stop) return null;
   const { stop, city, split, orRegion } = asked;
@@ -693,22 +693,20 @@ async function readStopInCity(query: string): Promise<{ found: StopInCity; split
     const { seeds, overlap } = await placeStops(a, stop);
     return overlap ? [] : seeds.map(s => ({ ...s, agency: a.name }));
   }));
-  const sites = stopSites(lists.flat());
+  // A stop named just that comes before one whose name only holds it, whichever agency has it (Boston's Harvard, not Brockton's Harvard St).
+  const sites = stopSites(wholeNameFirst(lists.flat(), stop));
   // Only a stop found there says the city was meant, where the words could mean something else: with no comma ("Times Square New York" is not
   // in York, Pennsylvania), or a province's name ("Elmvale, Ontario" is not in Ontario, California), which needs the stop's whole name.
   if ((split || orRegion) && sites.length !== 1) return null;
   if (orRegion && !sites[0].some(s => stopMatchText(s.name) === stopMatchText(stop))) return null;
   // The timetable's own name for it, the shortest where its platforms differ, never the words typed.
   const nameOf = (site: (typeof sites)[number]) => site.reduce((a, b) => (b.name.length < a.name.length ? b : a));
-  if (sites.length !== 1) return { found: null, city, stop, places: sites.map(nameOf).map(s => `${s.name} (${s.agency})`) };
+  if (sites.length !== 1) return { city, stop, split, found: null, places: sites.map(nameOf).map(s => `${s.name} (${s.agency})`) };
   const mean = (of: (s: McpStop) => number) => sites[0].reduce((n, s) => n + of(s), 0) / sites[0].length;
-  return { found: { lat: mean(s => s.lat), lon: mean(s => s.lon), stop: nameOf(sites[0]).name, city: `${city.name}, ${city.region}` }, split };
+  return { city, stop, split, places: [], found: { lat: mean(s => s.lat), lon: mean(s => s.lon), stop: nameOf(sites[0]).name } };
 }
 /** The one stop of that name in the city typed with it; null where there is none, several, or no city. */
 export const stopInCity = async (query: string): Promise<StopInCity | null> => (await readStopInCity(query))?.found ?? null;
-
-/** The centre a stop gives list_agencies, in Strategy's words (CIV-7436): "Union Station in Toronto, Ontario". */
-const fromStop = ({ lat, lon, stop, city }: StopInCity) => ({ centre: [lat, lon] as [number, number], near: `${stop}, ${city}`, centredOn: `${stop} in ${city}` });
 
 export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM) {
   const q = query.trim().toLowerCase();
@@ -720,10 +718,17 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   const winner = exactAgencies.length > 1 ? caseExactOwnNameWinner(query, exactAgencies, a => meta.get(a.slug)?.shortName ?? '') : null;
   const exactAgency = winner ?? exactAgencies[0] ?? null;
   const places = exactAgency ? [] : placesNamed(query);
-  // A stop with its city after a comma comes before an agency's name; with no comma, after (CIV-7436).
+  // A stop there with its city after a comma comes before an agency's name ("Main Street, Toronto" fits MST in Monterey); with no comma, after.
   const typed = exactAgency || places.length ? null : await readStopInCity(query);
   let centre: [number, number] | null = null, centredOn = '', near = query;
   const notes: string[] = [];
+  const fromTyped = () => {
+    if (!typed) return;
+    const { name, region, lat, lon } = typed.city;
+    if (typed.found) { centre = [typed.found.lat, typed.found.lon]; near = `${typed.found.stop}, ${name}, ${region}`; centredOn = `${typed.found.stop} in ${name}, ${region}`; return; }
+    centre = [lat, lon]; near = `${name}, ${region}`; centredOn = `the city of ${near}`;
+    notes.push(MCP_ANSWER_NOTES.stopNotInCity(typed.stop, near, cutList(typed.places, 4).rows, typed.places.length));
+  };
   if (exactAgency) {
     centre = exactAgency.center ?? null; near = exactAgency.name; centredOn = `the centre of ${exactAgency.name}'s area`;
     if (exactAgencies.length > 1 && !winner) {
@@ -736,20 +741,15 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
     if (others.length) notes.push(`"${query}" is also ${cutList(others, 4).rows.map(o => `${o.name}, ${o.region}`).join('; ')}. This used the largest; name the state or province to choose another.`);
     const agency = await findAgency(query, all).catch(() => null);
     if (agency) notes.push(`"${query}" also matches the agency ${agency.name}; to measure from its area instead, give its full name.`);
-  } else if (typed?.found && !typed.split) {
-    ({ centre, near, centredOn } = fromStop(typed.found));
+  } else if (typed?.found ? !typed.split : typed?.places.length) {
+    fromTyped();
   } else {
     const anchor = await findAgency(query, all);
     const byCity = all.find(a => (a.cities ?? []).some(c => c.toLowerCase().split(',')[0] === q));
     const from = anchor ?? byCity;
     centre = from?.center ?? null;
     if (from) { near = anchor?.name ?? query; centredOn = `the centre of ${from.name}'s area`; }
-    else if (typed?.found) ({ centre, near, centredOn } = fromStop(typed.found));
-    else if (typed) {
-      const city = `${typed.city.name}, ${typed.city.region}`;
-      centre = [typed.city.lat, typed.city.lon]; near = city; centredOn = `the city of ${city}`;
-      notes.push(MCP_ANSWER_NOTES.stopNotInCity(typed.stop, city, cutList(typed.places, 4).rows, typed.places.length));
-    }
+    else fromTyped();
   }
   if (!centre) return null;
   const at = { lat: centre[0], lon: centre[1] };
