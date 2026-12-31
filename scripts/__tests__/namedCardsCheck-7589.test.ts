@@ -20,7 +20,7 @@ async function run(files: Record<string, string>, openBody?: string | null) {
     findIssue: async () => (openBody === undefined ? null : { number: 1, body: openBody }),
     apply: async (action, { title, body }) => { done.push({ action, title, body }); },
   };
-  return { line: await runNamedCardsCheck(deps), done };
+  try { return { line: await runNamedCardsCheck(deps), error: '', done }; } catch (e) { return { line: '', error: (e as Error).message, done }; }
 }
 
 describe('the names check after each refresh (CIV-7589)', () => {
@@ -46,8 +46,26 @@ describe('the names check after each refresh (CIV-7589)', () => {
     expect(line).toContain('1 not running that day');
   });
 
-  it("fails, and neither posts nor closes, when a file can't be read", async () => {
-    await expect(run({ indigo: file('6') }, namesMarker(['indigo::6']))).rejects.toThrow('could not read colts');
+  it("says the check is incomplete when a file can't be read, still reports the others, and the run fails", async () => {
+    const { error, done } = await run({ indigo: file('600') });
+    expect(error).toMatch(/INCOMPLETE.*indigo::6.*[Cc]ould not read colts/);
+    expect(done[0].action).toBe('open');
+    expect(done[0].body).toMatch(/^\*\*This check is incomplete\.\*\*/);
+    expect(done[0].body).toContain('- colts: 1 names');
+    expect(done[0].body).toContain('`indigo::6` (HOURS_ARE_ARRIVALS_ROUTES');
+  });
+
+  it("never looks clean while a file can't be read: it opens the issue with no stale name, and doesn't close one", async () => {
+    const first = await run({ indigo: file('6') });
+    expect(first.done[0].action).toBe('open');
+    expect(first.done[0].body).toContain('Every name that was checked matches');
+    expect((await run({ indigo: file('6') }, first.done[0].body)).done[0].action).toBe('none');
+    expect((await run({ indigo: file('6'), colts: file('41') }, first.done[0].body)).done[0].action).toBe('close');
+    const kept = await run({ indigo: file('6') }, namesMarker(['colts::41|Weekday|amPeak', 'indigo::6']));
+    expect(kept.done[0].action).toBe('update');
+    expect(reportedNames(kept.done[0].body)).toEqual(['colts::41|Weekday|amPeak', 'not read: colts']);
+    expect(kept.done[0].body).toContain('not checked this time: `colts::41|Weekday|amPeak`');
+    expect((await run({ indigo: file('6') }, kept.done[0].body)).done[0].action).toBe('none');
   });
 
   it('keeps names whole in its hidden line, which marks the issue as an alarm', () => {

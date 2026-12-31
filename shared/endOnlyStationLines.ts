@@ -50,6 +50,9 @@ export function endsOnlyAtStation(clicked: { slug: string; stopId: string } | un
 
 const ROW_KEYS = keysOf(END_ONLY_ROWS);
 
+/** The three lists above as names, agency::route id|stop id|day|part of the day, for the check after each refresh (CIV-7589). */
+export const END_ONLY_NAMES = { END_ONLY: ALWAYS, WITHOUT_HOURS: WHILE_NO_HOURS, END_ONLY_ROWS: ROW_KEYS } as const;
+
 /**
  * Takes off a stop's routes the rows none of whose buses leave from it, and a route with no row left: those named above, and a row whose sign names no
  * place that ends here (endsHere, CIV-7795: Metro-North's New Haven line read "to Direction 1" at New Haven).
