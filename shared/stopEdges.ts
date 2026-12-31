@@ -201,9 +201,9 @@ function unpackFewBuses({ destination, buses }: PackedFewBuses, trips: readonly 
  * stopFewBuses, as the readers take them). Rows without an entry, and every row where the file is missing, are returned as they are: the readers
  * then use the row's own times. Nothing is changed in place.
  */
-export function attachStopEdges<F extends Feature>(features: readonly F[], file: AgencyStopEdges | null | undefined, stopIds: Iterable<string>): F[] {
+export function attachStopEdges<F extends Feature>(features: readonly F[], file: AgencyStopEdges | null | undefined, stopIds: Iterable<string>, fewBusStops?: Iterable<string>): F[] {
   if (!file || file.version !== 1) return [...features];
-  const ids = [...stopIds], idSet = new Set(ids), few = file.fewBuses;
+  const ids = [...stopIds], idSet = new Set(fewBusStops ?? ids), few = file.fewBuses;
   if (!few && !ids.some(id => file.edges[id])) return [...features];
   const keys = sectionKeys(features);
   return features.map((f, i) => {

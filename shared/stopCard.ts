@@ -4,6 +4,7 @@ import { busesComeAndNoneLeave, type LeavingByAgency } from './leavingHours';
 import { AT_LINE_END_M, lineEndOf } from './rowEndStop';
 import { attachStopEdges, stopTimesEstimated, type AgencyStopEdges } from './stopEdges';
 import { stopRouteLines, type StopCardLine } from './stopCardLines';
+import { stationsOfPoints, withPlatforms } from './stopFewBuses';
 import { collectStopHubSiblings, stopHubCandidates } from './stopHub';
 import { buildStopRoutes, stopRoutePeriodBits, type StopRoute } from './stopRoutes';
 import { isKnownStation, lineLeavesFromTwoPlatforms, readsPartOfStation, sameStationStopIds, stopCardSiblings } from './stopStation';
@@ -232,7 +233,7 @@ function cardLayers(layers: Layers, stop: OpenedStop, stopEdges: StopEdgeFiles):
       ...points, ...stations.flatMap(id => [...index.pointsByParent.get(id) ?? [], ...index.pointsById.get(String(id)) ?? []]),
       ...[...stop.cardRoutesByAgency[slug] ?? []].flatMap(id => routeParts(index, id)),
     ]);
-    out[slug] = { type: 'FeatureCollection', features: attachStopEdges(pick(index, places), stopEdges[slug], ids) };
+    out[slug] = { type: 'FeatureCollection', features: attachStopEdges(pick(index, places), stopEdges[slug], ids, withPlatforms(ids, stationsOfPoints(pick(index, places)))) };
   }
   return out;
 }
