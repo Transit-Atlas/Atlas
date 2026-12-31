@@ -205,6 +205,12 @@ export function offPaceTripWords(p: ShapeProperties, stopId: string, period: Per
   return own[2] === 2 && elsewhere.length === 0 ? loneTripWords(own.slice(0, 2), period, word) : keptRowWords(p, period, word, own, elsewhere);
 }
 
+/** CIV-7605: whether a line's own trips are fewer than the words it had name, so those counted a bus that goes somewhere else. */
+export const namesFewerTrips = (own: string | undefined, before: string | undefined): boolean => {
+  const count = (words: string | undefined) => Number(/^(\d+) trips?\b/.exec(words ?? '')?.[1] ?? NaN);
+  return count(own) < count(before);
+};
+
 /**
  * CIV-7604: a stop's range is read from every bus of the direction there. A row that reads its own buses shows it only where no other
  * destination has a bus here in the period: UTA 750 to Ogden, weekday evening, comes every 60 and took "50–60" from the North Temple trains.
@@ -267,7 +273,8 @@ export function dropUnevenSharedLines(routeMap: RouteMap, day: string, period: T
  * line stays and says every bus's trips and hours, never a wait. NJ Transit 113 at 16650, weekday PM peak: three buses to Plainfield have
  * no line, so it says "9 trips from 3–7 PM".
  * Strategy, 2026-12-31: also where there was no such line, once a destination's line loses the words that were read over every bus: NJ Transit 167 at
- * 1393, weekday evening, "14 trips from 7–11 PM", 2 of them to Dumont by Queen Anne Rd, which has no line.
+ * 1393, weekday evening, "14 trips from 7–11 PM", 2 of them to Dumont by Queen Anne Rd, which has no line. Or once its trips fall to its own
+ * buses: VIA 28 at 12379, Saturday evening, named 3 trips to Downtown via Southcross, 2 of them to Downtown Only, which has no line.
  */
 export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
   const noNumber = noNumberRowLabel({ nightView: false });
@@ -278,7 +285,7 @@ export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
       if (!trips || trips.signs.every(sign => rows.some(b => (b.headsign ?? '') === sign && (b.served > 0 || (b.busesHere ?? 0) > 0)))) continue;
       if (rows.length > 1 && stopRouteLineHeadway(rows as StopBranch[], period) != null) continue;
       // Taken away by its number alone (SEPTA 67 at 973, weekday AM peak: a 34-minute wait beside "every 23"), only where the line had a number to lose, and never over its own words.
-      if (!rows.some(b => b.sharedPaceLeftOut || b.sharedNumberLeftOut || b.paceLeftOut || b.startsLate) && (rows.some(b => b.sharedEdge) || stopRouteLineHeadway(rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined })) as StopBranch[], period) == null)) continue;
+      if (!rows.some(b => b.sharedPaceLeftOut || b.sharedNumberLeftOut || b.paceLeftOut || b.startsLate || (b.tripsFell && !b.periodText && stopRowHeadway(b, period) == null)) && (rows.some(b => b.sharedEdge) || stopRouteLineHeadway(rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined })) as StopBranch[], period) == null)) continue;
       const text = tripsAtStopWords(trips.at, period, noNumber);
       if (text !== noNumber) for (const b of rows) b.sharedTripsText = text;
     }

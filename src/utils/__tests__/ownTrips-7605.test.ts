@@ -9,8 +9,8 @@ import type { PeriodKey } from '../../../shared/config';
 // has no line is on the Shared stretch line. Every time below is from the agency's timetable, week of December 28, 2026.
 const times = (s: string) => s.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
 type Row = { headsign: string; buses: string; lone?: string; every?: number; loneAt?: Record<string, number[]> };
-const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign: string; buses: string }> = [], more: { stops?: string[]; pace?: boolean; slug?: string; dir?: number } = {}) => {
-  const { stops = ['S'], slug = 'x', dir = 0, pace: leftOut = true } = more, pace = { from: 1, every: 1, before: 2 };
+const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign: string; buses: string }> = [], more: { stops?: string[]; pace?: boolean; slug?: string; dir?: number; named?: number } = {}) => {
+  const { stops = ['S'], slug = 'x', dir = 0, pace: leftOut = true, named } = more, pace = { from: 1, every: 1, before: 2 };
   const all = [...rows.map(r => ({ sign: r.headsign, buses: r.buses })), ...extra], every = all.flatMap(r => times(r.buses)).sort((a, b) => a - b);
   const shared = { at: [every[0], every[every.length - 1], every.length], signs: all.map(r => r.sign).sort() };
   const features = rows.map(({ headsign, buses, lone, every: wait = 30, loneAt }, i) => {
@@ -19,11 +19,11 @@ const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign
       type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
       properties: {
         routeId: route, shortName: route, directionId: dir, day: 'Weekday', headsign, stretchRole: 'tail', stretchIndex: i, stretchCovers: ['main', i], headwayByPeriod: { [period]: wait }, headway: wait,
-        rowPeriodEdge: { [period]: pace }, stopHeadways: Object.fromEntries(stops.map(s => [s, wait])), stopPeriodHeadways: { [stops[0]]: { [period]: wait } }, departuresByHour: Object.fromEntries(own.map(t => [Math.floor(t / 60), 1])),
-        stopOwnDepartures: { [stops[0]]: { [period]: own.length } }, stopOwnPeriodHeadways: { [stops[0]]: { [period]: wait } }, stopLoneDepartures: loneAt ?? (lone ? { [stops[0]]: times(lone) } : undefined),
+        ...(named ? {} : { rowPeriodEdge: { [period]: pace } }), stopHeadways: Object.fromEntries(stops.map(s => [s, wait])), stopPeriodHeadways: named ? {} : { [stops[0]]: { [period]: wait } }, departuresByHour: Object.fromEntries(own.map(t => [Math.floor(t / 60), 1])),
+        stopOwnDepartures: { [stops[0]]: { [period]: named ?? own.length } }, stopOwnPeriodHeadways: named ? {} : { [stops[0]]: { [period]: wait } }, stopLoneDepartures: loneAt ?? (lone ? { [stops[0]]: times(lone) } : undefined),
         stopPeriodEdges: { [stops[0]]: {
           ...(leftOut ? { offPace: { [period]: [{ ...pace, late: true }] }, offPaceWaits: { [period]: [200, 200] } } : {}), sharedTrips: { [period]: shared },
-          offPaceTrips: { [period]: trips },
+          offPaceTrips: { [period]: trips }, ...(named ? { [period]: [every[0], every[every.length - 1], named] } : {}),
         } },
       } as unknown as ShapeProperties,
     };
@@ -64,6 +64,11 @@ describe('a bus with no line', () => {
     expect(card('167', 'evening', rows, [queenAnne])).toEqual({
       'Shared stretch': '14 trips from 7–11 PM', Dumont: '5 trips from 8–11 PM', 'Harrington Park': '4 trips from 8–11 PM', 'New Milford': '3 trips from 8–11 PM',
     });
+  });
+  it('VIA 28 at 12379, Saturday evening: a line whose trips fall from 3 to its own 1 leaves the other 2 on the Shared stretch line (the 7:15 is made up)', () => {
+    const south = { headsign: 'Downtown via Southcross', buses: '19:15' }, only = { sign: 'Downtown Only via Southcross', buses: '20:12 21:49' };
+    expect(card('28', 'evening', [south], [only], { named: 3 })).toEqual({ 'Shared stretch': '3 trips from 7–10 PM', 'Downtown via Southcross': '1 trip from 7–8 PM' });
+    expect(card('28', 'evening', [south], [only], { named: 1 })['Shared stretch']).toBeUndefined();
   });
   it('adds no line where every bus has one', () => {
     expect(card('167', 'evening', rows)['Shared stretch']).toBeUndefined();

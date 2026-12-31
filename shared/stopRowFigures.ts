@@ -35,6 +35,8 @@ export interface StopBranch {
   sharedTripsText?: string;
   /** CIV-7605: this direction's Shared stretch line has no number here, by name (dropUnevenSharedLines). */
   sharedNumberLeftOut?: true;
+  /** CIV-7605: its own buses here are fewer than the trips it named, which counted another destination's too. */
+  tripsFell?: true;
   /** CIV-7605: its buses start too late here for a number alone, and no start time holds: its trips. */
   startsLate?: true;
   /** CIV-7588: this row's slowdown was left out here; the longest wait of its own buses and of the direction's (StopEdgesByPeriod.offPaceWaits). */
