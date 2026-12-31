@@ -59,6 +59,16 @@ describe('a route with no current schedule (CIV-7489)', () => {
     expect(await ask(['Weekday'])).toMatch(/^Route "72" doesn't run on Saturdays at Winnipeg Transit.*from September 2019\.$/);
     expect(await ask(['Weekday', 'Saturday'])).toMatch(/^Route "72" has no service at Winnipeg Transit on Sat, Dec 26.*from September 2019\.$/);
   });
+  it('never says a route doesn\'t run on weekdays where only a holiday or break week has none (a school route, CIV-8084)', async () => {
+    days.Saturday = [['9', '72', 'Pembina']];
+    const ask = async (ordinary: string[]) => {
+      useStore({ ...store, ordinaryDays: async () => ({ 72: ordinary }), timetableIndex: async () => ({ referenceDate: '20261223', datesRead: [{ Weekday: '20261223', Saturday: '20261226', Sunday: '20261227' }], routes: [['9', '72']], trips: [[0, -1, DAY_BIT.Saturday, 0, 480]] }) } as never);
+      return (await routeHistory(agency, '72', 'Weekday', { from_date: 2016, to_date: 'now' }) as any).comparison.to.says as string;
+    };
+    expect(await ask(['Weekday', 'Saturday'])).toMatch(/^Atlas has no weekday figures.*has a public holiday.*Never say it doesn't run on weekdays\..*from September 2019\.$/);
+    expect(await ask([])).toMatch(/^Atlas has no weekday figures.*Never say it doesn't run on weekdays\./);
+    expect(await ask(['Saturday'])).toMatch(/^Route "72" doesn't run on weekdays at Winnipeg Transit/);
+  });
   it('names those days too where the number fits another route\'s on weekdays, which is never taken for it (Galveston\'s 1 and 1-3-4-2)', async () => {
     days.Weekday = [['5', '71-72-74', 'Pembina']]; days.Sunday = [['9', '72', 'Pembina']];
     expect((await ask()).comparison.to.says).toMatch(/^Atlas has no weekday figures.*it has Sunday figures.*from September 2019\.$/);
