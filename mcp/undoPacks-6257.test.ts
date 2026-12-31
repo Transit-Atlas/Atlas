@@ -176,6 +176,25 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     await reads(open('release-5'), files('yrt c', 'two'));
   });
 
+  it('CIV-7932: with two joined files, a rewrite that changes one never leaves its index naming a file the reader looks for elsewhere', async () => {
+    bucket.clear();
+    const files = (rows: string, times: string) => new Map([...build(rows), ['agencies/yrt/timetable/1.json', JSON.stringify([times])]]);
+    const share = (id: string, f: Files, live: string | null, after?: () => Promise<void>) => run(id, f, live, true, true, after, true);
+    await share('release-1', files('yrt a', 'one'), null);
+    await share('release-2', files('yrt b', 'one'), 'release-1'); // holds the rows, not the times
+    const three = await share('release-3', files('yrt b', 'two'), 'release-2');
+    expect(three.reuse['agencies/yrt']).toBeUndefined();
+    await reads(open('release-3'), files('yrt b', 'two'));
+    // While the third is rewritten in place, the times can be read after every write: the old ones or the new.
+    await share('release-3', files('yrt b', 'three'), 'release-3', async () => {
+      expect([['two'], ['three']]).toContainEqual(await open('release-3')('agencies/yrt/timetable/1.json'));
+    });
+    await reads(open('release-3'), files('yrt b', 'three'));
+    const four = await share('release-4', files('yrt b', 'three'), 'release-3');
+    expect(four.send.filter(p => p.startsWith('agencies/'))).toEqual([]);
+    await reads(open('release-4'), files('yrt b', 'three'));
+  });
+
   it('CIV-7932: a rewrite of a folder that names files alone shows nothing of the new build in it until its last few files', async () => {
     bucket.clear();
     const files = (rows: string, edges: string) => new Map([...build(rows), [splitPaths.stopEdges('yrt'), JSON.stringify(edges)]]);

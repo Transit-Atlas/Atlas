@@ -97,8 +97,9 @@ export const SHARED_WHOLE_ONLY: ReadonlySet<string> = new Set(['agencies/ttc']);
 const unreadBesidePack = (path: string, packed: boolean): boolean => packed && (isPackFile(path) || mcpPackOf(path) != null);
 
 /**
- * What a group with a changed file can still take from one of the releases that serve it now: the one holding most of it as built, every pack among
- * it. Or one that holds no pack but those built (CIV-7932): a release that wrote only the changed files, so sharing keeps no old pack stored.
+ * What a group with a changed file can still take from one of the releases that serve it now: the one holding most of it as built, every pack among it.
+ * CIV-7932: never one that lacks a pack, though the rest could be named alone. A morning rewrite that changes that pack writes its index in place, and
+ * until the new manifest the old one would look for the pack it names in the holder.
  */
 function sharedPart(own: string, g: string, paths: readonly string[], built: ReadonlyMap<string, BuiltFile>, holders: ReadonlySet<string>, folderOf: (id: string) => FolderListing): { holder: string; shared: Set<string>; own: string[] } | null {
   let best: { holder: string; shared: Set<string>; own: string[] } | null = null;
@@ -106,8 +107,7 @@ function sharedPart(own: string, g: string, paths: readonly string[], built: Rea
     if (holder === own) continue;
     const folder = folderOf(holder);
     const shared = new Set(paths.filter(p => { const h = folder.get(p); return h != null && listedHash(h) === built.get(p)!.md5 && h.size === built.get(p)!.size; }));
-    const oldPack = [...folder.keys()].some(p => p.startsWith(`${g}/`) && isPackFile(p) && !built.has(p));
-    if ((oldPack && paths.some(p => isPackFile(p) && !shared.has(p))) || shared.size <= (best?.shared.size ?? 0)) continue;
+    if (paths.some(p => isPackFile(p) && !shared.has(p)) || shared.size <= (best?.shared.size ?? 0)) continue;
     // One the holder has and this build doesn't make must read as missing, not as the holder's.
     const gone = [...folder.keys()].filter(p => p.startsWith(`${g}/`) && !built.has(p) && !unreadBesidePack(p, true));
     best = { holder, shared, own: [...paths.filter(p => !shared.has(p)), ...gone].sort() };
