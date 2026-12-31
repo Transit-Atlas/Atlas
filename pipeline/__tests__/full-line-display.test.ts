@@ -6,6 +6,7 @@ import { processGtfsBuffer } from '../process-core';
 import { decodeStopRuns } from '../../shared/stopRuns';
 import { processAgencyFeeds } from '../agencyFeeds';
 import { applyAgencySections, SECTION_FIELDS, type AgencySections } from '../../shared/agencySections';
+import { attachStopEdges } from '../../shared/stopEdges';
 
 // CIV-321 S4: GO KI weekday toward Union draws on the Mount Pleasant short turn (featureDedupe keeps one
 // shape per slot), so Kitchener to Georgetown was missing from the map. The row now carries the slot's
@@ -78,7 +79,10 @@ describe('the section fields move to the agency sections file', () => {
     // Without the card headline stamp (CIV-3885), which processAgencyFeeds adds last over the merged rows, and the marks for uneven stops, which it
     // trims to the ones a stop card uses (keepUsedUneven, CIV-7566).
     const bare = (f: any) => { const { directionReading: _stamp, stopUneven: _marks, ...properties } = f.properties; return { ...f, properties }; };
-    const applied = applyAgencySections(JSON.parse(result.geojson).features, file).map(bare);
+    // The hours of a stop's three buses go to the stop file (extractStopEdges, CIV-6924), so they are put back from there.
+    const stopIds = new Set<string>(applyAgencySections(JSON.parse(result.geojson).features, file).flatMap((f: any) => f.properties.stopOrder ?? []));
+    const applied = attachStopEdges(applyAgencySections(JSON.parse(result.geojson).features, file) as any[], JSON.parse(result.stopEdgesJson), stopIds).map(bare);
+    expect(applied.some((f: any) => f.properties.stopThreeBusHours)).toBe(true);
     expect(applied.slice(0, full.length)).toEqual(full.map(bare));
     expect(applied).toHaveLength(full.length * 2);
     expect(applied.slice(full.length).map((f: any) => f.properties.sectionKey ?? null)).toEqual(full.map((f: any) => f.properties.sectionKey ?? null));
