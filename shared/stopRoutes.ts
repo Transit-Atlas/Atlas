@@ -627,7 +627,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   if (branchReadings && period !== 'all') applyBranchReadings(routeMap, directionFeaturesByKey, period);
   poolOneDestinationRows(routeMap, headsignsAtStop, period);
   dropUnservedRows(routeMap, period);
-  if (period !== 'all') dropPooledRanges(routeMap, directionFeaturesByKey, siblingIdsByAgency, period);
+  if (period !== 'all') dropPooledRanges(routeMap, directionFeaturesByKey, siblingIdsByAgency, day, period);
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
   if (period !== 'all') { dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey); addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
   if (period !== 'all') dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, stationsByAgency, directionFeaturesByKey, lone, period });
