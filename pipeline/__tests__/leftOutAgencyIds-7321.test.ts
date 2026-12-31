@@ -16,7 +16,7 @@ vi.mock('../r2.js', async original => ({
 vi.mock('../feedPeek.js', async original => ({ ...await original<typeof import('../feedPeek.js')>(), downloadFeed: async () => h.feed }));
 vi.mock('../refresh/state.js', () => ({
   agencyIdNotes: h.notes, forceRefresh: false, gateChecked: [], gateFlags: [], gateRegistry: [], gateRunPeers: [],
-  gateOverrides: { allow: [], allowDrop: false }, readRefreshLive: async () => null, refreshLiveListed: async () => new Set<string>(),
+  gateOverrides: { allow: [], allowDrop: false }, readHiddenPeer: async () => null, readRefreshLive: async () => null, refreshLiveListed: async () => new Set<string>(),
 }));
 
 import { reportAgencyIds } from '../../scripts/ops/agency-id-issues.js';

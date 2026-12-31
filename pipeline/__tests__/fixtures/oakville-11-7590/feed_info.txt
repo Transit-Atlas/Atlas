@@ -1,0 +1,2 @@
+feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version
+Oakville Transit,http://www.oakvilletransit.ca/,en,20261101,20270227,S1000484_S1000487

@@ -6,7 +6,8 @@
  * CIV-7608: a part of a pack file is answered from a copy of the whole pack, downloaded once.
  * CIV-7613: a release's files are kept in <folder>, and those an earlier job kept are used while R2 still has the same ones.
  * CIV-7761: public agencies' timetables are kept the same way, and a map tile file read in many parts is downloaded once.
- * CIV-6370: `/` answers how many reads it has made, counts only (public logs); the workflow prints it after the job.
+ * CIV-6370: `/` answers how many reads it has made, counts and kinds only (public logs); the workflow prints it after the job.
+ * CIV-7913: a small file asked for again within five minutes is answered from memory (askedAgain.ts).
  *
  *   npx tsx scripts/ops/cloud-job-data.ts <port> [folder]
  */
@@ -21,9 +22,12 @@ import { promisify } from 'node:util';
 import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import '../../pipeline/loadEnv.js';
 import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../../pipeline/r2.js';
+import { kindOf } from '../../shared/count-reads.mjs';
+import type { AgencyFilePointer } from '../../shared/agencyReuse.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
-import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey } from './cloudJobData.js';
-import { isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, statusOf, type Listed, TIMETABLES, why } from './releaseCopy.js';
+import { askedAgain, BrokeOff, wantsNewest } from './askedAgain.js';
+import { jobReadsText, keptPart, packPart, plainRange, publicDataAnswer, publicDataKey, publicName } from './cloudJobData.js';
+import { DRY_RUN_FILES, isDiskError, type Part, ReleaseChanged, releaseCopy, SHARED_FILES, SHARED_TIMETABLES, statusOf, type Listed, TIMETABLES, upToWhole, why } from './releaseCopy.js';
 import { publicTimetableSlugs } from './publicTimetables.js';
 import { isTileFile, tileFiles } from './tileFiles.js';
 
@@ -31,7 +35,9 @@ const port = Number(process.argv[2]);
 if (!Number.isInteger(port) || port < 1024) { console.error('Usage: cloud-job-data.ts <port> [folder]'); process.exit(2); }
 const client = getR2Client(), bucket = publicBucketName(), run = promisify(execFile);
 let reads = 0, lists = 0; // each one R2 bills, a retry or a missing file included
-const getOnce = (key: string, range?: string) => { reads++; return client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range })); };
+const kinds: Record<string, number> = {}, again = askedAgain();
+const count = (key: string) => { reads++; kinds[kindOf(key)] = (kinds[kindOf(key)] ?? 0) + 1; };
+const getOnce = (key: string, range?: string) => { count(key); return client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range })); };
 const get = (key: string, range?: string) => withR2Retries(() => getOnce(key, range));
 /** The reads the job was refused, each file with why: said with the counts, since this server's own log isn't kept. */
 const failed: Array<[key: string, why: string]> = [];
@@ -43,8 +49,6 @@ interface Artifact { name: string; size_in_bytes: number; expired: boolean; crea
 const repo = process.env.GH_TOKEN ? process.env.GITHUB_REPOSITORY : undefined;
 /** CIV-7773: dry runs keep the few files they read under a name of their own, so they fetch no other job's. */
 const dryRun = process.env.KEPT_FILES_NAME, filesName = dryRun || SHARED_FILES;
-/** Each dry run leaves a whole copy (CIV-7818), so the newest is nearly always enough; eight still leave a rebuild its disk. */
-const mostParts = dryRun ? 8 : Infinity;
 /** What earlier jobs left under a name, newest first: this repo's own cloud jobs and dry runs only (one started from main included), never a fork's. */
 async function leftBefore(name: string, timeout: number): Promise<Artifact[]> {
   if (!repo) return [];
@@ -62,12 +66,15 @@ async function withLeft<T>(a: Artifact, timeout: number, use: (folder: string) =
   } finally { rmSync(got, { recursive: true, force: true }); }
 }
 async function parts(name: string): Promise<Part[]> {
+  const dryRuns = name === DRY_RUN_FILES;
+  if (dryRuns && dryRun) return []; // it asks for its own kind under SHARED_FILES
   const left = await leftBefore(name === SHARED_FILES ? filesName : name, 60_000);
-  if (!left.length) throw Object.assign(new Error(), { name: 'NoneKept' }); // so the job's last line says there was no copy
-  return left.slice(0, mostParts).map(a => ({
+  if (!left.length && !dryRuns) throw Object.assign(new Error(), { name: 'NoneKept' }); // so the job's last line says there was no copy
+  const all = left.map(a => ({
     size: a.size_in_bytes,
-    load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, name === SHARED_FILES ? 'release-files.tar.zst' : 'timetable-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
+    load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, name === SHARED_TIMETABLES ? 'timetable-files.tar.zst' : 'release-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
   }));
+  return dryRuns || dryRun ? upToWhole(all) : all;
 }
 /** The longest each step of fetching a kept list may take: past it, asking R2 for the list is quicker. */
 const LIST_MS = 10_000;
@@ -100,7 +107,7 @@ async function kept(name: string): Promise<string | null> {
 const dir = process.argv[3] ?? mkdtempSync(join(tmpdir(), 'cloud-job-files-'));
 mkdirSync(dir, { recursive: true });
 const room = () => { const { bavail, bsize } = statfsSync(dir); return bavail * bsize; };
-const head = (key: string) => withR2Retries(() => { reads++; return client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); });
+const head = (key: string) => withR2Retries(() => { count(key); return client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); });
 async function download(key: string, to: string) {
   const { Body, ...object } = await getOnce(key); // releaseCopy tries again, for the request and the body alike
   await pipeline(Body as Readable, createWriteStream(to));
@@ -118,14 +125,16 @@ async function listTop(): Promise<Map<string, Listed>> {
   return found;
 }
 const tiles = tileFiles({ dir: join(dir, 'tiles'), download, size: head, room });
+const publicSlugs = publicTimetableSlugs(bucket);
+const livePointer = async () => JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as AgencyFilePointer;
 const copy = releaseCopy({
   dir,
-  publicSlugs: publicTimetableSlugs(bucket),
+  publicSlugs,
   parts,
   kept,
   // A dry run runs for an hour or more and reads every agency: it waits for the copy from its first read.
-  ...(dryRun ? { listAfter: 0, waitMs: 90_000, waitAllMs: 180_000, carry: true } : {}),
-  async live() { return releaseMcpPrefix((JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as { releaseId: string }).releaseId); },
+  ...(dryRun ? { listAfter: 0, waitMs: 90_000, waitAllMs: 180_000, carry: true, pointer: livePointer } : {}),
+  live: async () => releaseMcpPrefix((await livePointer()).releaseId),
   room,
   async list(folder) {
     if (folder === TIMETABLES) return listTop();
@@ -144,7 +153,7 @@ const unlessDisk = (error: unknown): null => { if (isDiskError(error)) return nu
 
 createServer(async (req, res) => {
   const key = publicDataKey(req.method, req.url);
-  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), failed, tiles.counts()) : undefined); return; }
+  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), failed, tiles.counts(), { kinds, again: again.answered() }) : undefined); return; }
   try {
     const tilePart = req.method === 'GET' && isTileFile(key) ? plainRange(req.headers.range) : null, part = tilePart ?? packPart(key, req.headers.range);
     // Null when the disk can't take it: the answer is then streamed from R2, as for any other file.
@@ -158,6 +167,18 @@ createServer(async (req, res) => {
       createReadStream(whole.file, kept ? { start: part.from, end: kept.to } : {}).on('error', error => res.destroy(error)).pipe(res);
       return;
     }
+    if (req.method === 'GET' && !req.headers.range && !copy.keeps(key)) {
+      const got = await again.file(key, () => get(key), async object => Buffer.concat((await (object.Body as Readable).toArray() as Array<Buffer | string>).map(part => Buffer.from(part as string))), wantsNewest(req.url, req.headers));
+      if ('body' in got) {
+        const { status, headers } = publicDataAnswer(got.object);
+        res.writeHead(status, headers).end(got.body);
+        return;
+      }
+      const { status, headers } = publicDataAnswer(got);
+      res.writeHead(status, headers);
+      (got.Body as Readable).on('error', error => res.destroy(error)).pipe(res);
+      return;
+    }
     const object = await get(key, req.headers.range);
     if (req.method === 'GET') await copy.saw(key, object.ETag).catch(error => { (object.Body as Readable).destroy(); throw error; });
     const { status, headers } = publicDataAnswer(object);
@@ -166,9 +187,10 @@ createServer(async (req, res) => {
     if (req.method === 'HEAD') { body.destroy(); res.end(); return; }
     body.on('error', error => res.destroy(error)).pipe(res);
   } catch (error) {
+    if (error instanceof BrokeOff) { res.destroy(); return; }
     const status = statusOf(error) ?? (error instanceof ReleaseChanged ? 409 : 502);
     if (status !== 404) console.error(`${key}: ${String(error)}`);
-    if (status !== 404 && status !== 409) failed.push([key.replace(/[^\w./%-]/g, '').slice(0, 150), why(error)]);
+    if (status !== 404 && status !== 409) failed.push([publicName(key, publicSlugs), why(error)]);
     res.writeHead(status, { 'access-control-allow-origin': '*' }).end();
   }
 }).listen(port, '127.0.0.1', () => console.log(`public data on 127.0.0.1:${port}`));

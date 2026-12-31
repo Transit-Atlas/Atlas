@@ -11,9 +11,11 @@ import type { RouteDataQualityWarning } from './routeDataQuality.js';
 import type { SharedStop, SharedStretch } from './sharedStops.js';
 import type { PieceReadings } from './pieceReadings.js';
 import type { PeriodEdge } from './periodEdge.js';
+import type { StopLeavingValues } from './stopLeavingValues';
 import type { StopEdgesByPeriod } from './stopEdges.js';
 import type { CardRowDisplay, CardSharedRow } from './routeCardRowTypes.js';
 import type { DayName } from './rules/days.js';
+import type { NightServiceFrequency } from './nightService.js';
 
 export type HeadwayByHour = Partial<Record<number, number | null>>;
 
@@ -58,6 +60,11 @@ export interface RouteProperties {
   headwayByPeriodSustained?: HeadwayByPeriodSustained;
   /** Partial-weekday routes (#710): periods with service on the weekdays the route runs. */
   partialWeekdayServiceByPeriod?: HeadwayByPeriodSustained;
+  /**
+   * CIV-6822: periods where that flag is false but a trip still leaves stops: one that started earlier, or one on a path no row
+   * shows. For the card's "no trips" and the lists' "Irregular": the map reads the flag.
+   */
+  partialWeekdayLeavesInPeriods?: PeriodKey[];
   /** #710: the weekdays this route direction runs on, Weekday rows only and only below five; absent on older releases and full-week routes. The card, agency page and MCP name them (weekdayOnlyLabel). Agency JSON only: tiles would only stringify it. */
   weekdayDays?: DayName[];
   /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, so the label names every day it runs (routeRunDays). */
@@ -255,6 +262,8 @@ export interface RouteProperties {
    * there differ from its measuring stop's: the stop card's and MCP's from / until words and trip counts at that stop. Display only. Not in the published route file: it lives in `{slug}-stop-edges.json` (shared/stopEdges.ts) and is put back on the rows when a stop card opens. Sparse.
    */
   stopPeriodEdges?: Record<string, StopEdgesByPeriod>;
+  /** CIV-7591: the stop card's figures at stops where some buses end and others leave, without the ones that end. Sparse; only the stop card reads it (rowLeavingFrom). */
+  stopLeavingValues?: Record<string, StopLeavingValues>;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own steady service with one gap in it (D6, like stretchPeriodGap), read from its own departures. Card wording only, behind the branch-readings switch. */
   rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[] }>>;
   /** CIV-4731: the row's own gap spread per period, on the list its coverage wait and edges read (PeriodGapSpread). */
@@ -331,9 +340,12 @@ export interface RouteProperties {
   nightService60?: boolean;
   nightService90?: boolean;
   nightService?: boolean;
-  /** Night service runs on only part of the route: draw and name only these stops' segments ("part of the route"). */
+  /** Two or more stops in a row have no night service at any grade: the card says "part of the route". */
   nightServicePartOfRoute?: boolean;
-  nightServiceStops?: string[];
+  /** CIV-7356: the row's stops the night buses serve, by grade (30, 60, 90). A plain list in releases built before it: one for every grade. */
+  nightServiceStops?: string[] | Partial<Record<NightServiceFrequency, string[]>>;
+  /** CIV-7356: only on a row with no stopOrder: its stops and how far along its line each is, for cutting the line to nightServiceStops. */
+  nightServiceLine?: { stops: string[]; positions: number[] };
   researchFrequentService?: { daytime15: boolean; daytime30: boolean; extended15: boolean; extended30: boolean };
 }
 

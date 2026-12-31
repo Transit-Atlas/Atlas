@@ -40,8 +40,10 @@ else:
 `;
 writeFileSync(join(dir, 'claude'), fake);
 chmodSync(join(dir, 'claude'), 0o755);
+// The draw asks the hosted MCP which version it runs: here no address answers, so it uses this copy's own (CIV-7888).
+const NO_ANSWER = `data:text/javascript,${encodeURIComponent("globalThis.fetch = async () => new Response('', { status: 404 });")}`;
 const py = (args: string[], env: Record<string, string> = {}) =>
-  execFileSync('python3', [SCRIPT, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, ATLAS_INTERNAL_DIR: atlasInternalDir(), ...env } });
+  execFileSync('python3', [SCRIPT, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import ${NO_ANSWER}`, ATLAS_INTERNAL_DIR: atlasInternalDir(), ...env } });
 
 describe('weekly question bank (CIV-3199)', () => {
   it('asks the Core 12 and the draw, logs each tool call with its raw answer, and grades', () => {

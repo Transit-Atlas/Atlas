@@ -19,6 +19,7 @@ import type { HeadwayByHour } from './process-core.js';
 import type { StopDepIndex } from './stopDepartureIndex.js';
 import type { createSharedPools } from './sharedPools.js';
 import type { chooseStopMap } from './stopMapChoice.js';
+import { withoutEndings } from './endingArrivals.js';
 import { pooledBayValues, withBayPeriods } from './bayPooling.js';
 
 type SharedPools = ReturnType<typeof createSharedPools>;
@@ -54,6 +55,8 @@ export interface RowStopContext {
   rushHourOnlyFeatures: Set<GeoJsonFeature>;
   departuresOf: StopDepIndex['departuresOf'];
   leavesFromOf: StopDepIndex['leavesFromOf'];
+  /** CIV-7591: the arrivals of trips ending at a stop, by departure twin. */
+  endingsOf: StopDepIndex['endingsOf'];
   stopPatternsByKey: StopDepIndex['stopPatternsByKey'];
   stopDepsByGroup: StopDepIndex['stopDepsByGroup'];
   stopDepsBySharedMember: StopDepIndex['stopDepsBySharedMember'];
@@ -102,27 +105,41 @@ function keepWhatWasPublished(before: PublishedStopValues, after: PublishedStopV
   }
 }
 
-/** CIV-4659: the published stop values with the row's lone trips counted at the stops they serve; a copy, so no route-level read changes. */
+/**
+ * CIV-4659: the published stop values with the row's lone trips counted at the stops they serve, and (CIV-7591) without the trips that end there
+ * where `leavingOnly` is given; a copy, so no route-level read changes.
+ */
 export function withLoneDepartures(
   values: PublishedStopValues,
   lone: Record<string, number[]> | undefined,
   departureMetricMap: Map<string, number[]>,
   departurePooled: PooledStopMap | null,
   computeStopValues: (stopMetricMap: Map<string, number[]>, metricStopMap: Map<string, number[]>, pooled: PooledStopMap | null) => PublishedStopValues,
+  /** A stop's list without the trips that end there; undefined where none do. */
+  leavingOnly: (stopId: string, list: readonly number[]) => number[] | undefined = () => undefined,
 ): PublishedStopValues {
-  const stops = Object.keys(lone ?? {}).filter(stopId => (departurePooled?.map ?? departureMetricMap).has(stopId));
-  if (!lone || stops.length === 0) return values;
+  const served = departurePooled?.map ?? departureMetricMap;
+  const leavingAt = new Map<string, number[]>();
+  for (const [stopId, list] of served) {
+    const leaving = leavingOnly(stopId, list);
+    if (leaving && leaving.length < list.length) leavingAt.set(stopId, leaving);
+  }
+  const stops = [...new Set([...Object.keys(lone ?? {}).filter(stopId => served.has(stopId)), ...leavingAt.keys()])];
+  if (stops.length === 0) return values;
   const out: PublishedStopValues = {
     allStopHw: { ...values.allStopHw }, allStopPeriodHw: { ...values.allStopPeriodHw }, allStopPeriodCoverageHw: { ...values.allStopPeriodCoverageHw },
     worstWaitPeriodHw: { ...values.worstWaitPeriodHw }, rangePeriodHw: { ...values.rangePeriodHw },
   };
   for (const stopId of stops) {
-    const own = departureMetricMap.get(stopId) ?? [];
-    const merged = departurePooled?.map.get(stopId) ?? own;
+    const leaving = leavingAt.get(stopId);
+    const ownServed = departureMetricMap.get(stopId) ?? [];
+    const own = leaving ? leavingOnly(stopId, ownServed) ?? ownServed : ownServed;
+    const merged = leaving ?? departurePooled?.map.get(stopId) ?? own;
     const isPooled = departurePooled?.pooledStops.has(stopId) === true;
+    const alone = lone?.[stopId] ?? [];
     const read = computeStopValues(
-      new Map([[stopId, [...merged, ...lone[stopId]]]]),
-      new Map([[stopId, isPooled ? [...own] : [...own, ...lone[stopId]]]]),
+      new Map([[stopId, [...merged, ...alone]]]),
+      new Map([[stopId, isPooled ? [...own] : [...own, ...alone]]]),
       departurePooled,
     );
     for (const key of Object.keys(out) as (keyof PublishedStopValues)[]) {
@@ -131,7 +148,8 @@ export function withLoneDepartures(
       const value = (read[key] as Record<string, unknown>)[stopId];
       if (value !== undefined) target[stopId] = value;
     }
-    keepWhatWasPublished(values, out, stopId);
+    // A figure that rested on trips ending at the stop goes with them; a lone trip never costs a stop its figure.
+    if (!leaving) keepWhatWasPublished(values, out, stopId);
   }
   return out;
 }
@@ -601,12 +619,31 @@ export function computeRowStopValues(ctx: RowStopContext) {
   // or route step reads (the map overlays moved when they read the lone-augmented values). A stop the row's own trips do not serve
   // keeps the lone-only handling in the stop card (shared/stopRoutes.ts).
   const loneDepartureValues = withLoneDepartures(departureValues, loneDepartures, departureMetricMap, departurePooled, readStopValues);
+  // CIV-7591: the stop card's own copy leaves out the trips that end at the stop. Everything else keeps the values above.
+  const directionTwin = ctx.departuresOf.get(ctx.stopMap), headsignTwin = ctx.headsignMap ? ctx.departuresOf.get(ctx.headsignMap) : undefined;
+  const directionEndings = directionTwin && ctx.endingsOf.get(directionTwin), ownEndings = ownDepartureTwin && ctx.endingsOf.get(ownDepartureTwin);
+  const headsignEndings = headsignTwin && ctx.endingsOf.get(headsignTwin);
+  const leavingOnly = (stopId: string, list: readonly number[]) => {
+    const at = platformStations.remapped.get(stopId) ?? stopId;
+    const ending = directionEndings?.get(at), ownEnding = ownEndings?.get(at);
+    return ending?.length || ownEnding?.length ? withoutEndings(list, ending, directionTwin?.get(at) ?? [], ownEnding, ownDepartureTwin?.get(at)) : undefined;
+  };
+  const leavingValues = directionEndings?.size || ownEndings?.size
+    ? withLoneDepartures(departureValues, loneDepartures, departureMetricMap, departurePooled, readStopValues, leavingOnly) : loneDepartureValues;
+  // The row's own buses at a stop that people can board and ride on; undefined where that is all of them. A last stop marked as set-down
+  // only is in the row's list and not in its twin (Québec City 80 at Les Saules). A row nobody can board anywhere has no twin (London 13's
+  // trips from WELLBRA2 to White Oaks Mall).
+  const ownLeavingAt = (stopId: string) => {
+    const ending = headsignEndings?.get(stopId), boards = headsignTwin?.get(stopId) ?? [];
+    if (ending?.length) return withoutEndings(boards, ending, boards);
+    return new Set(boards).size < new Set(ctx.headsignMap?.get(stopId) ?? []).size ? [...boards] : undefined;
+  };
   const coverageStops = publishCoverageStops(ctx, metricStopMap, loneDepartureValues);
   return {
     metricStopMap, pooled, stopMetricMap,
     allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw,
     allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw,
-    platformStations, departureMetricMap, pieceReading, departurePooled, departureValues, loneDepartureValues, ownStopHw, ownStopPeriodHw,
+    platformStations, departureMetricMap, pieceReading, departurePooled, departureValues, loneDepartureValues, leavingValues, ownLeavingAt, ownStopHw, ownStopPeriodHw,
     rushPeriodOverlay, siblingRushOverlay, coverageStops, computeStopValues: readStopValues, arrivalOnlyStops,
   };
 }

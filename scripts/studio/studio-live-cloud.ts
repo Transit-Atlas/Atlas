@@ -32,9 +32,9 @@ import { basename, join, resolve } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { LIVE_ARCHIVE_SLUGS, isRecordingNow, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
-import { recordedSlots } from '../../shared/liveSlotFiles';
+import { recordedSlots, wholeInSlotFiles } from '../../shared/liveSlotFiles';
 import { s3ArchiveDayStore } from '../live/liveArchiveStore';
-import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type WatchNames, type HealthRow } from '../studioLiveWatch';
+import { healthKey, healthRows, lastServiceDay, listedDays, matchRateCollapsed, matchSharesOf, savedMinutes, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, withSavedMinutes, type WatchNames, type HealthRow } from '../studioLiveWatch';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { localDate } from '../../shared/liveAgencyConfig';
 import type { LiveV3 } from '../../shared/liveDashboard';
@@ -301,12 +301,34 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const healthBySlug = new Map<string, HealthRow[]>();
   const listFailed: string[] = [];
   const dayLists: Parameters<typeof recordedSlots>[4] = new Map();
+  let daysSaved = 0, daysListed = 0, feedsRelisted = 0, savedChecked = 0, savedWrong = 0, feedsCorrected = 0;
+  const WATCH_FEEDS_RELISTED = 4;
+  /** A feed's saved health file, or null when it is missing or can't be read. */
+  const savedHealth = async (slug: string): Promise<unknown> => {
+    try { return JSON.parse(await getText(healthKey(slug)) ?? 'null'); }
+    catch (e) { appendFileSync(log, `\nwatch saved health ${slug}: ${(e as Error).stack ?? e}\n`); return null; }
+  };
   for (const slug of recorders) {
     try {
       const { timeZone, serviceDayEndHour } = loadLiveAgencyConfig(slug);
       const lastDay = lastServiceDay(now, timeZone, serviceDayEndHour);
-      const keys = (await Promise.all(watchFolders(lastDay).map(d => recordedSlots(slug, d, async prefix => (await listKeys(prefix, LIVE_V2_BUCKET)).map(key => ({ key, size: 0 })), s3ArchiveDayStore(s3, PRIVATE).getV2, dayLists)))).flat().map(o => o.key);
-      minutesBySlug.set(slug, serviceDayMinutes(keys, timeZone, serviceDayEndHour, lastDay));
+      // CIV-7607: a day only a listing can answer comes from the minutes an earlier run saved; without those it is listed.
+      const old = listedDays(lastDay, d => !wholeInSlotFiles(d));
+      const saved = old.length ? savedMinutes(await savedHealth(slug), slug, old) : new Map<string, number>();
+      daysSaved += saved.size;
+      daysListed += old.length - saved.size;
+      const minutesIn = async (folders: string[]) => serviceDayMinutes((await Promise.all(folders.map(d => recordedSlots(slug, d, async prefix => (await listKeys(prefix, LIVE_V2_BUCKET)).map(key => ({ key, size: 0 })), s3ArchiveDayStore(s3, PRIVATE).getV2, dayLists)))).flat().map(o => o.key), timeZone, serviceDayEndHour, lastDay);
+      minutesBySlug.set(slug, withSavedMinutes(await minutesIn(watchFolders(lastDay, saved)), saved));
+      // A few feeds' saved days are listed after all, to show the saved minutes are what a listing gives. Not only in a dry run: its keys
+      // can't read the private bucket, so it finds none saved. From January 11, 2027 no day needs a listing and this does nothing.
+      if (saved.size && feedsRelisted < WATCH_FEEDS_RELISTED) {
+        feedsRelisted++;
+        const listed = await minutesIn(watchFolders(lastDay));
+        const wrong = [...saved].filter(([day, minutes]) => (listed.get(day) ?? 0) !== minutes).length;
+        savedChecked += saved.size;
+        savedWrong += wrong;
+        if (wrong) { feedsCorrected++; minutesBySlug.set(slug, listed); }
+      }
       lastDays.set(slug, lastDay);
       const matchFile = matchReportFile(work, slug);
       const shares = existsSync(matchFile) ? matchSharesOf(JSON.parse(readFileSync(matchFile, 'utf8'))) : new Map<string, number>();
@@ -360,7 +382,8 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
     writeFileSync(join(work, 'watch.md'), report.body);
     writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
   }
-  console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files.`);
+  console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files. Days before slot files: ${daysSaved} from saved minutes, ${daysListed} listed.`);
+  console.log(`Saved minutes checked: ${savedChecked} saved days listed again for ${feedsRelisted} feeds; ${savedWrong} differ, so ${feedsCorrected} feeds use the listing.`);
 }
 
 /** An agency's files as the joined ones hold them: compressed one by one when the switch says so (CIV-7760). */

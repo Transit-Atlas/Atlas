@@ -1,16 +1,18 @@
 /**
  * CIV-5823: the lasting trip record (shared/liveTripRecord.ts): one gzipped file per agency per complete service date.
  *
- *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> --failed <analyze-failed.txt> [--through <date>] [--fetch <fetch report>] [--match <timetable report>] [--notes <file>]
+ *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> --failed <analyze-failed.txt> [--through <date>] [--fetch <fetch report>] [--match <timetable report>] [--notes <file>] [--again true]
  *           Reads <obs dir>/<agency>-<route>-obs.json (live-analyze.sh with LIVE_TRIP_RECORD=1), writes <dir>/trips/<agency>/<date>.json.gz
  *           for each complete date whose key is not in R2 yet (read-only keys; with none, every date), and prints counts and sizes.
  *           A saved day is never written again, so it builds nothing when any route's analysis failed (--failed, live-analyze.sh's
- *           list), and never a day whose service hasn't ended in the agency's own time zone (CIV-7398).
+ *           list), and never a day whose service hasn't ended in the agency's own time zone (CIV-7398). --again builds saved days too,
+ *           for scripts/live/live-trip-replace.ts to compare with what is saved.
  *   upload  npx tsx scripts/live/live-trip-record.ts upload --slug <agency> --from <dir>
  *           Writes those files to atlas-live, never over an existing key. Does nothing but print while LIVE_TRIP_RECORD_WRITES is false.
  *
  * Only `upload` ever writes to R2, and only with the write keys (R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY).
  */
+import '../../shared/count-reads.mjs';
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -122,7 +124,7 @@ async function main() {
     const from = args.fetch ? (JSON.parse(readFileSync(resolve(args.fetch), 'utf8')) as { days: { day: string }[] }).days.map(d => d.day).sort()[0] : undefined;
     // --match <timetable-match.json> (live-gtfs-for-window.ts --report): each day's routes set aside, which its file then names.
     const setAside = args.match ? setAsideByDate(JSON.parse(readFileSync(resolve(args.match), 'utf8')) as SetAsideReport) : undefined;
-    const client = liveArchiveClient();
+    const client = args.again ? null : liveArchiveClient();
     const { notes } = await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null, from, setAside);
     // --notes <file>: what the private issue says of these days, once they are saved (live-trip-record.sh).
     if (args.notes) writeFileSync(resolve(args.notes), notes.map(n => `${n}\n`).join(''));

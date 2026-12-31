@@ -9,6 +9,7 @@
  * <out>/{slug}-summary.md. --write (ticket CIV-4851 only) first copies every changed file to
  * history-v1-replaced/CIV-4851/<original key>, then overwrites; see historyV1Reread.ts. The workflow runs it only at main's tip.
  */
+import '../shared/count-reads.mjs';
 import { applyPublishFlags, assertPublishFlagsSet } from './publishFlags.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

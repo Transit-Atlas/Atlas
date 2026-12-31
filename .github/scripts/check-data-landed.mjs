@@ -15,6 +15,7 @@
  *
  *   node .github/scripts/check-data-landed.mjs            # GH_TOKEN and GITHUB_REPOSITORY from the environment
  */
+import '../../shared/count-reads.mjs';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 

@@ -11,6 +11,7 @@
  *
  *   npx tsx scripts/ops/check-built-release-config.ts <release-id>
  */
+import '../../shared/count-reads.mjs';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

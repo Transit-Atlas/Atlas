@@ -1,6 +1,6 @@
 // CIV-7449 (Strategy, 2026-12-27): a card gives a number of trips only where one saved count holds all of a route's buses, and a line stays while another id of its number leaves.
 import { describe, expect, it } from 'vitest';
-import { oneCountHoldsAll, type LeavingHoursByStop } from '../leavingHours';
+import { oneCountHoldsAll, stopsCountTwoMornings, type LeavingHoursByStop } from '../leavingHours';
 import { buildStopRoutes, stopRoutePeriodBits } from '../stopRoutes';
 import { stopRoutePeriodBit } from '../stopRoutePeriods';
 
@@ -20,6 +20,18 @@ describe('one saved count for all of a route\'s buses', () => {
     expect(holds({ S: 't3', b1: 't2', b2: 't2', b3: 't1' }, ['b1', 'b2'], inStation)).toBe(false);
     expect(holds({ b1: 't2', b2: 't2' }, ['b1', 'b2'], inStation)).toBe(false);
     expect(holds({ S: 't3', b1: 't2', b2: 't2', x: 't1' }, ['b1', 'b2', 'x'], inStation)).toBe(false);
+  });
+});
+
+describe('two stops whose hours are different mornings\' (CIV-7878)', () => {
+  const night = stopRoutePeriodBit('Sunday', 'overnight').toString(36);
+  const at = (first?: string, second?: string): LeavingHoursByStop => ({ r: { east: ['', '', 't1', ...(first ? ['0', first] : [])], west: ['', '', 'r1', ...(second ? ['0', second] : [])] } } as never);
+  const two = (saved: LeavingHoursByStop, period: 'overnight' | 'late' = 'overnight') => stopsCountTwoMornings(saved, ['r'], ['east', 'west'], 'Sunday', period);
+  it('are told apart only in the part of the day marked', () => {
+    expect([two(at(`0.${night}`, `${night}.0`)), two(at(`0.${night}`, `${night}.0`), 'late')]).toEqual([true, false]);
+  });
+  it('legitimate: one morning at both, one stop marked, and files without the mark', () => {
+    expect([two(at(`0.${night}`, `0.${night}`)), two(at(`0.${night}`)), two(at()), stopsCountTwoMornings(undefined, ['r'], ['east'], 'Sunday', 'overnight')]).toEqual([false, false, false, false]);
   });
 });
 

@@ -32,9 +32,9 @@ export async function readReleaseTimetable(
   onShared: (slug: string) => void,
 ): Promise<string | null> {
   const own = await get(agencyFileKey(pointer, slug, TIMETABLE_SUFFIX));
-  if (own != null || (pointer.agencyTimetables && agencyHolder(pointer, slug) === pointer.releaseId)) return own;
+  if (own != null || (pointer.agencyTimetables && agencyHolder(pointer, slug, TIMETABLE_SUFFIX) === pointer.releaseId)) return own;
   // The run a rebuild was made from has the timetable its routes came from.
-  if (pointer.sourcePrefix && agencyHolder(pointer, slug) === pointer.releaseId) {
+  if (pointer.sourcePrefix && agencyHolder(pointer, slug, TIMETABLE_SUFFIX) === pointer.releaseId) {
     const staged = await get(`${pointer.sourcePrefix}/${slug}${TIMETABLE_SUFFIX}.json`);
     if (staged != null) return staged;
   }

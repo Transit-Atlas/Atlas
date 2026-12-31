@@ -268,7 +268,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         </div>
       </SidebarCardHeaderBlock>
       {figuresHidden ? (
-        <p className={`${CARD_NOTICE} mb-3`} data-testid="route-card-schedule-ended">{scheduleEndedNoFiguresNotice(routeAgency?.name ?? 'This agency', expDateStr || undefined)}</p>
+        <p className={`${CARD_NOTICE} mb-3`} data-testid="route-card-schedule-ended">{scheduleEndedNoFiguresNotice(routeAgency?.name ?? 'This agency', expDateStr || undefined, routeAgency?.mayHaveNewerFile)}</p>
       ) : (<>
       {patternLabel && (
         <p className={`${CARD_NOTE} -mt-1 mb-3 truncate`} data-testid="route-pattern-label">{patternLabel}</p>
@@ -578,13 +578,13 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
             })}
             {/* Span-only branches use the same limited row whether or not the irregular-service
                 filter is on: the filter hides them from the map, not from the route's own card. */}
-            {group.spanRows.map((span, si) => { const live = liveProps(span.feature, { limited: true, limitedLabel: model.limitedWord }); return (
+            {group.spanRows.map((span, si) => { const limitedLabel = span.trips?.words ?? model.limitedWord, live = liveProps(span.feature, { limited: true, limitedLabel }); return (
               <React.Fragment key={span.feature ? `s${si}` : 'smulti'}>
               <CardFigureRow
                 labelWeight="regular"
                 label={span.label}
                 limited
-                limitedLabel={model.limitedWord}
+                limitedLabel={limitedLabel}
                 {...hoverProps(group.dirId, span.feature, span.hover)}
                 {...live.props}
               />

@@ -132,7 +132,7 @@ jobs:
           git checkout --quiet "$BUILT_SHA"
           git checkout --quiet "$CONFIG_REF" -- config/agencies
           # CIV-7815: with the clean-up and the list it deletes by, so an older commit can't bring the old clean-up back.
-          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/pruneReleases.ts pipeline/releasePrune.ts shared/releaseHistory.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts pipeline/releaseReadsOnDisk.ts scripts/ops/check-built-release-config.ts pipeline/releaseCodeVersions.ts
+          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/pruneReleases.ts pipeline/releasePrune.ts pipeline/searchPrune.ts shared/releaseHistory.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts pipeline/releaseReadsOnDisk.ts scripts/ops/check-built-release-config.ts pipeline/releaseCodeVersions.ts shared/count-reads.mjs
           npm ci
           npm run build:agency-data
           mkdir -p tmp && cp "$RUNNER_TEMP/built/manifest.json" tmp/atlas-release-manifest.json
@@ -243,7 +243,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: steps.live.outputs.already != 'true'
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main

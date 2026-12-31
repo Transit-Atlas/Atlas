@@ -6,6 +6,7 @@
  *   npx tsx scripts/ops/agency-id-issues.ts               needs ISSUES_TOKEN, as in refresh-feeds.yml
  *   npx tsx scripts/ops/agency-id-issues.ts --keep-only   a no-write run: only keeps the counts, in this checkout
  */
+import '../../shared/count-reads.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { AGENCY_ID_NOTES_FILE, agencyIdIssueTitle, agencyIdLine, type AgencyIdNote } from '../../pipeline/leftOutAgencyIds.js';
 import { isEntryPoint } from '../../pipeline/historyPublishLib.js';

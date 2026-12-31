@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { LEFT_OUT, leavingHoursIn, routeLeavesIn } from '../../shared/leavingHours';
+import { LEFT_OUT, MORNING, countLeavesOneOut, leavingHoursIn, routeLeavesIn, stopsCountTwoMornings } from '../../shared/leavingHours';
 import { stopRoutePeriodBit } from '../../shared/stopRoutePeriods';
 import type { Timetable } from '../../shared/timetable';
 import { leavingHoursByStop as byStop } from '../leavingHoursByStop';
-import { DAY_TYPES } from '../../shared/dayTypes';
+import { DAY_TYPES, type DayType } from '../../shared/dayTypes';
 import type { TripList } from '../serviceNight';
 import { LIST_BIT } from '../timetable';
 
@@ -160,6 +160,37 @@ describe('leavingHoursByStop (CIV-7449)', () => {
     expect(marks([[1200, 1 | LIST_BIT.Friday, 0], [1500, 1 | LIST_BIT.Friday, 0], [1562, 1 | LIST_BIT.Friday, 0], [310, 1, 1], [339, 1, 1]])[LEFT_OUT]).toBeUndefined();
     // MBTA 39 at 175: Saturday morning has the 2:00 AM bus only a Friday runs, and three of its own.
     expect(marks([[319, 2, 1], [334, 2, 1], [349, 2, 1], [1560, LIST_BIT.Friday, 0]])[LEFT_OUT]).toBe(stopRoutePeriodBit('Saturday', 'overnight').toString(36));
+    // Houston 800 at 25054 (CIV-7863): Sunday's early buses are Saturday's night, and Monday's start Monday, so Sunday's hours hold none though some leave either morning.
+    const houston = marks([[1200, 2, 0], [1590, 2, 0], [1640, 2, 0], [219, 4, 0], [237, 4, 0], [1200, 4, 0], [222, LIST_BIT.Monday, 0], [240, LIST_BIT.Monday, 0]]);
+    expect(leavingHoursIn(houston[2], 'overnight')).toEqual({});
+    expect(parseInt(houston[LEFT_OUT], 36) & stopRoutePeriodBit('Sunday', 'overnight')).not.toBe(0);
+    // With buses on only one of the two mornings, none is the other's own answer.
+    expect(marks([[1200, 4, 0], [310, LIST_BIT.Monday, 0]])[LEFT_OUT]).toBeUndefined();
+  });
+  // TriMet 100 at Lloyd Center, Sunday 2-6 AM: eastbound's hours are Sunday's own trains, westbound's are Monday's. The card added them up: 9, when 6 and 10 leave.
+  it('says which morning each stop\'s hours are where a route\'s stops differ, and nothing where they don\'t (CIV-7878)', () => {
+    const marks = (runs: Array<[start: number, mask: number, direction: number]>, numbers = ['R', 'R']) => {
+      const own: Timetable = { ...timetable({ childStops: undefined }), places: ['a', 'east', 'west', 'end'], routes: [['r0', numbers[0]], ['r1', numbers[1]]],
+        trips: runs.map(([s, mask, direction]) => [direction, -1, mask, [0, s, s, 1 + direction, s + 1, s + 1, 3, s + 20, s + 20]]), tripDirections: runs.map(r => r[2]) };
+      const all = DAY_TYPES.reduce((b, d) => b | stopRoutePeriodBit(d, 'overnight') | stopRoutePeriodBit(d, 'late') | stopRoutePeriodBit(d, 'evening'), 0);
+      return byStop({ published: listed(own), nights: listed({ ...own, trips: [] }), feedDays: new Set<TripList>(['Weekday', 'Saturday', 'Sunday', 'Monday', 'Friday']), stopNames },
+        new Map([['east', new Map([['r0', all]])], ['west', new Map([['r1', all]])]]), new Map(), coords);
+    };
+    const { Monday } = LIST_BIT;
+    const east: Array<[number, number, number]> = [[1200, 2, 0], [289, 4, 0], [1200, 4, 0], [353, Monday, 0]];
+    // Westbound runs through both nights, so its early buses are the night before's: Sunday's hours hold Monday's 3:19 and 4:01, not its own 3:35, 4:07 and 4:28.
+    const nights: Array<[number, number, number]> = [1440, 1470, 1500, 1530, 1560].flatMap(t => [[t, 2, 1], [t, 4, 1]] as Array<[number, number, number]>);
+    const west: Array<[number, number, number]> = [[1200, 2, 1], [1200, 4, 1], ...nights, [1620, 2, 1], [1600, 4, 1], [215, 4, 1], [247, 4, 1], [268, 4, 1], [199, Monday, 1], [241, Monday, 1]];
+    const both = marks([...east, ...west]), nights36 = (stopRoutePeriodBit('Saturday', 'overnight') | stopRoutePeriodBit('Sunday', 'overnight')).toString(36);
+    expect(leavingHoursIn(both.r0.east[2], 'overnight')).toEqual({ 28: 1 });
+    expect(leavingHoursIn(both.r1.west[2], 'overnight')).toEqual({ 26: 2, 27: 1, 28: 1 });
+    expect([both.r0.east[MORNING], both.r1.west[MORNING]]).toEqual([`0.${nights36}`, `${nights36}.0`]);
+    // Saturday differs too: eastbound's 4:49 on Sunday starts its own day, and westbound's three end Saturday's night.
+    const two = (day: DayType, stops: string[]) => stopsCountTwoMornings(both, ['r0', 'r1'], stops, day, 'overnight');
+    expect([two('Sunday', ['east', 'west']), two('Sunday', ['east']), two('Sunday', ['west']), two('Saturday', ['east', 'west']), two('Weekday', ['east', 'west'])]).toEqual([true, false, false, true, false]);
+    // The text before it holds its place, and says nothing is left out.
+    expect(countLeavesOneOut(both, ['r0', 'r1'], ['east', 'west'], 'Sunday', 'overnight')).toBe(false);
+    for (const alone of [marks(east), marks(west), marks([...east, ...west], ['R', 'S'])]) for (const texts of Object.values(alone).flatMap(stops => Object.values(stops))) expect(texts[MORNING]).toBeUndefined();
   });
   it('counts trips alike in every stop and time once, and two directions at one minute as two buses', () => {
     const way = (direction: number) => (direction ? [2, 420, 420, 1, 430, 430, 0, 440, 440] : [0, 420, 420, 1, 430, 430, 2, 440, 440]);

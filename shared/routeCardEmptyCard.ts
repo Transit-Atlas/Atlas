@@ -3,6 +3,7 @@
  * figure (TTC 354 weekday 6-9 AM: its list read "every 10 min until 6:26 AM" and its card had no row). The list's figure is the
  * direction's main-stretch start or end (stretchPeriodEdge), which no row carried, so each direction with one keeps one row read from it.
  */
+import { partWeekRowsLeavingIn } from './partWeekRows';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { PERIOD_MINUTES, PUBLIC_TIER_MAXES, type PeriodKey } from './config';
 import { directionStretch } from './measuringStop';
@@ -107,11 +108,14 @@ export function directionRunsIn(direction: readonly ShapeProperties[], period: T
     || direction.some(d => departuresInPeriodClockHours([{ departuresByHour: directionStretch(d)?.departuresByHour as Record<string, number> | undefined }], period) > 0));
 }
 
-/** Whether a direction's own data counts a bus in the period; data with no counts can't say when it runs (Xpress 410, CDTA 840). */
+/**
+ * Whether a direction's own data counts a bus in the period; data with no counts can't say when it runs (Xpress 410, CDTA 840). CIV-6822: a bus that
+ * set off earlier and still leaves stops then counts (OC Transpo 302 toward Cumberland, 3-7 PM).
+ */
 function countsABus(direction: readonly ShapeProperties[], period: TimePeriod): boolean {
   if (!direction.some(d => Object.values(d.departuresByHour ?? {}).some(n => Number(n) > 0) || d.stopOwnDepartures)) return false;
   if (period === 'all') return TIME_PERIODS.some(p => countsABus(direction, p.key));
-  return directionRunsIn(direction, period) || direction.some(d => !rowHasNoOwnTrips(d, period) && ownTripsInPeriod(d, period) > 0);
+  return directionRunsIn(direction, period) || partWeekRowsLeavingIn(direction, period as PeriodKey).length > 0 || direction.some(d => !rowHasNoOwnTrips(d, period) && ownTripsInPeriod(d, period) > 0);
 }
 
 /**
