@@ -51,6 +51,7 @@ import { loadMapColourCode, OWN_MAP_COLOURS, rowColourChanges, type MapColourCod
 import { normalizeAgencyCollection } from './normalize-agency-json.js';
 import { diffOverlays, loadOverlayFn, overlayShapes, type OverlayFn } from './overlayDiffs.js';
 import { emptyCounts, mergeCounts, routeDayCountLines, sideCounts } from './routeDayCounts.js';
+import { marksVerdict, marksVersionOf, overstatedMarks } from './savedMarksCheck.js';
 import { diffStopCards, loadStopCardCode, stopCardRows, type StopCardCode } from './stopCardDiffs.js';
 import { NOT_ON_SITE_REASON } from '../../pipeline/reprocessArgs.js';
 import { ALLOW_TIMETABLE_MISMATCH, intendedFeeds, intendedNote, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
@@ -93,7 +94,7 @@ const rowName = (p: Props) => `${p.routeShortName || p.routeLongName || p.routeI
 const NIGHT_FIELDS = ['nightService', 'nightService30', 'nightService60', 'nightService90'] as const;
 const STOP_FIELDS = [['stopHeadways', 'stop figure'], ['stopTiers', 'stop tier'], ['stopPeriodHeadways', 'stop period figures']] as const;
 /** The fields the kinds above read off a row; card rows names every other field that changed. */
-const ROW_KIND_FIELDS = new Set<string>(['departuresInDay', ...NIGHT_FIELDS, 'directionReading', ...STOP_FIELDS.map(([f]) => f)]);
+const ROW_KIND_FIELDS = new Set<string>(['cardMarksVersion', 'departuresInDay', ...NIGHT_FIELDS, 'directionReading', ...STOP_FIELDS.map(([f]) => f)]);
 
 const directionOf = (p: Props) => JSON.stringify([p.routeId, p.day, p.directionId ?? '']);
 
@@ -469,7 +470,7 @@ function readAgency(path: string): { fc: { features?: Feature[] }; stamped: bool
 }
 
 /** Everything read from one agency's route file on both sides. It needs no other agency, so it can run in a part of its own (CIV-7191). */
-export function compareAgencySides(slug: string, base: Side, change: Side, overlays?: Overlays, stopCards?: StopCards, colours?: Colours): AgencyCompared<Diff> {
+export function compareAgencySides(slug: string, base: Side, change: Side, overlays?: Overlays, stopCards?: StopCards, colours?: Colours, marksBase?: number | null): AgencyCompared<Diff> {
   const { fc: b, stamped: baseStamped } = readAgency(base.agencies.get(slug)!);
   const { fc: c, stamped: changeStamped } = readAgency(change.agencies.get(slug)!);
   const out: AgencyCompared<Diff> = {
@@ -480,6 +481,7 @@ export function compareAgencySides(slug: string, base: Side, change: Side, overl
     stopCardRows: 0,
     stopCardFailed: false,
     overlayFailed: false,
+    overstated: [],
   };
   if (stopCards) {
     try {
@@ -500,6 +502,8 @@ export function compareAgencySides(slug: string, base: Side, change: Side, overl
       out.overlayFailed = true;
     }
   }
+  // Last, since it changes the base's rows.
+  if (marksBase != null) out.overstated = overstatedMarks(slug, b.features ?? []);
   return out;
 }
 
@@ -509,7 +513,7 @@ export function comparedAgencies(base: Side, change: Side): Map<string, number> 
     .map(([slug, file]) => [slug, statSync(file).size + statSync(base.agencies.get(slug)!).size]));
 }
 
-export function compareSides(base: Side, change: Side, overlays?: Overlays, stopCards?: StopCards, colours?: Colours, inParts?: ReadonlyMap<string, AgencyCompared<Diff>>): { diffs: Diff[]; compared: number; leftOut: LeftOut[]; notes: string[]; sizes: string[]; counts: string[] } {
+export function compareSides(base: Side, change: Side, overlays?: Overlays, stopCards?: StopCards, colours?: Colours, inParts?: ReadonlyMap<string, AgencyCompared<Diff>>, marksBase?: number | null): { diffs: Diff[]; compared: number; leftOut: LeftOut[]; notes: string[]; sizes: string[]; counts: string[]; overstated: string[] } {
   const notes: string[] = [];
   const diffs: Diff[] = [];
   if (base.periodFigures && change.periodFigures) {
@@ -524,6 +528,7 @@ export function compareSides(base: Side, change: Side, overlays?: Overlays, stop
   const overlayFailed: string[] = [];
   const stopCardFailed: string[] = [];
   let stopCardRowsChanged = 0;
+  const overstated: string[] = [];
   const counts = { base: emptyCounts(), change: emptyCounts() };
   // CIV-6432: an agency on one side only still counts toward that side's History and filter figures.
   for (const slug of oneSide) {
@@ -533,8 +538,9 @@ export function compareSides(base: Side, change: Side, overlays?: Overlays, stop
     mergeCounts(counts[side], sideCounts(slug, fc.features ?? []));
   }
   for (const slug of both) {
-    const found = inParts?.get(slug) ?? compareAgencySides(slug, base, change, overlays, stopCards, colours);
+    const found = inParts?.get(slug) ?? compareAgencySides(slug, base, change, overlays, stopCards, colours, marksBase);
     append(diffs, found.diffs);
+    append(overstated, found.overstated);
     mergeCounts(counts.base, found.counts.base);
     mergeCounts(counts.change, found.counts.change);
     for (const side of found.stamped) stampedHere[side]++;
@@ -577,7 +583,7 @@ export function compareSides(base: Side, change: Side, overlays?: Overlays, stop
     const check = runDateCheck(sideRunDate(base.settingsDir), sideRunDate(change.settingsDir));
     if (check.error) notes.push(`**Warning:** ${check.error}`);
   }
-  return { diffs, compared: both.length, leftOut: leftOutAgencies(base.report, change.report, new Set(both)), notes, sizes, counts: both.length || oneSide.length ? routeDayCountLines(counts.base, counts.change) : [] };
+  return { diffs, compared: both.length, leftOut: leftOutAgencies(base.report, change.report, new Set(both)), notes, sizes, counts: both.length || oneSide.length ? routeDayCountLines(counts.base, counts.change) : [], overstated };
 }
 
 /** CIV-5556: a file kind compared by content: how many agencies' files changed (the first named), and any on one side only. */
@@ -608,15 +614,19 @@ async function main(): Promise<void> {
   const stopCards = { base: baseSrc ? await loadStopCardCode(resolve(baseSrc)) : changeCards, change: changeCards, sameCode: !baseSrc };
   const colours = { base: await loadMapColourCode(baseSrc && resolve(baseSrc)), change: OWN_MAP_COLOURS, sameCode: !baseSrc };
   const { base, change } = sides;
+  // Without the base's checkout there is no telling what its release saved.
+  const marksBase = baseSrc ? marksVersionOf(resolve(baseSrc)) : null;
   const partOut = arg('part-out');
   if (partOut) {
-    writePart(readFileSync(arg('part-slugs')!, 'utf8').split('\n').filter(Boolean), partOut, slug => compareAgencySides(slug, base, change, overlays, stopCards, colours));
+    writePart(readFileSync(arg('part-slugs')!, 'utf8').split('\n').filter(Boolean), partOut, slug => compareAgencySides(slug, base, change, overlays, stopCards, colours, marksBase));
     return;
   }
   const parts = Number(arg('parts') ?? 1);
   if (!Number.isInteger(parts) || parts < 1 || parts > 8) throw new Error(`--parts must be 1 to 8, got: ${arg('parts')}`);
   const inParts = parts > 1 ? await compareInParts<Diff>(comparedAgencies(base, change), parts) : undefined;
-  const { diffs, compared, leftOut, notes, sizes, counts } = compareSides(base, change, overlays, stopCards, colours, inParts);
+  const { diffs, compared, leftOut, notes, sizes, counts, overstated } = compareSides(base, change, overlays, stopCards, colours, inParts, marksBase);
+  const marks = marksVerdict(overstated, marksBase);
+  notes.unshift(marks.note);
   const timetableNote = timetables.error ?? timetables.warning;
   if (timetableNote) notes.unshift(timetableNote);
   const feedNote = intendedNote(timetables.intended);
@@ -630,6 +640,10 @@ async function main(): Promise<void> {
   // In a workflow, an annotation on the run page as well as the summary.
   if (leftOut.length && process.env.GITHUB_ACTIONS) console.log(`::warning title=Not every agency::${leftOutLine(leftOut, compared).replaceAll('**', '')}`);
   if (compared === 0 && process.env.GITHUB_ACTIONS) console.log(`::warning title=Dry-run compare::${EMPTY_WARNING}`);
+  if (marks.fails) {
+    if (process.env.GITHUB_ACTIONS) console.log('::error title=Saved card numbers::A steady number goes or gets longer: raise CARD_MARKS_VERSION. The rows are in the summary.');
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

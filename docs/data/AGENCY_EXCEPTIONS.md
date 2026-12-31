@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1368 config exceptions across 421 agencies (365 with reason, link and date); 219 in code.
+1368 config exceptions across 421 agencies (365 with reason, link and date); 220 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -209,6 +209,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | niagara | `shared/cutTripStops.ts` | routes 209 at stops 3071 and 3427 and 216 at stop 3305 keep the route card's words on a stop card | Niagara's cleanup takes out the short trips that leave there, so the count finds no bus; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-27 |
 | metrohouston | `shared/cutTripStops.ts` | route 237 at Baytown Park & Ride (stop 11605) on weekdays from 2 to 6 AM keeps the route card's words on a stop card | its trip ends at a stop closed to riders, but the same bus carries on downtown as the 236; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-28 |
 | valleymetro | `shared/cutTripStops.ts` | route 685 at Thomas Rd & Desert Sky TC (stop 2014) on weekdays from 2 to 6 AM keeps the route card's words on a stop card | one bus leaves, at 3:06 AM after a Friday only, and no other weekday has one; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-28 |
+| cta | `shared/cutTripStops.ts` | route 82 at Homan & Jackson (stop 11177) and Homan & Monroe (stop 15673) on Saturdays from 2 to 6 AM keeps the route card's words on a stop card | the count takes in the bus at about 2 AM that ends Friday night's service: 7 trips for 6, and 2 for 1; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7802 | 2026-12-31 |
 | bart | `shared/endOnlyStationLines.ts` | the Green line at Berryessa / North San Jose in the evening is left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
 | communitytransit | `shared/endOnlyStationLines.ts` | routes 901 and 166 at Cathcart Park & Ride, 904 at Marysville Cedar and Grove, 907 at Stanwood I-5 and 908 at Snohomish Park & Ride, in the parts of weekdays their buses only end there, are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
 | octranspo | `shared/endOnlyStationLines.ts` | routes 302 at St-Laurent (weekdays from 9 AM to 3 PM) and 406 at Limebank (weekdays from 3 to 7 PM) are left off the cards of the station's other platforms | they aren't in the published timetable, so nothing shows a bus leaves there; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7668 | 2026-12-26 |
