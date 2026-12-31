@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
-import { stopCardLines, stopCardLineText } from '../../../shared/stopCardLines';
+import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
 import type { ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
 
@@ -30,8 +30,8 @@ const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign
   const [r] = buildStopRoutes({
     siblingIdsByAgency: { x: new Set(stops) }, routesByAgency: { x: new Set([route]) }, layers: { x: { type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period,
   });
-  return Object.fromEntries(stopCardLines({ branches: r.branches, shortName: r.shortName, longName: r.longName, period }).map(l => [
-    l.kind === 'shared' ? 'Shared stretch' : l.branch.headsign, stopCardLineText(l).replace(/\u2060/g, '').replace(/\u00a0/g, ' ')]));
+  return Object.fromEntries(stopRouteLines({ branches: r.branches, shortName: r.shortName, longName: r.longName, period }).map(l => [
+    l.kind === 'shared' ? 'Shared stretch' : l.branch?.headsign ?? '', stopCardLineText(l).replace(/\u2060/g, '').replace(/\u00a0/g, ' ')]));
 };
 
 const S96 = { headsign: 'W Shore Plaza', buses: '16:16 16:46 16:47 17:26 17:27 17:46 18:01 18:15 18:31 18:45', lone: '17:07' };

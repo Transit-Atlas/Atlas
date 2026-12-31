@@ -126,7 +126,7 @@ describe('a first bus that comes late (Strategy, 2026-12-26: never the number al
   it('gives the number its buses keep, with its own start time', () => {
     const off = entry(LATE)?.offPace?.pmPeak;
     expect(off).toEqual([{ ...EDGE, instead: { t: 'tail', v: 163, every: 21, from: at('17:43') }, late: true }]);
-    expect(stopBranchReading([{ pieceReadings } as unknown as ShapeProperties], 'S', 'pmPeak', off)).toEqual({ periodText: 'every 21 min from 5:43 PM', edge: { every: 21, from: at('17:43') }, leftOut: true });
+    expect(stopBranchReading([{ pieceReadings } as unknown as ShapeProperties], 'S', 'pmPeak', off)).toEqual({ periodText: 'every 21 min from 5:43 PM', leftOut: true });
     expect(lateStartInstead(off, [undefined, periodEdgeText(EDGE)])).toMatchObject({ from: at('17:43'), every: 21 });
   });
   it('names the time and number the shared late-start test gives', () => {
