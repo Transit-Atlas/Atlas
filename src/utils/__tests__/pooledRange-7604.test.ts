@@ -139,13 +139,17 @@ describe('the Shared stretch line beside a row that starts too late for its word
 
 describe('a line left with its trips by a change of pace (CIV-7605)', () => {
   const edge = { from: 1300, every: 39, before: 60 };
-  const trips = (saved?: [number, number, number]) => {
+  const trips = (saved?: [number, number, number], own = 4) => {
     const more = { rowPeriodEdge: { evening: edge }, stopPeriodEdges: { S: { offPace: { evening: [{ ...edge, late: true }] }, offPaceWaits: { evening: [70, 70] }, ...(saved ? { offPaceTrips: { evening: saved } } : {}) } } };
-    return card([{ headsign: 'Ogden', own: 4, every: 60, more }])[0].tripsText?.replace(/[\u00a0\u2060]/g, m => (m === '\u00a0' ? ' ' : ''));
+    return card([{ headsign: 'Ogden', own, every: 60, more }])[0].tripsText?.replace(/[\u00a0\u2060]/g, m => (m === '\u00a0' ? ' ' : ''));
   };
   it('names this stop\'s own hours, not the measuring stop\'s (NJ Transit 2 at 43622, weekday PM peak)', () => {
     expect(trips()).toBe('4 trips from 7–11 PM');
     expect(trips([1170, 1310, 4])).toBe('4 trips from 7–10 PM');
+  });
+  it('gives 2 buses hours apart an hour each, and joins hours side by side (Metra UP-NW at Ogilvie, weekday PM peak: 4:35 and 6:35)', () => {
+    expect(trips([1170, 1310, 2], 2)).toBe('2 trips from 7–8 PM and 9–10 PM');
+    expect(trips([1170, 1230, 2], 2)).toBe('2 trips from 7–9 PM');
   });
   it('keeps today\'s words where the saved buses aren\'t the ones counted here', () => {
     expect(trips([1170, 1310, 5])).toBe('4 trips from 7–11 PM');

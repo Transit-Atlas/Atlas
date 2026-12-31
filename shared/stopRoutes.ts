@@ -98,11 +98,13 @@ function noNumberWords(p: ShapeProperties, stopId: string, period: PeriodKey, si
   // CIV-7605: a line left with its trips by a change of pace reads this stop's own hours, only where they count the same buses (NJ Transit 2's
   // express at 43622, weekday PM peak: 3:30 to 6:10, not "from 4–7 PM").
   const saved = p.stopPeriodEdges?.[stopId]?.offPaceTrips?.[period];
-  const edge = stopPeriodEdge(p, stopId, period) ?? (saved && saved[2] === ownTripsAtStop(p, stopId, period) ? saved : undefined);
+  const own = stopPeriodEdge(p, stopId, period), edge = own ?? (saved && saved[2] === ownTripsAtStop(p, stopId, period) ? saved : undefined);
   const ids = [...siblingIds];
   // A trip a feed writes in clock time after midnight (0:46) is in the late part's last hours (24:46).
   const times = lone.map(mins => (period === 'late' && mins < 6 * 60 ? mins + MINUTES_PER_DAY : mins));
   const here = times.filter(mins => isHourInPeriod(Math.floor(mins / 60), period)).length;
+  // Its only 2 buses are the first and the last, so each keeps its own hour (Metra UP-NW at Ogilvie, weekday PM peak: 4:35 and 6:35).
+  if (!own && edge?.[2] === 2 && !here) return loneTripWords(edge.slice(0, 2), period, word);
   // A stop on the row's own path has its usual buses too, counted there or, on older data, not at all: the lone trips still add.
   // CIV-7591: `published`, since the count of buses that leave is no sign of that path (CCTA 3167 at 806021: 2 buses read "4 trips").
   if (!here || ids.some(id => published.stopOwnDepartures?.[id] != null || p.stopOrder?.includes(id))) {
