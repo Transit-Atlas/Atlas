@@ -20,9 +20,9 @@
   ],
   "region": "Georgia",
   "ntdId": "40025",
-  "lastFeedExpiry": "20261122",
-  "lastFeedVersion": "S1000070",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20270404",
+  "lastFeedVersion": "S1000071",
+  "lastRefreshedAt": "2026-12-31",
   "websiteUrl": "http://www.catchacat.org",
   "cities": [
     "Savannah, Georgia",
@@ -35,40 +35,37 @@
     "Pooler, Georgia"
   ],
   "timezone": "America/New_York",
-  "lastRawArchiveKey": "20261122-a9ead00107f2b233",
-  "lastFeedCheckAt": "20261230",
-  "expiredFeedCheckCount": 8,
-  "expiredFeedCheckSince": "20261122",
-  "expiredFeedCheckExpiry": "20261122",
-  "feedRefreshStatus": "stale",
-  "feedRefreshError": "not a zip file (12164 bytes, starting \"<!DOCTYPE html> <html lang=\"en\"> <head> <meta charset=\"utf8\"\")",
-  "feedRefreshErrorAt": "20261230",
-  "feedRefreshRetryCount": 10,
-  "feedCheckProblem": "download",
+  "lastRawArchiveKey": "20270404-f6f55b739b34b62c",
+  "lastFeedCheckAt": "20261231",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20270404",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://catchacat.org/wp-content/uploads/CAT_S70_GTFSExport_2026-08-27.zip",
+  "lastFeedSourceUrl": "https://catchacat.org/wp-content/uploads/CAT_S71_GTFSExport_2026-11-23.zip",
   "feedQuality": {
-    "status": "degraded",
-    "score": 59,
+    "status": "review",
+    "score": 94,
     "reasons": [
-      "1 route has stops whose frequency differs from the overall route schedule.",
-      "The schedule dates in this feed have passed."
+      "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 115,
-      "feedExpiry": "20261122",
+      "featureCount": 118,
+      "feedExpiry": "20270404",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-11-22",
-    "scoredAt": "2026-12-30"
+    "checkedAt": "2026-12-31"
   },
   "modeOverrides": [
     {
@@ -78,14 +75,19 @@
       "reason": "Savannah Belles Ferry is a ferry, published as route_type 3 (bus)"
     }
   ],
-  "lastPeekedExpiry": "20261122",
-  "lastServiceWeek": "e635e906ca81879a",
-  "feedObtainedAt": "20261116",
-  "lastFeedStart": "20260831",
-  "lastFeedContentKey": "b47cf5dc5ef9feae",
+  "lastPeekedExpiry": "20270404",
+  "lastServiceWeek": "2e048400cb02f385",
+  "feedObtainedAt": "20261231",
+  "lastFeedStart": "20261123",
+  "lastFeedContentKey": "612ede6d0146f278",
   "dataLicense": {
     "url": "none",
     "attribution": "none",
     "checkedOn": "2026-12-28"
-  }
+  },
+  "lastProcessConfigKey": "0c96180ef15f66b9",
+  "lastServiceStart": "20261123",
+  "lastTimetableKey": "d0b914188d0dfd96",
+  "timetableChangedAt": "20261231",
+  "historyWaiting": "holiday"
 }

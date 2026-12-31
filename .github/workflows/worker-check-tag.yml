@@ -192,6 +192,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # CIV-7613: to read the release files earlier jobs kept
+          RELEASE_PIN: ${{ runner.temp }}/release-pin.json   # CIV-8076: the release the job reads to its end, once cloud-job.sh names it
         run: |
           nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 "$RUNNER_TEMP/release-files" > "$RUNNER_TEMP/data-server.txt" 2>&1 &
           for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
@@ -200,6 +201,7 @@ jobs:
         env:
           ATLAS_SKIP_INTERNAL_TESTS: '1'
           ATLAS_CLOUD_DATA: http://127.0.0.1:47880
+          RELEASE_PIN: ${{ runner.temp }}/release-pin.json
           # A rebuild reads routes the way the published map does.
           ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
           ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}

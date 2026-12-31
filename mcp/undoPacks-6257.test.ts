@@ -4,6 +4,7 @@ import { isPackFile, packFiles, splitPaths, urlReader, type SplitManifest, type 
 import { releaseMcpPrefix } from '../shared/rules/paths';
 import { packHash } from './packFolder';
 import { planReuse, servedFiles, servedManifest, servedProblems, uploadBatches } from './releaseReuse';
+import { keysStillServed, releaseIdOfKey } from '../pipeline/releasePrune';
 
 /**
  * CIV-6257: packing and reuse, and undoing both, rehearsed on a made-up bucket with the release step's own plan and the hosted
@@ -127,10 +128,80 @@ describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
     expect(back.ownFiles).toEqual({});
     expect(Object.keys(back.reuse)).toEqual(['agencies/ttc']);
     await reads(open('release-4b'), files(null));
-    // Changed rows change the pack: the agency is sent whole, so its old pack is not kept for the sake of the rest.
+    // Changed rows change the pack: only what doesn't change is taken from the earlier release, file by file, so its old pack isn't kept (CIV-7932).
     const rows = await share('release-5', files(null, 'yrt new'), 'release-4');
-    expect(Object.keys(rows.reuse)).toEqual(['agencies/ttc']);
+    expect(rows.reuse).toEqual({ 'agencies/ttc': 'release-1', [splitPaths.stops('yrt')]: 'release-1' });
     await reads(open('release-5'), files(null, 'yrt new'));
+  });
+
+  it("CIV-7932: when an agency's joined file changes, its unchanged files aren't written again, and the old joined file can still be deleted", async () => {
+    bucket.clear();
+    const files = (rows: string, edges: string) => new Map([...build(rows), [splitPaths.stopEdges('yrt'), JSON.stringify(edges)]]);
+    const share = (id: string, f: Files, live: string | null) => run(id, f, live, true, true, undefined, true);
+    const yrt = (send: string[]) => send.filter(p => p.startsWith('agencies/yrt/')).map(p => p.replace(/-[0-9a-f]+\.pack$/, '.pack')).sort();
+    /** Deletes the releases before `keep` as the clean-up does, but for what those kept still name. */
+    const prune = (...keep: string[]) => {
+      const old = [...bucket.keys()].filter(k => !keep.includes(releaseIdOfKey(k)!));
+      const served = keysStillServed(old, keep.map(id => manifestOf(id)!.reuse));
+      for (const k of old) if (!served.has(k)) bucket.delete(k);
+    };
+    await share('release-1', files('yrt a', 'one'), null);
+    const oldPack = [...bucket.keys()].filter(k => k.includes('/agencies/yrt/') && isPackFile(k));
+    expect(oldPack).toHaveLength(1);
+
+    const two = await share('release-2', files('yrt b', 'one'), 'release-1');
+    expect(yrt(two.send)).toEqual(['agencies/yrt/rows.pack', 'agencies/yrt/rows.pack.json']);
+    expect(two.reuse).toEqual({ 'agencies/ttc': 'release-1', [splitPaths.stops('yrt')]: 'release-1', [splitPaths.stopEdges('yrt')]: 'release-1' });
+    expect(two.ownFiles).toEqual({});
+    await reads(open('release-2'), files('yrt b', 'one'));
+
+    // The next release that changes nothing writes nothing, and reads the pack from the release that wrote it.
+    const three = await share('release-3', files('yrt b', 'one'), 'release-2');
+    expect(yrt(three.send)).toEqual([]);
+    expect(three.reuse).toEqual({ 'agencies/ttc': 'release-1', 'agencies/yrt': 'release-2', [splitPaths.stops('yrt')]: 'release-1', [splitPaths.stopEdges('yrt')]: 'release-1' });
+    await reads(open('release-3'), files('yrt b', 'one'));
+
+    // The clean-up takes the old pack and leaves the rest, for this release and the one after it.
+    prune('release-2', 'release-3');
+    expect(bucket.has(oldPack[0])).toBe(false);
+    await reads(open('release-2'), files('yrt b', 'one'));
+    await reads(open('release-3'), files('yrt b', 'one'));
+    const four = await share('release-4', files('yrt b', 'two'), 'release-3');
+    expect(yrt(four.send)).toEqual([splitPaths.stopEdges('yrt')]);
+    prune('release-4');
+    await reads(open('release-4'), files('yrt b', 'two'));
+    const five = await share('release-5', files('yrt c', 'two'), 'release-4');
+    expect(yrt(five.send)).toEqual(['agencies/yrt/rows.pack', 'agencies/yrt/rows.pack.json']);
+    prune('release-5');
+    await reads(open('release-5'), files('yrt c', 'two'));
+  });
+
+  it('CIV-7932: with two joined files, a rewrite that changes one never leaves its index naming a file the reader looks for elsewhere', async () => {
+    bucket.clear();
+    const files = (rows: string, times: string) => new Map([...build(rows), ['agencies/yrt/timetable/1.json', JSON.stringify([times])]]);
+    const share = (id: string, f: Files, live: string | null, after?: () => Promise<void>) => run(id, f, live, true, true, after, true);
+    await share('release-1', files('yrt a', 'one'), null);
+    await share('release-2', files('yrt b', 'one'), 'release-1'); // holds the rows, not the times
+    const three = await share('release-3', files('yrt b', 'two'), 'release-2');
+    expect(three.reuse['agencies/yrt']).toBeUndefined();
+    await reads(open('release-3'), files('yrt b', 'two'));
+    // While the third is rewritten in place, the times can be read after every write: the old ones or the new.
+    await share('release-3', files('yrt b', 'three'), 'release-3', async () => {
+      expect([['two'], ['three']]).toContainEqual(await open('release-3')('agencies/yrt/timetable/1.json'));
+    });
+    await reads(open('release-3'), files('yrt b', 'three'));
+    const four = await share('release-4', files('yrt b', 'three'), 'release-3');
+    expect(four.send.filter(p => p.startsWith('agencies/'))).toEqual([]);
+    await reads(open('release-4'), files('yrt b', 'three'));
+  });
+
+  it('CIV-7932: a rewrite of a folder that names files alone shows nothing of the new build in it until its last few files', async () => {
+    bucket.clear();
+    const files = (rows: string, edges: string) => new Map([...build(rows), [splitPaths.stopEdges('yrt'), JSON.stringify(edges)]]);
+    await run('release-1', files('yrt a', 'one'), null, true, true);
+    await run('release-2', files('yrt b', 'one'), 'release-1', true, true, undefined, true);
+    await run('release-2', files('yrt c', 'two'), 'release-2', true, true, undefined, true, async () => { await reads(open('release-2'), files('yrt b', 'one')); });
+    await reads(open('release-2'), files('yrt c', 'two'));
   });
 
   it('CIV-7923: a rewrite of a partly shared folder shows nothing of the new build until its last few files, so one that stops before them leaves it whole', async () => {

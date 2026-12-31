@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **From 2 to 6 AM, stop cards list only destinations a bus leaves for then**: OC Transpo 75 said “every 42 min” at Dominion Station, where the last bus is at 11:23 PM.
+- **Stop cards leave a route off where only its branch stops and no bus leaves at that time**: Pace 808 said “every 58 min until 5:58 PM” at stops its last bus leaves by 1:17 PM.
+- **A large agency's routes appear a second or more sooner**: every visit repeated a check of the TTC's route cards that the weekly map update had already done; its answers now come with the agency's file.
 - **Stop cards give trips and hours, not a wait, where Atlas has the times of a line's only one or two buses**: a wait needs at least three (San Francisco's Powell-Hyde cable car said "every 16 min" from 11 PM at Washington and Mason, where the last one leaves at 11:14 PM).
 - **Stop cards no longer leave out early buses**: at some SEPTA 113 stops the card said “Runs only from 5–6 AM” though buses leave from 2:20, because it gave the whole route’s hours. Those lines now give the stop’s own trips and hours.
 - **Stop card lines no longer borrow another destination's buses**: “every 36 min, then every 10 from 6:03 PM” or “every 25–40 min” now shows only where that line's own buses run that way (NJ Transit 113 and 107).

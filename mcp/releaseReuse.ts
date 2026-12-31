@@ -10,7 +10,8 @@
  *
  * CIV-7923: one changed file made its whole group count as new: on December 29, 2026 a rebuild that changed one small file an agency
  * wrote 7,074 files. A group whose joined files (its packs) are all unchanged is now shared all the same, and the manifest's `ownFiles` names
- * the files that aren't. One with a changed pack is still sent whole: sharing would keep the old pack stored for as long as the rest is read.
+ * the files that aren't. One with a changed pack isn't: sharing would keep the old pack stored for as long as the rest is read.
+ * CIV-7932: its unchanged files are named one by one in `reuse` instead, so they aren't written again and the old pack can still go.
  */
 import { isPackFile, mcpHolderOf, mcpPackOf, mcpReuseGroup, type SplitManifest } from '../shared/mcpSplitStore';
 import { listedHash, type BuiltFile, type ListedFile } from './uploadCheck';
@@ -23,7 +24,7 @@ export type FolderListing = ReadonlyMap<string, ListedFile>;
 export interface ReusePlan {
   /** Paths (under mcp/) to upload to this release's own folder. */
   send: string[];
-  /** Group -> the release whose folder holds it, for the groups taken from there; and a single file's path -> its release, where that is another one (CIV-7923). */
+  /** Group -> the release whose folder holds it, for the groups taken from there; and a single file's path -> its release, where that is another one (CIV-7923) or its group isn't shared (CIV-7932). */
   reuse: Record<string, string>;
   /** CIV-7923: of a reused group, the files that are not read from its holder (SplitManifest.ownFiles). */
   ownFiles: Record<string, string[]>;
@@ -64,15 +65,15 @@ export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, ea
     const part = holderFolder && packed ? sharedPart(own, g, paths, built, holders, holderFolder) : null;
     // Not whole when the holder has a file this build doesn't make: without `share` such a group is sent, since only `ownFiles` could hide it.
     if (same && holder !== own && !part?.own.length) { plan.reuse[g] = holder; plan.kept += paths.length; continue; }
-    // Only where it saves a write: files this release's own folder already holds cost nothing where they are.
-    if (share && !SHARED_WHOLE_ONLY.has(g) && part && [...part.shared].some(p => !sameInOwnFolder(p))) {
-      plan.reuse[g] = part.holder;
-      plan.kept += part.shared.size;
-      const mine = new Set(part.own);
-      for (const p of paths) if (!part.shared.has(p)) {
+    if (share && packed && !SHARED_WHOLE_ONLY.has(g)) {
+      // Only where it saves a write: files this release's own folder already holds cost nothing where they are.
+      const from = part && [...part.shared].some(p => !sameInOwnFolder(p)) ? part : null;
+      if (from) { plan.reuse[g] = from.holder; plan.kept += from.shared.size; }
+      const mine = new Set(from?.own);
+      for (const p of paths) if (!from?.shared.has(p)) {
         const e = earlier.get(p);
         if (sameInOwnFolder(p)) plan.kept++;
-        // Changed since the group's holder, but not since a release after it: that one's copy is read.
+        // Not in the group's holder as built, or the group has none, but in another release: that one's copy is read.
         else if (e && e.holder !== own && e.md5 != null && e.md5 === built.get(p)!.md5 && e.size === built.get(p)!.size) { plan.reuse[p] = e.holder; mine.delete(p); plan.kept++; }
         else plan.send.push(p);
       }
@@ -95,7 +96,11 @@ export const SHARED_WHOLE_ONLY: ReadonlySet<string> = new Set(['agencies/ttc']);
 /** A file in a packed group's folder that nothing reads unless the build names it: a separate file from before it was packed, or a replaced pack. */
 const unreadBesidePack = (path: string, packed: boolean): boolean => packed && (isPackFile(path) || mcpPackOf(path) != null);
 
-/** What a group with a changed file can still take from one of the releases that serve it now: the one holding most of it as built, every pack among it. */
+/**
+ * What a group with a changed file can still take from one of the releases that serve it now: the one holding most of it as built, every pack among it.
+ * CIV-7932: never one that lacks a pack, though the rest could be named alone. A morning rewrite that changes that pack writes its index in place, and
+ * until the new manifest the old one would look for the pack it names in the holder.
+ */
 function sharedPart(own: string, g: string, paths: readonly string[], built: ReadonlyMap<string, BuiltFile>, holders: ReadonlySet<string>, folderOf: (id: string) => FolderListing): { holder: string; shared: Set<string>; own: string[] } | null {
   let best: { holder: string; shared: Set<string>; own: string[] } | null = null;
   for (const holder of holders) {
@@ -116,7 +121,8 @@ function sharedPart(own: string, g: string, paths: readonly string[], built: Rea
  * holder until the new manifest. Everything before that batch can stop half way and change nothing in such a group (CIV-7923).
  */
 export function uploadBatches(releaseId: string, send: readonly string[], now: SplitManifest | null): { first: string[][]; last: string[] } {
-  const shown = (p: string) => now?.releaseId === releaseId && !!now.reuse?.[mcpReuseGroup(p) ?? ''] && !mcpHolderOf(now, p);
+  const partly = new Set(Object.keys(now?.reuse ?? {}).map(k => mcpReuseGroup(k) ?? k)); // a group's own name, or that of a file named alone (CIV-7932)
+  const shown = (p: string) => now?.releaseId === releaseId && partly.has(mcpReuseGroup(p) ?? '') && !mcpHolderOf(now, p);
   const rest = send.filter(p => !isPackFile(p));
   return { first: [send.filter(isPackFile), rest.filter(p => !shown(p))], last: rest.filter(shown) };
 }
