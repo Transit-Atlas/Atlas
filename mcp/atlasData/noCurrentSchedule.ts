@@ -8,7 +8,7 @@ import { compareRouteNumber } from '../../shared/sortCompare';
 import { isoDate, monthYearText } from '../../shared/dateText';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { holidayWeekOf, weekReadOn } from './holidayWeek';
-import { otherDaysNote } from './closestNames';
+import { otherDaysNote, routeNoServiceNote } from './closestNames';
 import { SAME_NAME_MAX_ROUTES, routeInOtherFileNote, routeList } from './routes';
 import { findRouteOn } from './routeThatDay';
 import { stoppedRouteNote } from './stoppedRoutes';
@@ -34,12 +34,15 @@ export async function noCurrentScheduleFor(agency: CatalogAgency, route: { name:
   const today = (await Promise.all(DAY_TYPES.map(d => routeList(agency, d)))).flat();
   if (!today.length) return null;
   const last = monthYearText(newest.month) ?? newest.label;
-  const held = (words: string) => ({ says: words + MCP_ANSWER_NOTES.lastScheduleHeld(last), tell: words + MCP_ANSWER_NOTES.lastScheduleHeld(last) + MCP_ANSWER_NOTES.noCurrentScheduleSay });
+  const held = (words: string, say: string = MCP_ANSWER_NOTES.noCurrentScheduleSay) => ({ says: words + MCP_ANSWER_NOTES.lastScheduleHeld(last), tell: words + MCP_ANSWER_NOTES.lastScheduleHeld(last) + say });
   // CIV-7331: a day's own route of that name, never another the name also fits ("1-3-4-2" for a Saturday's 1).
-  const runsOn = async (d: DayType) => await findRouteOn(agency, route.name, d) != null;
-  if ((await Promise.all(DAY_TYPES.map(runsOn))).some(Boolean)) {
-    const otherDays = day === 'Weekday' ? await otherDaysNote(agency, route.name, day, runsOn) : null;
-    return otherDays && !await runsOn(day) ? held(otherDays) : null;
+  const runs = new Map((await Promise.all(DAY_TYPES.map(async d => [d, await findRouteOn(agency, route.name, d)] as const))).flatMap(([d, r]) => (r ? [[d, r] as const] : [])));
+  if (runs.has(day)) return null;
+  if (runs.size) {
+    // CIV-8084: on any day asked, a weekend too (TTC 984 on Saturdays), in the words a route with no figures that day gets elsewhere (routeNotFoundNote).
+    const says = await routeNoServiceNote(agency, route.name, [...new Set([...runs.values()].flatMap(r => r.routeIds))], day, [...runs.keys()])
+      ?? await otherDaysNote(agency, route.name, day, d => runs.has(d));
+    return says ? held(says, MCP_ANSWER_NOTES.noScheduleThatDaySay(day)) : null;
   }
   const stopped = await stoppedRouteNote(agency, route.name);
   if (stopped) return held(stopped);
