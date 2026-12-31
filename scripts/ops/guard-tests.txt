@@ -319,6 +319,7 @@ scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
 scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
+scripts/audit/namedCardRows.test.ts
 scripts/build/build-agency-page-summaries.test.ts
 scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts
