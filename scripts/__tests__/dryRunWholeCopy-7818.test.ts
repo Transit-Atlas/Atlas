@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { AgencyFilePointer } from '../../shared/agencyReuse';
 import { releaseAgenciesPrefix } from '../../shared/rules/paths';
 import { DRY_RUN_FILES, type Part, releaseCopy, SHARED_FILES, upToWhole } from '../ops/releaseCopy';
 
@@ -18,10 +19,10 @@ function bucket() {
   return { files, reads: 0, checks: 0 };
 }
 
-function dryRun(b: ReturnType<typeof bucket>, parts: Part[] = [], now?: () => number, left: (name: string) => Promise<Part[]> = async () => [...parts]) {
+function dryRun(b: ReturnType<typeof bucket>, parts: Part[] = [], now?: () => number, left: (name: string) => Promise<Part[]> = async () => [...parts], pointer?: () => Promise<AgencyFilePointer>) {
   const dir = mkdtempSync(join(tmpdir(), 'dry-run-copy-'));
   const copy = releaseCopy({
-    dir, now, listAfter: 0, carry: true, retryMs: 0,
+    dir, now, listAfter: 0, carry: true, retryMs: 0, pointer,
     parts: left,
     list: async of => new Map([...b.files].filter(([key]) => key.startsWith(`${of}/`)).map(([key, text]) => [key, { etag: md5(text), written: 1000 }])),
     async written() { b.checks++; return '2000'; },
@@ -78,6 +79,24 @@ describe('each dry run leaves a whole copy (CIV-7818)', () => {
     const again = shared(second.dir, String(b.files.size))!, before = b.reads;
     await dryRun(b, [again]).all();
     expect(b.reads).toBe(before);
+  });
+
+  // On December 30 the live release still took six agencies from an old release's folder, and that brought its 4,384 files along.
+  it('passes on only what the live release reads from each folder, and everything when it cannot be read', async () => {
+    const b = bucket(), first = dryRun(b), name = (key: string) => key.slice(key.lastIndexOf('/') + 1, -'.json'.length);
+    await first.all();
+    const part = shared(first.dir)!, taken = BIG.slice(6, 9);
+    const live: AgencyFilePointer = { releaseId: 'release-new', agencyPrefix: releaseAgenciesPrefix('release-new'), agencyReuse: Object.fromEntries(taken.map(key => [name(key), 'release-old'])) };
+    const passedOn = async (pointer: () => Promise<AgencyFilePointer>) => {
+      const run = dryRun(b, [part], undefined, undefined, pointer);
+      await run.all();
+      const kept = readFileSync(join(run.dir, 'new', 'carried.jsonl'), 'utf8').trim().split('\n').map(line => (JSON.parse(line) as { key: string }).key);
+      return { kept: kept.sort(), problems: run.copy.counts().problems.join() };
+    };
+    expect(await passedOn(async () => live)).toEqual({ kept: [...taken, ...SMALL].sort(), problems: '' });
+    const unread = await passedOn(async () => { throw new Error('503'); });
+    expect(unread.kept).toHaveLength(b.files.size);
+    expect(unread.problems).toContain('the live release not read');
   });
 
   it("a cloud job reads agency files from a dry run's copy, and goes on without one", async () => {

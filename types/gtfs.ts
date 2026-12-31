@@ -253,6 +253,8 @@ export interface RawRouteDepartures {
   lone?: true;
   /** CIV-4537: the trips of a lone group, so the stops they serve can be read from stop_times. */
   loneTripIds?: string[];
+  /** CIV-6822: on a weekday row that may be part-week, the periods in which one of its trips leaves a stop (tripsLeavingPeriods.ts). */
+  leavesInPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
 
     /** Every departure time in minutes from midnight, sorted ascending, deduplicated */
     departureTimes: number[];
@@ -325,6 +327,8 @@ export interface AnalysisResult {
     rushHourOnly?: boolean;
     /** For a partial-weekday rollup: periods with departures on the weekdays it does run. */
     partialWeekdayPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
+    /** CIV-6822: periods in which one of the row's trips leaves a stop, a trip that started in the period before included. */
+    leavesInPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
     /** Weekdays this route direction runs on, Weekday rollup only, set only below five (#710): the card, agency page and MCP name them. */
     weekdayDays?: DayName[];
     /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, for the same label. */

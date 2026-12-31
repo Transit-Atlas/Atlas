@@ -69,7 +69,7 @@ export function parentSummary(parent: ParentAgency, members: readonly AgencyPage
     lastRefreshedAt: latest(members.map(m => m.lastRefreshedAt)),
     validThrough: earliest(members.map(m => m.validThrough)),
     // CIV-7925: the member whose schedule ends first is the one the page's date is about.
-    ...(members.some(m => m.newerFileSeen && m.validThrough === earliest(members.map(x => x.validThrough))) ? { newerFileSeen: true } : {}),
+    ...(members.some(m => m.mayHaveNewerFile && m.validThrough === earliest(members.map(x => x.validThrough))) ? { mayHaveNewerFile: true } : {}),
     // CIV-3115: no end date only when no member gives one; the earliest timetable change speaks for them.
     ...(members.length > 0 && members.every(m => m.noFeedEnd) ? { noFeedEnd: true } : {}),
     // CIV-5548: the rolling wording only when every member's no end date is the rolling kind.

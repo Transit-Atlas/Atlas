@@ -27,6 +27,7 @@ import { convergingOriginShapeKeys } from './convergingOrigins.js';
 import { computeRawDepartures } from './transit-phase1.js';
 import { applyAnalysisCriteria } from './transit-phase2.js';
 import { previousNightTailDays } from './previousNightTail.js';
+import { isPartWeekDirection, markLeavingPeriods, type RowTrips } from './tripsLeavingPeriods.js';
 import { makeShapeCoverChecker } from './shapeCoverage.js';
 import { weekdayServiceDaysByRouteDir } from './terminalReadings.js';
 import { weekdayRunDaysByRouteDir } from './weekdayRunDays.js';
@@ -189,11 +190,14 @@ export function readServiceWeek(
   // CIV-4537: a trip alone on its pattern that day never reaches raw (tail days, weekday service, phase 2); only the stop
   // display reads it (loneTripStops.ts).
   const loneGroups: RawRouteDepartures[] = [];
-  const raw = computeRawDepartures(gtfs, refDate, shapeFilterForPhase1, options?.slug, { skipBlockTripHeadways: options?.skipBlockTripHeadways, dayPickShapes, loneGroups });
+  let rowTrips: RowTrips | undefined;
+  const raw = computeRawDepartures(gtfs, refDate, shapeFilterForPhase1, options?.slug, { skipBlockTripHeadways: options?.skipBlockTripHeadways, dayPickShapes, loneGroups, onRowTrips: trips => { rowTrips = trips; } });
   onStatus?.('Running phase 2...');
   // Same tail days phase 2 uses (#718), so the part-week decision (phase 2) and the stop-level
   // full-week check below both skip a weekday that only carries the previous night's tail.
   const weekdayServiceDays = weekdayServiceDaysByRouteDir(gtfs, refDate, activeServiceIdsByCalendarDay, undefined, previousNightTailDays(raw));
+  if (rowTrips) markLeavingPeriods(raw, rowTrips, (route, dir) => isPartWeekDirection(weekdayServiceDays.get(`${route}::${dir}`) ?? 0), gtfs.stopTimes);
+  rowTrips = undefined;
   // A burst or stray-trip pattern is demoted to irregular only when other regular shapes already
   // draw its road (#732). Unknown geometry counts as not covered, so nothing is hidden blindly.
   const isShapeCovered = makeShapeCoverChecker(shapeById);

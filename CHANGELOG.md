@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Stop cards no longer leave out early buses**: at some SEPTA 113 stops the card said “Runs only from 5–6 AM” though buses leave from 2:20, because it gave the whole route’s hours. Those lines now give the stop’s own trips and hours.
+- **The Night Service page draws a route only where its night buses run**: some routes were drawn at full length when part of the line has none for hours (CTA 79 past Lawndale). Their card says “Overnight service on part of the route”.
+- **Typing a route's name leaves only the routes it finds on the map**: "Yonge" kept every line drawn, because the map looked only at route numbers, and a text that also names an agency ("King" is in Kingston) hid every other agency; with a frequency filter on, other routes' stretches stayed too.
+- **Search finds a route by its number when the agency puts the number only in the name**: "2" didn't find Citylink Edmond's Route 2, nor "7" Met Transit's 7.
+- **Asked about right now, Atlas Studio no longer takes a stop with only a few of a route's buses for the whole direction**: Boston's SL3 read “first bus toward South Station at 1:02 AM”, though it runs all day.
+- **An agency’s page no longer says there’s no newer schedule when Atlas couldn’t check**: Savannah’s said so though its new schedule had started, because the agency’s website turned our download away.
+- **A route that runs some weekdays says it has no trips at times it never runs, instead of "Irregular"**: "Irregular" claimed service that wasn't there (Vernon 41 at night; its last trip leaves before 3 PM).
+- **The route card lists each direction that runs at that time of day, and only those**: where neither direction had a regular frequency it showed one of them, sometimes the one with no trips then (AC Transit 22 left out Downtown Berkeley at midday).
+- **Routes that run one or two weekdays name the hours of their trips**: the card said only "Irregular", because the data left those trips out (Comox Valley 14), once the data is rebuilt.
 - **A stop card counts only the buses people can board there**: buses that end at the stop were counted too, so VTA's 70 at Milpitas BART read “every 40” towards a stop where nobody can board.
 - **The Pittsburgh area page counts the city’s two inclines**: each is so short that its two stations read as one place, so the page left both out.
 - **Asked which routes are frequent right now, Atlas Studio counts only those running that often around that time**: it used the whole evening's figure, so at 10:25 PM it named routes whose last bus had left.

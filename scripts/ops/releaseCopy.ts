@@ -21,7 +21,7 @@ import { appendFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileS
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { listedHash, MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
-import { agencySlugOfFile, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
+import { agencyFileKey, type AgencyFilePointer, agencySlugOfFile, TIMETABLE_SUFFIX } from '../../shared/agencyReuse.js';
 import { isPackFile, splitPaths } from '../../shared/mcpSplitStore.js';
 import { releaseAgenciesPrefix, releaseMcpPrefix, releasePrefixOf } from '../../shared/rules/paths.js';
 import type { StoredObject } from './cloudJobData.js';
@@ -105,6 +105,12 @@ export function upToWhole<T extends { size: number }>(newestFirst: readonly T[])
   return newestFirst.slice(0, newestFirst.findIndex(p => p.size * 2 >= most) + 1);
 }
 
+/** Whether the live release reads an agency file from this very folder: a folder it takes one agency from still lists every agency it once held. */
+function readFromHere(pointer: AgencyFilePointer, key: string): boolean {
+  const name = basename(key), slug = agencySlugOfFile(name);
+  return !!slug && agencyFileKey(pointer, slug, name.slice(slug.length, -'.json'.length)) === key;
+}
+
 const isTimetable = (key: string): boolean => key.endsWith(`${TIMETABLE_SUFFIX}.json`);
 /**
  * CIV-7771: the agencies a list of agency files names, and whether each has as many files as the next, as every release's do. A list
@@ -143,11 +149,13 @@ export interface CopySource {
   retryMs?: number;
   /** Reads of one folder before its listing and the shared files are fetched. */
   listAfter?: number;
-  /** CIV-7818: what this job leaves is a whole copy: the earlier jobs' files its folders still list go with those it read. */
+  /** CIV-7818: what this job leaves is a whole copy: the earlier jobs' files the live release still uses go with those it read. */
   carry?: boolean;
+  /** The live release's pointer, for `carry`. Without it every file the folders list is passed on. */
+  pointer?(): Promise<AgencyFilePointer>;
 }
 
-export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS, listAfter = LIST_AFTER, carry = false }: CopySource) {
+export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept: keptText = async () => null, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS, listAfter = LIST_AFTER, carry = false, pointer }: CopySource) {
   const own = join(dir, 'new'), ownTimetables = join(dir, 'new-timetables'), shared = join(dir, 'shared'), lists = join(dir, 'lists');
   /** The folder a kept file belongs to; null for one that is never kept. */
   const folderOf = (key: string): string | null => releaseFolderOf(key) ?? (publicSlugs.has(timetableSlug(key) ?? '') ? TIMETABLES : null);
@@ -172,9 +180,15 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
   }
 
   const carried = new Set<string>();
-  /** Puts the earlier jobs' files a folder still lists beside this job's own, in carried.jsonl (cloud-job-share.sh packs both). */
-  function carryOn(etags: Map<string, string>): void {
+  let livePointer: Promise<AgencyFilePointer | null> | undefined;
+  /**
+   * Puts the earlier jobs' files a folder still lists beside this job's own, in carried.jsonl (cloud-job-share.sh packs both). Of a
+   * release's agency files, only those the live release reads there: on December 30 six agencies' files brought 4,384 others along (CIV-7773).
+   */
+  async function carryOn(folder: string, etags: Map<string, string>): Promise<void> {
+    const live = isMcp(folder) || !pointer ? null : await (livePointer ??= pointer().catch(error => { problem(`the live release not read (${why(error)}), so old files were passed on too`); return null; }));
     for (const [key, etag] of etags) {
+      if (live && !readFromHere(live, key)) continue;
       const md5 = md5Of(etag), kept = md5 && index.get(at(key, md5));
       if (!md5 || !kept || kept.file.startsWith(own) || carried.has(at(key, md5))) continue;
       try {
@@ -198,7 +212,7 @@ export function releaseCopy({ dir, publicSlugs = new Set(), list, written, kept:
         waiting.set(name, asked);
         await asked.then(left => fetchParts(left, covered)).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
       }
-      if (carry && folder !== TIMETABLES) carryOn(etags);
+      if (carry && folder !== TIMETABLES) await carryOn(folder, etags);
     }).catch(error => problem(`earlier jobs' files not used (${why(error)})`));
     return turn;
   }

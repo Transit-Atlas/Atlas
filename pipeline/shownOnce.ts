@@ -4,6 +4,7 @@
  * release is built from, and `excludeRouteShortNames` on either agency is the outcome:
  * both current and the trips match: under the named agency; one file ended: under the other; trips differ or both ended: both, by name.
  */
+import { publishedRouteNumber } from '../shared/publishedRouteNumber.js';
 import JSZip from 'jszip';
 import { readRows } from './connectionTimetables.js';
 import { peekFeedDates } from './feedDates.js';
@@ -49,7 +50,7 @@ export function shownOncePairs(agencies: readonly ShownOnceAgency[]): ShownOnceP
 export async function readRouteCopy(buf: Buffer, route: string, todayYmd: string): Promise<RouteCopy> {
   const zip = await JSZip.loadAsync(buf);
   const rows = (name: string) => readRows(zip, name);
-  const ids = new Set((await rows('routes.txt')).filter(r => r.route_short_name?.trim() === route).map(r => r.route_id));
+  const ids = new Set((await rows('routes.txt')).filter(r => publishedRouteNumber(r) === route).map(r => r.route_id));
   const trips = (await rows('trips.txt')).filter(t => ids.has(t.route_id));
   const ends = new Map<string, { first: Row; last: Row }>(trips.map(t => [t.trip_id, null as never]));
   for (const s of trips.length ? await rows('stop_times.txt') : []) {

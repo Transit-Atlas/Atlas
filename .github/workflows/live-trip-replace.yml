@@ -9,6 +9,7 @@ name: "Live: save old trip days again"
 #   gh workflow run live-trip-replace.yml -f mode=replace -f codes=1:ab12...,2:... -f smaller=2:2026-12-17
 #                                                            main only: replaces the days, only where they are the compared ones (each
 #                                                            agency's code from the compare run); a day that would lose a trip must be named
+#   ... -f hold=2:2026-12-21                                 leaves those days out of compare, copy and replace
 #   gh workflow run live-trip-replace.yml -f mode=restore    main only: puts the copies back
 #
 # This repository is public: agencies are numbered, each step's own output stays on the runner, and nothing is uploaded. Nothing
@@ -32,6 +33,10 @@ on:
         default: ''
       smaller:
         description: 'replace: number:day for each day that may lose trips, because the reason is known.'
+        required: false
+        default: ''
+      hold:
+        description: 'compare, copy, replace: number:day for each day to leave as it is. Give the same list each time.'
         required: false
         default: ''
 
@@ -60,6 +65,7 @@ jobs:
       MODE: ${{ inputs.mode }}
       CODES: ${{ inputs.codes }}
       SMALLER: ${{ inputs.smaller }}
+      HOLD: ${{ inputs.hold }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       # The write keys reach this job only for a run that writes, from main; every other run has the read-only keys.
       R2_ACCESS_KEY_ID: ${{ github.ref == 'refs/heads/main' && inputs.mode != 'compare' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
@@ -87,7 +93,7 @@ jobs:
 
       - name: One agency's saved days
         run: |
-          case "$MODE" in copy|restore) npx tsx scripts/live/live-trip-replace.ts "$MODE" "$N"; exit;; esac
+          case "$MODE" in copy|restore) npx tsx scripts/live/live-trip-replace.ts "$MODE" "$N" --hold "$HOLD"; exit;; esac
           read -r agency first last count <<< "$(npx tsx scripts/live/live-trip-replace.ts days "$N" 2> /dev/null)"
           if [ -z "${count:-}" ]; then echo "agency $N: its saved days could not be listed"; exit 1; fi
           echo "agency $N: $count days saved with the old start times"
@@ -98,10 +104,10 @@ jobs:
           if [ "$days" -gt 56 ]; then echo "agency $N: its old days span $days days, and at most 56 can be built at once; nothing was built or replaced"; exit 1; fi
           LABEL="agency $N" DAYS="$days" THROUGH="$last" TRIP_RECORD_AGAIN=1 bash scripts/live/live-trip-record.sh "$agency" < /dev/null
           if [ "$MODE" = compare ]; then
-            npx tsx scripts/live/live-trip-replace.ts compare "$N" --new "$LIVE_DATA/trips-out"
+            npx tsx scripts/live/live-trip-replace.ts compare "$N" --new "$LIVE_DATA/trips-out" --hold "$HOLD"
           else
             code="$(tr ',' '\n' <<< "$CODES" | sed -n "s/^$N://p")"
-            npx tsx scripts/live/live-trip-replace.ts replace "$N" --new "$LIVE_DATA/trips-out" --code "$code" --smaller "$SMALLER"
+            npx tsx scripts/live/live-trip-replace.ts replace "$N" --new "$LIVE_DATA/trips-out" --code "$code" --smaller "$SMALLER" --hold "$HOLD"
           fi
 
       - name: Count the run's R2 reads of the Live recordings
