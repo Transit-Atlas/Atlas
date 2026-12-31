@@ -95,7 +95,7 @@ analyse_route() {
   ( set -o pipefail
     NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/live/live-segment-delay.ts \
       --gtfs "$GTFS" --archive "$ARCHIVE" --route "$route" --days "$DAYS" ${EXTRA[@]+"${EXTRA[@]}"} \
-      --out "$DATA/out/$AGENCY-$route-segments.json" --skip-agency-summary | grep -E "^(v3|dates|#1789|stuck-spots)" ) || { echo "$route" >> "$FAILED"; return 1; }
+      --out "$DATA/out/$AGENCY-$route-segments.json" --skip-agency-summary | grep -E "^(v3|dates|#1789|stuck-spots|timetables)" ) || { echo "$route" >> "$FAILED"; return 1; }
 }
 running=0
 for route in "${ROUTES[@]}"; do

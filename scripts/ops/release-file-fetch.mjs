@@ -1,7 +1,7 @@
 // CIV-7778: loaded before a Node script on this Mac (_tools/run-heavy.sh, node --import). A read of a release's agency file is
 // answered from the folder the dev server keeps them in (scripts/devReleaseFiles.ts, CIV-7770), and what is missing is added to it.
 // Only those files: their name holds the release's id and nothing rewrites them. The live pointer, timetables, MCP files, tiles and
-// anything asked for in part go to storage as before. Only a throwaway script (in a tmp folder) gets the copy: none of the
+// anything asked for in part go to storage as before. Only a throwaway script (in a tmp folder, or saved in _keep/handoff) gets the copy: none of the
 // repo's own does, so whatever checks what is live, or publishes or verifies a release, reads storage.
 // ATLAS_RELEASE_FILES=off reads everything from storage.
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
 const FILE = /^https:\/\/data\.transitatlas\.fyi\/(atlas\/releases\/release-[a-z0-9]+\/agencies\/[a-z0-9][\w-]*\.json)(?:\?[^#]*)?$/;
-const MAY = /\/tmp\//;
+const MAY = /\/(?:tmp|_keep\/handoff)\//;
 /** And not a throwaway one named for such a check. */
 const CHECKS = /publish|verify|uptime|live-check|check-live|smoke|rollback|prune/i;
 const script = process.argv[1] ? resolve(process.argv[1]) : '';

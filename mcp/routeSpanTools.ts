@@ -10,6 +10,8 @@ import type { DayType } from '../shared/rules/days';
 import type { NightServiceFrequency } from '../shared/nightService';
 import * as data from './atlasData';
 import { cardPeriodFor } from './atlasData/cardLines';
+import { lastBusesOf } from './lastBuses';
+import { vehiclesWordForLabels } from '../shared/modeVehicles';
 import * as trips from './tripData';
 import { partialPeriodReadings } from './partialReadings';
 import { standardDirections } from './standardDirections';
@@ -107,7 +109,9 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // CIV-5419: the covered hours of a part of the day the span only partly covers, each direction at its measuring stop.
     const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) }, async r => {
       const rows = await data.routeWithRows(a, dayType, r), context = await data.cardDirectionContext(a, rows);
-      return k => cardPeriodFor(rows, k, context).schedule;
+      // CIV-7530: each line ends at the last bus people can board, as route_frequency's does.
+      const lastBuses = await lastBusesOf(a, rows, dayType, r.routeIds, vehiclesWordForLabels([r.mode])).catch(() => undefined);
+      return k => cardPeriodFor(rows, k, context, undefined, lastBuses).schedule;
     }, async (r, together) => (w ? standardDirections(a, dayType, r, w, minutes, together) : null));
     const names = (list: readonly { route: string }[]) => list.map(r => r.route);
     const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail'), mainPart = res.rows.filter(r => r.result === 'mainPart');

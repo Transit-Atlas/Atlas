@@ -10,6 +10,7 @@
  *   R2_ACCESS_KEY_ID
  *   R2_SECRET_ACCESS_KEY
  */
+import '../shared/count-reads.mjs';
 import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { s3Text } from '../shared/storedText.js';
@@ -49,6 +50,8 @@ export function privateLiveBucketName(): string {
 export function requireEnv(key: string): string {
   const v = process.env[key];
   if (v) return v;
+  // Set only in tests (src/test/noRealStorage.ts, CIV-7888): a test that gets here forgot to mock storage, whoever swallows this error.
+  (globalThis as { atlasStorageAsked?: (key: string) => void }).atlasStorageAsked?.(key);
   if (R2_WRITE_KEYS.has(key)) {
     throw new Error(
       `Missing env var: ${key}. Refusing to talk to R2 without write keys. ` +

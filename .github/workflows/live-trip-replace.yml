@@ -1,0 +1,115 @@
+name: "Live: save old trip days again"
+
+# CIV-7398 (Ryan, 2026-12-28, "1 and next"): the days of Live's trip record saved before CIV-7262 timed a trip from when its bus
+# leaves are built again from the raw recordings, and replace the saved ones once. One-off: remove it with
+# scripts/live/live-trip-replace.ts once the new files are checked.
+#
+#   gh workflow run live-trip-replace.yml                    compare: builds the days and prints each beside its saved one. Writes nothing.
+#   gh workflow run live-trip-replace.yml -f mode=copy       main only: copies every one of those saved files to its own folder and checks it
+#   gh workflow run live-trip-replace.yml -f mode=replace -f codes=1:ab12...,2:... -f smaller=2:2026-12-17
+#                                                            main only: replaces the days, only where they are the compared ones (each
+#                                                            agency's code from the compare run); a day that would lose a trip must be named
+#   ... -f hold=2:2026-12-21                                 leaves those days out of compare, copy and replace
+#   gh workflow run live-trip-replace.yml -f mode=restore    main only: puts the copies back
+#
+# This repository is public: agencies are numbered, each step's own output stays on the runner, and nothing is uploaded. Nothing
+# here deletes.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'compare writes nothing (read-only keys). copy, replace and restore write to the trip record (main only).'
+        required: true
+        default: compare
+        type: choice
+        options: [compare, copy, replace, restore]
+      agencies:
+        description: 'The agencies'' numbers, as a list.'
+        required: false
+        default: '[1,2,3,4,5,6,7,8,9,10,11,12,13]'
+      codes:
+        description: 'replace: number:code for each agency, from the compare run.'
+        required: false
+        default: ''
+      smaller:
+        description: 'replace: number:day for each day that may lose trips, because the reason is known.'
+        required: false
+        default: ''
+      hold:
+        description: 'compare, copy, replace: number:day for each day to leave as it is. Give the same list each time.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  TZ: America/Toronto
+
+# A run that writes shares the daily trip record's queue, so the two never write at once.
+concurrency:
+  group: ${{ inputs.mode != 'compare' && 'live-trip-record' || format('live-trip-replace-compare-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  days:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        n: ${{ fromJSON(inputs.agencies) }}
+    env:
+      N: ${{ matrix.n }}
+      MODE: ${{ inputs.mode }}
+      CODES: ${{ inputs.codes }}
+      SMALLER: ${{ inputs.smaller }}
+      HOLD: ${{ inputs.hold }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      # The write keys reach this job only for a run that writes, from main; every other run has the read-only keys.
+      R2_ACCESS_KEY_ID: ${{ github.ref == 'refs/heads/main' && inputs.mode != 'compare' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ github.ref == 'refs/heads/main' && inputs.mode != 'compare' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      LIVE_R2_READS_LOG: /tmp/live-r2-reads.jsonl
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - name: Check the branch
+        run: |
+          if [ "$MODE" != compare ] && [ "$GITHUB_REF" != refs/heads/main ]; then echo "Only a compare runs from a branch."; exit 1; fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: One agency's saved days
+        run: |
+          case "$MODE" in copy|restore) npx tsx scripts/live/live-trip-replace.ts "$MODE" "$N" --hold "$HOLD"; exit;; esac
+          read -r agency first last count <<< "$(npx tsx scripts/live/live-trip-replace.ts days "$N" 2> /dev/null)"
+          if [ -z "${count:-}" ]; then echo "agency $N: its saved days could not be listed"; exit 1; fi
+          echo "agency $N: $count days saved with the old start times"
+          if [ "$count" = 0 ]; then exit 0; fi
+          export LIVE_DATA="$RUNNER_TEMP/live-data"; mkdir -p "$LIVE_DATA"
+          days=$(( ($(date -u -d "$last" +%s) - $(date -u -d "$first" +%s)) / 86400 + 1 ))
+          # The timetable step reads at most 56 days at once (scripts/live/live-gtfs-for-window.ts).
+          if [ "$days" -gt 56 ]; then echo "agency $N: its old days span $days days, and at most 56 can be built at once; nothing was built or replaced"; exit 1; fi
+          LABEL="agency $N" DAYS="$days" THROUGH="$last" TRIP_RECORD_AGAIN=1 bash scripts/live/live-trip-record.sh "$agency" < /dev/null
+          if [ "$MODE" = compare ]; then
+            npx tsx scripts/live/live-trip-replace.ts compare "$N" --new "$LIVE_DATA/trips-out" --hold "$HOLD"
+          else
+            code="$(tr ',' '\n' <<< "$CODES" | sed -n "s/^$N://p")"
+            npx tsx scripts/live/live-trip-replace.ts replace "$N" --new "$LIVE_DATA/trips-out" --code "$code" --smaller "$SMALLER" --hold "$HOLD"
+          fi
+
+      - name: Count the run's R2 reads of the Live recordings
+        if: ${{ !cancelled() && (inputs.mode == 'compare' || inputs.mode == 'replace') }}
+        run: npx tsx scripts/ci/sum-r2-reads.ts "$LIVE_R2_READS_LOG"

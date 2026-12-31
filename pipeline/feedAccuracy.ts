@@ -88,7 +88,7 @@ export interface WeeklyAccuracyInput {
   tripWarnings: Record<string, readonly ValidationIssue[]> | null;
   /** The validator's findings on changed feeds, by slug; a slug with [] ran clean. */
   validator: Record<string, readonly ValidatorFinding[]> | null;
-  identity: ReadonlyArray<{ slug: string; hidden?: boolean; wrongPlace?: string | null; nameMismatch?: string | null }> | null;
+  identity: ReadonlyArray<{ slug: string; hidden?: boolean; wrongPlace?: string | null; nameMismatch?: string | null; placeUnchecked?: string }> | null;
   expiredSources: ReadonlyArray<{ slug: string; classification: string }> | null;
   reportedProblems: { trackingIssue: number; count: number } | null;
   /** Why an input is missing (a check that failed or was skipped), by section key. */
@@ -135,8 +135,8 @@ export function weeklyAccuracyMarkdown(input: WeeklyAccuracyInput): string {
     ])]));
 
   section('Agency identity', 'identity', input.identity && input.identity
-    .filter(r => !r.hidden && (r.wrongPlace || r.nameMismatch))
-    .map(r => `- ${name(input, r.slug)}: ${[r.wrongPlace, r.nameMismatch].filter(Boolean).join('; ')}`));
+    .filter(r => !r.hidden && (r.wrongPlace || r.nameMismatch || r.placeUnchecked))
+    .map(r => `- ${name(input, r.slug)}: ${[r.wrongPlace, r.nameMismatch, r.placeUnchecked && `not checked, its live files couldn't be read (${r.placeUnchecked})`].filter(Boolean).join('; ')}`));
 
   section("Expired agencies' feed sources", 'expiredSources', input.expiredSources && Object.entries(Object.groupBy(input.expiredSources, r => r.classification))
     .sort(([a], [b]) => a.localeCompare(b))

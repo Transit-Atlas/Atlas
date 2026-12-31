@@ -88,5 +88,5 @@ describe('what the assistant is told', () => {
     expect(USE_WHEN.explain_method).toContain('schedule may be out of date');
     expect(MCP_ANSWER_NOTES.stopNowReading).toContain('call route_now');
   });
-  it('#1825: "now" asks for the time, day and part of the day', () => expect(nowBlock({ used: 'x', holidays: 'y' } as never).now.say).toContain('part of the day'));
+  it('#1825: "now" asks for the time, day and part of the day', () => expect(nowBlock({ used: 'x', service: { kind: 'runs', date: '20261221', own: 'Weekday', day: 'Weekday', other: false, differs: [] } } as never, 'Weekday').now.say).toContain('part of the day'));
 });

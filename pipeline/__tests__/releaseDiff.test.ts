@@ -8,6 +8,7 @@ import {
   applyOverrides,
   blockReason,
   buildGateReport,
+  formatGateSummary,
   evaluateAgency,
   evaluateRun,
   overrideArgs,
@@ -369,11 +370,30 @@ describe('release diff gate: hidden agencies', () => {
       allowMissingLive: true,
     });
     expect(names(flags)).toEqual(['mountainline:duplicate:yellow']);
-    expect(flags[0].message).toMatch(/identical to ycat \(ycat is hidden, so this does not block\)/);
+    expect(flags[0].message).toMatch(/identical to a hidden agency's \(it is hidden, so this does not block\)/);
+    // CIV-7860: the summary is printed in the publish's public log.
+    expect(flags[0].hiddenPeer).toBe('ycat');
+    const report = buildGateReport('run', 'test', ['mountainline'], { allowDrop: false, allow: [] }, applyOverrides(flags, { allowDrop: false, allow: [] }));
+    expect(formatGateSummary(report, { md: 'a.md', json: 'a.json' })).toContain("a hidden agency's");
+    expect(formatGateSummary(report, { md: 'a.md', json: 'a.json' })).not.toContain('ycat');
     expect(applyOverrides(flags, { allowDrop: false, allow: [] }).blocked).toEqual([]);
     // Before hiding, both visible: red on both sides.
     const visible = evaluateAgency({ slug: 'mountainline', live: mountainline, next: mountainline, allowMissingLive: true }, [{ slug: 'ycat', summary: ycatCopy }], TODAY);
     expect(names(visible)).toEqual(['mountainline:duplicate:red']);
+  });
+
+  it("a failed read of a hidden agency's live file never names it (CIV-7860)", async () => {
+    const next = summarizeArtifact(fixture('mountainline.json'), null);
+    const run = (error: string) => evaluateRun({
+      candidates: [{ slug: 'mountainline', next }],
+      getLive: async () => null,
+      getHiddenLive: async () => { throw new Error(error); },
+      registry: [{ slug: 'ycat', center: [32.73, -114.63], shows: 'mac' }],
+      todayYmd: TODAY,
+      allowMissingLive: true,
+    });
+    await expect(run('Could not read atlas/ycat.json: HTTP 500')).rejects.toThrow(/^Could not read a hidden agency's live file: HTTP 500$/);
+    await expect(run('bad JSON in ycat.json')).rejects.toThrow(/^(?!.*ycat).*bad JSON/);
   });
 
   it('only warns about a hidden or staged copy (#621), but a hidden candidate is still red against a visible one (#615)', async () => {

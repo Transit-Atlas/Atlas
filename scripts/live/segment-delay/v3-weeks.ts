@@ -11,9 +11,9 @@ import { median } from '../../../shared/segmentStats.js';
 import { LIVE_WEEK_DAY_KEY } from '../../../shared/liveDashboard.js';
 import { DAY_TYPES, dayTypeOfDate, type DayType } from '../../../shared/rules/days.js';
 import { periodTripsByDay } from '../../../shared/livePeriods.js';
-import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW } from './setup.js';
+import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW, serviceDateOf } from './setup.js';
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
-import { delaysExcluded, feedSorted, runDelays, serviceDateOf, tripOutcomes } from './runs.js';
+import { delaysExcluded, feedSorted, runDelays, tripOutcomes } from './runs.js';
 import { headwayByStop, headwayByStopHour, segGeom } from './headways.js';
 import { BANDS, bandsV3, buildupV3, bunchingV3, goodLimits, goodRuns, goodWindowDates, healthV3, inGoodDays, inWindow, nearCutoffShare, lastServiceDate, orderIndex, r1, r3, reachedDates, stopInfo, stopOrder, stopStatsV3, windowDates, windowLimits, windowRuns } from './v3-core.js';
 import { mainPatternRows, mainRunTimes, runningTimeV3 } from './v3-runtime.js';
@@ -122,7 +122,7 @@ const trendFigures = (days: readonly string[], band: TimeBand | 'all') => {
   return { late: m.late, bunching: m.bunching, delivered: m.delivered && { share: m.delivered.share, seen: m.delivered.seen, notSeen: m.delivered.notSeen }, extraWait: m.extraWait };
 };
 const trendV3 = trendWeekSplit(reachedDates, healthV3, new Set(feedSorted.map(serviceDateOf))).map(w => ({
-  week: w.week, dates: w.dates, healthyDates: w.healthy,
+  week: w.week, ...(w.unproven && { unproven: w.unproven }), dates: w.dates, healthyDates: w.healthy,
   bands: Object.fromEntries(BANDS.map(band => [band, trendFigures(w.healthy, band)])),
 }));
 

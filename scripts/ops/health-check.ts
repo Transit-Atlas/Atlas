@@ -18,6 +18,7 @@
  * GITHUB_TOKEN (reads the run lists for section 4), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the secrets
  * named in the config.
  */
+import '../../shared/count-reads.mjs';
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { promisify } from 'node:util';

@@ -7,6 +7,7 @@
  *
  *   npx tsx scripts/ops/agency-link-check.ts [--dry-run]   (--dry-run: print the result and what it would post; post nothing)
  */
+import '../../shared/count-reads.mjs';
 import { resolve } from 'node:path';
 import { loadOnDemandSources, type OnDemandSource } from '../../shared/onDemand/onDemandSources.ts';
 import { runWithConcurrency } from '../../pipeline/utils.ts';

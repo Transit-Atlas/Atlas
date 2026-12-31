@@ -15,10 +15,10 @@ export function splitPathsHaveMore(d: ShapeProperties, period: TimePeriod, trips
 
 /**
  * The card's rows, with the no-number word in place of a trip count that leaves such buses out (LA Metro 236 to Sylmar Station, weekday
- * 6 to 9 AM: 3 trips on its path, 6 buses go there). Applied last, so no other line, colour or filter changes.
+ * 6 to 9 AM: 3 trips on its path, 6 buses go there). Applied last, so no other line, colour or filter changes. A set-off row (CIV-7057) has counted its own.
  */
 export function withoutSplitPathCounts<R extends CardRow>(rows: R[], period: TimePeriod, noNumberWord: string): R[] {
-  return rows.map(row => (row.night || row.feature.splitPathStop == null ? row : {
+  return rows.map(row => (row.night || row.setOff || row.feature.splitPathStop == null ? row : {
     ...row,
     display: (hoveredHour: number | null) => {
       const shown = row.display(hoveredHour);
@@ -41,7 +41,7 @@ export function withSharedStopLine(shared: CardSharedRow | null, directionFeatur
  */
 export function withSharedStopRows<R extends CardRow>(rows: R[], period: TimePeriod): R[] {
   return rows.map(row => {
-    const line = row.night ? undefined : row.feature.sharedStopRow?.[period as PeriodKey];
+    const line = row.night || row.setOff ? undefined : row.feature.sharedStopRow?.[period as PeriodKey];
     if (!line || (row.feature.withoutTripWords && line.value.tripCount != null)) return row;
     return { ...row, display: (hoveredHour: number | null) => (hoveredHour == null ? line : row.display(hoveredHour)) };
   });

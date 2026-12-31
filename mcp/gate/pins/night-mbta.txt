@@ -10,7 +10,7 @@ ok: true
  "routesRunningThroughNight": 0,
  "routesOnDay": 182,
  "routes": [],
- "routesNotMeetingGrade": 114,
+ "routesNotMeetingGrade": 116,
  "routesWithSomeTripsNoRegularFrequency": [
   {
    "route": "23",
@@ -31,13 +31,23 @@ ok: true
    "meaning": "Of these 6, 2 are the night's last, with the last trip leaving at 2:09 AM (after midnight), and 4 are morning trips, in the 5 AM hour"
   },
   {
+   "route": "89/93",
+   "name": "89/93 — Clarendon Hill - Haymarket Station",
+   "overnight": "Irregular"
+  },
+  {
    "route": "111",
    "name": "111 — Woodlawn - Haymarket Station",
    "overnight": "some trips (21), but no regular frequency",
    "meaning": "Of these 21, 3 are the night's last, with the last trip leaving at 2:14 AM (after midnight), and 18 are morning trips, in the 5 AM hour"
+  },
+  {
+   "route": "Worcester Line Shuttle",
+   "name": "Worcester Line Shuttle — Framingham - Back Bay (Express)",
+   "overnight": "Irregular"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 4 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 6 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesWithOnlyMorningTrips": [
   {
    "route": "1",
@@ -517,7 +527,7 @@ ok: true
    "route": "441/442",
    "name": "441/442 — Marblehead - Wonderland Station",
    "overnight": "some trips (2), but no regular frequency",
-   "meaning": "None run through the night: the last trip leaves at 5:45 AM, and this 1 is a morning trip, in the 5 AM hour"
+   "meaning": "None run through the night: the last trip leaves at 5:45 AM, and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "442",
@@ -701,7 +711,7 @@ ok: true
   }
  ],
  "routesWithOnlyMorningTripsNote": "Between 2 and 6 AM, these 110 routes run only the first trips of the morning. None of them runs through the night: never list them as night service, or count them among the routes that run at night.",
- "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 68 routes have no Overnight service.",
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 66 routes have no Overnight service.",
  "note": "No Massachusetts Bay Transportation Authority route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",

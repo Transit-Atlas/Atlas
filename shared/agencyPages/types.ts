@@ -32,6 +32,8 @@ export interface AgencyPageRoute {
   runDays?: DayName[];
   /** #1249: periods where the route runs but the filter finds no regular cadence (the map list says "Irregular"). */
   noRegular?: Array<AgencyPageColumn>;
+  /** CIV-7749: of those, the periods that say so only because the route has a trip or two then (RouteListDisplay.tripsOnly). */
+  fewTrips?: Array<AgencyPageColumn>;
   /** Lower end of a shared-stretch range per period, where alternating branches combine (display only). */
   shared?: Partial<Record<AgencyPageColumn, number>>;
   /** #1292: a period whose value is a late start or early end: the card's reading of it ("every 9 min from 7:12 AM"). */
@@ -99,6 +101,8 @@ export interface AgencyPageSummary extends AgencyPageIdentity {
   lastRefreshedAt: string | null;
   /** Last day the published service covers, yyyymmdd: the earliest end across every feed (earliestFeedExpiry), the date the map reads. */
   validThrough?: string | null;
+  /** CIV-7925: our check has seen a newer schedule file than the one shown, or couldn't read the agency's file (mayHaveNewerFile.ts). */
+  mayHaveNewerFile?: boolean;
   /** The agency's time zone, so "ended" turns on its own local date, as on the map (isAgencyFeedExpired). */
   timezone?: string | null;
   /** CIV-1011: the catalog's listingEndedOn, yyyymmdd: most routes stopped being listed then (Ryan's notice). */

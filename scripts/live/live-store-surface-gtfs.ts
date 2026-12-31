@@ -8,6 +8,7 @@
  * stored timetable is never replaced or deleted. One HEAD and one PUT, and the PUT carries If-None-Match, so R2 itself
  * refuses a key that already exists.
  */
+import '../../shared/count-reads.mjs';
 import '../../pipeline/loadEnv.js';
 import { readFileSync } from 'node:fs';
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';

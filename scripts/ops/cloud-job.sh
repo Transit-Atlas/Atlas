@@ -121,6 +121,7 @@ if [ -n "$tools" ] && [ -d node_modules ]; then link_modules "$(dirname "$tools"
 rm -rf _cloud-job
 [ -f "$script" ] || refuse "no such script: $script"
 
+[ -z "$count" ] || count_begin "$count"   # before a dev server reads the release: the job reads one to its end (CIV-8076)
 for i in ${ports[@]+"${!ports[@]}"}; do serve "${ports[$i]}" "${folders[$i]}"; done
 trap '[ ${#servers[@]} -eq 0 ] || kill "${servers[@]}" 2>/dev/null' EXIT
 for i in ${ports[@]+"${!ports[@]}"}; do
@@ -131,7 +132,7 @@ done
 
 # CIV-7308: the guard (_tools/cloud-data-guard.sh) notes each read of the public address here. At the job's end it says so itself; stopped
 # at the limit it can't, and the note still tells whether the data was missing.
-if [ -n "$count" ]; then guard="$(mktemp -d)"; count_begin "$count"; envs+=("ATLAS_COUNT_DIR=$COUNT_DIR" "CLOUD_GUARD_DIR=$guard"); fi
+if [ -n "$count" ]; then guard="$(mktemp -d)"; envs+=("ATLAS_COUNT_DIR=$COUNT_DIR" "CLOUD_GUARD_DIR=$guard"); fi
 marker="$(mktemp)"; sleep 1   # so a file written at once is newer than the marker on any file system
 limit=()
 command -v timeout >/dev/null 2>&1 && limit=(timeout -k 10 "${minutes}m")
@@ -157,6 +158,13 @@ fi
 
 # CIV-7571: the street background needs CARTO's key, which a cloud job doesn't have, so nobody reads its absence as a fault in the map.
 [ ${#ports[@]} -eq 0 ] || echo "cloud job: map pictures from this job have no street background (CIV-7571)" >> "$out/output.txt"
+
+# CIV-8059: a count from a dry run names the public agencies that run didn't build, so it never looks complete when it isn't.
+for dry in tmp/dry-run/*/; do
+  [ -d "${dry}change" ] && [ -x node_modules/.bin/tsx ] || continue
+  said=$(node_modules/.bin/tsx scripts/audit/leftOutAgencies.ts "$dry" 2>/dev/null) || said="could not tell which agencies dry run $(basename "$dry") left out"
+  echo "cloud job: $said" >> "$out/output.txt"
+done
 
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
 { git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' ':(exclude)tmp/cloud-count' > "$out/changes.patch"; } \

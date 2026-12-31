@@ -2,7 +2,7 @@
 // with none: AVTA 785 weekday evening "Irregular · every 23 min until 7:58 PM", CATA 08 Sunday AM peak "2 trips from 8–9 AM ·
 // every 30 min from 7:51 AM". A row with no cadence gets no "every N min".
 import { describe, expect, it } from 'vitest';
-import { substituteEdgeText } from '../stopEdgeWords';
+import { substituteBesideFigure, substituteEdgeText } from '../stopEdgeWords';
 
 const row = { rowSubstituteEdge: { evening: { until: 19 * 60 + 48, every: 30, stop: '3068' } } } as never;
 
@@ -15,7 +15,7 @@ describe('substituteEdgeText (CIV-5405)', () => {
   });
 });
 
-import { buildStopRoutes, substituteBesideFigure } from '../stopRoutes';
+import { buildStopRoutes } from '../stopRoutes';
 import go41 from './fixtures/go-41-weekday-5405.json';
 
 describe('substituteBesideFigure (CIV-5405)', () => {

@@ -15,7 +15,6 @@ import { morningOnlyFirst, timetableOnlyRoutes } from './timetableOnly';
 import { onlyMorningTrips, scheduleRow } from './atlasData/figures';
 import { needAgency, SOURCE, validThrough, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { nightHoldsOnPart } from './nightPartOfRoute';
 import { inputError } from '../shared/mcpInputError';
 
 const LATE_PERIODS = ['late', 'overnight'] as const;
@@ -34,7 +33,7 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const byNumber = (x: Route, y: Route) => compareRouteNumber(x.name, y.name, x.longName, y.longName);
     const late = (r: Route) => Object.fromEntries(LATE_PERIODS.map(k => [k, { hours: r.figures[k].hours, ...scheduleRow(r.figures[k], k) }]));
     const meets = list.filter(r => r.night != null && r.night <= every).sort((x, y) => x.night! - y.night! || byNumber(x, y));
-    const row = (r: Route) => ({ route: r.name, name: routeName(a, r.name, r.longName), night: `${headwayOrBetter(r.night!)} from ${NIGHT_HOURS_LABEL}`, ...(nightHoldsOnPart(a.slug, r) ? { partOfRoute: MCP_ANSWER_NOTES.nightPartOfRoute } : {}), ...late(r) });
+    const row = (r: Route) => ({ route: r.name, name: routeName(a, r.name, r.longName), night: `${headwayOrBetter(r.night!)} from ${NIGHT_HOURS_LABEL}`, ...(r.nightPartOfRoute ? { partOfRoute: MCP_ANSWER_NOTES.nightPartOfRoute } : {}), ...late(r) });
     // CIV-5363 (#1674): a route can meet the Night Service rule (a departure every N min or better from 2 to 5 AM, the page's
     // count) while its Overnight figure has too few or too uneven trips for a regular frequency (OC Transpo 45 at 90: "some
     // trips (8), but no regular frequency"). It stays in the count, as on the page, and is listed apart so the two readings

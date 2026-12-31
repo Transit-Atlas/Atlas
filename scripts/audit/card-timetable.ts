@@ -1,0 +1,109 @@
+#!/usr/bin/env npx tsx
+/**
+ * CIV-7187: every route card line (day, part of the day) of the live release against the timetable it was built from, read
+ * with this check's own GTFS reader (scripts/audit/card-timetable/). Report only: it never holds a release. Read-only.
+ *
+ *   npx tsx scripts/audit/card-timetable.ts [--agencies a,b] [--shard 0/8] [--out <dir>] [--zips <dir of slug.zip>]
+ *   npx tsx scripts/audit/card-timetable.ts --merge <dir of shard outputs> [--out <dir>]
+ *
+ * With R2 keys (the workflow) files and the archived zips are read through the R2 API; without them the public address is
+ * read and --zips is needed.
+ * The only pipeline imports here fetch files and name the archived zip (its content key); neither reads a timetable. The
+ * card being checked comes from card-timetable/lines.ts and every expected figure from card-timetable/judge.ts.
+ * Logs are public, so they carry counts only; the full list goes to <out>/lines.csv.
+ */
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { R2_PUBLIC_URL } from '../../shared/config.js';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.js';
+import { releaseAgenciesPrefix } from '../../shared/rules/paths.js';
+import { agencyShowsPublicly } from '../../shared/agencyShows.js';
+import { r2Get } from '../../pipeline/r2.js';
+import { ADJUSTED, adjustedRoutes, builtZip, type Config } from './card-timetable/agency';
+import { arg } from '../lib/cliArg';
+import { readCheckFeed } from './card-timetable/gtfs';
+import { judge, type CardLine } from './card-timetable/judge';
+import { cardLines } from './card-timetable/lines';
+import { emptyReport, addLine, mergeReports, summaryText, toCsv, brokenRun, type Report } from './card-timetable/report';
+
+const out = resolve(arg('--out') ?? 'tmp/card-timetable');
+const zips = arg('--zips');
+const hasKeys = !!(process.env.R2_ACCESS_KEY_ID && process.env.R2_BUCKET_NAME);
+
+async function getJson<T>(key: string): Promise<T | null> {
+  if (hasKeys) { const text = await r2Get(key); return text ? JSON.parse(text) as T : null; }
+  const res = await fetch(`${process.env.R2_PUBLIC_URL || R2_PUBLIC_URL}/${key}`, { signal: AbortSignal.timeout(120000) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.json() as T;
+}
+
+interface Published { features: GeoJSON.Feature[]; builtFrom?: { feed?: string } }
+
+async function checkAgency(config: Config, pointer: AgencyFilePointer & { generatedAt: string }, report: Report): Promise<void> {
+  const data = await getJson<Published>(agencyFileKey(pointer, config.slug));
+  if (!data?.features) { report.agenciesSkipped['no published file'] = (report.agenciesSkipped['no published file'] ?? 0) + 1; report.unread++; return; }
+  const lines = cardLines(data.features);
+  const all = (reason: string) => { for (const line of lines) addLine(report, config.slug, line, { verdict: 'notChecked', reason }); };
+  if (ADJUSTED.some(k => config[k] != null)) return all('the build adjusts this feed (agency settings)');
+  if (!data.builtFrom?.feed) { report.unread++; return all('the published file does not name its feed'); }
+  const zip = await builtZip(config, data.builtFrom.feed, zips);
+  if (typeof zip === 'string') { report.unread++; return all(zip); }
+  const feed = await readCheckFeed(zip, new Set(lines.map(l => l.stop).filter((s): s is string => !!s)));
+  const timetable = { feed, releaseDate: pointer.generatedAt.slice(0, 10).replace(/-/g, ''), publishedRouteIds: new Set(lines.map((l: CardLine) => l.routeId)) };
+  const rewritten = adjustedRoutes(config);
+  for (const line of lines) addLine(report, config.slug, line, rewritten.has(line.route) ? { verdict: 'notChecked', reason: 'the build rewrites this route (agency settings)' } : judge(timetable, line));
+  report.agenciesChecked++;
+}
+
+function write(report: Report) {
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'report.json'), JSON.stringify(report));
+  writeFileSync(join(out, 'lines.csv'), toCsv(report));
+  const text = summaryText(report);
+  writeFileSync(join(out, 'summary.md'), text);
+  console.log(text);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+}
+
+/** Writes the whole run's report, and fails after it where the run read too little: no report is then kept for the release. */
+function finish(report: Report) {
+  write(report);
+  const broken = brokenRun(report);
+  if (broken) throw new Error(broken);
+}
+
+async function main() {
+  const merge = arg('--merge');
+  if (merge) {
+    const parts = readdirSync(merge, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('report.json'))
+      .map(f => JSON.parse(readFileSync(join(merge, f), 'utf8')) as Report);
+    const expected = Number(arg('--parts') ?? parts.length);
+    if (!parts.length || parts.length !== expected) throw new Error(`${parts.length} of ${expected} parts to merge; a partial count would read as fewer disagreements.`);
+    finish(mergeReports(parts));
+    return;
+  }
+  const releaseKey = await getJson<AgencyFilePointer & { generatedAt: string }>('atlas/release.json');
+  if (!releaseKey?.releaseId) throw new Error('No release id in atlas/release.json');
+  const pointer = { ...releaseKey, agencyPrefix: releaseAgenciesPrefix(releaseKey.releaseId) };
+  const configs = readdirSync('config/agencies').filter(f => f.endsWith('.json')).sort()
+    .map(f => JSON.parse(readFileSync(join('config/agencies', f), 'utf8')) as Config).filter(a => agencyShowsPublicly(a));
+  const only = new Set((arg('--agencies') ?? '').split(',').filter(Boolean));
+  const [part, of] = (arg('--shard') ?? '0/1').split('/').map(Number);
+  if (!(of >= 1 && part >= 0 && part < of)) throw new Error('--shard is <part>/<parts>, parts counted from 0');
+  const mine = configs.filter(a => !only.size || only.has(a.slug)).filter((_, i) => i % of === part);
+  if (!mine.length) throw new Error('No agency to check.');
+  const report = emptyReport(pointer.releaseId, pointer.generatedAt);
+  report.agencies = mine.length;
+  for (const [i, config] of mine.entries()) {
+    // Errors can name an agency's files, so only their number is logged; the list carries what they said.
+    try { await checkAgency(config, pointer, report); }
+    catch (error) { report.errors.push({ agency: config.slug, message: error instanceof Error ? error.message : String(error) }); }
+    if ((i + 1) % 25 === 0) console.log(`${i + 1} of ${mine.length} agencies read`);
+  }
+  // One part of a split run is judged with the rest, at the merge.
+  if (of > 1) write(report);
+  else finish(report);
+}
+
+main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });

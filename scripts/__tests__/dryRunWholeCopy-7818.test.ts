@@ -6,8 +6,9 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { AgencyFilePointer } from '../../shared/agencyReuse';
 import { releaseAgenciesPrefix } from '../../shared/rules/paths';
-import { type Part, releaseCopy } from '../ops/releaseCopy';
+import { DRY_RUN_FILES, type Part, releaseCopy, SHARED_FILES, upToWhole } from '../ops/releaseCopy';
 
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
 const folder = (release: string, n: number) => Array.from({ length: n }, (_, i) => `${releaseAgenciesPrefix(release)}/made-up-${i}.json`);
@@ -18,11 +19,11 @@ function bucket() {
   return { files, reads: 0, checks: 0 };
 }
 
-function dryRun(b: ReturnType<typeof bucket>, parts: Part[] = [], now?: () => number) {
+function dryRun(b: ReturnType<typeof bucket>, parts: Part[] = [], now?: () => number, left: (name: string) => Promise<Part[]> = async () => [...parts], pointer?: () => Promise<AgencyFilePointer>) {
   const dir = mkdtempSync(join(tmpdir(), 'dry-run-copy-'));
   const copy = releaseCopy({
-    dir, now, listAfter: 0, carry: true, retryMs: 0,
-    parts: async () => [...parts],
+    dir, now, listAfter: 0, carry: true, retryMs: 0, pointer,
+    parts: left,
     list: async of => new Map([...b.files].filter(([key]) => key.startsWith(`${of}/`)).map(([key, text]) => [key, { etag: md5(text), written: 1000 }])),
     async written() { b.checks++; return '2000'; },
     async download(key, to) { b.reads++; writeFileSync(to, b.files.get(key)!); return { ETag: `"${md5(b.files.get(key)!)}"` }; },
@@ -32,9 +33,9 @@ function dryRun(b: ReturnType<typeof bucket>, parts: Part[] = [], now?: () => nu
   return { dir, copy, async all() { for (const key of [...BIG, ...SMALL]) expect(readFileSync((await copy.file(key))!.file, 'utf8')).toBe(b.files.get(key)); } };
 }
 /** Packs what a run left with the workflow's own script, and gives it to the next run. */
-function shared(dir: string): Part | null {
+function shared(dir: string, renewFrom = ''): Part | null {
   const work = mkdtempSync(join(tmpdir(), 'dry-run-share-')), archive = join(work, 'a.tar.zst');
-  execFileSync('bash', [resolve('scripts/ops/cloud-job-share.sh'), join(dir, 'new'), archive], { env: { ...process.env, GITHUB_OUTPUT: join(work, 'out'), GITHUB_RUN_ID: md5(dir), CLOUD_JOB_SHARE_FROM: '5' } });
+  execFileSync('bash', [resolve('scripts/ops/cloud-job-share.sh'), join(dir, 'new'), archive], { env: { ...process.env, GITHUB_OUTPUT: join(work, 'out'), GITHUB_RUN_ID: md5(dir), CLOUD_JOB_SHARE_FROM: '5', CLOUD_JOB_RENEW_FROM: renewFrom } });
   return existsSync(archive) ? { size: 1, async load(into) { execFileSync('tar', ['-xf', archive, '-C', into]); } } : null;
 }
 
@@ -66,6 +67,56 @@ describe('each dry run leaves a whole copy (CIV-7818)', () => {
     const second = dryRun(b, [shared(first.dir)!]);
     await second.all();
     expect(shared(second.dir)).toBeNull();
+  });
+
+  // A copy is gone after 7 days: on December 30 every run used one from December 28, and none left it again.
+  it('leaves the copy again when it was given a whole one, and not when it was given little', async () => {
+    const b = bucket(), first = dryRun(b);
+    await first.all();
+    const second = dryRun(b, [shared(first.dir)!]);
+    await second.all();
+    expect(shared(second.dir, String(b.files.size + 1))).toBeNull();
+    const again = shared(second.dir, String(b.files.size))!, before = b.reads;
+    await dryRun(b, [again]).all();
+    expect(b.reads).toBe(before);
+  });
+
+  // On December 30 the live release still took six agencies from an old release's folder, and that brought its 4,384 files along.
+  it('passes on only what the live release reads from each folder, and everything when it cannot be read', async () => {
+    const b = bucket(), first = dryRun(b), name = (key: string) => key.slice(key.lastIndexOf('/') + 1, -'.json'.length);
+    await first.all();
+    const part = shared(first.dir)!, taken = BIG.slice(6, 9);
+    const live: AgencyFilePointer = { releaseId: 'release-new', agencyPrefix: releaseAgenciesPrefix('release-new'), agencyReuse: Object.fromEntries(taken.map(key => [name(key), 'release-old'])) };
+    const passedOn = async (pointer: () => Promise<AgencyFilePointer>) => {
+      const run = dryRun(b, [part], undefined, undefined, pointer);
+      await run.all();
+      const kept = readFileSync(join(run.dir, 'new', 'carried.jsonl'), 'utf8').trim().split('\n').map(line => (JSON.parse(line) as { key: string }).key);
+      return { kept: kept.sort(), problems: run.copy.counts().problems.join() };
+    };
+    expect(await passedOn(async () => live)).toEqual({ kept: [...taken, ...SMALL].sort(), problems: '' });
+    const unread = await passedOn(async () => { throw new Error('503'); });
+    expect(unread.kept).toHaveLength(b.files.size);
+    expect(unread.problems).toContain('the live release not read');
+  });
+
+  it("a cloud job reads agency files from a dry run's copy, and goes on without one", async () => {
+    const b = bucket(), first = dryRun(b);
+    await first.all();
+    const part = shared(first.dir)!, before = b.reads, asked: string[] = [];
+    const none = async () => { throw Object.assign(new Error(), { name: 'NoneKept' }); };
+    const with1 = dryRun(b, [], undefined, async name => { asked.push(name); return name === DRY_RUN_FILES ? [part] : none(); });
+    await with1.all();
+    expect(b.reads).toBe(before);
+    expect(asked).toEqual([DRY_RUN_FILES]);
+    await dryRun(b, [], undefined, async name => (name === SHARED_FILES ? [part] : none())).all();
+    expect(b.reads).toBe(before);
+  });
+
+  it('takes no copy older than the newest whole one', () => {
+    const sizes = (...of: number[]) => upToWhole(of.map(size => ({ size }))).map(p => p.size);
+    expect(sizes(287, 287, 280)).toEqual([287]);
+    expect(sizes(3, 9, 260, 287)).toEqual([3, 9, 260]);
+    expect(sizes()).toEqual([]);
   });
 
   it("asks once whether a release's agency files are whole, however long the run", async () => {

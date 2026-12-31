@@ -65,11 +65,39 @@
   "lastFeedStart": "20261028",
   "lastRawArchiveKey": "20271227-b831719f74f3d58a",
   "lastFeedContentKey": "6714ebf5d42f943d",
+  "excludeRouteShortNames": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "100X"
+  ],
+  "shownUnder": {
+    "1": "citylink-edmond",
+    "2": "citylink-edmond",
+    "3": "citylink-edmond",
+    "4": "citylink-edmond",
+    "5": "citylink-edmond",
+    "6": "citylink-edmond",
+    "100X": "citylink-edmond"
+  },
   "shows": {
     "default": "public",
     "mcp": "nowhere"
   },
   "exceptionNotes": {
+    "excludeRouteShortNames": {
+      "reason": "Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips.",
+      "issue": "CIV-7517",
+      "date": "2026-12-25"
+    },
+    "shownUnder": {
+      "reason": "Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves.",
+      "issue": "CIV-7517",
+      "date": "2026-12-28"
+    },
     "shows": {
       "reason": "Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
       "issue": "#1693",

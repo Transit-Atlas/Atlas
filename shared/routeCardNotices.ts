@@ -1,4 +1,4 @@
-import { partWeekRowsInPeriod } from './partWeekRows';
+import { partWeekRowsInPeriod, partWeekRowsLeavingIn } from './partWeekRows';
 import { temporaryScheduleUntil } from './feedAvailability';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
@@ -12,11 +12,12 @@ import {
   ROUTE_DATA_QUALITY_WARNING_MESSAGE, selectedRouteFilterNotice, selectedRouteOutsideFilterNotice, stopRunsOnlyText,
   selectedRoutePartMeetsFilterNotice, unevenServiceNotice, variantsIncludedNotice, WEEKDAY_VARIATION_NOTICE,
 } from './noticeCopy';
-import { partPeriodNoticeApplies, partPeriodNoticeHeadway, partPeriodOutside, periodTripRanges, refStopHourDirections } from './periodActiveRanges';
+import { partPeriodNoticeApplies, partPeriodNoticeHeadway, partPeriodOutside, periodTripRanges, refStopHourDirections, withSetOffHours, type OutsidePart } from './periodActiveRanges';
 import { routePartMeetsFilter } from './routeCardTrunk';
 import { buildRouteCardModel, sharedRowNumber, type RouteCardModel } from './routeCardRows';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
 import { everyRunningDirectionHasRow } from './routeCardEmptyCard';
+import { rowGivesFrequency } from './routeCardRowHelpers';
 
 /**
  * Every notice the route card shows, decided in one place (CIV-1200). The card renders what this returns and decides
@@ -110,6 +111,10 @@ function footerNotices(input: RouteCardNoticeInput): CardFooterNotice[] {
   return footer;
 }
 
+/** CIV-6822: the part-week rows with a trip in the period, one that set off earlier and still leaves stops then included. A stop's own card
+ * reads the flag alone: that trip can have passed the stop already. */
+const partWeekRowsRunning = (input: RouteCardNoticeInput) => (input.forStopCard ? partWeekRowsInPeriod : partWeekRowsLeavingIn)(input.directions, input.period as PeriodKey);
+
 /** CIV-5641: the direction notes. */
 function directionNoServiceNotices(input: RouteCardNoticeInput, selectedPeriod: (typeof TIME_PERIODS)[number] | undefined): CardDirectionNotice[] {
   const { model } = input;
@@ -119,7 +124,7 @@ function directionNoServiceNotices(input: RouteCardNoticeInput, selectedPeriod: 
   for (const group of model.groups) {
     // CIV-6756: nor under a direction whose part-week row runs in the period.
     if (model.showDirectionSections && group.boundLabel && !group.hasVisibleRows && selectedPeriod && !input.nightView
-      && !partWeekRowsInPeriod(input.directions, input.period as PeriodKey).some(d => d.directionId === group.dirId)) {
+      && !partWeekRowsRunning(input).some(d => d.directionId === group.dirId)) {
       directionNotices.push({ dirId: group.dirId, kind: 'no-service', text: noServiceInPeriodText(formatPeriodRangeLong(selectedPeriod.startHour, selectedPeriod.endHour)), place: 2 });
     }
   }
@@ -133,6 +138,10 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
   // Whether every row names its own hours (#1226). The part-period lines also drop when one row gives their same hours
   // (CIV-1199, rowsGiveSameHours below).
   let everyRowGivesHours = true;
+  // CIV-7057: a row whose count is known to be wrong says "Irregular" for now. Beside rows that give theirs it calls no line back
+  // (RTC 103 Sunday 2-6 AM: "only from 5–6 AM" under "3 trips from 2–6 AM"); alone, it keeps the line.
+  let anyRowGivesHours = false;
+  let uncounted = false;
   let rowCount = 0;
   // Whether every row shows a number (no "Runs irregularly", no limited row).
   let everyRowNumbered = true;
@@ -182,7 +191,9 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
       const hoursRead = v.tripHours ?? (v.tripSpan && [v.tripSpan]);
       if (hoursRead) tripHours.push(hoursRead);
       rowCount++;
-      if (!hoursText.test(`${v.headwayLabel ?? ''} ${shown.limitedLabel ?? ''}`) && !group.broughtBack) everyRowGivesHours = false;
+      if (hoursText.test(`${v.headwayLabel ?? ''} ${shown.limitedLabel ?? ''}`)) anyRowGivesHours = true;
+      else if (row.setOff === 'uncounted') uncounted = true;
+      else if (!group.broughtBack) everyRowGivesHours = false;
       // A row falls short when its own direction's filter value misses the filter (the route's dims every row).
       const own = period !== 'all' ? row.feature?.directionFilterHeadwayByPeriod?.[period] : undefined;
       if (typeof own === 'number' ? own > maxHeadway : v.dimmed) {
@@ -195,7 +206,19 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
       }
       rowNumbers.push(v.headway);
     }
+    // CIV-6822: a part-week branch that says its trips gives its hours, as a row does.
+    for (const { trips } of group.spanRows ?? []) {
+      if (!trips) continue;
+      rowWords.push(trips.words);
+      if (trips.span) tripSpans.push(trips.span);
+      if (trips.hours?.length) knownTripHours.push(trips.hours);
+      const hoursRead = trips.hours ?? (trips.span && [trips.span]);
+      if (hoursRead) tripHours.push(hoursRead);
+      rowCount++;
+      everyRowNumbered = false;
+    }
   }
+  if (uncounted && !anyRowGivesHours) everyRowGivesHours = false;
   return { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge, tripSpans, tripHours, knownTripHours, rowNamesBreak, rowHidesBreak, ownTripHours, stretchTripHours, stretchHoursUnknown };
 }
 
@@ -210,6 +233,10 @@ interface PeriodWindow {
   periodRanges: ReturnType<typeof periodTripRanges>;
   periodRangeDirections: Parameters<typeof periodTrips>[0];
   runsInPeriod: boolean;
+  /** The first and last hour the chart itself reads, before any hour is added from the trip starts (CIV-7057). */
+  chartRun: [number, number] | null;
+  /** CIV-7057: the named hours take in buses the chart's or the reference stop's hours leave out. */
+  widened: boolean;
 }
 
 /** CIV-5641: the period's hours with trips, as the chart, the reference stop and every direction read them. */
@@ -232,7 +259,9 @@ function periodWindow(input: RouteCardNoticeInput): PeriodWindow {
   const rowChartRanges = tripRangesOf(model.activeRangeDirections);
   const fillsPeriod = periodRange != null && rowChartRanges.map(([start, end]) => formatPeriodRangeLong(start, end)).join(', ') === periodRange;
   const refDirections = fillsPeriod ? refStopHourDirections(model.activeRangeDirections) : null;
-  const chartRanges = refDirections ? tripRangesOf(refDirections) : rowChartRanges;
+  const readRanges = refDirections ? tripRangesOf(refDirections) : rowChartRanges;
+  const setOff = (ranges: Array<[number, number]>) => (selectedPeriod ? withSetOffHours(ranges, directions, selectedPeriod.startHour, selectedPeriod.endHour) : ranges);
+  const chartRanges = setOff(readRanges);
   // CIV-6218: a direction filled in with its own trips and hours is on the card, so the route's hours read every direction, or the line
   // contradicts it (OC Transpo 24 Saturday late: "2 trips from 11 PM–1 AM" beside "runs only from 11 PM–12 AM").
   // So is a brought-back direction (CIV-7056: exo 383 weekday midday, "no trips after 11 AM" under a line whose bus leaves at 1:04 PM).
@@ -242,7 +271,9 @@ function periodWindow(input: RouteCardNoticeInput): PeriodWindow {
   const sharedDirs = new Set(model.groups.filter(group => group.shared).map(group => group.dirId));
   const sharedHours = filledIn ? refStopHourDirections(directions.filter(d => sharedDirs.has(d.directionId ?? 0))) ?? [] : [];
   const everyDirection = [...directions, ...sharedHours];
-  const periodRanges = chartRanges.length > 0 && !filledIn ? chartRanges : sharedHours.length > 0 ? tripRangesOf(everyDirection) : allDirectionRanges;
+  const namedRanges = chartRanges.length > 0 && !filledIn ? readRanges : sharedHours.length > 0 ? tripRangesOf(everyDirection) : allDirectionRanges;
+  const periodRanges = setOff(namedRanges);
+  const widened = chartRanges !== readRanges || periodRanges !== namedRanges;
   // CIV-4063: the trips are counted on the directions the hours came from. Hours named from every direction (the chart's
   // direction has none in the period) were counted on the chart's direction alone, found 0, and read "Runs only from 9–10 AM"
   // (Foothill 490 weekday midday, whose 9 AM trip runs the other way) instead of "1 trip from 9–10 AM".
@@ -250,7 +281,7 @@ function periodWindow(input: RouteCardNoticeInput): PeriodWindow {
   // #1277: a route the filter says doesn't run (no rows) can still have trips inside the period: TTC 110 Sunday AM, first
   // trip 7:52: its directions carry AM values, but the route reads as not running. It has trips there, so it never reads "no scheduled trips".
   const runsInPeriod = (hasPartialPeriodService || (selectedPeriod != null && (model.doesNotRun || model.hadHoursLine === true))) && allDirectionRanges.length > 0;
-  return { selectedPeriod, periodRange, hasPartialPeriodService, allDirectionRanges, chartRanges, refDirections, periodRanges, periodRangeDirections, runsInPeriod };
+  return { selectedPeriod, periodRange, hasPartialPeriodService, allDirectionRanges, chartRanges, refDirections, periodRanges, periodRangeDirections, runsInPeriod, chartRun: readRanges.length > 0 ? [readRanges[0][0], readRanges[readRanges.length - 1][1]] : null, widened };
 }
 
 /**
@@ -271,6 +302,22 @@ function tripStartRange(directions: readonly ShapeProperties[], { startHour, end
   const earlierUnknown = endHour > 24 && directions.some(d => d.tripStartFirst === null);
   return [earlierUnknown ? startHour : Math.floor(Math.min(...starts) / 60), endHour];
 }
+
+/** CIV-7057: whether a row's "from" or "until" time falls in the part, or, for a part said to have no trips, any direction counts a bus in it. */
+function cardRunsIn({ directions, model, period, maxHeadway }: RouteCardNoticeInput, { startHour }: { startHour: number }, part: OutsidePart): boolean {
+  const [from, to] = part.hours;
+  // A time before the period's first hour is the next morning's (12:14 AM in 11 PM–2 AM).
+  const rowRuns = rowTimesIn(rowFacts(model, period, maxHeadway).rowWords.join(' | ')).some(({ kind, hour, minute }) => {
+    const at = (hour < startHour ? hour + 24 : hour) * 60 + minute;
+    return part.at === 'end' ? kind === 'until' && at > from * 60 : kind === 'from' && at < to * 60;
+  });
+  return rowRuns || (part.service === 'none' && directions.some(d => [d.departuresByHour, d.ownDeparturesByHour]
+    .some(departuresByHour => departuresByHour != null && periodTripRanges([{ departuresByHour }], from, to).length > 0)));
+}
+
+/** The times the rows name: "until 12:14 AM", "from 7:52 AM". */
+const rowTimesIn = (words: string) => [...words.matchAll(/\b(from|until) (\d{1,2})(?::(\d{2}))?\s*([AP])M/g)]
+  .map(m => ({ kind: m[1], hour: (Number(m[2]) % 12) + (m[4] === 'P' ? 12 : 0), minute: Number(m[3] ?? 0) }));
 
 /** CIV-5641: the filter line, below the rows: why the route misses the filter. Also N13's run of service in the period
  * (its first and last hour) and the line itself, for "each fact once" in the drops. */
@@ -299,7 +346,9 @@ function filterNotice(input: RouteCardNoticeInput, span: PeriodWindow): { filter
     // N13 (Ryan): name what the rest of the period has, from the card's own hourly data. CIV-1069: the notice names
     // the rows' own value (the slowest row), not the route's filter value; CIV-975's rule still checks it against every row.
     // #1343: the reference stop's hours carry no hourly headways to split the period by; the notice names them alone.
-    const split = selectedPeriod && !refDirections ? partPeriodOutside(hourDirections, selectedPeriod.startHour, selectedPeriod.endHour) : null;
+    const outside = selectedPeriod && !refDirections ? partPeriodOutside(hourDirections, selectedPeriod.startHour, selectedPeriod.endHour) : null;
+    // CIV-7057: no second sentence about a part of the day a row or a bus on the card is in: "only from …" is enough by itself.
+    const split = outside && selectedPeriod && !span.widened ? { ...outside, parts: outside.parts.filter(part => !cardRunsIn(input, selectedPeriod, part)) } : null;
     partPeriodRun = split ? split.active : chartRanges.length > 0 ? [chartRanges[0][0], chartRanges[chartRanges.length - 1][1]] : null;
     const partPeriodLine = (): CardNotice | null => {
       // CIV-1251: "only from 3–7 PM" would name the whole period (OC Transpo 226 PM: one direction has no trips); the
@@ -398,8 +447,7 @@ function dropRepeatedNotices(
   // CIV-1199 (Ryan, 2026-11-14): a row gives the same hours as a line naming the run [start, end) when, for each edge of
   // the run inside the period, a row's "from" time falls in its first hour or a row's "until" time in its last
   // (AC Transit 70 AM: "every 30 min from 7:14 AM" beside "runs only from 7–9 AM, no trips from 6–7 AM").
-  const rowTimes = [...words.matchAll(/\b(from|until) (\d{1,2})(?::(\d{2}))?\s*([AP])M/g)]
-    .map(m => ({ kind: m[1], hour: (Number(m[2]) % 12) + (m[4] === 'P' ? 12 : 0), minute: Number(m[3] ?? 0) }));
+  const rowTimes = rowTimesIn(words);
   // A row of trips names its hours as a range ("2 trips from 7–9 AM", "1 trip from 11 AM–1 PM"): its first hour, and the end of its last.
   for (const m of model.hadHoursLine ? words.replace(/[\u00a0\u202f\u2060]/g, ' ').matchAll(/\bfrom (\d{1,2})(?: ([AP])M)? ?\u2013 ?(\d{1,2}) ([AP])M/g) : []) {
     const at = (hour: string, half: string) => (Number(hour) % 12) + (half === 'P' ? 12 : 0);
@@ -427,7 +475,11 @@ function dropRepeatedNotices(
   // trips has no trips by hour, only which periods it runs in (Comox Valley 14, Tuesdays and Thursdays: 3 midday trips read "no
   // trips from 9 AM–3 PM"). Where any such row runs, no hours are named, since they'd leave its trips out: the period line names
   // the whole period, which reads as the card's word for no regular number (CIV-6220).
-  const partWeek = selectedPeriod ? partWeekRowsInPeriod(directions, period as PeriodKey) : [];
+  // CIV-6822: so does one whose trip set off earlier (SEPTA 409's 2:44 PM trip: "no trips from 3–7 PM" stood beside its "Irregular" row).
+  const partWeek = selectedPeriod ? partWeekRowsRunning(input) : [];
+  // CIV-7057: nothing to replace where a row gives a wait: West Kootenay 2 weekday afternoon named its part-week trip's hour alone, "only
+  // from 3–4 PM", under "every 30 min until 5:57 PM".
+  if (filter?.code === 'N11' && partWeek.length > 0 && model.groups.some(g => g.shared != null || g.rows.some(rowGivesFrequency))) filter = drop(filter, 'a row on the card has buses');
   // CIV-6775: a direction that runs with no hours in the data has no row, so rows giving their own hours don't speak for it: its line stays.
   const runsWithNoRow = partWeek.some(d => model.groups.some(g => g.dirId === d.directionId && !g.hasVisibleRows)
     && !(ownDeparturesInPeriod((d.departuresByHour ?? {}) as Record<string, number>, period as PeriodKey) > 0));
@@ -506,7 +558,8 @@ function dropRepeatedNotices(
   if (periodLine?.code === 'N9' && contradictsRow(periodRanges)) periodLine = drop(periodLine, "a row's trips are in hours it leaves out");
   const filterBreak = namesHiddenBreak(span.chartRanges);
   if (filter?.code === 'N13' && rowsGiveHours && !filterBreak) filter = drop(filter, 'every row gives its hours');
-  if (filter?.code === 'N13' && !filterBreak && rowsGiveSameHours(partPeriodRun)) filter = drop(filter, 'a row gives the same hours');
+  // CIV-7057: an hour added from the trip starts doesn't bring back a line a row already covers (Bee-Line 15 weekday afternoon).
+  if (filter?.code === 'N13' && !filterBreak && (rowsGiveSameHours(partPeriodRun) || rowsGiveSameHours(span.chartRun))) filter = drop(filter, 'a row gives the same hours');
   if (filter?.code === 'N13' && contradictsRow(span.chartRanges)) filter = drop(filter, "a row's trips are in hours it leaves out");
   // #1225: the period line and the filter line can be the same sentence ("no scheduled trips from 6–9 AM").
   // CIV-1251: N13 names the same hours as N9 ("This route runs every 20 min, only from 11 PM–12 AM. …") and adds the rest
@@ -523,6 +576,11 @@ function dropRepeatedNotices(
   // out-of-filter flag reads the clicked route id alone, while the card reads every route id of the line: MTD 130 Silver
   // weekday Late read "This route has no trips from 11 PM–2 AM" under rows every 20 and 40 min, because its SILVER EVENING
   // id ends at 11:42 PM and the 9 trips to 2:46 AM run as SILVER LATE NIGHT.
+  // CIV-7057: "no trips" is never said under a row that gives a wait or counts trips (MBTA 201 weekday late: "every 30 min until 12:37 AM").
+  if (model.groups.some(g => g.shared != null || g.rows.some(row => rowGivesFrequency(row) || /^\d/.test(row.display(null).limitedLabel ?? '')))) {
+    if (periodLine?.code === 'N8') periodLine = drop(periodLine, 'a row on the card has buses');
+    if (filter?.code === 'N11') filter = drop(filter, 'a row on the card has buses');
+  }
   if (filter?.code === 'N11' && allDirectionRanges.length > 0) filter = drop(filter, "the card's directions have trips in the period");
   if (filter?.code === 'N12') {
     // The rows or the period line already say why the route misses the filter.
@@ -547,6 +605,9 @@ function dropRepeatedNotices(
       }
     }
   }
+
+  // CIV-7057: where the added hours fill the period, rows with numbers say it already.
+  if (periodLine?.code === 'N9' && span.widened && periodLine.activeRange === periodRange && rowNumbers.length > 0) periodLine = drop(periodLine, 'buses set off all through the period');
 
   // CIV-6220 (#1885): "runs only from 11 PM–2 AM" on 11 PM–2 AM says the route runs at no other time (New York's M runs from 5 AM). The
   // sentence stays for hours that are part of the period (Ryan, CIV-3421); for all of it, the card gives its word for no regular number.

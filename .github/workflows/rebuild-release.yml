@@ -577,7 +577,8 @@ jobs:
         run: |
           [ -d "$RUNNER_TEMP/release-files" ] || exit 0
           # Few, since nearly nothing is read again once a copy is whole (CIV-7818).
-          CLOUD_JOB_SHARE_FROM=5 bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
+          # A run given a whole copy leaves it again, so the newest one never runs out while there are dry runs (CIV-7773).
+          CLOUD_JOB_SHARE_FROM=5 CLOUD_JOB_RENEW_FROM=1000 bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
           # The biggest folder's list also goes up by name, for cloud jobs.
           file=$(find "$RUNNER_TEMP/release-files/lists" -name '*.json' -size +0 -exec ls -S {} + | head -1)
           [ -z "$file" ] || { echo "list=$(basename "$file" .json)"; echo "listfile=$file"; } >> "$GITHUB_OUTPUT"
@@ -1098,7 +1099,7 @@ jobs:
       - name: Open or update the reprocess metadata pull request
         id: reprocess-pr
         if: always() && steps.stamps.outcome == 'success'
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore: reprocess feed expiry stamps"
@@ -1411,6 +1412,22 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
+      # CIV-7507: what each agency runs on each of the next weeks' dates, one file in the live release's mcp/ folder, made from the saved
+      # timetables (the archive is only read). After the release is public, so it can't hold one.
+      # Running out of time or failing means no new table this time, said in the log; answers about "now" then say Atlas can't tell.
+      - name: Make the table of what each date runs
+        if: inputs.start_at != 'promote'
+        continue-on-error: true
+        timeout-minutes: 13
+        run: nice -n 10 npx tsx mcp/releaseServiceDates.ts --minutes 10
+        env:
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
       # publish-data-release regenerates shared/data/agency-pages*.json from the new release.
       # Agency pages are prerendered from those committed files, so they go in as a small PR
       # exactly as the weekly refresh does (CI is dispatched on the branch, then auto-merge).
@@ -1449,7 +1466,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: inputs.start_at != 'promote'
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           add-paths: |

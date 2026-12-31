@@ -157,6 +157,28 @@ describe('asked at a stop (stop_frequency)', () => {
   it('keeps the careful words where Atlas can\'t tell', async () => {
     expect((await askAt(null)).noFiguresNote).not.toMatch(/doesn't run on Saturdays at/);
   });
+
+  // CIV-7507: on Saturday, December 26, 2026 this agency has no buses, and the answer says that first, beside why the route has no figures here.
+  it('says what today runs too, and passes no route ids out as fields', async () => {
+    const had = process.env.ATLAS_MCP_NOW_AT;
+    process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-26T18:00:00Z') / 1000);
+    const at = (id: string, name: string, routeIds: string[], lat: number) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [-88.41, lat] }, properties: { stopId: id, stopName: name, routeIds } });
+    const line = (routeId: string, day: string, stopOrder: string[]) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { routeId, routeShortName: '11', routeLongName: 'Oneida', routeType: 3, day, directionId: 0, headsign: 'Downtown', stopOrder, departuresInDay: 2, departuresByHour: { 7: 1, 8: 1 } } });
+    try {
+      // Weekdays only; then with a Saturday version, under an id of its own, that doesn't come to this stop.
+      for (const more of [[], [line('11-SAT', 'Saturday', ['s2', 's3'])]]) {
+        data.useStore(memoryStore({
+          catalog: [{ slug: 'fixture', name: 'Valley Transit', region: 'Wisconsin', lastFeedExpiry: '20271231' }], meta: { fixture: { shortName: null, parentAgency: null, timezone: 'America/Chicago' } }, index: [],
+          files: { fixture: [line('11', 'Weekday', ['s1', 's2']), ...more, at('s1', 'Transit Center', ['11'], 44.26), at('s2', 'Far End', ['11', '11-SAT'], 44.4), at('s3', 'Farther', ['11-SAT'], 44.5)] },
+          serviceDates: { from: '20261226', days: 1, agencies: { fixture: { routes: [], patterns: [null], dates: [0] } } },
+        } as never));
+        const a = await handlers.stop_frequency({ agency: 'fixture', stop: 'Transit Center', route: '11', day: 'Saturday' }) as Record<string, unknown>;
+        expect(a.noFiguresNote).toBeTruthy();
+        expect(a.today).toMatch(/^Valley Transit's timetable has no (trips|buses) on Saturday, December 26\./);
+        expect(Object.keys(a).filter(k => /^\d+$/.test(k))).toEqual([]);
+      }
+    } finally { if (had == null) delete process.env.ATLAS_MCP_NOW_AT; else process.env.ATLAS_MCP_NOW_AT = had; }
+  });
 });
 
 describe('an agency with no route at all that day (Belleville, Saturday, December 26)', () => {

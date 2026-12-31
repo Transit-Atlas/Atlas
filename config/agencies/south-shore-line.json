@@ -74,5 +74,19 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "97f0bad7956f2392",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Chicago, Illinois",
+    "Gary, Indiana",
+    "Hammond, Indiana",
+    "Michigan City, Indiana",
+    "Munster, Indiana",
+    "Beverly Shores, Indiana",
+    "East Chicago, Indiana",
+    "Hudson Lake, Indiana",
+    "Portage, Indiana",
+    "South Bend, Indiana",
+    "Near North Side, Illinois",
+    "South Shore, Illinois"
+  ]
 }

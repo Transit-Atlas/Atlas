@@ -1,0 +1,162 @@
+name: "Monitor: route cards against the timetable"
+
+# CIV-7187: after every data release, each route card line (day, part of the day) is compared with the timetable it was
+# built from, read with the check's own GTFS code (scripts/audit/card-timetable.ts). Report only: it runs after the
+# publish and never holds one. Read-only keys. The logs are public and carry counts only; the full list is the
+# card-timetable-<release id> artifact.
+
+# After each run that can publish a release. The daily deploy is the backstop: GitHub sends no "finished" event for a
+# refresh its own token started (CIV-6237), so that release is picked up the next morning. A release already checked
+# (its artifact exists) is skipped.
+on:
+  workflow_run:
+    workflows: ["Feeds: download new feeds", "Data: rebuild and publish", "Data: publish a pending release after the daily deploy", "Data: publish a release a refresh already built", "Site: daily deploy"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Check the live release again even if it was checked already.'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-timetable-check
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.release.outputs.release }}
+    steps:
+      - name: Find the live release, unless it was checked already
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -o pipefail
+          id=$(aws s3 cp --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" "s3://$R2_BUCKET_NAME/atlas/release.json" - | jq -r .releaseId)
+          [[ "$id" =~ ^release-[a-z0-9]+$ ]] || { echo "::error::No release id in the live pointer."; exit 1; }
+          have=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=card-timetable-$id" --jq '[.artifacts[] | select(.expired | not)] | length')
+          if [ "$have" != 0 ] && [ "$FORCE" != true ]; then echo "$id was checked already."; exit 0; fi
+          echo "release=$id" >> "$GITHUB_OUTPUT"
+      # CIV-7818: one listing of the archive for all eight parts. Each agency's folder was listed on its own, over 600 a release, and a
+      # listing is billed like a write.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ steps.release.outputs.release != '' }}
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: ${{ steps.release.outputs.release != '' }}
+        with:
+          node-version: '24'
+          cache: npm
+      - if: ${{ steps.release.outputs.release != '' }}
+        run: npm ci
+      - name: List the archive once
+        if: ${{ steps.release.outputs.release != '' }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ steps.release.outputs.release != '' }}
+        with:
+          name: card-timetable-archive-listing
+          path: tmp/archive-listing/archive-listing.json
+          retention-days: 2
+          if-no-files-found: error
+
+  check:
+    needs: plan
+    if: ${{ needs.plan.outputs.release != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      # Two of GitHub's 20 places at most, so this check never holds up a deploy or a refresh.
+      max-parallel: 2
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      # Always main's code, whatever run triggered this, with no token left on disk (CIV-5856).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/write-agency-data.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: card-timetable-archive-listing
+          path: tmp/archive-listing
+      - name: Compare this part's route cards with their timetables
+        env:
+          PART: ${{ matrix.part }}
+          ATLAS_ARCHIVE_LISTING: tmp/archive-listing/archive-listing.json
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: node --max-old-space-size=12288 --import tsx scripts/audit/card-timetable.ts --shard "$PART/8" --out tmp/card-timetable
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: card-timetable-part-${{ matrix.part }}
+          path: tmp/card-timetable/report.json
+          retention-days: 2
+          if-no-files-found: error
+
+  report:
+    needs: [plan, check]
+    if: ${{ needs.plan.outputs.release != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/write-agency-data.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: card-timetable-part-*
+          path: tmp/parts
+      - run: npx tsx scripts/audit/card-timetable.ts --merge tmp/parts --parts 8 --out tmp/card-timetable
+      # Named for the release, so the next run sees it was checked and two releases' numbers can be set side by side.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: card-timetable-${{ needs.plan.outputs.release }}
+          path: |
+            tmp/card-timetable/summary.md
+            tmp/card-timetable/lines.csv
+            tmp/card-timetable/report.json
+          retention-days: 90
+          if-no-files-found: error

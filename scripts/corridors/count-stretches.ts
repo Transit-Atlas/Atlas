@@ -7,6 +7,7 @@
  *
  * Usage: npx tsx scripts/corridors/count-stretches.ts <out.json> <slug> [<slug>...]
  */
+import '../../shared/count-reads.mjs';
 import { writeFileSync } from 'node:fs';
 import { findCombinedStretches, stretchFeatures, type CombinedStretch, type RouteLineFeature } from '../../pipeline/combinedStretches';
 import { collapseBunched } from '../../shared/combinedService';
