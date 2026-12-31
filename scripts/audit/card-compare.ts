@@ -40,6 +40,7 @@ import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from
 import { DEFAULT_R2_PUBLIC_URL, releaseMcpPrefix } from '../../shared/rules/paths';
 import { changesSummary, changesText, emptyChanges, judgedNothing } from './card-timetable/changes';
 import { timetableAgency } from './card-compare/timetableRun';
+import { withoutSavedMarks } from './savedMarksCheck';
 import { compareOutputs, emptyTally, excerpt, failures, KINDS, sortNoFile, type Kind, type Line, type Tally } from './card-compare/diffOutputs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -125,7 +126,7 @@ async function fetchAgency(slug: string): Promise<boolean> {
     if (existsSync(file)) continue;
     const body = await getText(url);
     if (body == null) continue;
-    writeFileSync(`${file}.part`, body);
+    writeFileSync(`${file}.part`, name === `${slug}.json` ? withoutSavedMarks(body) : body);
     renameSync(`${file}.part`, file);
   }
   // CIV-7775: the release's own timetable, never another week's.
@@ -164,7 +165,7 @@ function changedData(dir: string, batch: string[]): string[] {
   return batch.filter(slug => {
     const from = resolve(changeData!);
     if (!existsSync(join(from, `${slug}.json`))) { skipped.push(`${slug} (not in --change-data)`); return false; }
-    cpSync(join(from, `${slug}.json`), join(dir, `${slug}.json`));
+    writeFileSync(join(dir, `${slug}.json`), withoutSavedMarks(readFileSync(join(from, `${slug}.json`), 'utf8')));
     const edges = [join(from, `${slug}-stop-edges.json`), join(from, 'stop-edges', `${slug}-stop-edges.json`)].find(f => existsSync(f));
     // A side read without the stop edges the other has would differ for that alone.
     if (!edges && existsSync(join(dataDir, `${slug}-stop-edges.json`))) { skipped.push(`${slug} (no stop edges in --change-data)`); return false; }

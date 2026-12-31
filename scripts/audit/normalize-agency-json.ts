@@ -2,7 +2,7 @@
 /**
  * CIV-4240: brings each agency route JSON in a folder to the form the app and the tile build read, with this checkout's
  * own code (normalizeRouteFilterFeatures: worst-direction stamps, CIV-3748's steady row figures...). Those stamps are
- * made at load time and never written to the agency JSON, so a dry-run compare of the raw files can't see a change to
+ * made at load time and not in the agency JSON a dry run builds (a release saves some of them, pipeline/saveCardMarks.ts), so a dry-run compare of the raw files can't see a change to
  * them. Each dry-run side runs this on its own copies before upload (rebuild-release.yml), so the base is stamped by
  * the base's code and the change by the change's; compare-dry-runs.ts then diffs what each side would show.
  *
