@@ -361,6 +361,10 @@ export const MCP_ANSWER_NOTES = {
   /** After it, where find_route lists every route the agency has that week. */
   findRouteAllThatWeek: 'The routes listed are all the ones Atlas has for that week.',
   closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
+  /** CIV-7436: a stop typed with its city that isn't one place there, so the distances are the city's (Strategy, 2026-12-25: the answer says so). */
+  stopNotInCity: (stop: string, city: string, places: readonly string[], count: number) => `Atlas found ${count ? `several places named "${stop}"` : `no stop named "${stop}"`} ${count ? 'at the agencies serving' : 'in'} ${city}${count ? ` (${places.join('; ')}${count > places.length ? `; and ${count - places.length} more` : ''})` : ''}, so these distances are from the city: say so${count ? ' and ask which is meant' : ''}.`,
+  /** CIV-7436 (Strategy, 2026-12-31): beside the one stop found for a stop typed with its city ("Downtown, Seattle" finds Downtown Redmond). */
+  stopCityNotRecorded: 'Atlas doesn\'t record which city a stop is in, so check that this is the one you meant.',
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
   // CIV-5525 (#1716): which figure the answer gives, for the AI; moved here from tools.ts as figureNote, not figure.
