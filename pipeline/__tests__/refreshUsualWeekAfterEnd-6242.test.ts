@@ -21,6 +21,7 @@ vi.mock('../refresh/state.js', async () => {
   };
 });
 const { refreshAgency } = await import('../refresh/refreshAgency.js');
+const { newPeriodCheck } = await import('../refresh/newPeriod.js');
 
 const at = (ymd: string, time = '17:00:00') => { vi.setSystemTime(new Date(`${ymd}T${time}Z`)); vi.stubEnv('ATLAS_RUN_AT', `${ymd}T${time}Z`); };
 beforeEach(() => { r2.files.clear(); r2.zips.clear(); });
@@ -141,7 +142,7 @@ describe('a failed download on January 4 where the map\'s own file still runs', 
     expect(map().unusualWeek).toBeUndefined();
     expect(weekdayHeadways()).toEqual([30]);
     expect(agency).toMatchObject({ lastFeedCheckAt: '20261228', feedObtainedAt: '20261228', feedCheckProblem: 'download', feedRefreshStatus: 'stale', feedRefreshError: 'HTTP 503', feedRefreshRetryCount: 1 });
-    expect(agency.lastRefreshedAt).toBe('2026-12-28');
+    expect(agency).toMatchObject({ lastRefreshedAt: '2026-12-28', copyBuiltAt: '2027-01-04' });
     expect(agency.usualWeekAfterEnd).toBeUndefined();
 
     // Once: the map is an ordinary week now, so the next failed download keeps it.
@@ -156,6 +157,17 @@ describe('a failed download on January 4 where the map\'s own file still runs', 
     expect(await run(), log.join('')).toMatchObject({ processed: true });
     expect(agency).toMatchObject({ lastFeedExpiry: '20270601', lastRefreshedAt: '2027-01-12', lastFeedCheckAt: '20270112', feedObtainedAt: '20270112', feedRefreshStatus: 'current' });
     expect(agency.feedCheckProblem).toBeUndefined();
+    expect(agency.copyBuiltAt).toBeUndefined();
+  });
+  it('the next file is compared with the week this build shows, not the holiday week the old one did', async () => {
+    const { agency, run } = await start(term);
+    at('2027-01-04');
+    await run();
+    // The same file again, so no new schedule has started: a cut must not go through as one (CIV-5219).
+    const same = r2.zips.get(`gtfs/archive/example/${agency.lastRawArchiveKey}.zip`)!;
+    at('2027-01-11');
+    expect(await newPeriodCheck(agency, same, '20270111', () => {})).toBeNull();
+    expect(await newPeriodCheck({ ...agency, copyBuiltAt: undefined }, same, '20270111', () => {})).not.toBeNull();
   });
   it('nothing moves while the holiday week runs', async () => {
     const { run } = await start(term);

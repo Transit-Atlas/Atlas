@@ -48,6 +48,8 @@ export interface FeedMetaFields {
    */
   lastProcessConfigKey?: string | null;
   lastRefreshedAt?: string | null;
+  /** CIV-8073: the day a saved copy of the same file was built again, which lastRefreshedAt doesn't say (keepAddedDate). Read through mapBuiltAt; absent after an ordinary refresh. */
+  copyBuiltAt?: string;
   lastFeedCheckAt?: string | null;
   feedRefreshStatus?: FeedRefreshStatus;
   feedRefreshError?: string | null;
@@ -368,6 +370,7 @@ export function stampFeedMeta(
   // CIV-3926: a processed feed is the timetable on show now.
   delete agency.replacedTimetableEnd;
   delete agency.endedFileSeen;
+  delete agency.copyBuiltAt;
   if (opts.rawArchiveKey !== undefined) agency.lastRawArchiveKey = opts.rawArchiveKey;
   if (opts.contentKey) agency.lastFeedContentKey = opts.contentKey;
   else if (opts.contentKey === null) delete agency.lastFeedContentKey;

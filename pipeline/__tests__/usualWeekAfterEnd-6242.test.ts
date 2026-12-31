@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
 import { lastOrdinaryWeek } from '../serviceWeekKey.js';
-import { keepAddedDate, keptOnUnusualWeek, rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy } from '../usualWeekAfterEnd.js';
+import { keepAddedDate, keptOnUnusualWeek, mapBuiltAt, rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy } from '../usualWeekAfterEnd.js';
 
 const um = { liveUnusual: 'break' as const, ends: ['20270102'], todayYmd: '20270104', sameFile: true };
 
@@ -77,7 +77,11 @@ describe('a rehearsed failed download', () => {
 it('a build from the saved copy keeps the date the schedule was added, and the release still takes what the refresh let through', () => {
   const agency = { slug: 'x', lastRefreshedAt: '2027-01-04', calendarSwitchMatch: { live: 'a', next: 'b', refreshedAt: '2027-01-04' } };
   keepAddedDate(agency, '2026-12-28');
-  expect(agency).toEqual({ slug: 'x', lastRefreshedAt: '2026-12-28', calendarSwitchMatch: { live: 'a', next: 'b', refreshedAt: '2026-12-28' } });
+  expect(agency).toEqual({ slug: 'x', lastRefreshedAt: '2026-12-28', copyBuiltAt: '2027-01-04', calendarSwitchMatch: { live: 'a', next: 'b', refreshedAt: '2026-12-28' } });
+  // The next file is compared with the weeks this build shows (newPeriodCheck), not with the day the schedule was added.
+  expect(mapBuiltAt(agency)).toBe('2027-01-04');
+  expect(mapBuiltAt({ lastRefreshedAt: '2027-01-11', copyBuiltAt: '2027-01-04' })).toBe('2027-01-11');
+  expect(mapBuiltAt({ lastRefreshedAt: '2026-12-28' })).toBe('2026-12-28');
   keepAddedDate(agency, null);
   expect(agency.lastRefreshedAt).toBe('2026-12-28');
 });

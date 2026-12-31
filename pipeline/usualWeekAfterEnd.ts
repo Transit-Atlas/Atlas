@@ -58,7 +58,7 @@ export interface SavedLiveCopy { buf: Buffer; expiry: string | null; version: st
 export async function savedLiveCopy(opts: {
   /** The live map: its `unusualWeek`, and the contents of the file it was built from (ArtifactSummary.builtFeed). */
   live: { unusualWeek?: 'holiday' | 'break' | null; builtFeed?: string | null } | null | undefined;
-  agency: NewerFile & { refusedFeedSha256?: string | null; lastRawArchiveKey?: string | null; lastRefreshedAt?: string | null; lastServiceWeek?: string | null };
+  agency: NewerFile & { refusedFeedSha256?: string | null; lastRawArchiveKey?: string | null; lastRefreshedAt?: string | null; copyBuiltAt?: string; lastServiceWeek?: string | null };
   todayYmd: string;
   getArchive: (key: string) => Promise<Buffer | null>;
   infoOf: (buf: Buffer) => Promise<{ feedExpiry: string | null; feedVersion: string | null }>;
@@ -79,7 +79,7 @@ export async function savedLiveCopy(opts: {
     if (agency.refusedFeedSha256 || mayHaveNewerFile({ ...agency, feedCheckProblem: undefined })) return null;
     if (!live.builtFeed || live.builtFeed !== opts.contentKeyOf(buf)) return null;
     // The map shows the week it was built in.
-    const built = agency.lastRefreshedAt?.slice(0, 10).replace(/-/g, '');
+    const built = mapBuiltAt(agency)?.slice(0, 10).replace(/-/g, '');
     if (!isYmd(built) || mondayOf(todayYmd) <= mondayOf(built)) return null;
     const week = await opts.weekKeyOf(buf);
     return week && week !== agency.lastServiceWeek?.split('+')[0] ? { ...copy, ended: false } : null;
@@ -88,13 +88,18 @@ export async function savedLiveCopy(opts: {
   }
 }
 
+/** The day the map on show was built: the day its schedule was added, or a later build from the saved copy. */
+export const mapBuiltAt = (agency: { lastRefreshedAt?: string | null; copyBuiltAt?: string }): string | null =>
+  [agency.lastRefreshedAt, agency.copyBuiltAt].filter((d): d is string => typeof d === 'string').sort().at(-1) ?? null;
+
 type Dated = { refreshedAt: string } | null;
 /**
  * A build from a saved copy adds nothing, so "This schedule was added on" keeps its date (Strategy, 2026-12-31, CIV-8073). What the refresh
  * let through goes with it: publish-data-release takes such a match only while its date is the agency's (acceptRecorded).
  */
-export function keepAddedDate(agency: { lastRefreshedAt?: string | null; sameSeasonMatch?: Dated; newPeriodMatch?: Dated; calendarSwitchMatch?: Dated }, date: string | null | undefined): void {
+export function keepAddedDate(agency: { lastRefreshedAt?: string | null; copyBuiltAt?: string; sameSeasonMatch?: Dated; newPeriodMatch?: Dated; calendarSwitchMatch?: Dated }, date: string | null | undefined): void {
   if (!date) return;
+  if (agency.lastRefreshedAt && agency.lastRefreshedAt > date) agency.copyBuiltAt = agency.lastRefreshedAt;
   agency.lastRefreshedAt = date;
   for (const match of [agency.sameSeasonMatch, agency.newPeriodMatch, agency.calendarSwitchMatch]) if (match) match.refreshedAt = date;
 }
