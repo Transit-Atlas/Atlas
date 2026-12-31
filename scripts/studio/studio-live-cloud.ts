@@ -301,7 +301,8 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const healthBySlug = new Map<string, HealthRow[]>();
   const listFailed: string[] = [];
   const dayLists: Parameters<typeof recordedSlots>[4] = new Map();
-  let daysSaved = 0, daysListed = 0;
+  let daysSaved = 0, daysListed = 0, feedsRelisted = 0, savedChecked = 0, savedWrong = 0;
+  const WATCH_FEEDS_RELISTED = 4;
   /** A feed's saved health file, or null when it is missing or can't be read. */
   const savedHealth = async (slug: string): Promise<unknown> => {
     try { return JSON.parse(await getText(healthKey(slug)) ?? 'null'); }
@@ -316,8 +317,14 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
       const saved = old.length ? savedMinutes(await savedHealth(slug), slug, old) : new Map<string, number>();
       daysSaved += saved.size;
       daysListed += old.length - saved.size;
-      const keys = (await Promise.all(watchFolders(lastDay, saved).map(d => recordedSlots(slug, d, async prefix => (await listKeys(prefix, LIVE_V2_BUCKET)).map(key => ({ key, size: 0 })), s3ArchiveDayStore(s3, PRIVATE).getV2, dayLists)))).flat().map(o => o.key);
-      minutesBySlug.set(slug, withSavedMinutes(serviceDayMinutes(keys, timeZone, serviceDayEndHour, lastDay), saved));
+      const minutesIn = async (folders: string[]) => serviceDayMinutes((await Promise.all(folders.map(d => recordedSlots(slug, d, async prefix => (await listKeys(prefix, LIVE_V2_BUCKET)).map(key => ({ key, size: 0 })), s3ArchiveDayStore(s3, PRIVATE).getV2, dayLists)))).flat().map(o => o.key), timeZone, serviceDayEndHour, lastDay);
+      minutesBySlug.set(slug, withSavedMinutes(await minutesIn(watchFolders(lastDay, saved)), saved));
+      // A dry run lists a few feeds' saved days after all, to show the saved minutes are what a listing gives.
+      if (dryRun && saved.size && feedsRelisted < WATCH_FEEDS_RELISTED) {
+        feedsRelisted++;
+        const listed = await minutesIn(watchFolders(lastDay));
+        for (const [day, minutes] of saved) { savedChecked++; if ((listed.get(day) ?? 0) !== minutes) savedWrong++; }
+      }
       lastDays.set(slug, lastDay);
       const matchFile = matchReportFile(work, slug);
       const shares = existsSync(matchFile) ? matchSharesOf(JSON.parse(readFileSync(matchFile, 'utf8'))) : new Map<string, number>();
@@ -372,6 +379,7 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
     writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
   }
   console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files. Days before slot files: ${daysSaved} from saved minutes, ${daysListed} listed.`);
+  if (dryRun) console.log(`Dry run: ${savedChecked} saved days listed again for ${feedsRelisted} feeds; ${savedWrong} differ.`);
 }
 
 /** An agency's files as the joined ones hold them: compressed one by one when the switch says so (CIV-7760). */
