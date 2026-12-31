@@ -1,13 +1,24 @@
 /** CIV-6880: what cloud-job-data.ts answers, apart from the R2 call itself. */
+import { existsSync, readFileSync } from 'node:fs';
 import { agencySlugOfFile } from '../../shared/agencyReuse.js';
 import { kindOf } from '../../shared/count-reads.mjs';
 import { isPackFile } from '../../shared/mcpSplitStore.js';
+import { RELEASE_POINTER_KEY } from '../../shared/rules/paths.js';
 
 /** The bucket key a request asks for; null for anything but a plain read of one file. */
 export function publicDataKey(method: string | undefined, url: string | undefined): string | null {
   if (method !== 'GET' && method !== 'HEAD') return null;
   const key = decodeURIComponent(new URL(url ?? '/', 'http://localhost').pathname).slice(1);
   return key === '' ? null : key;
+}
+
+/**
+ * CIV-8076: a job reads one release to its end: the pointer it began with, which cloud-count.sh puts in `file`. A new release going live
+ * mid-count cost six split jobs their results. `?live` asks which release is live now. Null: ask storage.
+ */
+export function pinnedPointer(file: string | undefined, key: string, url: string | undefined): Buffer | null {
+  if (!file || key !== RELEASE_POINTER_KEY || new URL(url ?? '/', 'http://localhost').searchParams.has('live') || !existsSync(file)) return null;
+  return readFileSync(file);
 }
 
 export interface StoredObject { ContentLength?: number; ContentRange?: string; ContentType?: string; ContentEncoding?: string; ETag?: string }

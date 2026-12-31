@@ -328,7 +328,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
   const stopListHw = stopListHwFor(nightOnlyLine, allStopPeriodHw, allStopHw);
   // CIV-3943: stop values at the stops only the slot's absorbed patterns serve (absorbedStopValues.ts).
   const absorbedStopValues = makeAbsorbedStopValues({
-    feature, day, shortName, isMapless, absorbedShapesOf: ctx.absorbedShapesOf, featureShapeId: ctx.featureShapeId, stopDepsByShapeRoute: ctx.stopDepsByShapeRoute, departuresOf: ctx.departuresOf, endingsOf: ctx.endingsOf, childToParent: ctx.childToParent,
+    feature, day, shortName, isMapless, absorbedShapesOf: ctx.absorbedShapesOf, featureShapeId: ctx.featureShapeId, stopDepsByShapeRoute: ctx.stopDepsByShapeRoute, departuresOf: ctx.departuresOf, leavesFromOf: ctx.leavesFromOf, endingsOf: ctx.endingsOf, headsignMap, childToParent: ctx.childToParent,
     ownCoverageStopsOf: ctx.ownCoverageStopsOf, shortTurnStopsOf: ctx.shortTurnStopsOf, computeStopValues,
   });
   const publishStopData = () => publishStopDataFor({

@@ -20,6 +20,7 @@ import { LIST_READS_DIRECTION } from '../../shared/routeListRange';
 import { READ_WITHOUT_LINE, ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import { KEEPS_FIRST_PLATFORM } from '../../shared/stopRoutes';
 import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
+import { STOP_ROWS_KEPT_AS_MAIN } from '../../shared/stopCardsKeptAsMain';
 
 /**
  * How a list names its cards. `line`: agency::route id::direction[|destination]|day|part of the day. `route`: agency::route id. `short`: agency::short name.
@@ -70,6 +71,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'END_ONLY', kind: 'platform', names: END_ONLY_NAMES.END_ONLY, file: 'shared/endOnlyStationLines.ts' },
   { list: 'WITHOUT_HOURS', kind: 'platform', names: END_ONLY_NAMES.WITHOUT_HOURS, file: 'shared/endOnlyStationLines.ts' },
   { list: 'END_ONLY_ROWS', kind: 'stop', names: END_ONLY_NAMES.END_ONLY_ROWS, file: 'shared/endOnlyStationLines.ts' },
+  { list: 'STOP_ROWS_KEPT_AS_MAIN', kind: 'stopRow', names: STOP_ROWS_KEPT_AS_MAIN, file: 'shared/stopCardsKeptAsMain.ts' },
   { list: 'OWN_TRIPS_CARDS', kind: 'day', names: OWN_TRIPS_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'UNTRUE_FIGURE_CARDS', kind: 'day', names: UNTRUE_FIGURE_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'NO_BUS_CARDS', kind: 'day', names: NO_BUS_CARDS, file: 'shared/routeCardEmptyCard.ts' },

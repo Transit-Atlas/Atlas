@@ -121,6 +121,7 @@ if [ -n "$tools" ] && [ -d node_modules ]; then link_modules "$(dirname "$tools"
 rm -rf _cloud-job
 [ -f "$script" ] || refuse "no such script: $script"
 
+[ -z "$count" ] || count_begin "$count"   # before a dev server reads the release: the job reads one to its end (CIV-8076)
 for i in ${ports[@]+"${!ports[@]}"}; do serve "${ports[$i]}" "${folders[$i]}"; done
 trap '[ ${#servers[@]} -eq 0 ] || kill "${servers[@]}" 2>/dev/null' EXIT
 for i in ${ports[@]+"${!ports[@]}"}; do
@@ -131,7 +132,7 @@ done
 
 # CIV-7308: the guard (_tools/cloud-data-guard.sh) notes each read of the public address here. At the job's end it says so itself; stopped
 # at the limit it can't, and the note still tells whether the data was missing.
-if [ -n "$count" ]; then guard="$(mktemp -d)"; count_begin "$count"; envs+=("ATLAS_COUNT_DIR=$COUNT_DIR" "CLOUD_GUARD_DIR=$guard"); fi
+if [ -n "$count" ]; then guard="$(mktemp -d)"; envs+=("ATLAS_COUNT_DIR=$COUNT_DIR" "CLOUD_GUARD_DIR=$guard"); fi
 marker="$(mktemp)"; sleep 1   # so a file written at once is newer than the marker on any file system
 limit=()
 command -v timeout >/dev/null 2>&1 && limit=(timeout -k 10 "${minutes}m")
