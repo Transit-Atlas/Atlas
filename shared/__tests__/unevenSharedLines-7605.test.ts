@@ -33,6 +33,11 @@ describe('Shared stretch lines whose one number is uneven, by name (CIV-7605)', 
       expect(read.after).not.toBeNull();
     }
   });
+  it('are the Bx22\'s "every 10" on Saturday from 6 to 9 AM, where its buses usually come every 12, and not its "every 13"', () => {
+    const bx22 = { slug: 'nyct-bus-bronx', route: 'Bx22', day: 'Saturday' };
+    expect(line({ ...bx22, every: 10 }).after).toBeNull();
+    expect(line({ ...bx22, every: 13 }).after).toBe(13);
+  });
   it('know LA Metro\'s route by its number, whatever its timetable\'s, and only that way', () => {
     expect(line({ slug: 'lacmta', route: '910-13999', every: 16, dir: 1, period: 'pmPeak' }).after).toBeNull();
     expect(line({ slug: 'lacmta', route: '910-13999', every: 16, dir: 0, period: 'pmPeak' }).after).toBe(16);

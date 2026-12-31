@@ -237,15 +237,19 @@ export const nameWithoutTimetable = (name: string): string => name.replace(/-\d{
 export const UNEVEN_SHARED_LINES: Readonly<Record<string, readonly number[]>> = {
   'njt::1::1|Weekday|pmPeak': [25], 'njt::25::0|Weekday|amPeak': [39], 'njt::400::1|Saturday|pmPeak': [37, 38], 'septa::2::1|Weekday|amPeak': [20],
   'lacmta::910::1|Weekday|pmPeak': [16], 'port-authority-pa::51::0|Weekday|pmPeak': [15], 'mnr::1::0|Weekday|midday': [45],
+  'nyct-bus-bronx::Bx22::0|Saturday|amPeak': [10],
 };
 
 /**
  * CIV-7605 (Strategy, 2026-12-31): lines, by name (agency::route:direction|day|part of the day|destination) and stop, that keep the words they have without
  * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave these two stops after
  * 2:44 PM, and one bus to Foster & Broadway keeps the line there. CIV-8070 takes it off.
+ * MVTA 465 and Roaring Fork SM: no bus of theirs leaves these stops from 6 to 9 AM (first at 10:29 and 9:10 AM), so no count of trips is true there either.
  */
 export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2355', '2357'],
+  'mvta::465::0|Weekday|amPeak|UMN': ['17780', '17863', '17865', '44062', '53307', '53308', '53309'],
+  'rfta::SM::0|Weekday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Saturday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Sunday|amPeak|Snowmass': ['660'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */

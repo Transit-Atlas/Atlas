@@ -83,6 +83,12 @@ describe('a line that keeps the site\'s words, by name (KEPT_PACE_LINES)', () =>
   it('is CTA 146 to Marine Drive & Wilson at 2355 and 2357, weekday PM peak: 11 buses a day, none after 2:44 PM', () => {
     for (const stop of ['2355', '2357']) expect(keepsSiteWords('cta', '146', line, stop, 'pmPeak')).toBe(true);
   });
+  it('is MVTA 465 and Roaring Fork SM from 6 to 9 AM, at stops where their first bus comes later', () => {
+    const umn = { directionId: 0, day: 'Weekday', headsign: 'UMN' } as const;
+    for (const stop of ['17780', '17863', '17865', '44062', '53307', '53308', '53309']) expect(keepsSiteWords('mvta', '465', umn, stop, 'amPeak')).toBe(true);
+    for (const day of ['Weekday', 'Saturday', 'Sunday'] as const) expect(keepsSiteWords('rfta', 'SM', { directionId: 0, day, headsign: 'Snowmass' }, '660', 'amPeak')).toBe(true);
+    expect([keepsSiteWords('mvta', '465', umn, '17780', 'midday'), keepsSiteWords('rfta', 'SM', { directionId: 0, day: 'Weekday', headsign: 'Snowmass' }, '272', 'amPeak')]).toEqual([false, false]);
+  });
   it('is no other stop, part of the day, day, direction, destination, route or agency', () => {
     expect([
       keepsSiteWords('cta', '146', line, '2354', 'pmPeak'), keepsSiteWords('cta', '146', line, '2355', 'midday'), keepsSiteWords('cta', '146', { ...line, day: 'Saturday' }, '2355', 'pmPeak'),
