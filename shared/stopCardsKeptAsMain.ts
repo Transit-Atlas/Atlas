@@ -10,6 +10,8 @@ import { keepsWordsByName } from './cutTripStops';
 export const STOP_ROWS_KEPT_AS_MAIN: ReadonlySet<string> = new Set([
   ...['401', '402', '405', '406', '407', '408', '409', '410', '411', '412', '413', '414', '415', '416', '621', '626', '629', '631', '635']
     .flatMap(stop => [stop, `${stop}N`, `${stop}S`]).map(stop => `nyct-subway::${stop}|Saturday|overnight|4|Crown Hts-Utica Av`),
+  // Strategy, 2026-12-31: SEPTA's 63 before Monday morning. Its own count is the 2:00 AM bus alone, and three more leave that night, about 35 minutes apart, on Monday's list.
+  ...['24468', '24469', '24470', '24471', '24472', '24473', '24474', '24475'].map(stop => `septa::${stop}|Sunday|overnight|63|Lankenau Medical Center via Produce Market`),
 ]);
 
 /** Whether a stop card's destination row is one of the named ones at this stop. */

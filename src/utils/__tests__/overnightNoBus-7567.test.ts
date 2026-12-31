@@ -114,6 +114,10 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
   it('the subway\'s 4 at Woodlawn, Saturday, keeps its line to Crown Hts-Utica Av', () => {
     expect(build('nyct-subway-4-401-saturday-7567.json', 'nyct-subway', '4', ['401', '401N', '401S'], 'overnight', 'Saturday')).toEqual([['New Lots Av', 20], ['Crown Hts-Utica Av', '1 trip from 5–6 AM']]);
   });
+  // Its own count is the 2:00 AM bus alone; the 2:34, 3:09 and 3:44 leave that night too, on Monday's list, so "1 trip" would hide three (Strategy, 2026-12-31).
+  it('SEPTA 63 at 24468, Sunday, keeps "every 35" to Lankenau Medical Center via Produce Market', () => {
+    expect(build('septa-63-24468-sunday-7567.json', 'septa', '63', ['24468'], 'overnight', 'Sunday')).toEqual(SEPTA_63_BEFORE);
+  });
   // A file built before the night counts, or last week's put back, can't say which night a bus belongs to, so its cards read as they did then:
   // on SEPTA's live file 314 lines went though a bus ran that night (Strategy2, 2026-12-28).
   it.each([

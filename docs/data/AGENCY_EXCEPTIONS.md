@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1368 config exceptions across 421 agencies (365 with reason, link and date); 214 in code.
+1368 config exceptions across 421 agencies (365 with reason, link and date); 215 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -193,6 +193,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | via | `shared/rowsKeptAsMain.ts` | route 96 to Vance Jackson / Downtown on Sundays from 7 to 11 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
 | victoria | `shared/rowsKeptAsMain.ts` | route 39 to Interurban on weekdays from 7 to 11 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
 | nyct-subway | `shared/stopCardsKeptAsMain.ts` | the 4 to Crown Hts-Utica Av at 19 stations on Saturdays from 2 to 6 AM keeps "1 trip from 5–6 AM" | its first trains count as Friday night's, and the weekday card doesn't list them, so no card would | CIV-7567 | 2026-12-27 |
+| septa | `shared/stopCardsKeptAsMain.ts` | route 63 to Lankenau Medical Center via Produce Market at 8 stops on Sundays from 2 to 6 AM keeps "every 35" | its own count is one bus, and three more leave that night on Monday's list | CIV-7567 | 2026-12-31 |
 | camtran | `shared/listsKeptAsMain.ts` | route 7 on weekdays from 9 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
 | colts | `shared/listsKeptAsMain.ts` | route 41 on weekdays from 6 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
 | mata | `shared/listsKeptAsMain.ts` | route 36 on Sundays from 9 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
