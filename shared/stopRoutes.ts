@@ -14,25 +14,25 @@ import { lonLatPoint, type LatLon } from './geoDistance';
 import { lineEndOf, rowEndStopId, rowLoopsBackTo, withStationStops } from './rowEndStop';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
+import { inPlaceWords, noNumberWords } from './stopNoNumberWords';
 import { linesCountEveryBus } from './idleStopRows';
 import { dropRowsThatOnlyEnd, endsOnlyAtStation } from './endOnlyStationLines';
 import { noTripsInPeriod } from './stopRoutePeriods';
-import { totalDepartures } from './combinedService';
-import { countLeavesOneOut, routeLeavesIn, type LeavingByAgency } from './leavingHours';
+import type { LeavingByAgency } from './leavingHours';
 import { correctNoNumberLines, keepLastLines } from './noNumberLines';
 import { stopRowKeptAsMain } from './stopCardsKeptAsMain';
 import { routeCardNoNumberWords } from './routeCardNotices';
 import type { DayType } from './dayTypes';
 import type { PeriodKey } from './config';
 import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDepartures';
-import { keptRowWords, loneTripWords, tripsByHourWords } from './keptRowWords';
-import { isHourInPeriod, MINUTES_PER_DAY } from './rules/periods';
+import { loneTripWords } from './keptRowWords';
+import { isHourInPeriod } from './rules/periods';
 import { rowOwnStop } from './measuringStop';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { dropMarkedTimes } from './stopMarkedTimes';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
-import { estimatedMinutesOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
+import { estimatedMinutesOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
@@ -113,45 +113,6 @@ export function stopOwnTripsFigure(p: ShapeProperties, stopId: string, period: T
 function branchTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): number | undefined {
   const counts = p.stopBranchDepartures?.[stopId];
   return counts == null ? undefined : counts[period] ?? 0;
-}
-
-/**
- * The words of a row with no number at the card's stops, from its own trips there and its lone trips.
- * CIV-7055 (Atlas-Internal study civ-7045): on a row with lone trips there, no count of its own and a path that misses the stop, every
- * other count holds the lone trips already: its trips by hour, counted elsewhere on the route (Portland 2 at Riverside St + Hannaford,
- * Saturday 3-7 PM: 4 + 2 read "6 trips" where 2 leave), and the stop's own edge (Collier 24 at Basik & US 41, weekday midday: 1 + 1). So
- * they are never added to one: the larger of the edge and the lone trips is the count.
- */
-function noNumberWords(p: ShapeProperties, stopId: string, period: PeriodKey, siblingIds: ReadonlySet<string>, lone: readonly number[], published: ShapeProperties = p): string {
-  const word = noNumberRowLabel({ nightView: false }), night = period === 'overnight' ? nightEdgeAt(p, stopId) : undefined;
-  // Not this day's list's, so none of its times are theirs; the count holds any lone trips.
-  if (night) return keptRowWords(p, period, word, night, []);
-  const edge = stopPeriodEdge(p, stopId, period);
-  const ids = [...siblingIds];
-  // A trip a feed writes in clock time after midnight (0:46) is in the late part's last hours (24:46).
-  const times = lone.map(mins => (period === 'late' && mins < 6 * 60 ? mins + MINUTES_PER_DAY : mins));
-  const here = times.filter(mins => isHourInPeriod(Math.floor(mins / 60), period)).length;
-  // A stop on the row's own path has its usual buses too, counted there or, on older data, not at all: the lone trips still add.
-  // CIV-7591: `published`, since the count of buses that leave is no sign of that path (CCTA 3167 at 806021: 2 buses read "4 trips").
-  if (!here || ids.some(id => published.stopOwnDepartures?.[id] != null || p.stopOrder?.includes(id))) {
-    return keptRowWords(p, period, word, edge, lone, ownTripsAtStop(p, stopId, period), p.stopLoneInOwn?.[stopId]);
-  }
-  return edge && edge[2] > here ? keptRowWords(p, period, word, edge, lone, undefined, lone) : loneTripWords(times, period, word);
-}
-
-/** The words of a destination listed overnight in place of one none of whose buses come (CIV-7567): "7 trips from 5–6 AM". */
-function inPlaceWords(p: ShapeProperties, stopId: string, siblingIds: ReadonlySet<string>, lone: readonly number[], saved: LeavingByAgency[string] | undefined, published: ShapeProperties): string {
-  const period = 'overnight', inOwn = p.stopLoneInOwn?.[stopId] ?? [], day = p.day as DayType;
-  // Its count leaves out a bus the timetable has (CIV-7449).
-  if (p.routeId && countLeavesOneOut(saved?.hours, [p.routeId], siblingIds, day, period)) return noNumberRowLabel({ nightView: false });
-  if (nightEdgeAt(p, stopId)) return noNumberWords(p, stopId, period, siblingIds, lone, published);
-  // An hour holds two mornings' buses: adding them up would say more than come on either, and the day's own list has the wrong ones.
-  if (nightTripsAt(p, period, stopId) === null) return noNumberRowLabel({ nightView: false });
-  const uncounted = lone.filter(mins => isHourInPeriod(Math.floor(mins / 60), period) && !inOwn.includes(mins)).length;
-  const hours = saved?.hours && p.routeId ? routeLeavesIn(saved.hours, [p.routeId], [...siblingIds], saved.stationOf, day, period) : null;
-  const trips = (ownTripsAtStop(p, stopId, period) ?? 0) + uncounted, word = noNumberRowLabel({ nightView: false });
-  const words = totalDepartures(Object.values(hours ?? {})) === trips ? word : noNumberWords(p, stopId, period, siblingIds, lone, published);
-  return words === word ? tripsByHourWords(hours ?? {}, period, word, trips) : words;
 }
 
 /**
