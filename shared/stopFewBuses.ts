@@ -1,6 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
+import { keepsWaitByName } from './fewBusesKeptAsMain';
 import { keptRowWords } from './keptRowWords';
 import { noNumberRowLabel } from './noticeCopy';
 import { rowBoardsAt } from './ownDepartures';
@@ -166,7 +167,7 @@ export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; hea
     const stations = c.stationsByAgency?.[slug] ?? stationsOfPoints(c.layers[slug].features), cardStops = withPlatforms(c.siblingIdsByAgency[slug], stations);
     return { cardStops, stops: stopsCountedOnce(cardStops, stations) };
   };
-  for (const entry of routeMap.values()) {
+  for (const [routeName, entry] of routeMap) {
     const shown = new Set([...entry.branches.values()].map(b => `${b.dirKey}::${b.headsign ?? ''}`));
     for (const [key, b] of entry.branches) {
       if (b.periodText === noNumberWord || (!b.periodText && stopRowHeadway(b, period) == null)) continue;
@@ -175,6 +176,7 @@ export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; hea
       const { cardStops, stops } = stopsBySlug.get(slug) ?? stopsBySlug.set(slug, readStops(slug)).get(slug)!;
       const saved = savedBusesHere(rows, cardStops, period as PeriodKey);
       if (!saved || untimedBusesHere(rows, cardStops, period as PeriodKey)) continue;
+      if (keepsWaitByName(slug, routeName, rows[0], c.siblingIdsByAgency[slug], period)) continue;
       // A lone bus listed only at a platform of the station, never among the card's own (Rock Region 13 to River Cities at 1_12575, Sunday PM peak: 3:39 and a lone 4:28).
       const atPlatforms = loneAtPlatforms(rows, cardStops, c.siblingIdsByAgency[slug], period as PeriodKey);
       const published = mostBusesHere(rows, stops, period as PeriodKey, new Set([...c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes ?? [], ...atPlatforms]));
