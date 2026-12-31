@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FEW_BUSES_KEPT_AS_MAIN } from '../../shared/fewBusesKeptAsMain';
 import { LISTS_KEPT_AS_MAIN } from '../../shared/listsKeptAsMain';
 import { ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import { STOP_ROWS_KEPT_AS_MAIN } from '../../shared/stopCardsKeptAsMain';
@@ -22,5 +23,12 @@ describe('the stop card destinations that keep main\'s words are on the exceptio
   it('names the same agencies in both places', () => {
     const listed = CODE_EXCEPTIONS.filter(e => e.file === 'shared/stopCardsKeptAsMain.ts').map(e => e.agency);
     expect(listed.sort()).toEqual([...new Set([...STOP_ROWS_KEPT_AS_MAIN].map(k => k.split('::')[0]))].sort());
+  });
+});
+
+describe('the stop card lines that keep main\'s wait are on the exceptions list (CIV-7593)', () => {
+  it('names the same agencies in both places', () => {
+    const listed = CODE_EXCEPTIONS.filter(e => e.file === 'shared/fewBusesKeptAsMain.ts').map(e => e.agency);
+    expect(listed.sort()).toEqual([...new Set([...FEW_BUSES_KEPT_AS_MAIN].map(k => k.split('::')[0]))].sort());
   });
 });

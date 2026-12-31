@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
+import { FEW_BUSES_KEPT_AS_MAIN } from '../../../shared/fewBusesKeptAsMain';
 import { dropWaitsOfFewBuses, mostBusesHere, rowBusesHere, savedBusesHere, stationsOfPoints, stopsCountedOnce, tooFewForWait, unshownBusesHere, untimedBusesHere, withoutWait } from '../../../shared/stopFewBuses';
 import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../../../shared/stopRoutes';
 import { stopRowWords } from '../../../shared/stopRowText';
@@ -126,6 +127,28 @@ describe('a row that lost its number just before (CIV-7605)', () => {
   });
   it('a row that never had a number stays as it was', () => {
     expect(tripsText({}).tripsText).toBe('1 trip from 1–2 PM');
+  });
+});
+
+describe('a line that keeps main\'s wait by name, where trips and hours would leave a bus out (Strategy, 2026-12-31)', () => {
+  /** North County 303 to Vista: 11:16 PM here, and an 11:48 to Town Center, which has no line on the card. */
+  const words = (o: { route?: string; stop?: string; day?: string; directionId?: number; period?: PeriodKey; headsign?: string } = {}) => {
+    const { route = '303', stop = 'octc', day = 'Weekday', directionId = 0, period = 'late', headsign = 'Vista' } = o;
+    const p = { headsign, day, directionId, stopFewBuses: { [stop]: { [period]: [{ trip: 't', minute: 1396, destination: headsign }] } }, stopOwnDepartures: { [stop]: { [period]: 1 } } } as unknown as ShapeProperties;
+    const branches = new Map([['X', { dirKey: 'r|0', headsign, rowHeadway: null, periodText: 'every 31 min until 12:07 AM' } as unknown as StopBranch & { dirKey: string; headsign: string | null }]]);
+    dropWaitsOfFewBuses(new Map([[route, { agencySlug: 'nctd', branches }]]), {
+      layers: { nctd: { type: 'FeatureCollection', features: [] } }, siblingIdsByAgency: { nctd: new Set([stop]) }, directionFeaturesByKey: new Map([['r|0', [p]]]), lone: new Map(), period,
+    });
+    return plain(branches.get('X')!.periodText ?? branches.get('X')!.tripsText);
+  };
+  it('North County 303 to Vista at octc, weekday late', () => {
+    expect(words()).toBe('every 31 min until 12:07 AM');
+  });
+  it('another stop, day, direction, route or destination still gives its trips', () => {
+    for (const o of [{ stop: '1' }, { day: 'Saturday' }, { directionId: 1 }, { route: '302' }, { headsign: 'Town Center' }]) expect(words(o)).toBe('1 trip from 11 PM–12 AM');
+  });
+  it('Chattanooga 4, GO 21 and SEPTA 113 aren\'t named: main\'s words don\'t cover the bus left out, or it was ruled before', () => {
+    expect([...FEW_BUSES_KEPT_AS_MAIN].filter(k => /^(carta-chattanooga|go|septa)::/.test(k))).toEqual([]);
   });
 });
 

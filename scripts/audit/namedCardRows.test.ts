@@ -202,4 +202,12 @@ describe('the other lists of names (CIV-7589)', () => {
     expect([names.has('cta::146::1|Weekday|pmPeak|Marine Drive & Wilson|2355'), names.has('cta::146::1|Weekday|pmPeak|Marine Drive & Wilson|2357')]).toEqual([true, true]);
     for (const name of names) expect(name.split('::')[2].split('|')).toHaveLength(5);
   });
+  it('a stop card line that keeps main\'s wait is missed once its route, direction, day, sign or stop changes (CIV-7593)', () => {
+    const name = 'nctd::303::0|Weekday|late|Vista|octc', list = { kind: 'signStop' as const, names: [name] };
+    const row = { routeId: '303', routeShortName: '303', directionId: 0, headsign: 'Vista', day: 'Weekday' }, stop = { stopId: 'octc', routeIds: ['303'] };
+    expect(NAMED_LISTS.find(l => l.list === 'FEW_BUSES_KEPT_AS_MAIN')!.names.has(name)).toBe(true);
+    expect(namesMatchingNothing(list, 'nctd', [f(row), f(stop)])).toEqual([]);
+    for (const [r, s] of [[{ ...row, routeShortName: '302' }, stop], [{ ...row, directionId: 1 }, stop], [{ ...row, day: 'Sunday' }, stop], [{ ...row, headsign: 'Town Center' }, stop], [row, { ...stop, stopId: '2' }]]) expect(namesMatchingNothing(list, 'nctd', [f(r), f(s)])).toEqual([name]);
+    expect(routeOffThatDay('signStop', name, 'nctd', [f({ ...row, day: 'Sunday' }), f(stop)])).toBe(true);
+  });
 });
