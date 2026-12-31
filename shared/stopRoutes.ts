@@ -29,7 +29,7 @@ import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/freque
 import { dropMarkedTimes } from './stopMarkedTimes';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
-import { dropWaitsOfFewBuses } from './stopFewBuses';
+import { dropWaitsOfFewBuses, type StationOfStop } from './stopFewBuses';
 import { edgeOfWords, isOffPace, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
@@ -241,6 +241,8 @@ export interface StopRoutesArgs {
   routePeriodBitsByAgency?: Record<string, Map<string, Array<number | undefined>>>;
   /** CIV-7449: the buses leaving each stop by hour (the stop-edges file) and each stop's station, for a line with no figure. Without them it keeps the route card's words. */
   leavingByAgency?: LeavingByAgency;
+  /** CIV-7593: each stop's station, where the layers hold no stop points to say it (Atlas Studio). */
+  stationsByAgency?: Record<string, StationOfStop>;
   layers: Record<string, GeoJSON.FeatureCollection>;
   day: string;
   period: TimePeriod;
@@ -264,7 +266,7 @@ export function buildStopRoutes(args: StopRoutesArgs): StopRoute[] {
 }
 
 /** The stop's routes and rows on the figures it is given. */
-function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAgency, leavingByAgency, layers, day, period, clicked, branchReadings = BRANCH_READINGS_ENABLED }: StopRoutesArgs): StopRoute[] {
+function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAgency, leavingByAgency, stationsByAgency, layers, day, period, clicked, branchReadings = BRANCH_READINGS_ENABLED }: StopRoutesArgs): StopRoute[] {
 
   const routeMap: RouteMap = new Map();
   /** A route's entry in routeMap, made on first use (CIV-5212: the pattern rows and the lone-trip rows share it). */
@@ -629,7 +631,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   dropUnservedRows(routeMap, period);
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
   if (period !== 'all') { dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey); addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
-  if (period !== 'all') dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, directionFeaturesByKey, lone, period });
+  if (period !== 'all') dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, stationsByAgency, directionFeaturesByKey, lone, period });
   guardBroughtRows(routeMap, period);
   // A route that serves the stop but has no trips here in the whole period is left off the card (Ryan, 2026-11-03,
   // reversing CIV-1052's "No trips from" row); if none of the stop's routes run, the card shows N35.

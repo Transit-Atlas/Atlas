@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
-import { dropWaitsOfFewBuses, mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, untimedBusesHere, withoutWait } from '../../../shared/stopFewBuses';
+import { dropWaitsOfFewBuses, mostBusesHere, rowBusesHere, savedBusesHere, stationsOfPoints, stopsCountedOnce, tooFewForWait, unshownBusesHere, untimedBusesHere, withoutWait } from '../../../shared/stopFewBuses';
 import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../../../shared/stopRoutes';
 import { stopRowWords } from '../../../shared/stopRowText';
 
@@ -129,8 +129,8 @@ describe('counting the row\'s buses (rowBusesHere)', () => {
   });
   it('a station\'s card counts all its platforms, each train once', () => {
     const point = (stopId: string, parentStation?: string) => ({ type: 'Feature', geometry: null, properties: { stopId, parentStation } }) as unknown as GeoJSON.Feature;
-    expect(stopsCountedOnce([point('S'), point('1', 'S'), point('2', 'S')], new Set(['S', '1', '2']))).toEqual([['S', '1', '2']]);
-    expect(stopsCountedOnce([point('1', 'S'), point('2', 'S')], new Set(['1', '2']))).toEqual([['1'], ['2']]);
+    expect(stopsCountedOnce(new Set(['S', '1', '2']), stationsOfPoints([point('S'), point('1', 'S'), point('2', 'S')]))).toEqual([['S', '1', '2']]);
+    expect(stopsCountedOnce(new Set(['1', '2']), stationsOfPoints([point('1', 'S'), point('2', 'S')]))).toEqual([['1'], ['2']]);
     expect(count([p({}, { 1: 2, 2: 2 })], ['1', '2'])).toBe(4);
     // Its one late train is a lone trip, listed at the platform and already in the station's count (WMATA Silver to Largo).
     const largo = p({ S: [1200, 1200, 1] }, { S: 1 }, { stopLoneInOwn: { 1: [1200] } });
