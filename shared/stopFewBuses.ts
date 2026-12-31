@@ -5,6 +5,7 @@ import { keptRowWords } from './keptRowWords';
 import { noNumberRowLabel } from './noticeCopy';
 import { rowBoardsAt } from './ownDepartures';
 import { edgeHasTimes, type PeriodEdge } from './periodEdge';
+import { MINUTES_PER_DAY } from './rules/periods';
 import { MIN_SCHEDULE_DEPARTURES, TWO_BUS_WAIT_TOLERANCE_MIN } from './rules/frequency';
 import { loneEdgeRange } from './stopEdgeWords';
 import type { StopPeriodEdge } from './stopEdges';
@@ -145,6 +146,13 @@ export function withPlatforms(stopIds: ReadonlySet<string>, stations: StationOfS
   return new Set([...stopIds, ...[...stations].flatMap(([id, station]) => (stopIds.has(station) ? [id] : []))]);
 }
 
+/** The row's lone buses in the period at platforms the card doesn't list itself, without the ones saved or counted there already. */
+function loneAtPlatforms(rows: readonly ShapeProperties[], cardStops: ReadonlySet<string>, listed: ReadonlySet<string>, period: PeriodKey): number[] {
+  const ids = [...cardStops], there = ids.filter(id => !listed.has(id)), known = new Set(rows.flatMap(p => ids.flatMap(id => [...p.stopLoneInOwn?.[id] ?? [], ...(p.stopFewBuses?.[id]?.[period] ?? []).map(bus => bus.minute % MINUTES_PER_DAY)])));
+  const listedLone = new Set(rows.flatMap(p => [...listed].flatMap(id => p.stopLoneDepartures?.[id] ?? [])));
+  return [...new Set(rows.flatMap(p => there.flatMap(id => p.stopLoneDepartures?.[id] ?? [])))].filter(m => !known.has(m) && !known.has(m % MINUTES_PER_DAY) && !listedLone.has(m) && loneEdgeRange(period, new Set([m])) != null);
+}
+
 /** The card's stops to count buses at, a station first and then its platforms on the card: its count holds theirs. */
 export function stopsCountedOnce(stopIds: ReadonlySet<string>, stations: StationOfStop): string[][] {
   const on = (id: string) => { const station = stations.get(id); return station != null && stopIds.has(station) ? station : null; };
@@ -172,14 +180,16 @@ export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; hea
       const { cardStops, stops } = stopsBySlug.get(slug) ?? stopsBySlug.set(slug, readStops(slug)).get(slug)!;
       const saved = savedBusesHere(rows, cardStops, period as PeriodKey);
       if (!saved || untimedBusesHere(rows, cardStops, period as PeriodKey)) continue;
-      const published = mostBusesHere(rows, stops, period as PeriodKey, c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes);
+      // A lone bus listed only at a platform of the station, never among the card's own (Rock Region 13 to River Cities at 1_12575, Sunday PM peak: 3:39 and a lone 4:28).
+      const atPlatforms = loneAtPlatforms(rows, cardStops, c.siblingIdsByAgency[slug], period as PeriodKey);
+      const published = mostBusesHere(rows, stops, period as PeriodKey, new Set([...c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes ?? [], ...atPlatforms]));
       if (!tooFewForWait(saved, published, b.periodText ? b.wordsEdge : undefined)) continue;
       // Buses under a sign that has no line on this card count with the ones that do, as the build counts a place with no line at the stop (CapMetro 7
       // at stop 553, weekday late: 1 bus says "William Cannon SB" and 3 the same place misspelt, so "1 trip" would hide three).
       const unshown = (c.directionFeaturesByKey.get(b.dirKey) ?? []).filter(p => !shown.has(`${b.dirKey}::${p.headsign ?? ''}`));
       if (totalDepartures([saved[2], unshownBusesHere(unshown, stops, period as PeriodKey)]) >= MIN_SCHEDULE_DEPARTURES) continue;
       // The words the row had count the same buses, or a lone trip more; where they hold fewer, they missed one.
-      const row = withoutWait(b, saved[2] >= (published ?? 0) ? keptRowWords(rows[0], period, noNumberWord, saved) : undefined);
+      const row = withoutWait(b, saved[2] >= (published ?? 0) || atPlatforms.length ? keptRowWords(rows[0], period, noNumberWord, saved, atPlatforms) : undefined);
       // Words that count 3 or more trips say the number has its buses (LA Metro 62 to Civic Center / Ibex beside stop 13597: 4 trips).
       if (parseInt(row.tripsText ?? '', 10) >= MIN_SCHEDULE_DEPARTURES) continue;
       entry.branches.set(key, row);
