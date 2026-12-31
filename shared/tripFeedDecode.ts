@@ -8,7 +8,8 @@
  * update `keep` turns down is left out, its stops never read.
  *
  * Anything out of the ordinary in what it reads (a required field missing, a group, a field of another kind than the format says, a field cut short) gives null, and the
- * caller uses the general decoder, so its rules for a broken feed are the only ones.
+ * caller uses the general decoder. What it steps over is not checked: a feed broken only there (a stop of a trip left out, an alert) is read, where
+ * the general decoder turns the whole feed down and the recording goes without its trips.
  */
 export interface DecodedStopEvent { delay?: number; time?: number }
 export interface DecodedStop { stopId?: string; arrival?: DecodedStopEvent; departure?: DecodedStopEvent }
@@ -19,7 +20,8 @@ export interface DecodedTripFeed { header: { timestamp?: number }; entity: Array
 class Unusual extends Error {}
 
 const VARINT = 0, FIXED64 = 1, BYTES = 2, FIXED32 = 5;
-const utf8 = new TextDecoder();
+/** As the general decoder reads text: a byte-order mark at the start stays, so an id still equals the one in the positions feed. */
+const utf8 = new TextDecoder('utf-8', { ignoreBOM: true });
 
 export function decodeTripFeed(buf: Uint8Array, keep: (routeId: string) => boolean): DecodedTripFeed | null {
   let pos = 0;

@@ -47,6 +47,21 @@ describe('CIV-7760: the recorder reads a trip feed once, for only what the join 
     expect(fields(decodeTripFeed(bytes, all)!)).toEqual(fields(general(bytes)));
   });
 
+  it('keeps a byte-order mark at the start of an id, as the general decoder does', () => {
+    const id = '\ufefft1', bytes = encode({ header: { gtfsRealtimeVersion: '2.0' }, entity: [{ id: '1', tripUpdate: { trip: { tripId: id, routeId: '41' } } }] });
+    expect(general(bytes).entity[0].tripUpdate.trip.tripId).toBe(id);
+    expect(decodeTripFeed(bytes, all)!.entity[0].tripUpdate.trip.tripId).toBe(id);
+  });
+
+  it('reads a feed broken only in a stop of a trip it leaves out, which the general decoder turns down', () => {
+    // The last stop's id says it is 100 bytes long, inside a stop of 3 bytes.
+    const good = encode({ header: { gtfsRealtimeVersion: '2.0' }, entity: [{ id: '1', tripUpdate: { trip: { tripId: 't1', routeId: '41' } } }] });
+    const trip = [10, 14, 10, 2, 116, 52, 42, 8, ...new TextEncoder().encode('not kept')], update = [...trip, 18, 3, 34, 100, 65];
+    const entity = [10, 1, 50, 26, update.length, ...update], bytes = new Uint8Array([...good, 18, entity.length, ...entity]);
+    expect(() => general(bytes)).toThrow();
+    expect(decodeTripFeed(bytes, keep)!.entity.map(e => e.tripUpdate.trip.tripId)).toEqual(['t1']);
+  });
+
   it('reads a time or delay of any size as the general decoder does', () => {
     for (const [time, delay] of [[0, 0], [127, 1], [128, -1], [2 ** 28, 2 ** 31 - 1], [2 ** 32 + 5, -(2 ** 31)], [2 ** 35 + 9, 60], [-1, 5], [-(2 ** 33), 5], [2 ** 52, 5]]) {
       const bytes = encode({ header: { gtfsRealtimeVersion: '2.0' }, entity: [{ id: '1', tripUpdate: { trip: { tripId: 't', routeId: 'r' }, stopTimeUpdate: [{ stopId: 's', arrival: { time, delay } }] } }] });
