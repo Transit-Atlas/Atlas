@@ -34,7 +34,7 @@ import { edgeOfWords, isOffPace, lateStartInstead, keepsLineWithoutWords, lastSt
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
-import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, keepSharedTrips, loneBusesOnce, outlastsNumber, poolOneDestinationRows, type Branch, type RouteMap } from './stopRowStages';
+import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, keepSharedTrips, loneBusesOnce, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteMap } from './stopRowStages';
 
 export { stopOwnTripsFigure } from './stopOwnTripsRows';
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
@@ -95,16 +95,11 @@ export function noTripsAtStopInPeriod(p: ShapeProperties, stopId: string, period
  */
 function noNumberWords(p: ShapeProperties, stopId: string, period: PeriodKey, siblingIds: ReadonlySet<string>, lone: readonly number[], published: ShapeProperties = p): string {
   const word = noNumberRowLabel({ nightView: false });
-  // CIV-7605: a line left with its trips by a change of pace reads this stop's own hours, only where they count the same buses (NJ Transit 2's
-  // express at 43622, weekday PM peak: 3:30 to 6:10, not "from 4–7 PM").
-  const saved = p.stopPeriodEdges?.[stopId]?.offPaceTrips?.[period];
-  const own = stopPeriodEdge(p, stopId, period), edge = own ?? (saved && saved[2] === ownTripsAtStop(p, stopId, period) ? saved : undefined);
+  const edge = stopPeriodEdge(p, stopId, period);
   const ids = [...siblingIds];
   // A trip a feed writes in clock time after midnight (0:46) is in the late part's last hours (24:46).
   const times = lone.map(mins => (period === 'late' && mins < 6 * 60 ? mins + MINUTES_PER_DAY : mins));
   const here = times.filter(mins => isHourInPeriod(Math.floor(mins / 60), period)).length;
-  // Its only 2 buses are the first and the last, so each keeps its own hour (Metra UP-NW at Ogilvie, weekday PM peak: 4:35 and 6:35).
-  if (!own && edge?.[2] === 2 && !here) return loneTripWords(edge.slice(0, 2), period, word);
   // A stop on the row's own path has its usual buses too, counted there or, on older data, not at all: the lone trips still add.
   // CIV-7591: `published`, since the count of buses that leave is no sign of that path (CCTA 3167 at 806021: 2 buses read "4 trips").
   if (!here || ids.some(id => published.stopOwnDepartures?.[id] != null || p.stopOrder?.includes(id))) {
@@ -578,8 +573,9 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
           ...(broughtWait != null ? { broughtWait } : {}),
           // #2109 (CIV-3852): the pooled value of the departures going to this destination at the stop (newer data only).
           ...(period !== 'all' && typeof p.stopPeriodDeparturesToward?.[matchingStopId]?.[period] === 'number' ? { toward: p.stopPeriodDeparturesToward[matchingStopId][period] as number } : {}),
-          // CIV-7605: a line left with its trips here counts each bus once, though two of the card's stops hold it.
-          ...(tripsText !== undefined ? { tripsText: offPace ? noNumberWords(p, matchingStopId, period as PeriodKey, siblingIds, loneBusesOnce(lone.get(loneKey(slug, p))?.byStop, matchingStopId), published) : tripsText } : {}),
+          // CIV-7605: a line left with its trips here gives its own destination's, each bus once, though two of the card's stops hold it.
+          ...(tripsText !== undefined ? { tripsText: offPace ? offPaceTripWords(p, matchingStopId, period as PeriodKey, lone.get(loneKey(slug, p))?.byStop, id => stationsHere(slug).get(id))
+            ?? noNumberWords(p, matchingStopId, period as PeriodKey, siblingIds, loneBusesOnce(lone.get(loneKey(slug, p))?.byStop, matchingStopId), published) : tripsText } : {}),
           ...(p.splitPathStop != null && period !== 'all' && (ownTripsAtStop(p, matchingStopId, period as PeriodKey) ?? 0) < MIN_CARD_ROW_DEPARTURES ? { fewOnOwnPath: true } : {}),
           dirKey,
           patterns,

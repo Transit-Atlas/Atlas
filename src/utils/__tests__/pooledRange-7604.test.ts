@@ -151,7 +151,8 @@ describe('a line left with its trips by a change of pace (CIV-7605)', () => {
     expect(trips([1170, 1310, 2], 2)).toBe('2 trips from 7–8 PM and 9–10 PM');
     expect(trips([1170, 1230, 2], 2)).toBe('2 trips from 7–9 PM');
   });
-  it('keeps today\'s words where the saved buses aren\'t the ones counted here', () => {
-    expect(trips([1170, 1310, 5])).toBe('4 trips from 7–11 PM');
+  it('counts its own destination\'s buses, whatever the other count here says', () => {
+    expect(trips([1170, 1310, 5])).toBe('5 trips from 7–10 PM');
+    expect(trips([1170, 1310, 3])).toBe('3 trips from 7–10 PM');
   });
 });

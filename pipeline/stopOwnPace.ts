@@ -14,7 +14,7 @@ import type { PeriodEdge } from '../shared/periodEdge.js';
 import { directionStretch } from '../shared/measuringStop.js';
 import { pieceAtStop, type PieceReadings, type PieceTreatment } from '../shared/pieceReadings.js';
 import { totalDepartures } from '../shared/combinedService.js';
-import { samePace, waitFitsEvery, type PaceChange, type SharedTrips, type StopEdgesByPeriod, type StopOffPace } from '../shared/stopEdges.js';
+import { samePace, waitFitsEvery, type PaceChange, type SharedTrips, type StopEdgesByPeriod, type StopOffPace, type StopPeriodEdge } from '../shared/stopEdges.js';
 import { GRACE_MINUTES } from '../shared/rules/frequency.js';
 import { MIN_OWN_DEPARTURES } from '../shared/ownDepartures.js';
 import { clockMinute, departuresInWindow, forCrossMidnightWindow, medianHeadwayInWindow } from './headway/windows.js';
@@ -216,7 +216,8 @@ export function stampOffPace(
         const entry = ((row.stopPeriodEdges ??= {})[stopId] ??= {});
         const mine = inPeriod(ownBuses ??= stationBuses(own, platformsOf(stopId)));
         (entry.offPace ??= {})[pk] = found;
-        if (mine.length > 0 && !entry[pk]) (entry.offPaceTrips ??= {})[pk] = [Math.min(...mine), Math.max(...mine), mine.length];
+        const saved = entry[pk], trips: StopPeriodEdge = [Math.min(...mine), Math.max(...mine), mine.length];
+        if (mine.length > 0 && !(saved && trips.every((n, i) => n === saved[i]))) (entry.offPaceTrips ??= {})[pk] = trips;
         (entry.offPaceWaits ??= {})[pk] = [
           mine.length > 1 ? longestWait(mine, start, end) : end - start,
           longestWait(inPeriod(allBuses ??= stationBuses(all, platformsOf(stopId))), start, end),
