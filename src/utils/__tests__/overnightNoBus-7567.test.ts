@@ -5,7 +5,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LeavingHoursByStop } from '../../../shared/leavingHours';
 import { stopRoutePeriodBit } from '../../../shared/stopRoutePeriods';
-import { buildStopRoutes, stopRoutePeriodBits } from '../../../shared/stopRoutes';
+import { dropOtherNightsWords } from '../../../shared/noNumberLines';
+import { buildStopRoutes, stopRoutePeriodBits, type StopRoute } from '../../../shared/stopRoutes';
 
 const build = (file: string, slug: string, route: string, stops: string[], period: 'overnight' | 'late', day: 'Weekday' | 'Saturday' | 'Sunday' = 'Weekday', hours?: LeavingHoursByStop, change?: (row: Record<string, any>) => void, partOfStation = false) => {
   const { features, leaving } = JSON.parse(readFileSync(resolve(__dirname, 'fixtures', file), 'utf8')) as { features: GeoJSON.Feature[]; leaving?: LeavingHoursByStop };
@@ -46,7 +47,7 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
     expect(build('septa-63-24439-sunday-7567.json', 'septa', '63', ['24439'], 'overnight', 'Sunday')).toEqual([['Overbrook Rail Station', 35], ['Lankenau Medical Center via Produce Market', 35]]);
   });
   // No destination had a row there, so the route's own line stays with the words it had.
-  it.each([['9', '929', 'Sunday', '4 trips from 2–4 AM'], ['9', '17183', 'Sunday', 'Runs only from 5–6 AM'], ['60', '6901', 'Saturday', 'Irregular']] as const)(
+  it.each([['9', '929', 'Sunday', '4 trips from 2–4 AM'], ['9', '17183', 'Sunday', '12 trips from 2–6 AM'], ['60', '6901', 'Saturday', 'Irregular']] as const)(
     'CTA %s at %s, %s, keeps the route\'s own line, never one destination\'s wait alone', (route, stop, day, words) => {
       expect(build(`cta-${route}-${stop}-${day.toLowerCase()}-7567.json`, 'cta', route, [stop], 'overnight', day)).toEqual([['the route', words]]);
     });
@@ -153,4 +154,24 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
       expect(build('cta-62-17592-sunday-7567.json', 'cta', '62', ['17592'], 'overnight', 'Sunday', undefined, p => { if (p.stopId == null) p.stopNightsElsewhere = { 17592: ['x'] }; })).toEqual([['the route', 'Irregular']]);
     });
   });
+});
+
+// DART Orange at 22749, Sunday: "Runs only from 5–6 AM" was right, and read "Irregular" only because the day's list also has another night's trip.
+describe("a route's own line whose day also lists another night's trip (CIV-7567)", () => {
+  const read = (text: string, hours: string | undefined, own?: number) => {
+    const lines = new Map([['ORANGE', { shortName: 'ORANGE', branches: [], noNumber: { rKey: 'dart::1', text, ...(own != null ? { own } : {}) } } as unknown as StopRoute]]);
+    dropOtherNightsWords(lines, new Set(['ORANGE']), new Map([['ORANGE', { slug: 'dart', routeIds: ['1'] }]]), {
+      siblingIdsByAgency: { dart: new Set(['22749']) }, routesByAgency: { dart: new Set(['1']) }, layers: {}, day: 'Sunday', period: 'overnight',
+      ...(hours == null ? {} : { leavingByAgency: { dart: { hours: { 1: { 22749: ['', '', hours] } }, stationOf: () => null } } }),
+    });
+    return lines.get('ORANGE')!.noNumber!.text;
+  };
+  it.each([
+    ['its hours are the ones buses leave in', 'Runs only from 5–6 AM', 't2', undefined, 'Runs only from 5–6 AM'],
+    ['its number and hours are the buses\' own', '2 trips from 5–6 AM', 't2', undefined, '2 trips from 5–6 AM'],
+    ['its words came from the stop\'s own buses', '4 trips from 2–4 AM', undefined, 4, '4 trips from 2–4 AM'],
+    ['its number counts another night\'s', '1 trip from 5–6 AM', 't2', undefined, 'Irregular'],
+    ['a bus leaves in an hour it leaves out', 'Runs only from 5–6 AM', 's12', undefined, 'Irregular'],
+    ['the hours aren\'t known', 'Runs only from 5–6 AM', undefined, undefined, 'Irregular'],
+  ] as const)('%s: "%s"', (_, text, hours, own, says) => { expect(read(text, hours, own)).toBe(says); });
 });

@@ -30,6 +30,7 @@ describe('two agencies under one number (CIV-7626)', () => {
     const slugs = [first, second], per = <T,>(value: (slug: string) => T) => Object.fromEntries(slugs.map(slug => [slug, value(slug)]));
     return buildStopRoutes({
       siblingIdsByAgency: per(() => new Set(['3071'])), routesByAgency: per(() => new Set(['209'])),
+      leavingByAgency: per(() => ({ hours: leaving, stationOf: () => null })),
       layers: per(slug => ({ type: 'FeatureCollection' as const, features: features.map(f => ({ ...f, properties: { ...f.properties, agencySlug: slug, ...(slug === 'other' && f.properties?.headsign ? { headsign: 'ELSEWHERE' } : {}) } })) })), day: 'Weekday', period: 'evening',
     }).map(r => [r.agencySlug, r.branches.map(b => b.rKey)]);
   };
