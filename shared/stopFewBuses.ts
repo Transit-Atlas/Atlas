@@ -150,7 +150,7 @@ export function withPlatforms(stopIds: ReadonlySet<string>, stations: StationOfS
 function loneAtPlatforms(rows: readonly ShapeProperties[], cardStops: ReadonlySet<string>, listed: ReadonlySet<string>, period: PeriodKey): number[] {
   const ids = [...cardStops], there = ids.filter(id => !listed.has(id)), known = new Set(rows.flatMap(p => ids.flatMap(id => [...p.stopLoneInOwn?.[id] ?? [], ...(p.stopFewBuses?.[id]?.[period] ?? []).map(bus => bus.minute % MINUTES_PER_DAY)])));
   const listedLone = new Set(rows.flatMap(p => [...listed].flatMap(id => p.stopLoneDepartures?.[id] ?? [])));
-  return [...new Set(rows.flatMap(p => there.flatMap(id => p.stopLoneDepartures?.[id] ?? [])))].filter(m => !known.has(m) && !known.has(m % MINUTES_PER_DAY) && !listedLone.has(m) && loneEdgeRange(period, new Set([m])) != null);
+  return [...new Set(rows.flatMap(p => there.flatMap(id => p.stopLoneDepartures?.[id] ?? [])))].filter(m => !known.has(m) && !known.has(Math.floor(m) % MINUTES_PER_DAY) && !listedLone.has(m) && loneEdgeRange(period, new Set([m])) != null);
 }
 
 /** The card's stops to count buses at, a station first and then its platforms on the card: its count holds theirs. */
