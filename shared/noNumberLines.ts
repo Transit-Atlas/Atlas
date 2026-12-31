@@ -95,6 +95,25 @@ export function correctNoNumberLines(lines: Map<string, StopRoute>, idsOf: Reado
 }
 
 /**
+ * CIV-7567: a route's words can count another night's lone trips (SEPTA 63 at 24435, Saturday: "1 trip from 2–3 AM and 5–6 AM" for 4 buses), so such a line says
+ * "Irregular", after `correctNoNumberLines`: never where that gave the stop's own trips and hours (CIV-7802), or the words' hours and number are
+ * those of the buses that leave (DART Orange at 22749, Sunday: "Runs only from 5–6 AM").
+ */
+export function dropOtherNightsWords(lines: Map<string, StopRoute>, names: ReadonlySet<string>, idsOf: ReadonlyMap<string, { slug: string; routeIds: readonly string[] }>, card: Omit<NoNumberCard, 'cardHasRows' | 'leavingByAgency'> & { leavingByAgency?: LeavingByAgency }): void {
+  const { siblingIdsByAgency, leavingByAgency, day, period } = card;
+  for (const [name, line] of lines) {
+    const ids = idsOf.get(name), saved = ids && leavingByAgency?.[ids.slug];
+    if (!line.noNumber || !names.has(name) || line.noNumber.own != null) continue;
+    const stops = ids ? [...siblingIdsByAgency[ids.slug] ?? []] : [], text = line.noNumber.text;
+    const leaving = saved?.hours && !countLeavesOneOut(saved.hours, ids!.routeIds, stops, day, period) ? routeLeavesIn(saved.hours, ids!.routeIds, stops, saved.stationOf, day, period) : null;
+    const named = hoursNamedIn(text, period), count = /^\D*(\d+)\D* trips?\b/.exec(text.replace(/[\u00a0\u2060]/g, c => (c === '\u00a0' ? ' ' : '')))?.[1];
+    const holds = !!leaving && named.length > 0 && named.length === Object.keys(leaving).length && named.every(hour => leaving[hour])
+      && (count == null || Number(count) === totalDepartures(Object.values(leaving)));
+    if (!holds) line.noNumber = { ...line.noNumber, text: noNumberRowLabel({ nightView: false }) };
+  }
+}
+
+/**
  * CIV-7626, CIV-7567: a route whose every destination was left off, as none of their buses come here in the part of the day. It goes only where no bus
  * of its number leaves on either morning. Otherwise it keeps one line, "Irregular", as those buses can be the night before's (SEPTA 68 at 356,
  * Saturday; Strategy, 2026-12-27); a route whose rows said nothing keeps them, so no line gains words. Before `correctNoNumberLines`' lines are read.

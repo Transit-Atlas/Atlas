@@ -19,7 +19,7 @@ import { linesCountEveryBus } from './idleStopRows';
 import { dropRowsThatOnlyEnd, endsOnlyAtStation } from './endOnlyStationLines';
 import { noTripsInPeriod } from './stopRoutePeriods';
 import type { LeavingByAgency } from './leavingHours';
-import { correctNoNumberLines, keepLastLines } from './noNumberLines';
+import { correctNoNumberLines, dropOtherNightsWords, keepLastLines } from './noNumberLines';
 import { stopRowKeptAsMain } from './stopCardsKeptAsMain';
 import { routeCardNoNumberWords } from './routeCardNotices';
 import type { DayType } from './dayTypes';
@@ -740,9 +740,8 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       }
     }
     if (leftOff.size > 0) keepLastLines(leftOff, routeMap, noNumber, { siblingIdsByAgency, routesByAgency, routePeriodBitsByAgency, leavingByAgency, layers, day: day as DayType, period });
-    // CIV-7567: the route card's words count another night's trips too (SEPTA 63 at 24435, Saturday: "1 trip from 2–3 AM and 5–6 AM" for 4 buses).
-    for (const [name, line] of noNumber) if (otherNights.has(name)) line.noNumber = { ...line.noNumber!, text: noNumberRowLabel({ nightView: false }) };
     if (leavingByAgency) correctNoNumberLines(noNumber, noNumberIds, { siblingIdsByAgency, routesByAgency, routePeriodBitsByAgency, leavingByAgency, layers, day: day as DayType, period, cardHasRows: routeMap.size > 0 });
+    dropOtherNightsWords(noNumber, otherNights, noNumberIds, { siblingIdsByAgency, routesByAgency, routePeriodBitsByAgency, leavingByAgency, layers, day: day as DayType, period });
   }
   // Last, so a route it takes off isn't brought back as one with no number.
   dropRowsThatOnlyEnd(routeMap, day, period);
