@@ -1,35 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
 import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
-import { offPaceTripWords } from '../../../shared/stopRowStages';
+import { keepsSiteWords, offPaceTripWords } from '../../../shared/stopRowStages';
 import type { ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
 
 // CIV-7605 (Strategy, 2026-12-31): once a change of pace is left out, each destination's line counts only its own buses, and a bus whose destination
 // has no line is on the Shared stretch line. Every time below is from the agency's timetable, week of December 28, 2026.
 const times = (s: string) => s.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
-type Row = { headsign: string; buses: string; none?: true; uncounted?: true; lone?: string; every?: number; loneAt?: Record<string, number[]> };
-const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign: string; buses: string }> = [], more: { stops?: string[]; pace?: boolean } = {}) => {
-  const { stops = ['S'], pace: leftOut = true } = more, pace = { from: 1, every: 1, before: 2 };
-  const all = [...rows.filter(r => !r.none).map(r => ({ sign: r.headsign, buses: r.buses })), ...extra], every = all.flatMap(r => times(r.buses)).sort((a, b) => a - b);
+type Row = { headsign: string; buses: string; lone?: string; every?: number; loneAt?: Record<string, number[]> };
+const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign: string; buses: string }> = [], more: { stops?: string[]; pace?: boolean; slug?: string; dir?: number } = {}) => {
+  const { stops = ['S'], slug = 'x', dir = 0, pace: leftOut = true } = more, pace = { from: 1, every: 1, before: 2 };
+  const all = [...rows.map(r => ({ sign: r.headsign, buses: r.buses })), ...extra], every = all.flatMap(r => times(r.buses)).sort((a, b) => a - b);
   const shared = { at: [every[0], every[every.length - 1], every.length], signs: all.map(r => r.sign).sort() };
-  const features = rows.map(({ headsign, buses, lone, every: wait = 30, loneAt, none, uncounted }, i) => {
+  const features = rows.map(({ headsign, buses, lone, every: wait = 30, loneAt }, i) => {
     const own = times(buses), trips = [own[0], own[own.length - 1], own.length];
     return {
       type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
       properties: {
-        routeId: route, shortName: route, directionId: 0, day: 'Weekday', headsign, stretchRole: 'tail', stretchIndex: i, stretchCovers: ['main', i], headwayByPeriod: { [period]: wait }, headway: wait,
-        rowPeriodEdge: { [period]: pace }, stopHeadways: Object.fromEntries(stops.map(s => [s, wait])), stopPeriodHeadways: { S: { [period]: wait } }, departuresByHour: Object.fromEntries(own.map(t => [Math.floor(t / 60), 1])),
-        stopOwnDepartures: none ? undefined : { S: { [period]: own.length } }, stopOwnPeriodHeadways: { S: { [period]: wait } }, stopLoneDepartures: loneAt ?? (lone ? { S: times(lone) } : undefined),
-        stopPeriodEdges: { S: {
+        routeId: route, shortName: route, directionId: dir, day: 'Weekday', headsign, stretchRole: 'tail', stretchIndex: i, stretchCovers: ['main', i], headwayByPeriod: { [period]: wait }, headway: wait,
+        rowPeriodEdge: { [period]: pace }, stopHeadways: Object.fromEntries(stops.map(s => [s, wait])), stopPeriodHeadways: { [stops[0]]: { [period]: wait } }, departuresByHour: Object.fromEntries(own.map(t => [Math.floor(t / 60), 1])),
+        stopOwnDepartures: { [stops[0]]: { [period]: own.length } }, stopOwnPeriodHeadways: { [stops[0]]: { [period]: wait } }, stopLoneDepartures: loneAt ?? (lone ? { [stops[0]]: times(lone) } : undefined),
+        stopPeriodEdges: { [stops[0]]: {
           ...(leftOut ? { offPace: { [period]: [{ ...pace, late: true }] }, offPaceWaits: { [period]: [200, 200] } } : {}), sharedTrips: { [period]: shared },
-          ...(uncounted ? {} : { offPaceTrips: { [period]: none ? [0, 0, 0] : trips } }),
+          offPaceTrips: { [period]: trips },
         } },
       } as unknown as ShapeProperties,
     };
   });
   const [r] = buildStopRoutes({
-    siblingIdsByAgency: { x: new Set(stops) }, routesByAgency: { x: new Set([route]) }, layers: { x: { type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period,
+    siblingIdsByAgency: { [slug]: new Set(stops) }, routesByAgency: { [slug]: new Set([route]) }, layers: { [slug]: { type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period,
   });
   return Object.fromEntries(stopRouteLines({ branches: r.branches, shortName: r.shortName, longName: r.longName, period }).map(l => [
     l.kind === 'shared' ? 'Shared stretch' : l.branch?.headsign ?? '', stopCardLineText(l).replace(/\u2060/g, '').replace(/\u00a0/g, ' ')]));
@@ -73,23 +73,21 @@ describe('a bus with no line', () => {
   });
 });
 
-describe('a line with none of its own buses at the stop', () => {
-  // `buses` here is what the row's other stops have: at 2355 the last of its 11 leaves at 2:42 PM.
-  const marine: Row = { headsign: 'Marine Drive & Wilson', buses: '15:11 15:31 17:19 17:33', none: true };
-  const berwyn: Row = { headsign: 'Berwyn & Broadway', buses: '15:09 15:18 15:26 15:36 15:44 15:53 16:01 16:15' };
-  it('CTA 146 to Marine Drive & Wilson at 2355, weekday PM peak: the line goes, and the 3:00 PM to Foster & Broadway is on the Shared stretch line', () => {
-    const lines = card('146', 'pmPeak', [berwyn, marine], [{ sign: 'Foster & Broadway', buses: '15:00' }]);
-    expect(lines['Marine Drive & Wilson']).toBeUndefined();
-    expect(lines['Berwyn & Broadway']).toBe('8 trips from 3–5 PM');
-    expect(lines['Shared stretch']).toBe('9 trips from 3–5 PM');
+describe('a line that keeps the site\'s words, by name (KEPT_PACE_LINES)', () => {
+  const line = { directionId: 1, day: 'Weekday', headsign: 'Marine Drive & Wilson' } as const;
+  it('is CTA 146 to Marine Drive & Wilson at 2355 and 2357, weekday PM peak: 11 buses a day, none after 2:44 PM', () => {
+    for (const stop of ['2355', '2357']) expect(keepsSiteWords('cta', '146', line, stop, 'pmPeak')).toBe(true);
   });
-  it('stays where it is the direction\'s only line, so the route never leaves the card', () => {
-    expect(Object.keys(card('146', 'pmPeak', [marine], [{ sign: 'Foster & Broadway', buses: '15:00' }]))).toContain('Marine Drive & Wilson');
+  it('is no other stop, part of the day, day, direction, destination, route or agency', () => {
+    expect([
+      keepsSiteWords('cta', '146', line, '2354', 'pmPeak'), keepsSiteWords('cta', '146', line, '2355', 'midday'), keepsSiteWords('cta', '146', { ...line, day: 'Saturday' }, '2355', 'pmPeak'),
+      keepsSiteWords('cta', '146', { ...line, directionId: 0 }, '2355', 'pmPeak'), keepsSiteWords('cta', '146', { ...line, headsign: 'Berwyn & Broadway' }, '2355', 'pmPeak'),
+      keepsSiteWords('cta', '147', line, '2355', 'pmPeak'), keepsSiteWords('ttc', '146', line, '2355', 'pmPeak'),
+    ]).toEqual(Array(7).fill(false));
   });
-  it('stays where the file has no count at all (built before this change)', () => {
-    expect(card('146', 'pmPeak', [berwyn, { ...marine, none: undefined, uncounted: true }])['Marine Drive & Wilson']).toBeDefined();
-  });
-  it('stays where one of its buses leaves only from another of the card\'s stops', () => {
-    expect(card('146', 'pmPeak', [berwyn, { ...marine, loneAt: { T: [930] } }], [], { stops: ['S', 'T'] })['Marine Drive & Wilson']).toBeDefined();
+  it('drops the change of pace everywhere else, and keeps it there', () => {
+    const lines = (stop: string) => card('146', 'pmPeak', [{ headsign: 'Marine Drive & Wilson', buses: '15:11 15:31 17:19 17:33' }], [], { slug: 'cta', dir: 1, stops: [stop] })['Marine Drive & Wilson'];
+    expect(lines('S')).toMatch(/^4 trips from/);
+    expect(lines('2355')).not.toMatch(/trips/);
   });
 });

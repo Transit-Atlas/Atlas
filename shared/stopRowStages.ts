@@ -19,7 +19,7 @@ import { stopPeriodFigure, stopRowHeadway, stopRowNumber, stopRowRangeLow, stopR
 const TOWARD_MORE_OFTEN_BY = 0.8;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-export type Branch = { stopId?: string; /** CIV-7605: its change of pace was left out, and none of its own buses leave the card in the period. */ noBusesHere?: true; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true; sharesRange?: true; /** Its change of pace was left out (stampSharedEdges). */ sharedPaceLeftOut?: boolean; /** CIV-7605: the direction's trips here, only where its Shared stretch line is left out, and what that line then says (StopBranch). */ sharedTrips?: SharedTrips; sharedTripsText?: string; /** By name (StopBranch). */ sharedNumberLeftOut?: true; /** CIV-7605: no number, as its buses start late here (StopBranch). */ startsLate?: true; /** CIV-7605: its number was taken off as its own buses wait longer (StopBranch). */ waitLeftOut?: true; /** CIV-7605: on the card only because its own buses leave here (dropUnservedRows). */ heldByBuses?: boolean; /** Its own buses that leave this stop in the period, where the data counts them. */ busesHere?: number; lineRow?: StopBranch };
+export type Branch = { stopId?: string; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true; sharesRange?: true; /** Its change of pace was left out (stampSharedEdges). */ sharedPaceLeftOut?: boolean; /** CIV-7605: the direction's trips here, only where its Shared stretch line is left out, and what that line then says (StopBranch). */ sharedTrips?: SharedTrips; sharedTripsText?: string; /** By name (StopBranch). */ sharedNumberLeftOut?: true; /** CIV-7605: no number, as its buses start late here (StopBranch). */ startsLate?: true; /** CIV-7605: its number was taken off as its own buses wait longer (StopBranch). */ waitLeftOut?: true; /** CIV-7605: on the card only because its own buses leave here (dropUnservedRows). */ heldByBuses?: boolean; /** Its own buses that leave this stop in the period, where the data counts them. */ busesHere?: number; lineRow?: StopBranch };
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 export type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
 
@@ -234,6 +234,19 @@ export const UNEVEN_SHARED_LINES: Readonly<Record<string, readonly number[]>> = 
 };
 
 /**
+ * CIV-7605 (Strategy, 2026-12-31): lines, by name (agency::route:direction|day|part of the day|destination) and stop, that keep the words they have without
+ * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave these two stops after
+ * 2:44 PM, and one bus to Foster & Broadway keeps the line there. CIV-8070 takes it off.
+ */
+export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
+  'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2355', '2357'],
+};
+
+/** Whether KEPT_PACE_LINES names this line at this stop. */
+export const keepsSiteWords = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
+  KEPT_PACE_LINES[`${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}|${p.headsign ?? ''}`]?.includes(stopId) === true;
+
+/**
  * Takes the numbers of UNEVEN_SHARED_LINES off their lines. The same line keeps any other number (NJ Transit 1's "every 5" at 27751 is right), and the
  * direction's trips are saved only at stops where a change of pace was left out. LA Metro's route ids end in their timetable's number ("910-13207").
  */
@@ -270,24 +283,4 @@ export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
       if (text !== noNumber) for (const b of rows) b.sharedTripsText = text;
     }
   }
-}
-
-/**
- * CIV-7605 (Strategy, 2026-12-31): a destination's line whose change of pace was left out, with none of its own buses at the card in the period, goes
- * where the direction has another line. CTA 146 to Marine Drive & Wilson at 2355, weekday PM peak: its 11 buses all leave by 2:42 PM, so "11 trips" was
- * the whole day's. After keepSharedTrips, which reads every line. A line that kept its words stays.
- */
-export function dropLinesWithNoBuses(routeMap: RouteMap): void {
-  for (const entry of routeMap.values()) {
-    for (const [key, b] of entry.branches) {
-      if (!b.noBusesHere || b.periodText) continue;
-      if ([...entry.branches.values()].some(o => o !== b && o.dirKey === b.dirKey && !o.noBusesHere)) entry.branches.delete(key);
-    }
-  }
-}
-
-/** The build counted this row's own buses where its change of pace was left out and found none (offPaceTrips [0, 0, 0]), and no stop of the card has any. */
-export function noOwnBuses(p: ShapeProperties, siblingIds: ReadonlySet<string>, period: PeriodKey): boolean {
-  const counts = [...siblingIds].map(id => p.stopPeriodEdges?.[id]?.offPaceTrips?.[period]?.[2] ?? p.stopPeriodEdges?.[id]?.[period]?.[2]);
-  return counts.includes(0) && !counts.some(n => n != null && n > 0);
 }
