@@ -42,7 +42,8 @@ export default defineConfig({
         env: { ATLAS_PUBLISH_FLAGS: 'none', ATLAS_RELEASE_READS: '', ATLAS_STORE_COMPRESSED: '', ATLAS_ARCHIVE_LISTING: '' },
         // CIV-2975: generates public/data/index.json and the catalogs, which aren't committed.
         // CIV-7888: the second fails the run for a connection to storage after its test file had ended.
-        globalSetup: ['./src/test/agencyDataSetup.ts', './src/test/refusedAtEnd.ts'],
+        // CIV-8045: the first gives the run its own temp folder, deleted at the end; it goes first so the others use it too.
+        globalSetup: ['./src/test/runTempFolder.ts', './src/test/agencyDataSetup.ts', './src/test/refusedAtEnd.ts'],
         projects: [
             {
                 extends: true,

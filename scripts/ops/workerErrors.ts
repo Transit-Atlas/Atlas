@@ -67,3 +67,25 @@ export async function workerHours(graphql: Graphql, account: string, day: string
   if (!got) throw new Error('no figures for the account');
   return got.workersInvocationsAdaptive.map(g => ({ worker: g.dimensions.scriptName, hour: g.dimensions.datetimeHour.slice(11, 13), requests: g.sum.requests, subrequests: g.sum.subrequests }));
 }
+
+export interface DayOfCpu { worker: string; date: string; requests: number; cpuUs: number }
+/** CIV-8047: each Atlas Worker's computing time by day, which the bill counts, and the average for a run, so a change that should save some can be checked. */
+export function workerCpuLines(rows: readonly DayOfCpu[], from: string, to: string): string[] {
+  const ours = rows.filter(r => r.worker.startsWith(ATLAS_WORKER));
+  const days = from === to ? `on ${to}` : `from ${from} to ${to}`;
+  if (!ours.length) return [`Workers' computing time ${days}: Cloudflare gave no runs.`];
+  const lines = [`Workers' computing time ${days} (UTC), in seconds, and milliseconds a run${rows.length >= ROWS ? ' (cut short, so some may be missing)' : ''}:`];
+  for (const worker of [...new Set(ours.map(r => r.worker))].sort()) {
+    const byDay = ours.filter(r => r.worker === worker).sort((a, b) => a.date.localeCompare(b.date));
+    lines.push(`  ${worker}: ${byDay.map(r => `${r.date} ${fmt(Math.round(r.cpuUs / 1e6))} s, ${(r.cpuUs / 1e3 / Math.max(r.requests, 1)).toFixed(1)} ms`).join('; ')}`);
+  }
+  return lines;
+}
+export async function workerCpu(graphql: Graphql, account: string, from: string, to: string): Promise<DayOfCpu[]> {
+  const q = `query($a:String!,$from:Time!,$to:Time!,$w:String!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:${ROWS},filter:{datetime_geq:$from,datetime_leq:$to,scriptName_like:$w}){sum{requests cpuTimeUs}dimensions{scriptName date}}}}}`;
+  type Data = { viewer: { accounts: Array<{ workersInvocationsAdaptive: Array<{ sum: { requests: number; cpuTimeUs: number }; dimensions: { scriptName: string; date: string } }> }> } };
+  const d = await graphql<Data>(q, { a: account, from: `${from}T00:00:00Z`, to: `${to}T23:59:59Z`, w: `${ATLAS_WORKER}%` });
+  const got = d.viewer.accounts[0];
+  if (!got) throw new Error('no figures for the account');
+  return got.workersInvocationsAdaptive.map(g => ({ worker: g.dimensions.scriptName, date: g.dimensions.date, requests: g.sum.requests, cpuUs: g.sum.cpuTimeUs }));
+}

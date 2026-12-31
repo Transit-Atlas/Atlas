@@ -76,7 +76,8 @@ export const NO_BUS_ROWS: NamedRows = new Set([
 ]);
 /** Directions whose wait names a start later than their first bus (Strategy, December 25, 2026), so they keep "Irregular"; CIV-7477 deletes these. NJ Transit 133's one row is two branches, and MWRTA RT302's leaves at 3:20, 4:45, 5:30 and 6:20. */
 export const LATE_START_ROWS: NamedRows = new Set(['njt::133::Weekday::pmPeak::1', 'mwrta::RT302::Weekday::pmPeak::0']);
-const isNamedRow = (rows: NamedRows, d: ShapeProperties, period: TimePeriod): boolean => {
+/** Whether a row is on one of these lists: by its own short name, never the card's (the check after each refresh asks this too, CIV-7589). */
+export const isNamedRow = (rows: NamedRows, d: ShapeProperties, period: TimePeriod): boolean => {
   const key = `${d.agencySlug}::${d.routeShortName ?? ''}::${d.day}::${period}::${Number(d.directionId ?? 0)}`;
   return rows.has(key) || rows.has(`${key}::${signOf(d)}`);
 };

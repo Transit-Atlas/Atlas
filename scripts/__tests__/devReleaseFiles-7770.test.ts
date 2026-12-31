@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerKept, devReleaseFiles, KEEP_FREE, releaseFile, releaseFileStore, send } from '../devReleaseFiles';
+import { SLOW_TEST_TIMEOUT_MS } from '../ops/slowTestTimeout';
 
 const R = 'atlas/releases/release-a1', ROUTE = `${R}/agencies/ttc.json`, TILES = `${R}/atlas.pmtiles`;
 const etagOf = (text: string) => `"${createHash('md5').update(text).digest('hex')}"`;
@@ -16,23 +17,37 @@ afterEach(() => { for (const s of servers.splice(0)) s.close(); vi.restoreAllMoc
 
 /** Storage, a dev server in front of it, and what each was asked. `next` answers as the proxy: 'from storage'. */
 async function dev(over: { root?: string; room?: number; body?: (key: string) => Response } = {}) {
-  const root = over.root ?? mkdtempSync(join(tmpdir(), 'dev-files-')), asked: string[] = [], encodings: unknown[] = [], proxied: string[] = [];
+  const root = over.root ?? mkdtempSync(join(tmpdir(), 'dev-files-')), asked: string[] = [], encodings: unknown[] = [], proxied: string[] = [], pointer = { asked: 0, done: 0 };
   const files: Record<string, string> = { [ROUTE]: '{"routes":1}', [TILES]: '0123456789' };
   const fetchFile = (async (url: string, init?: { headers?: Record<string, string> }) => {
     encodings.push(init?.headers?.['accept-encoding']);
     const key = url.replace('http://storage/', '');
     asked.push(key);
     if (over.body) return over.body(key);
-    return key in files ? new Response(files[key], { headers: { etag: etagOf(files[key]), 'content-type': 'application/json' } }) : new Response('', { status: 404 });
+    const answer = key in files ? new Response(files[key], { headers: { etag: etagOf(files[key]), 'content-type': 'application/json' } }) : new Response('', { status: 404 });
+    if (key === 'atlas/release.json') {
+      const json = answer.json.bind(answer);
+      pointer.asked++;
+      // What is dropped goes as soon as the pointer is read, before the next setImmediate.
+      answer.json = () => json().finally(() => { setImmediate(() => { pointer.done++; }); });
+    }
+    return answer;
   }) as unknown as typeof fetch;
   const store = releaseFileStore({ root, target: 'http://storage', fetchFile, room: () => over.room ?? 1e12 });
   const server = createServer((req, res) => { void answerKept(store, req, res, () => { proxied.push(req.url!); res.end('from storage'); }); });
   servers.push(server);
   await new Promise<void>(done => { server.listen(0, '127.0.0.1', done); });
   const get = (path: string, init?: RequestInit) => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/atlas-data/${path}`, init);
-  return { root, asked, encodings, proxied, files, get };
+  /** Old releases are dropped, or found to stay: the pointer is asked for before the new release's file is answered. */
+  const dropped = () => until(() => { expect(pointer.done, 'the live pointer is still being read').toBe(pointer.asked); });
+  return { root, asked, encodings, proxied, files, get, dropped };
 }
-const settled = () => new Promise(done => { setTimeout(done, 80); });
+vi.setConfig({ testTimeout: SLOW_TEST_TIMEOUT_MS });
+// CIV-8058: each wait is for the thing itself, never a fixed time, which a busy machine can outlast.
+const until = (check: () => void) => vi.waitFor(check, { timeout: 20_000, interval: 5 });
+const claimOf = (root: string) => join(root, `${TILES.replaceAll('/', '_')}.claim`);
+/** The tile file's fetch has ended, well or not: its claim is made before the page is answered, and goes last. */
+const tilesDone = (root: string) => until(() => { expect(existsSync(claimOf(root)), 'the tile file is still being fetched').toBe(false); });
 
 describe("the dev server's kept release files (CIV-7770)", () => {
   it('reads an agency file from storage once, for every page and every dev server', async () => {
@@ -64,9 +79,9 @@ describe("the dev server's kept release files (CIV-7770)", () => {
   });
 
   it('serves parts of the tile file once it is here, and storage answers until then', async () => {
-    const { get, asked, proxied } = await dev(), part = { headers: { range: 'bytes=2-4' } };
+    const { root, get, asked, proxied } = await dev(), part = { headers: { range: 'bytes=2-4' } };
     expect(await (await get(TILES, part)).text()).toBe('from storage');
-    await settled();
+    await tilesDone(root);
     const got = await get(TILES, part);
     expect([got.status, await got.text(), got.headers.get('content-range')]).toEqual([206, '234', 'bytes 2-4/10']);
     expect((await get(TILES, { headers: { range: 'bytes=8-99' } })).headers.get('content-range')).toBe('bytes 8-9/10');
@@ -110,15 +125,13 @@ describe("the dev server's kept release files (CIV-7770)", () => {
       req.on('error', () => {});
       req.end();
     })));
-    await settled();
-    await settled();
-    expect(open()).toBeLessThan(before + 10);
+    await until(() => { expect(open()).toBeLessThan(before + 10); });
     expect(() => send({ ...kept, file: `${file}.gone` }, {} as never, {} as never)).toThrow('ENOENT');
   });
 
   it('opens no file for a page that closed while the file was on its way', async () => {
     const root = mkdtempSync(join(tmpdir(), 'dev-files-')), open = () => readdirSync('/dev/fd').length;
-    const fetchFile = (async () => { await settled(); return new Response('{"routes":1}', { headers: { etag: etagOf('{"routes":1}') } }); }) as unknown as typeof fetch;
+    const fetchFile = (async () => { await new Promise(setImmediate); return new Response('{"routes":1}', { headers: { etag: etagOf('{"routes":1}') } }); }) as unknown as typeof fetch;
     const store = releaseFileStore({ root, target: 'http://storage', fetchFile, room: () => 1e12 }), before = open();
     const pages = Array.from({ length: 20 }, () => ({ destroyed: true, headersSent: false, setHeader: vi.fn() }));
     await Promise.all(pages.map(res => answerKept(store, { method: 'GET', url: `/atlas-data/${ROUTE}`, headers: {} } as never, res as never, () => {})));
@@ -159,13 +172,14 @@ describe("the dev server's kept release files (CIV-7770)", () => {
 
   /** Opens the Map's route file of each release in turn, and says which releases are kept. */
   const opened = async (ids: string[], pointer: string) => {
-    const { get, files, root, asked } = await dev();
+    const { get, files, root, asked, dropped } = await dev();
     files['atlas/release.json'] = pointer;
     for (const id of ids) {
       const key = ROUTE.replace('a1', id);
       files[key] = id;
       await get(key);
-      await settled();
+      await dropped();
+      await new Promise(done => { setTimeout(done, 20); }); // the newest is told by its folder's age, and two made in one tick have the same
     }
     return { kept: readdirSync(join(root, 'atlas/releases')).sort().map(name => name.slice(8)), get, asked, root };
   };
@@ -185,13 +199,13 @@ describe("the dev server's kept release files (CIV-7770)", () => {
   });
 
   it("drops an older release's tile files, and keeps the agency files the live one uses (CIV-7776)", async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dev-files-')), { get, files } = await dev({ root });
+    const root = mkdtempSync(join(tmpdir(), 'dev-files-')), { get, files, dropped } = await dev({ root });
     files['atlas/release.json'] = JSON.stringify({ releaseId: 'release-c3', agencyReuse: { ttc: 'release-a1' } });
     await get(ROUTE);
     await get(TILES, { headers: { range: 'bytes=0-3' } });
-    await settled();
+    await tilesDone(root);
     expect(existsSync(join(root, TILES))).toBe(true);
-    for (const id of ['b2', 'c3']) { files[ROUTE.replace('a1', id)] = id; await get(ROUTE.replace('a1', id)); await settled(); }
+    for (const id of ['b2', 'c3']) { files[ROUTE.replace('a1', id)] = id; await get(ROUTE.replace('a1', id)); await dropped(); }
     expect([existsSync(join(root, TILES)), existsSync(join(root, ROUTE))]).toEqual([false, true]);
   });
 
@@ -206,13 +220,13 @@ describe("the dev server's kept release files (CIV-7770)", () => {
   });
 
   it('waits for another dev server that is fetching the tile file, but not for one that has ended', async () => {
-    const part = { headers: { range: 'bytes=0-3' } }, claim = (root: string) => join(root, `${TILES.replaceAll('/', '_')}.claim`);
+    const part = { headers: { range: 'bytes=0-3' } };
     for (const [pid, asks] of [[String(process.ppid), []], ['999999999', [TILES]], ['', [TILES]]] as const) {
       const one = await dev();
-      writeFileSync(claim(one.root), pid);
+      writeFileSync(claimOf(one.root), pid);
       if (pid) { mkdirSync(join(one.root, R), { recursive: true }); writeFileSync(join(one.root, `${TILES}.${pid}.part`), 'half'); }
       await one.get(TILES, part);
-      await settled();
+      if (asks.length) await tilesDone(one.root); // the other server's claim stays; a fetch would have been asked for before the page's answer
       expect(one.asked.filter(key => key === TILES), pid).toEqual(asks);
       if (pid) expect(existsSync(join(one.root, `${TILES}.${pid}.part`)), pid).toBe(!asks.length);
     }
@@ -232,10 +246,10 @@ describe("the dev server's kept release files (CIV-7770)", () => {
       mkdirSync(join(root, R), { recursive: true });
       writeFileSync(join(root, `${TILES}.999999999.part`), had);
       writeFileSync(join(root, `${TILES}.etag`), before);
-      writeFileSync(join(root, `${TILES.replaceAll('/', '_')}.claim`), '999999999');
+      writeFileSync(claimOf(root), '999999999');
       const store = releaseFileStore({ root, target: 'http://storage', fetchFile: storage('"abc-2"', asked), room: () => 1e12 });
       expect(store.tiles(TILES, 'release-a1')).toBeNull();
-      await settled();
+      await tilesDone(root);
       const kept = store.tiles(TILES, 'release-a1');
       expect(kept && readFileSync(kept.file, 'utf8'), had).toBe(all);
       expect(asked).toEqual(ranges);
@@ -248,11 +262,11 @@ describe("the dev server's kept release files (CIV-7770)", () => {
     mkdirSync(join(root, R), { recursive: true });
     writeFileSync(join(root, `${TILES}.999999999.part`), '0123');
     writeFileSync(join(root, `${TILES}.etag`), '"abc-2"');
-    writeFileSync(join(root, `${TILES.replaceAll('/', '_')}.claim`), '999999999');
+    writeFileSync(claimOf(root), '999999999');
     const fetchFile = (async () => new Response('234567', { status: 206, headers: { etag: '"abc-2"', 'content-range': 'bytes 2-7/10' } })) as unknown as typeof fetch;
     const store = releaseFileStore({ root, target: 'http://storage', fetchFile, room: () => 1e12 });
     store.tiles(TILES, 'release-a1');
-    await settled();
+    await tilesDone(root);
     expect(store.kept(TILES)).toBeNull();
   });
 
@@ -260,12 +274,12 @@ describe("the dev server's kept release files (CIV-7770)", () => {
     const body = () => new Response('0123456789', { headers: { etag: '"abc-2"' } }), part = { headers: { range: 'bytes=0-3' } };
     const one = await dev({ body });
     await one.get(TILES, part);
-    await settled();
+    await tilesDone(one.root);
     expect(await (await one.get(TILES, part)).text()).toBe('0123');
     writeFileSync(join(one.root, TILES), '012');
     const two = await dev({ root: one.root, body });
     expect(await (await two.get(TILES, part)).text()).toBe('from storage');
-    await settled();
+    await tilesDone(two.root);
     expect(await (await two.get(TILES, part)).text()).toBe('0123');
   });
 

@@ -122,6 +122,7 @@ pipeline/__tests__/historyV2Restore-6037.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
 pipeline/__tests__/irregularRange-4731.test.ts
 pipeline/__tests__/leftOutAgencyIds-7321.test.ts
+pipeline/__tests__/listArchiveOnce-7818.test.ts
 pipeline/__tests__/liveReportRefreshWorkflow.test.ts
 pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
@@ -317,6 +318,7 @@ scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
 scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
+scripts/audit/namedCardRows.test.ts
 scripts/build/build-agency-page-summaries.test.ts
 scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts

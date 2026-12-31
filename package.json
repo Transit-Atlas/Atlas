@@ -148,7 +148,7 @@
     "@emnapi/core": "1.11.3",
     "@emnapi/runtime": "1.11.3",
     "protobufjs-cli": {
-      "glob": "^14.0.6"
+      "glob": "^15.0.14"
     }
   },
   "devDependencies": {

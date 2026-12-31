@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workerErrorLines, workerHourLines, workerHours, workerRuns, type WorkerRuns } from '../ops/workerErrors';
+import { workerCpu, workerCpuLines, workerErrorLines, workerHourLines, workerHours, workerRuns, type WorkerRuns } from '../ops/workerErrors';
 
 const run = (worker: string, status: string, hour: string, requests: number, date = '2026-12-27'): WorkerRuns => ({ worker, status, date, hour, requests });
 const hours = (at: Record<number, number>) => Array.from({ length: 24 }, (_, h) => at[h] ?? 0).join(' ');
@@ -56,5 +56,19 @@ describe("A day's Worker runs by hour (CIV-7779)", () => {
       `  atlas-studio-mcp requests they made: 51; ${hours({ 10: 42, 23: 9 })}`,
     ]);
     expect(workerHourLines([], '2026-12-27')).toEqual(['Workers by hour on 2026-12-27: Cloudflare gave no runs.']);
+  });
+});
+
+describe("Each Worker's computing time by day (CIV-8047)", () => {
+  it("gives a Worker's seconds a day and milliseconds a run, oldest day first, and names no other project's", async () => {
+    const got = (scriptName: string, date: string, requests: number, cpuTimeUs: number) => ({ sum: { requests, cpuTimeUs }, dimensions: { scriptName, date } });
+    const asked: string[] = [];
+    const graphql = (async (q: string) => { asked.push(q); return { viewer: { accounts: [{ workersInvocationsAdaptive: [got('atlas-live-recorder', '2026-12-31', 1_440, 144_000_000), got('atlas-live-recorder', '2026-12-30', 1_440, 288_000_000), got('someone-elses', '2026-12-30', 1, 9)] }] } }; }) as never;
+    expect(workerCpuLines(await workerCpu(graphql, 'acct', '2026-12-30', '2026-12-31'), '2026-12-30', '2026-12-31')).toEqual([
+      "Workers' computing time from 2026-12-30 to 2026-12-31 (UTC), in seconds, and milliseconds a run:",
+      '  atlas-live-recorder: 2026-12-30 288 s, 200.0 ms; 2026-12-31 144 s, 100.0 ms',
+    ]);
+    expect(asked[0]).toContain('sum{requests cpuTimeUs}');
+    expect(workerCpuLines([], '2026-12-31', '2026-12-31')).toEqual(["Workers' computing time on 2026-12-31: Cloudflare gave no runs."]);
   });
 });
