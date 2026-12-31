@@ -8,6 +8,7 @@
  * Run:
  *   npx tsx scripts/feeds/trips-file-summary.ts --dir=tmp/derived-reprocess --out=tmp/derived-reprocess/trips-summary.json [--no-live]
  */
+import '../../shared/count-reads.mjs';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -60,6 +61,8 @@ async function liveSize(url: string): Promise<number | null> {
   try {
     // Uncompressed, so the server reports the file's own size (a compressed reply carries no content-length).
     const res = await fetch(url, { method: 'HEAD', headers: { 'accept-encoding': 'identity' } });
+    // Stored compressed (CIV-7760), the size told is the compressed one: the file is fetched and measured.
+    if (res.ok && res.headers.get('content-encoding')) return (await (await fetch(url)).arrayBuffer()).byteLength;
     const length = res.ok ? res.headers.get('content-length') : null;
     return length != null ? Number(length) : null;
   } catch {

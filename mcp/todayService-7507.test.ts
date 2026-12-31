@@ -17,7 +17,7 @@ const files = { kingston: ['501', '4'].flatMap(r => [row(r, 'Weekday', 15), row(
 const catalog = [{ slug: 'kingston', name: 'Kingston Transit', region: 'Ontario', lastFeedExpiry: '20271231' }];
 const dates = (pattern: AgencyServiceDates['patterns'][number], more: Partial<AgencyServiceDates> = {}): ServiceDateTable =>
   ({ from: '20261224', days: 3, agencies: { kingston: { routes: [['501', ['501']], ['4', ['4']]], patterns: [pattern], dates: [0, 0, 0], ...more } } });
-const use = (serviceDates?: ServiceDateTable, more = {}) => data.useStore(Object.assign(memoryStore({ catalog: catalog as never, meta: { kingston: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } }, files: files as never, index: [], serviceDates }), more));
+const use = (serviceDates?: ServiceDateTable, more = {}, own: unknown = files) => data.useStore(Object.assign(memoryStore({ catalog: catalog as never, meta: { kingston: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } }, files: own as never, index: [], serviceDates }), more));
 const ask = async (tool: string, args: Record<string, unknown> = {}) => (await handlers[tool]({ agency: 'Kingston Transit', ...args })) as Record<string, unknown> & { now?: { used: string; date?: string } };
 const route = (more = {}) => ask('route_frequency', { route: '501', from_time: 'now', ...more });
 
@@ -40,6 +40,12 @@ describe('"now" on a date with its own service', () => {
     const a = await route();
     expect(a.day).toBe('Sunday');
     expect(a.today).toBe('On Friday, December 25, Kingston Transit runs its Sunday timetable, not its ordinary weekday one. The figures here are the Sunday timetable\'s.');
+  });
+  it('a weekday-only route when today runs its Sunday: says that before "doesn\'t run on Sundays"', async () => {
+    const weekdayOnly = { kingston: [...files.kingston, row('12', 'Weekday', 20)] };
+    use(dates({ day: 2 }), {}, weekdayOnly);
+    await expect(ask('route_frequency', { route: '12', from_time: 'now' })).rejects.toThrow(/^On Friday, December 25, Kingston Transit runs its Sunday timetable, not its ordinary weekday one\. .*12/);
+    await expect(ask('route_frequency', { route: '12', day: 'Sunday' })).rejects.toThrow(/^(?!On Friday)/);
   });
   it('one route changed: both counts for it, nothing for the others, its name for the agency', async () => {
     use(dates({ day: 0, differs: [[0, 82, 360, 1400, 80, 360, 1380]] }));

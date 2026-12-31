@@ -64,7 +64,7 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
     : [];
   // The report's whole job is completeness: a row whose label is empty (redundant with its section) still gets one (#300).
   const branchLines = shown.map(({ row }) => ({ label: row.label || (row.unnamed ? group.boundLabel : row.feature.headsign?.trim()) || directionBranchFallback(row.feature.directionId ?? gi), value: reportRowValueText(row), ...reportRowEstimated(row) }));
-  const spanLines = group.spanRows.filter(span => span.label).map(span => ({ label: span.label, value: limitedWord }));
+  const spanLines = group.spanRows.filter(span => span.label).map(span => ({ label: span.label, value: span.trips?.words ?? limitedWord }));
   return [...sharedLines, ...branchLines, ...spanLines];
 }
 
@@ -97,6 +97,26 @@ export function sharedShownFigure<H extends number | null = null>(shared: CardSh
 /** CIV-6523: the clock minutes in the words sharedRowFigure gives that Atlas worked out: the line's own `estimated`, only where those words are its edge words. */
 function sharedRowEstimated(shared: Pick<CardSharedRow, 'edgeText' | 'estimated' | 'unevenTop' | 'irregular'>): readonly number[] | undefined {
   return shared.unevenTop == null && shared.edgeText != null && !shared.irregular ? shared.estimated : undefined;
+}
+
+/**
+ * Whether the card draws a row: one with nothing to name and no number is left out, unless its direction was filled in (CIV-6218,
+ * TTC 99: "8 trips from 3–4 PM and 5–7 PM") or the card names no destination at all (`unnamedRows`, CIV-7056: MiWay 101 Sunday 6-9 AM,
+ * "every 20 min from 8:01 AM"). A row saying its trips has something to show too (CIV-6775).
+ */
+export const rowIsDrawn = (row: CardRow, group: Pick<CardGroup, 'filledIn'>, unnamedRows: boolean, shown = row.display(null)): boolean =>
+  !!row.label || !!row.night || !!group.filledIn || unnamedRows || shown.value.displayH != null || shown.value.tripCount != null;
+
+/**
+ * Whether a row gives a frequency, from its own value and never from a digit in its words: "1 trip from 7–8 PM" gives none. A row read
+ * from its stretch can give it in words alone ("every 20 min until 11:41 PM", CIV-6218), and so can a row with no steady number
+ * (Niagara 216, "every 30 min until 8:41 PM"). Words that say its own few buses (ownBuses) are trips.
+ */
+export function rowGivesFrequency(row: CardRow): boolean {
+  if (row.night) return row.night.grade != null;
+  const { value } = row.display(null);
+  if (value.isLimited) return value.edgeText != null && !value.ownBuses;
+  return value.headway != null || value.edgeText != null;
 }
 
 export function reportRowValueText(row: CardRow): string {

@@ -13,6 +13,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import '../../pipeline/loadEnv.js';
+import { listArchiveOnce } from '../../pipeline/archiveListingPin.js';
 import { reprocessArchivePick, type ArchivePickAgency } from '../../pipeline/archivePick.js';
 import { r2GetArchiveBuffer, r2ListArchiveObjects } from '../../pipeline/r2.js';
 import type { TimetableReport } from '../../pipeline/timetablesUsed.js';
@@ -25,19 +26,22 @@ const message = readFileSync(file, 'utf8');
 const index = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: (ArchivePickAgency & { slug: string })[] };
 const agencies = new Map(index.agencies.map(a => [a.slug, a]));
 const reports = dryRunReports(message, existsSync).map(path => JSON.parse(readFileSync(path, 'utf8')) as TimetableReport);
+/** CIV-7818: a job that asked for 40 agencies' feeds listed the archive 40 times, and a listing is billed like a write. */
+const listArchive = listArchiveOnce(r2ListArchiveObjects);
 let fromRun = 0;
 for (const { feed, name, sha256, fromRun: pinned } of feedsToRead(feedRequests(message), reports)) {
   const prefix = `gtfs/archive/${feed}/`;
-  let key = `${prefix}${name}.zip`;
+  let key = `${prefix}${name}.zip`, picked: Buffer | undefined;
   if (!name) {
     const agency = agencies.get(feed);
     if (!agency) throw new Error(`No agency ${feed} in config/agencies`);
-    const pick = await reprocessArchivePick(await r2ListArchiveObjects(prefix), agency, agencyTodayYmd(agency as never), r2GetArchiveBuffer);
+    const pick = await reprocessArchivePick(await listArchive(prefix), agency, agencyTodayYmd(agency as never), r2GetArchiveBuffer);
     if (!pick) throw new Error(`${feed} has no archived feed`);
     if ('refuse' in pick) throw new Error(`${feed}: ${pick.refuse}`);
     key = pick.key;
+    picked = pick.body;
   }
-  const body = await r2GetArchiveBuffer(key);
+  const body = picked ?? await r2GetArchiveBuffer(key);
   if (!body) throw new Error(pinned ? "A timetable the dry run read is not in the archive any more" : `${key} is not in the archive`);
   if (sha256 && createHash('sha256').update(body).digest('hex') !== sha256) throw new Error("An archived timetable is not the file the dry run read: its contents changed");
   mkdirSync('tmp/feeds', { recursive: true });

@@ -6,8 +6,8 @@ import { SETTINGS_READ, agencyServiceDates } from '../serviceDateTable.js';
 import { dateServiceOf, type AgencyServiceDates } from '../../shared/serviceDates.js';
 
 const csv = (rows: string[]) => rows.join('\r\n');
-interface Feed { calendar?: string[]; dates?: string[]; trips: Array<[route: string, service: string, starts: string[]]>; quoted?: boolean }
-async function feed({ calendar = [], dates = [], trips, quoted }: Feed): Promise<Buffer> {
+interface Feed { calendar?: string[]; dates?: string[]; trips: Array<[route: string, service: string, starts: string[]]>; frequencies?: string[]; quoted?: boolean }
+async function feed({ calendar = [], dates = [], trips, frequencies, quoted }: Feed): Promise<Buffer> {
   const zip = new JSZip(), all = trips.flatMap(([route, service, starts]) => starts.map((at, i) => ({ route, service, at, id: `${route}-${service}-${i}` })));
   zip.file('agency.txt', csv(['agency_id,agency_name', 'x,X']));
   zip.file('routes.txt', csv(['route_id,agency_id,route_short_name,route_long_name,route_type', ...[...new Set(trips.map(t => t[0]))].map(r => `id${r},x,${r},Route ${r},3`)]));
@@ -15,6 +15,7 @@ async function feed({ calendar = [], dates = [], trips, quoted }: Feed): Promise
   zip.file('stop_times.txt', csv(['\uFEFFtrip_id,arrival_time,departure_time,stop_id,stop_sequence', ...all.flatMap(t => [`${quoted ? `"${t.id}"` : t.id},${t.at}:00,${t.at}:00,a,1`, `${t.id},,,b,2`, `${t.id},25:10:00,25:10:00,c,3`])]));
   zip.file('calendar.txt', csv(['service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date', ...calendar]));
   zip.file('calendar_dates.txt', csv(['service_id,date,exception_type', ...dates]));
+  if (frequencies) zip.file('frequencies.txt', csv(['trip_id,start_time,end_time,headway_secs', ...frequencies]));
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 const READ = { Weekday: '20261207', Saturday: '20261212', Sunday: '20261213' };
@@ -43,6 +44,15 @@ describe('what a date runs', () => {
     expect(on(more, '20261225')).toMatchObject({ kind: 'runs', day: 'Weekday', other: false, differs: [{ name: '1', ids: ['id1'], trips: 4, last: 1320, ordinary: { trips: 3, last: 480 } }] });
     const later = await made({ ...RUNS, trips: [...RUNS.trips.slice(1), ['1', 'wk2', ['06:00', '07:00', '08:00']], ['1', 'hol', ['10:00', '11:00', '12:00']]], calendar: [...RUNS.calendar, 'wk2,1,1,1,1,1,0,0,20261201,20270228'], dates: ['wk2,20261225,2', 'hol,20261225,1'] });
     expect(on(later, '20261225')).toMatchObject({ day: 'Weekday', differs: [{ name: '1', trips: 3, first: 600, ordinary: { trips: 3, first: 360 } }] });
+  });
+  it("leaves out the weekday buses an agency's setting takes off Saturday (Duke's C1)", async () => {
+    const a = await made({
+      calendar: ['ts,0,1,1,1,1,1,0,20261201,20270228', 'sat,0,0,0,0,0,1,0,20261201,20270228', 'ex,0,0,0,0,0,0,0,20261201,20270228'], dates: ['ex,20261226,1'],
+      trips: [['1', 'ts', ['07:00']], ['1', 'sat', ['07:00']], ['1', 'ex', ['23:00']], ['2', 'sat', ['09:00']], ['3', 'sat', ['09:00']]],
+      frequencies: ['1-ts-0,07:00:00,19:00:00,600', '1-sat-0,07:00:00,19:00:00,3600'],
+    }, { saturdayEntriesLeftOut: [{ route: 'id1', service: 'ts', besideService: 'sat', startsFrom: '06:00:00', besideFrom: '07:00:00' }] });
+    // 12 of Saturday's own and the one extra bus; the 72 of the Tuesday to Saturday service aren't counted.
+    expect(on(a, '20261226')).toMatchObject({ day: 'Saturday', differs: [{ name: '1', trips: 13, ordinary: { trips: 12 } }] });
   });
   it('a route with no trips that date', async () => {
     const a = await made({ ...RUNS, calendar: [...RUNS.calendar, 'sch,1,1,1,1,1,0,0,20261201,20270228'], trips: [...RUNS.trips, ['S', 'sch', ['08:10']]], dates: ['sch,20261225,2'] });
@@ -79,13 +89,15 @@ describe('what a date runs', () => {
   it('every setting the pipeline reads a feed with is either applied here or known not to matter', () => {
     const HARMLESS = new Set([
       // Names, destinations, stops and shapes.
-      'slug', 'preprocess', 'routeNumberFromLongName', 'headsignFromLastStop', 'headsignFromLongName', 'headsignFromSameStops', 'keepBlankDirections', 'lastOpenStopNames', 'stopIdsFromCodes', 'stopRenames', 'stopCoordinateFixes', 'headsignRenames', 'branchEnds',
+      'slug', 'preprocess', 'routeNumberFromLongName', 'headsignFromLastStop', 'headsignFromLongName', 'headsignFromSameStops', 'keepBlankDirections', 'directionsFromSigns', 'lastOpenStopNames', 'stopIdsFromCodes', 'stopRenames', 'stopCoordinateFixes', 'headsignRenames', 'branchEnds',
       'mergeEquivalentShapeVariants', 'mergeEquivalentShapeVariantsAllModes', 'mergeEquivalentShapeVariantsRouteTypes', 'fullRouteShapes', 'keepLongShapeJumps', 'borrowedShapesArchive', 'skipClusteredJumpRepair', 'poolSingleTripShapes', 'mergeIdenticalShapeIds',
       // The same on every date the trip runs, or a route whose new ids are listed as unmatched (routeSplits).
       'stopTimeFixes', 'tripSplits', 'routeSplits',
+      // Only for the routes in joinSplitTripRoutes, whose counts are marked as unsure.
+      'joinSplitTripWaits',
       // How the figures are read, and what the card says.
       'bookingRequiredRoutes', 'secondsRoutes', 'correctionNotices', 'refStopOverrides', 'branchReadCorrections', 'endTailRows', 'quietTails', 'firstStopPeriods', 'branchLinesUnderNoNumberTrunk', 'sharedLineNamesBranches', 'stopValuesOwnDestination', 'unratedTieMoreTrips',
-      'unratedPatternStopRoutes', 'convergingOriginRows', 'originOwnTripRows', 'mainStretchByVisits', 'endSectionRows', 'sameNameRoutes', 'skipBlockTripHeadways', 'manualBaseFare', 'force',
+      'unratedPatternStopRoutes', 'convergingOriginRows', 'originOwnTripRows', 'mainStretchByVisits', 'endSectionRows', 'bareEndTimes', 'sameNameRoutes', 'skipBlockTripHeadways', 'manualBaseFare', 'force',
       // Which week the figures come from: the table reads each date for itself.
       'referenceDateFromRunDate', 'anchorWeekWhenRoutesDrop', 'riderWeek', 'runningWeek', 'region',
     ]);

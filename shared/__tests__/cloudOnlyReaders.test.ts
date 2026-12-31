@@ -44,6 +44,7 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/diskStore.ts': 'ATLAS_MCP_DATA_DIR, an opt-in test folder',
   'mcp/packFolder.ts': 'CIV-6370: the release build\'s own split folder, packed before upload (and the gate\'s), not a reader',
   'mcp/macAgencies.ts': 'CIV-5875: split files built on the Mac from the current release\'s own route files (tmp/mac-mcp), only for agencies the hosted split lacks',
+  'mcp/macReadCopy.ts': 'CIV-7818: scripts only, a copy of what they read from the live build of the release; the server and Studio\'s pages read straight from the cloud (checked below)',
   'mcp/releaseLivePrivate.ts': 'runs in the cloud job (studio-live-refresh / mcp-live)',
   'mcp/releaseMcpFiles.ts': 'runs in the cloud rebuild',
   'mcp/serviceDatesFile.ts': 'runs in the cloud rebuild and the daily job',
@@ -60,6 +61,9 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/gate/gate.ts': 'the MCP answer gate reads its committed frozen snapshot and pins and builds them in its own tmp folder (a check run in CI and the daily deploy, CIV-3199); no reader imports it',
   'mcp/gate/gateFiles.ts': 'readPins reads the gate\'s committed pin files (one per answer, CIV-5200), for gate.ts and the tests only; no reader imports it (checked below)',
   'mcp/localCallLog.ts': 'appends the local MCP server\'s own call log on this Mac (_reports/mcp-calls) and totals it for the MCP page; writes what was asked, reads no Live or MCP data',
+  'src/test/noRealStorage.ts': 'tests only: the list of addresses a test was refused (CIV-7888)',
+  'src/test/refusedAtEnd.ts': 'tests only: the same list, read when a run ends (CIV-7888)',
+  'src/test/runTempFolder.ts': 'tests only: the temp folder each run gets and deletes (CIV-8045)',
   'shared/onDemand/onDemandServiceAreasShared.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
   'shared/onDemand/onDemandExport.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
   'shared/onDemand/onDemandSources.ts': 'the on-demand registry\'s pipeline export, never imported by the app',
@@ -71,6 +75,13 @@ describe('Live and MCP readers read the cloud, never this Mac (CIV-2914)', () =>
   it('no reader names a Mac path or the local Live API', () => {
     const found = files.filter(f => !(f in MAC_PATH_ALLOWED) && MAC_PATH.test(readFileSync(f, 'utf8')));
     expect(found).toEqual([]);
+  });
+
+  it('the MCP server and Studio read straight from the cloud, never the copy scripts keep (Ryan, 2026-11-21, CIV-2014)', () => {
+    const calls = files.filter(f => /^(mcp|local-api|shared)\//.test(f) && f !== 'mcp/currentRelease.ts').flatMap(f => readFileSync(f, 'utf8').match(/useCurrentRelease\([^)]*\)/g) ?? []);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.filter(c => !c.includes('straight: true'))).toEqual([]);
+    expect(files.filter(f => f !== 'mcp/currentRelease.ts' && /macReadCopy['"]/.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 
   it('no reader imports the filesystem, except the listed opt-in folders and key files', () => {

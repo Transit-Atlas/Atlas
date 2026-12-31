@@ -3,7 +3,8 @@ import { SPEED_FILE_SCHEMA, isWeekday, speedStretchKey, summarizeSpeed, type Spe
 import { countedSpells, dropLineEnds } from '../../../shared/liveStuck.js';
 import { SPEED_MINIMUMS, STUCK_TIME, speedMinWeekdays } from '../../../shared/rules/live.js';
 import { LIVE_PERIOD_KEYS } from '../../../shared/rules/periods.js';
-import { writeFileSync, existsSync, mkdirSync } from 'fs';
+import { setAsideByDate, type SetAsideReport } from '../../../shared/liveTripRecord.js';
+import { writeFileSync, existsSync, mkdirSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { TRIP_STOP_STATUS_LABELS, bandForHour, segmentKey } from '../../../shared/segmentDelay.js';
 import { stopGapsRow, type StopGapsRow } from '../../../shared/bunching.js';
@@ -36,7 +37,10 @@ if (STRINGS_DIR) {
 }
 // CIV-5823: also the vehicle on each run and the runs with no timetable trip, for the lasting trip record (scripts/live/live-trip-record.ts); output only.
 if (OBS_OUT) {
-  const inWin = new Set(windowDates);
+  // CIV-7602: a window date is one the route has a rated run on. A day its trips were set aside may have none, so it is added by name.
+  const report = process.env.LIVE_SET_ASIDE_REPORT;
+  const asideOn = report ? [...setAsideByDate(JSON.parse(readFileSync(report, 'utf8')) as SetAsideReport)].filter(([, routes]) => routes.some(r => r.route === ROUTE)).map(([date]) => date) : [];
+  const inWin = new Set([...windowDates, ...asideOn]);
   writeFileSync(OBS_OUT, JSON.stringify({
     schema: 2, agency: AGENCY, route: ROUTE,
     runs: windowRuns.map(r => ({ ...r, tripId: rawTripId_(r.tripId) })),

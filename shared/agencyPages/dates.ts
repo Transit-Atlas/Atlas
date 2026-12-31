@@ -50,7 +50,7 @@ export function noEndDateValidThrough(a: { timetableChangedAt?: string | null; n
   return changed ? `${noEndDateShort(a)}; ${timetableStaleLine(changed).replace(/^The /, 'the ').replace(/\.$/, '')}` : noEndDateShort(a);
 }
 
-export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | 'validThrough' | 'listingEndedOn' | 'timezone' | 'noFeedEnd' | 'noFeedEndRolling' | 'timetableChangedAt'>, releaseDate: string | null, todayYmd: string = agencyTodayYmd(a)): string {
+export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | 'validThrough' | 'listingEndedOn' | 'timezone' | 'noFeedEnd' | 'noFeedEndRolling' | 'timetableChangedAt' | 'mayHaveNewerFile'>, releaseDate: string | null, todayYmd: string = agencyTodayYmd(a)): string {
   const published = shortDate(a.lastRefreshedAt);
   const release = shortDate(releaseDate);
   // CIV-6256: most routes ending on the schedule's own last day is that day said twice.
@@ -65,7 +65,8 @@ export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | '
   const through = shortDate(a.validThrough);
   // The map's rule (isAgencyFeedExpired): ended from the day after the last day, in the agency's own date.
   const datesClause = through && isExpiredFeedExpiry(a.validThrough, todayYmd)
-    ? `This schedule ended on ${through}; the agency hasn’t published a newer one yet.`
+    // CIV-7925: the second half is untrue once our check has seen a newer file, and unknown where it couldn't read the agency's (CIV-7983).
+    ? `This schedule ended on ${through}${a.mayHaveNewerFile ? '' : '; the agency hasn’t published a newer one yet'}.`
     // N112 with a through date, else N25 (CIV-1055): "covers service until" alone would overstate a timetable whose routes mostly stopped.
     : listingEnded && through ? listingEndedPageLine(through, listingEnded, listingEndHasPassed(a.listingEndedOn!, todayYmd))
     : listingEnded ? listingEndedNotice(listingEnded, listingEndHasPassed(a.listingEndedOn!, todayYmd))

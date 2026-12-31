@@ -101,12 +101,28 @@ export function reportLines(rows: readonly ReportRow[]): ReportLine[] {
   ]);
 }
 
+/** A one-off study workflow's item, from its file name: "study-civ5312-ttc.yml" is CIV-5312. */
+export const workflowItem = (file: string): number | null => Number(/\d{3,5}/.exec(file)?.[0]) || null;
+
+/**
+ * Workflows still switched on at GitHub with no file on main (pushed once from a branch or a tag) whose item is closed (CIV-7649:
+ * ten were left on). One whose name has no item number is listed too, since nothing can say it is finished.
+ */
+export function finishedWorkflows(active: readonly string[], onMain: ReadonlySet<string>, open: ReadonlySet<number>): ReportLine[] {
+  return active.filter(f => !onMain.has(f)).flatMap(file => {
+    const item = workflowItem(file);
+    if (item != null && open.has(item)) return [];
+    const why = item == null ? "its name doesn't say which item it's for" : `CIV-${item} is closed`;
+    return [{ key: `workflow ${file}`, text: `still on at GitHub with no file on main, and ${why}. To switch it off: gh workflow disable ${file} -R Transit-Atlas/Atlas` }];
+  });
+}
+
 /** The lines someone has read and cleared: "CIV-5473 f949147bea<tab>why". A line it can't read is an error, or it would clear nothing and say nothing. */
 export function readCleared(text: string): Set<string> {
   const out = new Set<string>();
   text.split('\n').forEach((line, i) => {
     if (!line.trim() || line.startsWith('#')) return;
-    const m = /^(CIV-\d+ (?:[0-9a-f]{10}|note-[0-9a-f]{6}))\t+\S.*$/.exec(line);
+    const m = /^(CIV-\d+ (?:[0-9a-f]{10}|note-[0-9a-f]{6})|workflow \S+)\t+\S.*$/.exec(line);
     if (!m) throw new Error(`Line ${i + 1} of the cleared list isn't "<item> <key>", a tab, then the reason: ${line.slice(0, 80)}`);
     out.add(m[1]);
   });

@@ -112,7 +112,7 @@ describe('lines we write for Ryan (CIV-7004)', () => {
       expect(ryanQuotes(line), line).toEqual(['fold them']);
   });
   it('lets a failed draft on an older record go, but not a record with nothing else on it', () => {
-    const r = passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []);
+    const r = { ...passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []), notTaken: undefined }; // older: from before the second list (CIV-7687)
     const failed = { words: DRAFT, from: 'comment of 2026-12-20', result: 'FAIL' as const, saw: 'one row left' };
     expect(recordProblems({ ...r, quotes: [failed, ...r.quotes] }, 'p1', open)).toEqual([]);
     expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('missing from the check: "fold them"'), expect.stringContaining('not his words')]);
@@ -160,6 +160,9 @@ describe('what counts as visible', () => {
   });
   it('knows which files can change a figure', () => {
     expect(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts', 'shared/__tests__/a.test.ts', 'src/a.tsx', 'scripts/a.ts'].filter(canMoveFigures)).toEqual(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts']);
+    // CIV-7905: the MCP's answers are figures too, but not its tests, fixtures, gate samples or notes.
+    const mcp = ['mcp/tools.ts', 'mcp/atlasData/night.ts', 'workers/atlas-mcp/src/index.ts', 'local-api/liveFiles.ts'];
+    expect([...mcp, 'mcp/store.test.ts', 'mcp/__fixtures__/a.json', 'mcp/gate/calls.json', 'mcp/README.md', 'mcp/run-round.py', 'workers/atlas-site-test/src/index.ts', 'local-api/analytics.ts'].filter(canMoveFigures)).toEqual(mcp);
   });
   it('reads the commit line', () => {
     expect(saysNotVisible('Split the file\n\nVisible: no - moves code only')).toBe('moves code only');
@@ -324,6 +327,23 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     const kept = saved('CIV-5469');
     expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 1, stdout: expect.stringContaining('own lines changed') });
     expect(saved('CIV-5469')).toEqual(kept);
+  });
+  it('names the MCP files that changed after the review, at the carry, in --status and at the merge, through a second carry (CIV-7905)', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5469: card');
+    record(CIV_5469, [{ what: 'no bus list', outcome: { open: 'CIV-9001' } }]);
+    expect(ask('CIV-5469', 'b', '--status').stdout).not.toContain('not reviewed');
+    commitOn('b', 'mcp/tools.ts', 'export const n = 1;\n', 'CIV-5469: an answer');
+    const said = /not reviewed: mcp\/tools\.ts/;
+    expect(ask('CIV-5469', 'b', '--status').stdout).toMatch(said);
+    expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 0, stdout: expect.stringMatching(said) });
+    write('mcp/other.ts', 'export {};\n'); git('add', 'mcp/other.ts'); git('commit', '-qm', 'CIV-2: main moves');
+    git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', 'main'); git('switch', '-q', 'main');
+    const again = ask('--carry', 'CIV-5469', 'b');
+    expect(again).toMatchObject({ status: 0, stdout: expect.stringMatching(said) });
+    expect(again.stdout).not.toContain('mcp/other.ts');
+    const r = merge('b', 'CIV-5469');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toMatch(said);
   });
   // CIV-7310: starting a check again wiped a finished one, and one was started on a branch with nothing on it.
   const start = (...args: string[]) => {

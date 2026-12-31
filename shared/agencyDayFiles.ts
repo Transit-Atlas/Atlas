@@ -15,10 +15,12 @@ export const AGENCY_DAY_FILES_VERSION = 1;
 
 export type AgencyDayPart = DayType | 'shared';
 
-export const agencyDayFileName = (slug: string, part: AgencyDayPart) => `${slug}-day-${part.toLowerCase()}.json`;
+/** What follows the slug in a day file's name, before `.json`. */
+export const agencyDaySuffix = (part: AgencyDayPart) => `-day-${part.toLowerCase()}`;
+export const agencyDayFileName = (slug: string, part: AgencyDayPart) => `${slug}${agencyDaySuffix(part)}.json`;
 
 /** The day-split suffixes (`-day-shared`, `-day-weekday`, and so on), for a reader listing a folder of agency files: they are parts of an agency file, never agencies. */
-export const AGENCY_DAY_SUFFIXES: readonly string[] = (['shared', ...DAY_TYPES] as AgencyDayPart[]).map(part => `-day-${part.toLowerCase()}`);
+export const AGENCY_DAY_SUFFIXES: readonly string[] = (['shared', ...DAY_TYPES] as AgencyDayPart[]).map(agencyDaySuffix);
 
 type Feature = { properties?: Record<string, unknown> | null; [key: string]: unknown };
 type Collection = { features: Feature[]; [key: string]: unknown };

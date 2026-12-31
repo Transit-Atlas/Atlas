@@ -57,3 +57,9 @@ export function representativeIndexByCount(counts: number[]): number {
     return counts.reduce((bestIndex, count, index) =>
         Math.abs(count - medianCount) < Math.abs(counts[bestIndex] - medianCount) ? index : bestIndex, 0);
 }
+
+/** Whether each day's trips (minutes) fall in the same clock hours, so one day's hours speak for them all. False with no days. */
+export function sameTripHours(days: ReadonlyArray<readonly number[]>): boolean {
+    const hours = days.map(times => [...new Set(times.map(t => Math.floor(t / 60)))].sort((a, b) => a - b).join());
+    return hours.length > 0 && hours[0] !== '' && hours.every(h => h === hours[0]);
+}

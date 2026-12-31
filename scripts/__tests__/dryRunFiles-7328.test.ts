@@ -105,6 +105,9 @@ describe('one shared copy of a test rebuild (CIV-7328)', () => {
     const root = folder();
     const [asked, other] = [await sharedRun(root, '1', 3), await sharedRun(root, '2', 1)];
     for (const f of [asked, join(root, '1/.used')]) utimesSync(f, new Date(0), new Date(0)); // unread for years, by today's clock
+    // The script below goes by today's clock, so the other run's last use does too (CIV-7917).
+    const yesterday = new Date(Date.now() - 86_400_000);
+    for (const f of [other, join(root, '2/.used')]) utimesSync(f, yesterday, yesterday);
     const bin = folder();
     writeFileSync(join(bin, 'gh'), "#!/bin/sh\nprintf '9\\trebuild-all-agency-json-1-base\\t100\\ttrue\\n'\n", { mode: 0o755 });
     const r = spawnSync(resolve('node_modules/.bin/tsx'), ['scripts/ops/dry-run-files.ts', '1', '--only=cta'], {

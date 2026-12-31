@@ -145,7 +145,7 @@ ok: true
   }
  ],
  "todaysService": {
-  "first": "during the 5 AM hour",
+  "first": "5:06 AM",
   "last": "1:20 AM (after midnight)",
   "breaks": []
  },

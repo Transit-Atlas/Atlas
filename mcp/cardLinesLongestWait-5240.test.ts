@@ -15,7 +15,7 @@ describe('route_frequency card lines give the longest scheduled wait (CIV-5240)'
     const { cardLinesFor } = await import('./atlasData/cardLines');
     const rows = [row('Leslie Street', 0, { low: 38, typical: 42, high: 51.4, buses: 8 }), row('Napa Valley Drive', 1)];
     const lines = cardLinesFor({ rows } as never, 'midday').flatMap(d => d.lines);
-    expect(lines.find(l => l.label.includes('Leslie'))?.longestWaitMinutes, JSON.stringify(lines)).toBe(51);
+    expect(lines.find(l => l.label.includes('Leslie'))?.longestWaitMinutes, JSON.stringify(lines)).toBe(52); // 51.4, rounded up as the card's own long gap is (CIV-7643; it was 51)
     expect(lines.find(l => l.label.includes('Napa'))?.longestWaitMinutes, JSON.stringify(lines)).toBeUndefined();
   });
 });

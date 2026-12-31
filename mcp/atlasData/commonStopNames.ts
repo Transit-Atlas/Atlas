@@ -24,6 +24,14 @@ export function stopSites<S extends { lat: number; lon: number }>(stops: readonl
 
 /** Kinds of street, which some agencies leave out of a corner's name (Winnipeg's "Eastbound Portage at Main"). */
 const STREET_KINDS = new Set(['street', 'avenue', 'ave', 'av', 'road', 'rd', 'boulevard', 'blvd', 'drive', 'dr', 'lane', 'ln', 'parkway', 'pkwy', 'highway', 'hwy', 'crescent', 'cres', 'way', 'court', 'ct']);
+/** One spelling for each kind, to tell "King Ave" from "King Rd". */
+const KIND_SPELT: Record<string, string> = { avenue: 'ave', av: 'ave', road: 'rd', boulevard: 'blvd', drive: 'dr', lane: 'ln', parkway: 'pkwy', highway: 'hwy', crescent: 'cres', court: 'ct' };
+const kindOf = (word: string | undefined) => (word && STREET_KINDS.has(word) ? KIND_SPELT[word] ?? word : null);
+/** Whether a name holds a street, with the kind typed or none: "King Ave" is never "King Rd". */
+function holdsStreet(text: string, bare: string, typed: string): boolean {
+  const kind = kindOf(typed.split(' ').slice(1).find(w => STREET_KINDS.has(w)));
+  return ` ${text} `.split(` ${bare} `).slice(1).some(after => { const named = kindOf(after.trim().split(' ')[0]); return !kind || !named || named === kind; });
+}
 /** Words people add to a station's name for the place around it ("Harvard Square", "Rideau Centre"). */
 const PLACE_KINDS = new Set(['square', 'sq', 'centre', 'center', 'plaza', 'mall']);
 /** Words left out of a place's initials ("University of ..."). */
@@ -42,7 +50,7 @@ export function commonStopNames<S extends Placed>(stops: readonly S[], place: st
     // A numbered street keeps its kind: without them, Calgary's "4 Ave & 5 St" found 5 Ave at 4 St, another corner.
     const bare = parts.map(p => /^\d/.test(p) ? p : p.split(' ').filter((w, i) => i === 0 || !STREET_KINDS.has(w)).join(' '));
     if (bare.every((p, i) => p === parts[i])) return [];
-    return texts.filter(({ text }) => bare.every(p => ` ${text} `.includes(` ${p} `))).map(x => x.s);
+    return texts.filter(({ text }) => bare.every((p, i) => holdsStreet(text, p, parts[i]))).map(x => x.s);
   }
   const words = (parts[0] ?? '').split(' ').filter(Boolean), last = words[words.length - 1], rest = words.slice(0, -1).join(' ');
   if (rest && PLACE_KINDS.has(last)) {

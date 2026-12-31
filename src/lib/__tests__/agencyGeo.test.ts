@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AgencyFileNotFoundError, clearAgencyGeoCache, fetchAgencyGeo, getCachedAgencyGeo } from '../agencyGeo';
+import { AgencyFileNotFoundError, clearAgencyGeoCache, fetchAgencyGeo, fetchAgencyStopEdges, getCachedAgencyGeo } from '../agencyGeo';
 import { clearDataReleaseCache } from '../dataRelease';
 
 const agency = { slug: 'ttc', name: 'TTC', url: 'https://example.com/ttc.json' };
@@ -44,6 +44,36 @@ afterEach(() => {
   clearDataReleaseCache();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+});
+
+// CIV-7449: a stop card's lines aren't corrected while this is null, so one failed answer must not last the whole visit.
+describe('fetchAgencyStopEdges', () => {
+  const answering = (slug: string, ...answers: Array<{ ok: boolean; status: number; json?: () => Promise<unknown> }>) => {
+    const asked = vi.fn();
+    const site = mockFetch();
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (!String(input).includes(`${slug}-stop-edges`)) return site(input);
+      asked();
+      return answers[Math.min(asked.mock.calls.length, answers.length) - 1];
+    }));
+    return asked;
+  };
+  const file = { version: 1, edges: {}, leaving: {} };
+  it('asks again after a server error, and keeps the file once it is read', async () => {
+    const asked = answering('edges-500', { ok: false, status: 500 }, { ok: true, status: 200, json: async () => file });
+    const read = () => fetchAgencyStopEdges({ slug: 'edges-500' });
+    expect(await read()).toBeNull();
+    expect(await read()).toEqual(file);
+    expect(await read()).toEqual(file);
+    expect(asked).toHaveBeenCalledTimes(2);
+  });
+  it('legitimate: an agency with no file reads as one built before the hours, and is asked for once', async () => {
+    const asked = answering('edges-404', { ok: false, status: 404 });
+    const read = () => fetchAgencyStopEdges({ slug: 'edges-404' });
+    expect(await read()).toEqual({ version: 1, edges: {} });
+    expect(await read()).toEqual({ version: 1, edges: {} });
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('fetchAgencyGeo', () => {

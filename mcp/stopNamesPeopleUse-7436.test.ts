@@ -55,6 +55,14 @@ describe('a name that differs from the timetable\'s by a word (CIV-7436)', () =>
     const stops = [{ name: 'EB 5 AV SW @ 4 ST SW', lat: 51.0485, lon: -114.0718 }];
     expect(commonStopNames(stops, '4 Ave & 5 St')).toEqual([]);
   });
+  it('a corner typed with one kind of street is never another kind', () => {
+    const at = (name: string) => [{ name, lat: 43.6, lon: -79.4 }];
+    expect(commonStopNames(at('King Rd at Main'), 'King Ave at Main St')).toEqual([]);
+    for (const name of ['King Avenue at Main', 'King at Main', 'Main / King Av']) expect(commonStopNames(at(name), 'King Ave at Main St'), name).toHaveLength(1);
+  });
+  it('a name several stops hold still lists them to choose from (Queen)', async () => {
+    expect(await match('ttc', 'Queen')).toEqual(expect.arrayContaining(['Queen St East at Neville Park Blvd', 'Queen St West at Spadina Ave']));
+  });
   it('a loop finds the stops at it, though none is called a loop', async () => {
     expect(await match('ttc', 'Neville Park Loop')).toEqual(['Queen St East at Neville Park Blvd', 'Neville Park Blvd at Queen St East']);
   });
@@ -67,18 +75,58 @@ describe('a name that differs from the timetable\'s by a word (CIV-7436)', () =>
   });
 });
 
+const storeOf = (list: typeof AGENCIES) => memoryStore({ catalog: list.map(({ stops: _, ...a }) => a), files: Object.fromEntries(list.map(a => [a.slug, a.stops.map(([stopName, lat, lon], i) => ({ geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { stopId: `${a.slug}${i}`, stopName, routeIds: [] } }))])) } as never);
 describe('a stop typed with its city, in list_agencies near', () => {
   const near = (place: string) => handlers.list_agencies({ near: place, km: 10 }) as Promise<{ near: string; centredOn: string; note?: string; agencies: string[] }>;
   it.each(['Union Station, Toronto', 'Union Station Toronto', 'union station, Toronto, Ontario'])('"%s" measures from the station, by its own name', async place => {
     const res = await near(place);
-    expect(res.centredOn).toBe('Union Station in Toronto, Ontario');
+    expect(res.centredOn).toBe('the stop Union Station (Toronto Transit Commission)');
+    expect(res.note).toBe("Atlas doesn't record which city a stop is in, so check that this is the one you meant.");
     expect(res.agencies.map(a => a.split(' | ')[0])).toEqual(['Toronto Transit Commission']);
     expect(res.note ?? '').not.toContain('no stop named');
+  });
+  it.each([['Harvard Square, Boston', 'the stop Harvard (Massachusetts Bay Transportation Authority)'], ['Rideau Centre, Ottawa', 'the stop RIDEAU (OC Transpo)']])('a name people use works with its city too: %s', async (place, want) => {
+    expect((await near(place)).centredOn).toBe(want);
+  });
+  it.each([['Hughson, Toronto', 'ttc', 'King St. E. @ Hughson St. N.', 43.2557, -79.8676], ['Downtown, Seattle', 'kingcountymetro', 'Downtown Redmond', 47.6717, -122.1186]] as const)('a stop outside the city typed is never said to be in it: %s', async (place, slug, stop, lat, lon) => {
+    const agency = { ...AGENCIES.find(a => a.slug === slug)!, stops: [[stop, lat, lon]] as Row[] };
+    data.useStore(storeOf([agency]));
+    try {
+      const res = await near(place);
+      expect(res.centredOn).toBe(`the stop ${stop} (${agency.name})`);
+      expect(res.note).toContain("Atlas doesn't record which city a stop is in");
+      expect(res.near).toBe(place);
+    } finally { data.useStore(storeOf(AGENCIES)); }
+  });
+  it('an agency of that city by the name comes before several stops that hold the word (Metro, Seattle)', async () => {
+    const metro = { ...AGENCIES.find(a => a.slug === 'kingcountymetro')!, stops: [['Metro Hall', 47.61, -122.33], ['Metro Base', 47.7, -122.33]] as Row[] };
+    data.useStore(storeOf([metro]));
+    try {
+      expect((await near('Metro, Seattle')).centredOn).toBe("the centre of King County Metro's area");
+      expect(await data.namesStopInCity('Metro, Seattle', ['kingcountymetro'])).toBe(false);
+    } finally { data.useStore(storeOf(AGENCIES)); }
   });
   it('a place that is no stop there measures from the city, and says so', async () => {
     const res = await near('Pike Place, Seattle');
     expect(res.centredOn).toBe('the city of Seattle, Washington');
     expect(res.note).toContain('Atlas found no stop named "Pike Place" in Seattle, Washington, so these distances are from the city: say so.');
+  });
+  it('several places of that name in the city are listed and none is picked, whichever agency has them', async () => {
+    const own = AGENCIES.find(a => a.slug === 'ttc')!, two = [{ ...own, stops: [['Main Street', 43.6891, -79.3016]] as Row[] }, { ...own, slug: 'go', name: 'GO Transit', stops: [['Main Street', 43.75, -79.5]] as Row[] },
+      { ...own, slug: 'mst', name: 'Monterey-Salinas Transit (MST)', region: 'California', cities: ['Monterey, California'], center: [36.6, -121.89] as [number, number], stops: [] as Row[] }];
+    data.useStore(storeOf(two));
+    try {
+      const res = await near('Main Street, Toronto');
+      expect(res.centredOn).toBe('the city of Toronto, Ontario');
+      expect(res.note).toContain('several places named "Main Street" at the agencies serving Toronto, Ontario (Main Street (Toronto Transit Commission); Main Street (GO Transit)), so these distances are from the city: say so and ask which is meant.');
+      expect(await data.stopInCity('Main Street, Toronto')).toBeNull();
+      expect((await handlers.list_agencies({ query: 'Main Street, Toronto', km: 10 }) as { note?: string }).note).toContain('several places named "Main Street"');
+    } finally { data.useStore(storeOf(AGENCIES)); }
+  });
+  it('a stop named just that comes before another agency\'s that only holds the words (Harvard, Boston)', async () => {
+    const mbta = AGENCIES.find(a => a.slug === 'mbta')!, list = [mbta, { ...mbta, slug: 'bat', name: 'Brockton Area Transit', stops: [['Warren Ave and Harvard St', 42.08, -71.02]] as Row[] }];
+    data.useStore(storeOf(list));
+    try { expect((await near('Harvard, Boston')).centredOn).toBe('the stop Harvard (Massachusetts Bay Transportation Authority)'); } finally { data.useStore(storeOf(AGENCIES)); }
   });
   it('a town Atlas doesn\'t know, typed with its province, is not read as a city of that name elsewhere', async () => {
     for (const place of ['Zzztown, Ontario', 'Zzztown Ontario', 'Zzztown, Washington', 'Main, Ontario', 'Main, Ontario, CA']) expect(JSON.stringify(await near(place).catch((e: Error) => e.message)), place).not.toMatch(/the city of|California|District of Columbia/);

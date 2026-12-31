@@ -13,7 +13,9 @@ import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
 import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
-import { findRoute, routeList } from './routes';
+import { findRoute } from './routes';
+import { findRouteOn } from './routeThatDay';
+import { noCurrentScheduleFor } from './noCurrentSchedule';
 import { vehiclesWordForLabels } from '../../shared/modeVehicles';
 import { store } from './state';
 import type { PeriodFigure } from '../../shared/mcpStore';
@@ -227,7 +229,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const olderWay = (s: typeof snaps[number] | undefined) => !!s && snapshotReadOlderWay(s as unknown as { v2?: unknown; olderReading?: unknown });
   if (newestMonth && ((refreshed && refreshed > newestMonth) || olderWay(newest))) {
     try {
-      const today = findRoute(await routeList(agency, day), route.routeShortName);
+      const today = await findRouteOn(agency, route.routeShortName, day);
       if (today) {
         const cells = PERIOD_KEYS.flatMap(k => { const text = todayHistoryCell(today.figures[k]); return text ? [[PERIOD_LABELS[k], text]] : []; });
         const through = agency.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: agency.noFeedEnd, end: agency.lastFeedExpiry }, agencyToday.replace(/-/g, '')) ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
@@ -237,6 +239,8 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       }
     } catch { /* no route data here: History alone */ }
   }
+  // CIV-7489: a route on no day of today's schedule says so, instead of its last schedule standing for now.
+  const noCurrent = current || !newest ? null : await noCurrentScheduleFor(agency, { name: route.routeShortName, longName: route.routeName ?? null }, day, { label: newest.label, month: newestMonth }).catch(() => null);
   const nowOf = historyNow(todayWait, k => valueOf(newest, k));
   const suspect = (s: typeof snaps[number], k: PeriodKey) => (todayWait != null || s !== newest) && isDoubtfulHistoryFigure(valueOf(s, k), nowOf(k));
   // CIV-4791: the two schedules nearest the dates asked, each figure side by side with the change. Dates are the day History
@@ -262,6 +266,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const out = {
     ...(oneDirection ? { oneDirection } : {}),
     route: route.routeShortName, name: route.routeName ?? null,
+    ...(noCurrent ? { noCurrentSchedule: noCurrent.tell } : {}),
     // CIV-6126: ahead of the figures: after them, an assistant had already set 2019 against today (TTC 504).
     ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', '), oneDirection, comparableWithToday(dated, todayIso, held).join(', ')) } : {}),
     schedules: [...snaps.map(s => ({ schedule: current && s === newest && olderWay(s) ? MCP_ANSWER_NOTES.historyOlderRow(s.label) : s.label, ...Object.fromEntries(PERIOD_KEYS.map(k => {
@@ -273,8 +278,8 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
     ...(flagged ? { warning: `${flagged} figure(s) marked doubtful: every 3 minutes or less in an old schedule, on a route that now runs every 30 minutes or more. These are most likely data errors, not real service; don't report them as fact.` } : {}),
   };
   if (!compare) return out;
-  const from = pickSchedule(asks[0], dated, todayIso, held), to = pickSchedule(asks[1], dated, todayIso, held);
+  const from = pickSchedule(asks[0], dated, todayIso, held, noCurrent?.says), to = pickSchedule(asks[1], dated, todayIso, held, noCurrent?.says);
   if (!from || !to) return out;
-  const mode = await routeList(agency, day).then(l => findRoute(l, route.routeShortName)?.mode ?? null).catch(() => null);
+  const mode = await findRouteOn(agency, route.routeShortName, day).then(r => r?.mode ?? null).catch(() => null);
   return { ...out, comparison: compareHistorySides(from, to, vehiclesWordForLabels(mode ? [mode] : [])) };
 }

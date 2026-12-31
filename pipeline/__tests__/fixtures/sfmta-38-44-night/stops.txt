@@ -1,0 +1,214 @@
+stop_id,stop_name,stop_lat,stop_lon
+4725,Fremont St & Market St,37.791645,-122.398151
+4755,Geary Blvd & Park Presidio Blvd,37.780669,-122.472802
+4756,Geary Blvd & Park Presidio Blvd,37.780642,-122.471827
+4757,Geary St & Powell St/Union Square,37.787401,-122.408391
+4758,Geary Blvd & Presidio Ave,37.782536,-122.44669
+4760,Geary Blvd & Scott St,37.783847,-122.437761
+4761,Geary Blvd & Scott St,37.783624,-122.437669
+4762,Geary Blvd & Spruce St,37.781849,-122.453075
+4763,Geary Blvd & Spruce St,37.781599,-122.453258
+4764,Geary Blvd & Stanyan St,37.78126,-122.456434
+4765,Geary Blvd & St Joseph'S Ave,37.782795,-122.442541
+4766,Geary St & Stockton St/Union Square,37.787633,-122.406568
+4767,Geary St & Taylor St,37.786983,-122.411681
+4768,Geary Blvd & Van Ness Ave,37.785745,-122.421575
+4769,Geary Blvd & Webster St/Japantown,37.784641,-122.431021
+4771,Concourse Dr at Acad of Sciences,37.770436,-122.466151
+4772,Tea Garden Dr/DeYoung Museum,37.770534,-122.468925
+4852,Lawton St & 7th Ave,37.758605,-122.464086
+4853,Lawton St & 7th Ave,37.758471,-122.463879
+4854,Lawton St & 9th Ave,37.758524,-122.465804
+4878,Laguna Honda Blvd & Clarendon Ave,37.751119,-122.461346
+5041,Hudson Ave & 3rd St,37.740336,-122.388724
+5044,Hudson Ave & Ingalls St,37.732497,-122.37991
+5045,Hudson Ave & Ingalls St,37.73239,-122.379692
+5050,Hudson Ave & Whitney Young Cir,37.733319,-122.381845
+5051,Hudson Ave & Whitney Young Cir,37.733355,-122.38212
+5107,Ingalls St & Harbor Rd,37.73347,-122.380023
+5108,Ingalls St & Harbor Rd,37.7333,-122.37984
+5232,Keith St & Oakdale Ave,37.732581,-122.386634
+5233,Keith St & Oakdale Ave,37.732367,-122.386611
+5243,Laguna Honda Blvd & Clarendon Ave,37.750709,-122.460922
+5244,Laguna Honda Blvd & Dewey Blvd,37.747229,-122.459076
+5245,Laguna Honda Blvd/opp Forest Hill,37.748327,-122.458836
+5247,Laguna Honda Blvd/Forest Hill Sta,37.748121,-122.45887
+5253,7th Ave & Laguna Honda,37.754893,-122.463678
+5330,Lyell St & Alemany Blvd,37.730641,-122.431331
+5486,Newcomb Ave & Keith St,37.733152,-122.38598
+5487,Newcomb Ave & Keith St,37.733,-122.386049
+5488,Newcomb Ave & La Salle Ave,37.733044,-122.384858
+5489,Newcomb Ave & La Salle Ave,37.733196,-122.385052
+5500,Middle Point Rd & Innes Ave,37.734174,-122.379541
+5501,Middle Point Rd & Acacia Ave,37.737011,-122.379321
+5503,Middle Point Rd & Fairfax Ave,37.735164,-122.379323
+5504,Middle Point Rd & Fair Fax Ave,37.73502,-122.37947
+6393,Silver Ave & Alemany Blvd,37.729794,-122.433256
+6394,Silver Ave & Alemany Blvd,37.729589,-122.433175
+6395,Silver Ave & Augusta St,37.734328,-122.402566
+6396,Silver Ave & Boylston St,37.730913,-122.410839
+6397,Silver Ave & Bay Shore Blvd,37.733052,-122.404365
+6398,Silver Ave & Cambridge St,37.729131,-122.419396
+6399,Silver Ave & Cambridge St,37.729015,-122.419167
+6400,Silver Ave & Charter Oak Ave,37.733275,-122.404297
+6401,Silver Ave & Congdon St,37.728713,-122.425868
+6402,Silver Ave & Congdon St,37.728561,-122.426085
+6404,Silver Ave & Dartmouth St,37.729932,-122.412981
+6405,Silver Ave & Dartmouth St,37.729843,-122.413611
+6406,Silver Ave & Gambier St,37.7289,-122.422569
+6407,Silver Ave & Gambier St,37.728748,-122.422786
+6408,Silver Ave & Holyoke St,37.730967,-122.410197
+6410,Silver Ave & Lisbon St,37.728473,-122.428789
+6411,Silver Ave & Merrill St,37.7315,-122.40885
+6412,Silver Ave & Merrill St,37.731332,-122.408994
+6414,Silver Ave & Mission St,37.728776,-122.431114
+6415,Silver Ave & Mission St,37.72866,-122.431217
+6416,Silver Ave & Palou Ave,37.7371,-122.39663
+6417,Silver Ave & Princeton St,37.729014,-122.416109
+6418,Silver Ave & Princeton St,37.728827,-122.416269
+6419,Silver Ave & Revere Ave,37.736316,-122.398624
+6420,Silver Ave & Revere Ave,37.736361,-122.398888
+6421,Silver Ave & San Bruno Ave,37.73241,-122.405672
+6422,Silver Ave & San Bruno Ave,37.732446,-122.405683
+6424,Silver Ave & Topeka Ave,37.735273,-122.401065
+6425,Starr King Way & Gough St,37.78505,-122.424085
+6509,Still St & Lyell St,37.731823,-122.431509
+6933,Woodside Ave & Balceta Ave,37.746489,-122.456441
+6934,Woodside Ave & Hernandez Ave,37.74638,-122.45535
+6935,Woodside Ave & Hernandez Ave,37.746283,-122.455593
+6937,Woodside Ave & Portola Dr,37.745766,-122.452431
+6939,Woodside Ave & Ulloa St,37.745766,-122.453829
+6940,Woodside Ave & Ulloa St,37.745695,-122.454058
+6982,Whitney Young Cir & Progress St,37.733337,-122.383322
+6983,Whitney Young Cir & Progress St,37.733248,-122.383082
+7077,Evans Ave & Mendell St,37.740905,-122.384564
+3089,Beale St & Mission St,37.791939,-122.396879
+3177,6th Ave & Balboa St,37.777146,-122.463918
+3178,6th Ave & Balboa St,37.776985,-122.46409
+3180,6th Ave & Clement St,37.783053,-122.464377
+3181,6th Ave & Clement St,37.783026,-122.464526
+3184,6th Ave & Geary Blvd,37.780876,-122.464182
+3185,6th Ave & Geary Blvd,37.780768,-122.464354
+3188,1697 7th Ave,37.756597,-122.463741
+3189,1697 7th Ave,37.756767,-122.46357
+3201,8th Ave & Fulton St,37.773639,-122.465808
+3202,8th Ave & Fulton St,37.773478,-122.46598
+3211,9th Ave & Irving St,37.764288,-122.466241
+3213,9th Ave & Irving St,37.763797,-122.46639
+3214,9th Ave & Judah St,37.762093,-122.46608
+3215,9th Ave & Judah St,37.76204,-122.466241
+3216,9th Ave & Kirkham St,37.760407,-122.466149
+3217,9th Ave & Kirkham St,37.760237,-122.465954
+3218,9th Ave & Lawton St,37.758533,-122.466022
+3220,9th Ave & Lincoln Way,37.76585,-122.466345
+3221,9th Ave & Lincoln Way,37.765689,-122.466517
+3551,33rd Ave & Anza St,37.777861,-122.493249
+3554,33rd Ave & Balboa St,37.775997,-122.493133
+3560,33rd Ave & Geary Blvd,37.779566,-122.493376
+3566,42nd Ave & Clement St,37.781087,-122.502994
+3567,43rd Ave & Clement St,37.781007,-122.504232
+3568,43rd Ave & Point Lobos Ave,37.779784,-122.504139
+3608,48th Ave & Point Lobos Ave,37.779023,-122.509411
+3694,Bosworth St & Elk St,37.734871,-122.44007
+3695,Bosworth St & Diamond St,37.733595,-122.434011
+3696,Bosworth St & Diamond St,37.733488,-122.43408
+3697,Bosworth St & Elk St,37.735005,-122.440093
+3698,Bosworth St & Lippard Ave,37.733925,-122.435706
+3699,Bosworth St & Lippard Ave,37.733827,-122.43597
+4255,Geary Blvd & 3rd Ave,37.781179,-122.461305
+4256,Geary Blvd & 3rd Ave,37.781045,-122.461156
+4257,Geary Blvd & 6th Ave,37.78109,-122.464492
+4258,Geary Blvd & 6th Ave,37.781,-122.464125
+4259,Geary Blvd & 9th Ave,37.780982,-122.467644
+4260,Geary Blvd & 9th Ave,37.780777,-122.467323
+4263,Geary Blvd & 17th Ave,37.780597,-122.476045
+4264,Geary Blvd & 17th Ave,37.780463,-122.475977
+4265,Geary Blvd & 20th Ave,37.780355,-122.479599
+4266,Geary Blvd & 20th Ave,37.780319,-122.479232
+4267,Geary Blvd & 22nd Ave,37.780247,-122.481754
+4268,Geary Blvd & 23rd Ave,37.780167,-122.48243
+4269,Geary Blvd & 25th Ave,37.78022,-122.48461
+4270,Geary Blvd & 25th Ave,37.780077,-122.484562
+4271,Geary Blvd & 28th Ave,37.780005,-122.487806
+4272,Geary Blvd & 28th Ave,37.779862,-122.488046
+4273,Geary Blvd & 30th Ave,37.779959,-122.489972
+4274,Geary Blvd & 30th Ave,37.779727,-122.49019
+4275,Geary Blvd & 32nd Ave,37.779629,-122.491714
+4278,Geary Blvd & 33rd Ave,37.779798,-122.493445
+4279,Geary Blvd & 33rd Ave,37.779574,-122.493399
+4280,Geary Blvd & 36th Ave,37.779671,-122.496402
+4281,Geary Blvd & 36th Ave,37.779439,-122.49662
+4282,Geary Blvd & 39th Ave,37.779473,-122.500677
+4283,Geary Blvd & 39th Ave,37.779286,-122.499829
+4285,Geary Blvd & 42nd Ave,37.779151,-122.502775
+4286,Geary Blvd & 45th Ave,37.779043,-122.506259
+4288,Geary Blvd & Arguello Blvd,37.781153,-122.458692
+4289,Geary Blvd & Baker St,37.782973,-122.442965
+4290,Geary Blvd & Collins St,37.782242,-122.449992
+4291,Geary Blvd & Collins St,37.782028,-122.449911
+4292,Geary Blvd & Commonwealth St,37.781528,-122.455677
+4293,Geary Blvd & Divisadero St,37.783428,-122.439366
+4294,Geary Blvd & Divisadero St,37.783178,-122.439572
+4295,Geary Blvd & Fillmore St,37.784391,-122.43305
+4298,Geary Blvd & Gough St,37.785434,-122.425082
+4300,Geary St & Jones St,37.786769,-122.413332
+4301,Geary St & Kearny St,37.787997,-122.403656
+4302,Geary St & Larkin St,37.786137,-122.41825
+4303,Geary St & Leavenworth St,37.786556,-122.414971
+4304,Geary Blvd & Laguna St/Japantown,37.785033,-122.427811
+4305,Geary Blvd & Laguna St/Japantown,37.784854,-122.428155
+4547,Evans Ave & 3rd St,37.742628,-122.387862
+4550,Evans Ave & Keith St,37.73877,-122.380797
+4551,Evans Ave & Keith St,37.738761,-122.381084
+4552,Evans Ave & Middle Point Rd,37.737672,-122.379252
+4553,Evans Ave & Mendell St,37.740699,-122.384507
+4558,Evans Ave & USPO,37.740003,-122.382973
+4564,Evans Ave Opposite US Post Office,37.739717,-122.382813
+5511,V.A. Hospital,37.781827,-122.504106
+5638,Market St & 1st St,37.790485,-122.399723
+5641,Market St & 3rd St,37.787667,-122.403359
+5684,Market St & Montgomery St,37.78849,-122.40248
+5689,Market St & Sansome St,37.790013,-122.400491
+5810,O'Farrell St & Grant Ave,37.786642,-122.405629
+5813,O'Farrell St & Larkin St,37.785138,-122.4177
+5814,O'Farrell St & Leavenworth St,37.785538,-122.414445
+5817,O'Farrell St & Powell St/Union Square,37.786322,-122.40814
+5818,O'Farrell St & Van Ness Ave,37.784657,-122.421415
+5829,O'Shaughnessy Blvd - SF School of the Arts,37.744481,-122.450678
+5830,O'Shaughnessy Blvd & Del Vale Ave,37.741385,-122.446027
+5831,O'Shaughnessy Blvd & Del Vale Ave,37.741082,-122.44597
+5832,O'Shaughnessy Blvd & Malta Dr,37.736611,-122.443301
+5833,O'Shaughnessy Blvd & Malta Dr,37.736478,-122.443782
+5834,O'Shaughnessy Blvd & Portola Dr,37.744999,-122.451308
+5863,Palou Ave & 3rd St,37.734019,-122.390825
+5864,Palou Ave & 3rd St,37.73385,-122.390859
+5873,Palou Ave & Keith St,37.732055,-122.387367
+5874,Palou Ave & Keith St,37.731849,-122.38731
+5875,Palou Ave & Lane St,37.732921,-122.38889
+5876,Palou Ave & Lane St,37.732912,-122.389176
+5877,Palou Ave & Newhall St,37.735029,-122.39292
+5878,Palou Ave & Newhall St,37.735028,-122.392657
+5879,Palou Ave & Phelps St,37.7361,-122.394535
+5880,Palou Ave & Phelps St,37.7361,-122.39481
+5881,Palou Ave & Quint St,37.737163,-122.396367
+6109,Point Lobos Ave & 42nd Ave,37.779651,-122.502855
+6111,Point Lobos Ave & 44th Ave,37.779837,-122.50501
+6129,Point Lobos Ave & 46th Ave,37.780041,-122.50744
+6212,Rousseau St & Cayuga Ave,37.731399,-122.429647
+7187,Middle Point Rd & Memory Lane,37.734388,-122.379358
+7288,Silver Ave & Santa Fe Ave,37.734773,-122.401592
+7301,O'Farrell St & Taylor St,37.78585,-122.41198
+7428,Newhall St & Fairfax Ave,37.741406,-122.387153
+7431,Silver Ave & Lisbon St,37.728606,-122.428571
+7538,Cabrillo St & 7th Ave,37.775379,-122.464834
+7539,Cabrillo St & 7th Ave,37.775263,-122.465006
+7719,Middle Point & Acacia,37.737074,-122.379516
+7836,30th Ave & Geary Blvd,37.780771,-122.490064
+7837,32ND AVE & ANZA St,37.777737,-122.491999
+7838,Girard ST & Burrows ST,37.727994,-122.404941
+7839,Arguello Blvd & Geary Blvd,37.781867,-122.458806
+7844,California St & 6th Ave,37.785007,-122.464275
+7854,Geary Blvd & Arguello Blvd,37.781313,-122.458955
+7916,Transit Center Bay D,37.789975,-122.395206
+7953,Geary Blvd & Masonic St,37.782197,-122.447034
+7954,Geary Blvd & Fillmore St/Japantown,37.784382,-122.432052

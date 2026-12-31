@@ -55,16 +55,17 @@ export function modeTabCollapsed(enabled: boolean, nonMapViewActive: boolean, se
 /**
  * Below this width the top bar has no room for the mode tabs' text beside a full-width search bar
  * and the filters (measured with History "22+" and Compare showing, Live off; rescan if a tab is added).
+ * In rem, so it grows with the browser's text size, as the buttons do (CIV-7578): 1087px at the usual 16px.
  */
-export const NARROW_TOP_BAR_QUERY = '(max-width: 1087px)';
+export const NARROW_TOP_BAR_QUERY = '(max-width: 67.9375rem)';
 
 /**
  * Below this width even the selected tab and the Compare "Both maps" label fold to their icon or
  * badge, so the search bar keeps at least 128px (the width its "Find routes…" hint needs) down to
  * 640px, the tablet lower bound. Measured with History "22+" and Compare showing, Live off; rescan
- * if a tab or top-bar chip is added (#1020).
+ * if a tab or top-bar chip is added (#1020). In rem as above: 815px.
  */
-export const COMPACT_TOP_BAR_QUERY = '(max-width: 815px)';
+export const COMPACT_TOP_BAR_QUERY = '(max-width: 50.9375rem)';
 
 const ModeTabsContext = React.createContext(false);
 

@@ -137,14 +137,30 @@ function stopHeadwayAt(p: ShapeProperties, period: TimePeriod, stopId: string): 
 }
 
 /**
+ * CIV-7670: CTA's Pink Line is written as one trip out and back, so both platforms of a station sit at one place on it. On
+ * weekday evenings 12 toward the Loop and 10 toward 54th/Cermak drew the 10-minute filter's line as dashes. Here the slower one is read for both,
+ * as the slower direction is for a route of two, and the line is drawn as it was.
+ * By name for good (CIV-7715): elsewhere two stops at one place are mostly a platform and its own station, where the slower one hides good service.
+ */
+const SLOWER_PLATFORM_READ: ReadonlySet<string> = new Set(['cta::Pink']);
+
+function slowerAtStation(p: ShapeProperties, values: Array<number | null>): Array<number | null> {
+  const at = p.stopPositions;
+  if (!at || at.length !== values.length || !SLOWER_PLATFORM_READ.has(`${p.agencySlug}::${p.routeId}`)) return values;
+  const slowest = new Map<number, number>();
+  values.forEach((v, i) => { if (v != null) slowest.set(at[i], Math.max(v, slowest.get(at[i]) ?? v)); });
+  return values.map((v, i) => (v == null ? v : slowest.get(at[i])!));
+}
+
+/**
  * Per-stop values along a line for the partial-segment pass. A drop-off-only stop with no value
  * (CIV-1071: its times are arrivals, not departures) takes the worse of its nearest valued
  * neighbours, as sectionRuns grades it (#879), so it neither breaks a stretch nor cuts a passing
  * line short of its terminal. Any other stop without a value still breaks the run.
  */
-function lineStopHeadways(p: ShapeProperties, period: TimePeriod, read: (stopId: string, own: number | null) => number | null): Array<number | null> {
+function lineStopHeadways(p: ShapeProperties, period: TimePeriod, read: (stopId: string, own: number | null) => number | null, atStation = slowerAtStation): Array<number | null> {
   const stopOrder = p.stopOrder ?? [];
-  const values = stopOrder.map(stopId => read(stopId, stopHeadwayAt(p, period, stopId)));
+  const values = atStation(p, stopOrder.map(stopId => read(stopId, stopHeadwayAt(p, period, stopId))));
   const dropOffOnly = new Set(p.dropOffOnlyStops ?? []);
   if (dropOffOnly.size === 0) return values;
   return values.map((v, i) => {
@@ -714,8 +730,8 @@ export function computeFrequencySegmentOverlay(
       const lineValues = lineStopHeadways(p, period, read.drawn);
       const rangesOf = (values: Array<number | null>) => findQualifyingStopRanges(stopOrder.map((_, i) => String(i)), i => values[Number(i)], maxHeadway);
       // No on-shape stop data supports a qualifying stretch: leave the line as is, don't guess. Asked of the stops' own values, so
-      // a few range stops reading their part's figure never cut a line that was drawn whole (TransLink 320, Sunday evening).
-      if (rangesOf(lineStopHeadways(p, period, (_, own) => own)).length === 0) continue;
+      // a few range stops reading their part's figure never cut a line that was drawn whole (TransLink 320, Sunday evening), nor a slower platform.
+      if (rangesOf(lineStopHeadways(p, period, (_, own) => own, (_, own) => own)).length === 0) continue;
       const ranges = rangesOf(lineValues);
       const fullyQualifies = ranges.length === 1 && ranges[0][0] === 0 && ranges[0][1] === stopOrder.length - 1;
       const coords = f.geometry.coordinates;

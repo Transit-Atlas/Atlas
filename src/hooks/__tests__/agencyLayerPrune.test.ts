@@ -65,4 +65,17 @@ describe('pruneAgencyLayers', () => {
     expect(result!.layers['pinned-far']).toBeDefined();
     expect(result!.layers['near']).toBeDefined();
   });
+
+  it('keeps the agencies in view when a search holds more than the cap (CIV-7896, CIV-7909)', () => {
+    const found = Array.from({ length: 6 }, (_, i) => agency(`king${i}`, 30 + i, -100));
+    const agencies = [agency('ttc', 43, -79), agency('go', 43.05, -79), agency('far', 48, -90), ...found];
+    const result = pruneAgencyLayers(layers(...agencies.map(a => a.slug)), agencies, { s: 42.9, w: -79.2, n: 43.2, e: -78.8 }, new Set(found.map(a => a.slug)), 5);
+    expect(result!.dropped).toEqual(['far']);
+  });
+
+  it('still caps the agencies in view themselves, farthest first', () => {
+    const agencies = Array.from({ length: 8 }, (_, i) => agency(`v${i}`, 43 + i * 0.01, -79));
+    const result = pruneAgencyLayers(layers(...agencies.map(a => a.slug)), agencies, { s: 42.9, w: -79.1, n: 43.1, e: -78.9 }, new Set(['v7']), 5);
+    expect(result!.dropped).toEqual(['v6', 'v5']);
+  });
 });

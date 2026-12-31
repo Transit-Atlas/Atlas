@@ -16,6 +16,8 @@ export interface RefreshAgencyResult {
   refused?: boolean;
   /** #1251: every source was rejected (failed, empty or invalid); the run summary names these loudly. */
   noUsableSource?: string;
+  /** CIV-8073: the download failed for `reason`, and the saved file the live map was made from was used. */
+  savedCopy?: { reason: string; ended: boolean; expiry: string | null };
   hiddenRoutes?: HiddenRouteRecord[];
 }
 
@@ -37,6 +39,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   mdbFeedUrl?: string | null;
   /** CIV-1485: the History sidecar keeps route_desc for routes with no long name (historyRefreshSidecar). */
   historyNameFromDesc?: boolean;
+  /** CIV-7517: a route another agency's file holds too -> the agency it is normally shown under (pipeline/shownOnce.ts). */
+  shownUnder?: Record<string, string>;
   /** CIV-5447: History keeps the routes excludeRouteShortNames leaves off the map (historyFeedConfig). */
   historyKeepsExcludedRoutes?: boolean;
   /** CIV-5448: single History figures the build leaves out (pipeline/historyHiddenFigures.ts). */

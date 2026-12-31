@@ -1,3 +1,4 @@
+import { routeByNickname } from '../../shared/routeNicknames';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { routeName as mapRouteName } from '../routeName';
 import { readsFullRouteFirst, rowFullFirsts, type RowFirsts } from '../../shared/timetable';
@@ -19,13 +20,17 @@ import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
 import type { WithBoardings } from '../../shared/routeReadingFields';
+import { publishedRouteNumber } from '../../shared/publishedRouteNumber';
 import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
 import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
+import type { LastBuses } from './cardLines';
+import { figureMeets, partMeets } from './listWaits';
 import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shorterTripsOf, shownMeets, startsOrEndsPartway } from './figures';
-import { allNightService, isNightRoute, nightGradeOf, runsThroughNight } from './night';
+import { allNightService, isNightRoute, nightGradeOf, nightOnPartOfRoute, runsThroughNight } from './night';
+import { withJoinedRouteIds } from './joinedRouteIds';
 import { daySummaries, loaded, store, summaries } from './state';
 
 type Feature = McpFeature;
@@ -33,10 +38,13 @@ type CatalogAgency = McpAgency;
 
 /**
  * #1911: an agency some of whose routes are in other agencies' schedule files here, not its own. Sound Transit's own file
- * holds Link and Sounder; its ST Express buses are in King County Metro's, Pierce Transit's and Community Transit's.
+ * holds Link and Sounder; its ST Express buses are in King County Metro's, Pierce Transit's and Community Transit's. CIV-7489: `routes` null
+ * is only a few routes (the First Hill and South Lake Union streetcars, the Q58), so it's said only of one a host has.
  */
-export const ROUTES_IN_OTHER_FILES: ReadonlyArray<{ slug: string; routes: string; hosts: readonly string[] }> = [
+export const ROUTES_IN_OTHER_FILES: ReadonlyArray<{ slug: string; routes: string | null; hosts: readonly string[] }> = [
   { slug: 'soundtransit', routes: 'ST Express buses', hosts: ['kingcountymetro', 'piercetransit', 'communitytransit'] },
+  { slug: 'kingcountymetro', routes: null, hosts: ['seattle-streetcar'] },
+  { slug: 'nyct-bus-brooklyn', routes: null, hosts: ['nyct-bus-queens'] },
 ];
 
 /**
@@ -46,16 +54,16 @@ export const ROUTES_IN_OTHER_FILES: ReadonlyArray<{ slug: string; routes: string
  */
 export async function routeInOtherFileNote(agency: CatalogAgency, route: string, day: DayType): Promise<string | null> {
   const entry = ROUTES_IN_OTHER_FILES.find(x => x.slug === agency.slug);
-  const q = route.trim().toLowerCase();
-  if (!entry || !q) return null;
-  const list = await availableAgencies();
+  const q = route.trim().toLowerCase(), list = entry && q ? await availableAgencies() : null;
+  if (!entry || !list) return null;
   const hosts = entry.hosts.map(slug => list.find(a => a.slug === slug)).filter((a): a is CatalogAgency => !!a);
   if (!hosts.length) return null;
   const having: CatalogAgency[] = [];
   for (const h of hosts) if ((await routeList(h, day)).some(r => [r.shortName, r.name].some(n => n.toLowerCase() === q))) having.push(h);
-  const where = `${agency.name}'s ${entry.routes} are in other agencies' schedule files here: ${joinList(hosts.map(h => h.name))}.`;
-  if (!having.length) return `${agency.name} has no route matching "${route}" on ${day} in its own file. ${where} None of them has a route "${route}" on ${day} either.`;
-  return `${agency.name}'s own file has no route "${route}" on ${day}. ${where} ${joinList(having.map(h => h.name))} ${having.length > 1 ? 'have' : 'has'} a route "${route}": if it's the one meant, call again with that agency.`;
+  if (!having.length && !entry.routes) return null;
+  const where = !entry.routes ? '' : ` ${agency.name}'s ${entry.routes} are in other agencies' schedule files here: ${joinList(hosts.map(h => h.name))}.`;
+  if (!having.length) return `${agency.name} has no route matching "${route}" on ${day} in its own file.${where} None of them has a route "${route}" on ${day} either.`;
+  return `${agency.name}'s own file has no route "${route}" on ${day}.${where} ${joinList(having.map(h => h.name))} ${having.length > 1 ? 'have' : 'has'} a route "${route}": if it's the one meant, call again with that agency.`;
 }
 
 /**
@@ -124,16 +132,20 @@ export async function routesOn(agency: CatalogAgency, day: DayType): Promise<Rou
   return [...byKey.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
 }
 
-export function summarize(r: RouteRows, slug: string): RouteSummary {
+/** Each id a route's rows carry, once. */
+export const rowRouteIds = (r: Pick<RouteRows, 'rows'>): string[] => [...new Set(r.rows.map(row => String(row.routeId)))];
+
+export function summarize(r: RouteRows, slug: string, buses?: LastBuses): RouteSummary {
   const runs = routeRuns(r.rows as never, undefined);
   return {
     key: r.key, name: r.name, shortName: r.shortName, longName: r.longName, mode: r.mode,
-    routeIds: [...new Set(r.rows.map(row => String(row.routeId)))],
-    figures: Object.fromEntries(PERIOD_KEYS.map(k => [k, listFigure(r, k)])) as Record<PeriodKey, PeriodFigure>,
+    routeIds: rowRouteIds(r),
+    figures: Object.fromEntries(PERIOD_KEYS.map(k => [k, listFigure(r, k, buses)])) as Record<PeriodKey, PeriodFigure>,
     span: serviceSpan(r),
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,
 
     night: nightGradeOf(r.rows),
+    ...(nightOnPartOfRoute(r.rows) ? { nightPartOfRoute: true as const } : {}),
     ...(readsFullRouteFirst(slug, r.rows.map(row => String(row.routeId))) ? hourOnlyFullFirsts(r, runs) : {}),
     ...laterDirectionFirsts(r, runs),
     rowFirsts: rowFirstsOf(r, runs),
@@ -181,7 +193,7 @@ export async function routeList(agency: CatalogAgency, day: DayType): Promise<Ro
     const ready = await summaries.get(id)!;
     if (ready) return ready;
   }
-  if (!daySummaries.has(id)) daySummaries.set(id, (await routesOn(agency, day)).map(r => summarize(r, agency.slug)));
+  if (!daySummaries.has(id)) daySummaries.set(id, withJoinedRouteIds((await routesOn(agency, day)).map(r => summarize(r, agency.slug)), await store.timetableIndex?.(agency.slug), day));
   return daySummaries.get(id)!;
 }
 
@@ -222,6 +234,19 @@ export function exactRouteMatches<R extends Pick<RouteRows, 'shortName' | 'name'
   return routes.filter(r => [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(n => n === q || (!!n && withoutLine(n) === withoutLine(q))));
 }
 
+/**
+ * CIV-5279: the routes whose names all begin with the words typed, where none is exactly that name (the MBTA's "Green Line" is its
+ * B, C, D and E), so a tool asks which is meant and never answers for the first. "Blue" is lines called Blue before a Blue Island
+ * bus, as findRoute reads it. Empty for a number, an id's few letters, or a name only one route begins with.
+ */
+export function routesBeginning<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(routes: readonly R[], query: string): R[] {
+  const q = nameWords(query).join(' ');
+  if (q.length < 3 || /\d/.test(q)) return [];
+  const begin = (words: string) => routes.filter(r => [r.shortName, r.name, r.longName ?? ''].some(n => `${nameWords(n).join(' ')} `.startsWith(`${words} `)));
+  const lines = begin(`${q} line`), all = lines.length ? lines : begin(q);
+  return all.length > 1 ? all : [];
+}
+
 /** A route name without a leading or trailing word "Line" ("finch west line" and "line finch west" are "finch west"). */
 function withoutLine(name: string): string {
   return name.trim().replace(/\s+line$/, '').replace(/^line\s+/, '');
@@ -242,7 +267,7 @@ export function letterVariants<R extends Pick<RouteRows, 'shortName' | 'name'>>(
  * on any day. Only an exact name settles which of several agencies was meant; findRoute's looser search does not.
  */
 export async function runsRouteNamed(agency: CatalogAgency, route: string): Promise<boolean> {
-  const q = route.trim().toLowerCase();
+  const q = (routeByNickname(agency.slug, route) ?? route).trim().toLowerCase();
   if (!q) return false;
   for (const day of DAY_TYPES) {
     const list = await routeList(agency, day).catch(() => []);
@@ -290,7 +315,11 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
     // Atlas-Internal#1657 (CIV-5384): a number typed never picks a longer number that starts with it. OC Transpo "13" on
     // Sunday (13 runs weekdays only) answered with 138's figures, "3" with 30, "15" with 153. A letter after the number
     // still matches ("13" can be "13A"); with none, the answer says no route matched and when it runs.
-    .filter(x => !longerNumber(x.r.shortName, query))
+    // CIV-7896: a digit inside the number a name starts with ("1" in "Route 7-1", Beaumont) is no route's number either.
+    .filter(x => x.rank <= ROUTE_TEXT_STARTS_MAX || x.r.shortName || q.length > 1)
+    .filter(x => !longerNumber(publishedRouteNumber({ route_short_name: x.r.shortName, route_long_name: x.r.longName }), query))
+    // CIV-7896: digits that only start a word of a name ("89er South", Tri-Valley) come after a name that gives them whole ("80/89 City Route").
+    .map(x => ({ ...x, rank: x.rank > 0 && !x.r.shortName && whole(x.r) ? ROUTE_TEXT_MATCH_MAX : x.rank }))
     .sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
   return ranked[0]?.r ?? afterLinePrefix(routes, query);
 }
@@ -325,10 +354,10 @@ function afterLinePrefix<R extends Pick<RouteRows, 'shortName' | 'name' | 'longN
 }
 
 /** #1816: a word that is all digits, without its leading zeros ("02" is "2"); any other word as it is. */
-const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
+export const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
 
 /** Words people put around a route's number or name ("the 504 streetcar", "Route 29"), which name no other route. */
-const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
+export const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
 
 /** #1580: the system names typed in front of a line that afterLinePrefix drops ("SkyTrain Expo Line", "O-Train Line 1"), as words. */
 const SYSTEM_PREFIXES: ReadonlyArray<readonly string[]> = [['skytrain'], ['ctrain'], ['o', 'train'], ['metro', 'rail'], ['link']];
@@ -546,14 +575,16 @@ export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKe
   const figures = all.map(r => ({ route: r.name, longName: r.longName, mode: r.mode, ...r.figures[period] }));
   const running = figures.filter(hasPeriodWait);
   // CIV-5196 (#1538): a route meeting the bar is one of the routes running (the share's base), so a share never passes 100%.
-  const meeting = running.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
+  // CIV-7718: one whose trips run within the bar for only part of the period (Pace 855, 6:12 to 7:15 AM) meets it for that part.
+  const partly = running.filter(f => figurePasses(f, every) && !figureMeets(f, every) && partMeets(f, every));
+  const meeting = running.filter(f => figurePasses(f, every) && !partly.includes(f)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);
   // Atlas-Internal#2077: TTC 989's evening has no wait on the map but its words give one ("every 16 min until 7:38 PM"): where
   // that meets the bar it runs so for part of the period, and is never "no regular frequency" too.
-  const partWithoutWait = figures.filter(f => hasSomeTripsOnly(f) && shownMeets(f.shown, every));
-  const partOfPeriod = [...running.filter(f => !figurePasses(f, every) && !leftOutByRule(f, every) && shownMeets(f.shown, every) && startsOrEndsPartway(f)), ...partWithoutWait];
+  const partWithoutWait = figures.filter(f => hasSomeTripsOnly(f) && (partMeets(f, every) ?? shownMeets(f.shown, every)));
+  const partOfPeriod = [...partly, ...running.filter(f => !figurePasses(f, every) && !leftOutByRule(f, every) && (partMeets(f, every) ?? (shownMeets(f.shown, every) && startsOrEndsPartway(f)))), ...partWithoutWait];
   // Atlas-Internal#2088: Kingston 6 (every 61 against a bar of 60) was counted as running and in no list.
   const slower = running.filter(f => !meeting.includes(f) && !leftOutByRule(f, every) && !partOfPeriod.includes(f)).sort((a, b) => (a.waitMinutes as number) - (b.waitMinutes as number));
   return { routesOnDay: all.length, routesRunningInPeriod: running.length, slower, someTripsOnly: figures.filter(f => hasSomeTripsOnly(f) && !partWithoutWait.includes(f)).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)),
@@ -610,15 +641,18 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
   /** CIV-5419: the periods the span only partly covers, and a route's departures per direction (null where none can be read). */
   partial: { periods: readonly PeriodKey[]; readingsOf: (r: RouteSummary) => Promise<readonly DirectionTimes[] | null> } = { periods: [], readingsOf: async () => null },
   /** Atlas-Internal#2158: a route's schedule in a part of the day by direction, as route_frequency gives it; asked only where the filter leaves the route out. */
-  scheduleOf: (r: RouteSummary) => Promise<(k: PeriodKey) => string | null> = async () => () => null) {
+  scheduleOf: (r: RouteSummary) => Promise<(k: PeriodKey) => string | null> = async () => () => null,
+  /** CIV-7471: a route's first and last waits in the clock span, each direction on its trips over the whole route, in words; null where the timetable can't say. */
+  eachWay: (r: RouteSummary, together: readonly ('open' | 'close')[]) => Promise<{ misses: string[]; mainPart: string[] } | null> = async () => null) {
   const open = span?.start ?? Math.min(...periods.map(k => PERIOD_MINUTES[k].start));
   const close = span?.end ?? Math.max(...periods.map(k => PERIOD_MINUTES[k].end));
   const list = await routeList(agency, day);
   const rows = [];
   const notRunning: string[] = [];
   // CIV-4813: first and last waits the map's filter doesn't already count: a frequency it doesn't grade, or a cut part of a period.
-  const edgesToRead = edgeWaitBit(every) == null || (span != null && (span.start < Math.min(...periods.map(k => PERIOD_MINUTES[k].start)) || span.end > Math.max(...periods.map(k => PERIOD_MINUTES[k].end))));
-  let edgesUnread = 0;
+  // CIV-7471: at a clock span's ends it reads the whole route where the map reads one stop along it, so every clock span is read.
+  const edgesToRead = edgeWaitBit(every) == null || span != null;
+  let edgesUnread = 0, edgesPooled = 0;
   const partialUnread: string[] = [];
   const someTripsOnly: string[] = [];
   for (const r of list) {
@@ -641,14 +675,19 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     const why: string[] = [];
     const leftOut = figs.some(({ f }) => leftOutByRule(f, every)) ? await scheduleOf(r) : null;
     const tested = figs.map(({ k, f }) => {
-      const meets = figurePasses(f, every) && shownMeets(f.shown, every);
+      const meets = figurePasses(f, every) && figureMeets(f, every);
       if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every), periodForAnswer(f).filter?.keptAt ?? null, leftOut?.(k) ?? null));
       return { period: f.period, hours: formatPeriodRange(k), waitMinutes: f.waitMinutes, shown: f.shown, meets };
     });
+    let mainPart: string[] = [];
     if (edgesToRead) {
       const starts = await startsOf(r);
+      const together = standardEdgeMisses(starts ?? [], periods, every, span), atSpanEnd = (m: (typeof together)[number]) => (m.side === 'open' ? m.window.start === open : m.window.end === close);
+      const ways = span ? await eachWay(r, together.filter(atSpanEnd).map(m => m.side)) : null;
+      if (ways) { why.push(...ways.misses); mainPart = ways.mainPart; }
       if (!starts?.length) edgesUnread++;
-      else for (const m of standardEdgeMisses(starts, periods, every, span)) why.push(N.routeStandardsEdgeMiss(m, every, periodOfWindow(m.window, span)));
+      else if (span && !ways) edgesPooled++;
+      for (const m of together) if (!ways || !atSpanEnd(m)) why.push(N.routeStandardsEdgeMiss(m, every, periodOfWindow(m.window, span)));
     }
     // CIV-5419: the covered hours of a partly covered period, each direction against the same standard.
     if (span && partial.periods.length) {
@@ -657,24 +696,24 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
       else for (const m of partialPeriodMisses(readings, partial.periods, span, every, day, r.mode)) why.push(N.routeStandardsPartMiss(m, every, periodWithHours(m.period)));
     }
     rows.push({
-      route: r.name, name: mapRouteName(agency, r.name, r.longName), mode: r.mode, result: why.length ? 'fail' as const : 'pass' as const,
-      ...(why.length ? { why } : {}), periods: tested, first: firstText, last: lastText, ...shorterTripsOf(sp),
+      route: r.name, name: mapRouteName(agency, r.name, r.longName), mode: r.mode, result: why.length ? 'fail' as const : mainPart.length ? 'mainPart' as const : 'pass' as const,
+      ...(why.length ? { why } : mainPart.length ? { mainPartOnly: mainPart } : {}), periods: tested, first: firstText, last: lastText, ...shorterTripsOf(sp),
       ...(startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}),
     });
   }
   rows.sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
-  return { routesOnDay: list.length, rows, notRunning, someTripsOnly, open, close, edgesRead: edgesToRead, edgesUnread, partialUnread };
+  return { routesOnDay: list.length, rows, notRunning, someTripsOnly, open, close, edgesRead: edgesToRead, edgesUnread, edgesPooled, partialUnread };
 }
 
 /**
  * #1511: a failing route's row trimmed to what an answer needs: the route, its name, why it fails (the figures
  * of the periods it misses), its first and last trip and the span flags. A passing route is its name alone, in the answer.
  */
-export function failingStandardRow(r: { route: string; name: string; why?: string[]; periods?: ReadonlyArray<{ period: string; shown: string }>; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
+export function failingStandardRow(r: { route: string; name: string; why?: string[]; mainPartOnly?: string[]; periods?: ReadonlyArray<{ period: string; shown: string }>; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
   // Atlas-Internal#1749 (CIV-5939): each tested period's figure, as route_frequency shows it, in periodsTested's order (a list, to
   // keep a big agency's answer under #1511's size bar), so a per-route table needs no other call.
   const figures = r.periods?.length ? { figures: r.periods.map(t => t.shown) } : {};
-  return { route: r.route, name: r.name, ...figures, ...(r.why?.length ? { why: r.why } : {}), first: r.first, last: r.last, ...shorterTripsOf(r), ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
+  return { route: r.route, name: r.name, ...figures, ...(r.why?.length ? { why: r.why } : {}), ...(r.mainPartOnly?.length ? { mainPartOnly: r.mainPartOnly } : {}), first: r.first, last: r.last, ...shorterTripsOf(r), ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
 }
 
 /**

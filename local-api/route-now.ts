@@ -16,7 +16,7 @@ function json(body: unknown, status = 200): Response {
 /** The current release (mcp/currentRelease.ts), the hosted MCP's store: never files on this Mac (CIV-2914). */
 async function connect(): Promise<boolean> {
   if (!nowSource()) return false;
-  await data.useCurrentRelease();
+  await data.useCurrentRelease({ straight: true });
   return true;
 }
 

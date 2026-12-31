@@ -3,24 +3,30 @@ import path from 'path';
 import { execSync } from 'child_process';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import { LOADED_ENV_FILE } from './loadEnv.js';
-import { IMMUTABLE_CACHE_CONTROL, r2Get, r2List, r2Put, r2PutFile, r2PublicUrl } from './r2';
+import { putStoredJsonFile } from './compressedFiles';
+import { IMMUTABLE_CACHE_CONTROL, r2Get, r2List, r2ListObjects, r2Put, r2PutFile, r2PublicUrl } from './r2';
+import { BUILD_DIR, BUILT_RELEASE_FILE, RELEASE_AGENCIES_DIR, uploadedAsBuilt } from './builtRelease.js';
 import { parseRunPrefixArg, stagedAgencySlugs } from './runArtifacts.js';
+import { HELD_RUN_DIR, readHeldRun } from './heldRunFiles.js';
 import { getAgencyArtifactUrls } from '../shared/config.js';
 import { runWithConcurrency } from './utils.js';
 import { runStopClustering } from './stopClustering.js';
+import { saveCardMarks } from './saveCardMarks';
 import { prepareAgencyRouteFeaturesForTiles } from './prepareAgencyRoutesForTiles.js';
 import { simplifyLine } from './geometry.js';
 import { isBuiltIntoTiles } from './pmtilesCoverage.js';
 import { assertRouteArtifactSchema, ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../shared/artifactSchema.js';
-import { emptyAgencySections } from '../shared/agencySections.js';
+import { emptyAgencySections, withDayKeys, type AgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
 import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
 import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
+import { RELEASE_TIMETABLES_VERSION, sharedTimetableKey } from '../shared/releaseTimetable.js';
+import { copyTimetable, fetchBytes } from './releaseTimetableFile.js';
 import { agencyReuseEnabled } from '../shared/rules/flags.js';
-import { type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { TIMETABLE_SUFFIX, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { planAgencyReuse, type AgencyReusePlan } from './agencyReusePlan.js';
-import { agencyReuseError, currentCodeVersion, RELEASE_STAMP_FIELD, type ReleaseManifest } from './releaseGuard.js';
+import { agencyReuseError, currentCodeVersion, RELEASE_STAMP_FIELD, releasePrefixOf, type ReleaseManifest } from './releaseGuard.js';
 import { releasePreflight } from './releasePreflight.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
@@ -28,6 +34,7 @@ import { assertKnownFlags } from './cliFlags.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
 import { pickOverviewRouteProperties } from '../shared/pmtilesProps.js';
 import { fetchJsonWithRetry } from './fetchJsonRetry.js';
+import { stopTileFeatures } from './stopTileFeatures.js';
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
 
@@ -127,11 +134,12 @@ function selectAgencies(dryRun: boolean): { onlySlugs: string[]; agencies: any[]
 
 /** CIV-6457: the build folder and its empty release-agencies folder. */
 function prepareBuildDirs(): { tmpDir: string; releaseAgencyDir: string } {
-  const tmpDir = path.resolve('tmp/geojson-build');
+  const tmpDir = path.resolve(BUILD_DIR);
   fs.mkdirSync(tmpDir, { recursive: true });
-  const releaseAgencyDir = path.join(tmpDir, 'release-agencies');
+  const releaseAgencyDir = path.join(tmpDir, RELEASE_AGENCIES_DIR);
   fs.rmSync(releaseAgencyDir, { recursive: true, force: true });
   fs.mkdirSync(releaseAgencyDir, { recursive: true });
+  fs.rmSync(path.join(tmpDir, BUILT_RELEASE_FILE), { force: true }); // an older build's is never uploaded in place of this one's
   return { tmpDir, releaseAgencyDir };
 }
 
@@ -139,16 +147,20 @@ interface AgencyReadContext {
   staged: Set<string>;
   sourcePrefix: string | null | undefined;
   localPreviewDir: string | null;
+  /** CIV-7610: the rebuild's agency files are still on this machine, not under sourcePrefix. */
+  heldFiles: boolean;
   releaseId: string;
   releaseAgencyDir: string;
   routesByAgency: Feature[][];
   stopsByAgency: Feature[][];
   failedRouteFetches: string[];
+  /** CIV-7775: the agencies whose timetable is in the release. */
+  timetables: string[];
 }
 
 /** CIV-6457: one agency's files: copied into the release (stamped) and its route and stop features kept in its own slot. */
 async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyReadContext): Promise<void> {
-  const { staged, sourcePrefix, localPreviewDir, releaseId, releaseAgencyDir, routesByAgency, stopsByAgency, failedRouteFetches } = ctx;
+  const { staged, sourcePrefix, heldFiles, releaseId, releaseAgencyDir, routesByAgency, stopsByAgency, failedRouteFetches } = ctx;
   const slug = agency.slug;
   // Some valid feeds do not publish feed_end_date, so refresh records an empty
   // lastFeedExpiry even though it has published the agency artifacts. Use the
@@ -167,10 +179,12 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
   const sectionsUrl = isStaged ? stagedUrl('-sections') : arts.sectionsUrl;
   const stopEdgesUrl = isStaged ? stagedUrl('-stop-edges') : arts.stopEdgesUrl;
   const stretchesUrl = isStaged ? stagedUrl(STRETCHES_SUFFIX) : arts.stretchesUrl;
+  const localPreviewDir = isStaged && heldFiles ? path.resolve(HELD_RUN_DIR) : ctx.localPreviewDir;
   const missingStaged = (fileUrl: string) => { if (isStaged) failedRouteFetches.push(`${slug}: ${fileUrl} (staged)`); };
   console.log(`Processing agency: ${slug}...`);
 
   // 1. Routes
+  let routeFeatures: any[] = [];
   if (url) {
     const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}.json`) : null;
     const data = localPath && fs.existsSync(localPath)
@@ -178,6 +192,8 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       : await fetchJson(url, 5);
     if (data && data.features) {
       assertRouteArtifactSchema(data, `${slug}.json`);
+      routeFeatures = data.features;
+      saveCardMarks(data.features);
       (data as unknown as Record<string, unknown>)[RELEASE_STAMP_FIELD] = releaseId;
       fs.writeFileSync(path.join(releaseAgencyDir, `${slug}.json`), JSON.stringify(data));
       // CIV-5061: the same file split by day type, so the home page's first view reads one day (agencyDayFiles.ts).
@@ -204,26 +220,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       : await fetchJson(stopsUrl);
     if (data) {
       fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stops.json`), JSON.stringify(data));
-      let stopFeatures: any[] = [];
-      if (data.features) {
-        // Old GeoJSON format
-        stopFeatures = data.features;
-      } else if (typeof data === 'object') {
-        // New compact index format: Record<stopId, {name, lat, lon}>
-        stopFeatures = Object.entries(data).map(([stopId, s]: [string, any]) => ({
-          type: 'Feature',
-          properties: { stopId, name: s.name || '', agencySlug: slug },
-          geometry: { type: 'Point', coordinates: [parseFloat(s.lon), parseFloat(s.lat)] }
-        }));
-      }
-      stopFeatures.forEach(f => {
-        f.properties = f.properties || {};
-        f.properties.agencySlug = slug;
-        if (Array.isArray(f.properties.routes)) {
-          f.properties.routes = f.properties.routes.join(',');
-        }
-        stopsByAgency[agencyIndex].push(f);
-      });
+      stopsByAgency[agencyIndex].push(...stopTileFeatures(slug, data));
     } else {
       missingStaged(stopsUrl);
     }
@@ -245,7 +242,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
 
   // 4. Sections (CIV-321): the beta section colours' fields, kept out of the route file. An agency
   // not processed since then has none, and gets an empty one; stamped like the route file so publish
-  // can check it.
+  // can check it, and with each day's fingerprint, so the app can use it with one day file (CIV-7673).
   {
     const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-sections.json`) : null;
     const data = localPath && fs.existsSync(localPath)
@@ -253,7 +250,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       : await fetchJson(sectionsUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
     if (data && data.sections) {
       data[RELEASE_STAMP_FIELD] = releaseId;
-      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify(data));
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify(withDayKeys(data as unknown as AgencySections, routeFeatures)));
     } else if (!data) {
       missingStaged(sectionsUrl);
       // No sections file published yet: the release still carries an empty one (#1192).
@@ -299,10 +296,25 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       }
     }
   }
+
+  // 7. Timetable (CIV-7775): copied as it is. A staged run from before CIV-7775 may have none
+  // under its prefix: the shared one stands in, said in the log. A held run's is always on this machine, so one missing stops the build. An agency with no timetable at all has no file.
+  {
+    const name = `${slug}${TIMETABLE_SUFFIX}.json`;
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, name) : null;
+    const local = async () => (localPath && fs.existsSync(localPath) ? fs.readFileSync(localPath) : null);
+    const staged = async () => (isStaged && !heldFiles ? fetchBytes(stagedUrl(TIMETABLE_SUFFIX), retryAfterOrDoubling) : null);
+    const shared = async () => {
+      if (isStaged && heldFiles) throw new Error(`${slug}: no ${name} in ${HELD_RUN_DIR}, where the reprocess leaves every agency's.`);
+      if (isStaged) console.warn(`  [warn] ${slug}: this run has no timetable for it; the release takes the shared one.`);
+      return fetchBytes(r2PublicUrl(sharedTimetableKey(slug)), retryAfterOrDoubling);
+    };
+    if (await copyTimetable(path.join(releaseAgencyDir, name), [local, staged, shared])) ctx.timetables.push(slug);
+  }
 }
 
 /** CIV-6457: every agency's files read (six at a time), merged in the agency list's order, and the stops grouped. */
-async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadContext, 'routesByAgency' | 'stopsByAgency' | 'failedRouteFetches'>): Promise<{ allRoutes: Feature[]; allStops: Feature[] }> {
+async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadContext, 'routesByAgency' | 'stopsByAgency' | 'failedRouteFetches' | 'timetables'>): Promise<{ allRoutes: Feature[]; allStops: Feature[] }> {
   const allRoutes: Feature[] = [];
   const allStops: Feature[] = [];
   // CIV-5690: each agency's features are kept in its own slot and merged in the agency list's order after the
@@ -311,13 +323,15 @@ async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadConte
   const routesByAgency: Feature[][] = agencies.map(() => []);
   const stopsByAgency: Feature[][] = agencies.map(() => []);
   const failedRouteFetches: string[] = [];
+  const timetables: string[] = [];
 
-  const downloadTasks = agencies.map((agency, agencyIndex) => () => readAgencyFiles(agency, agencyIndex, { ...read, routesByAgency, stopsByAgency, failedRouteFetches }));
+  const downloadTasks = agencies.map((agency, agencyIndex) => () => readAgencyFiles(agency, agencyIndex, { ...read, routesByAgency, stopsByAgency, failedRouteFetches, timetables }));
 
   // R2 can return 429s when all agency artifacts are fetched at once. Keep
   // this deliberately below the verification command's concurrency and fail
   // before upload if a route artifact still cannot be fetched.
   await runWithConcurrency(downloadTasks, 6);
+  console.log(`Timetables in the release: ${timetables.length} agencies.`);
   for (const list of routesByAgency) for (const f of list) allRoutes.push(f);
   for (const list of stopsByAgency) for (const f of list) allStops.push(f);
   routesByAgency.length = 0;
@@ -385,6 +399,9 @@ async function buildTileArchives(tmpDir: string, allRoutes: Feature[], allStops:
 
   console.log("Merging into atlas.pmtiles via tile-join ...");
   execSync(`tile-join -o "${pmtilesPath}" --force --no-tile-size-limit --name="${releaseId}" "${routesPm}" "${stopsPm}"`, { stdio: 'inherit' });
+
+  // CIV-7610: the build stays on disk until its upload, through History and the MCP files, so what only made the tiles goes now.
+  for (const f of [routesPath, stopsPath, overviewRoutesPath, routesPm, stopsPm]) fs.rmSync(f, { force: true });
 
   const size = fs.statSync(pmtilesPath).size;
   console.log(`atlas.pmtiles size: ${(size/1024/1024).toFixed(1)} MB`);
@@ -457,44 +474,68 @@ function releaseManifestFor(releaseId: string, releasePrefix: string, sourcePref
     agencyPrefix: `${releasePrefix}/agencies`,
     // CIV-5061: every agency's route file is also split by day (agencyDayFiles.ts); the app reads the day files only then.
     agencyDayFiles: AGENCY_DAY_FILES_VERSION,
+    // CIV-7775: and its timetable is beside it, so what reads a release never pairs it with another week's trips.
+    agencyTimetables: RELEASE_TIMETABLES_VERSION,
     // CIV-2995: the staged run it was built from, so prune-runs keeps that run while this release is kept.
     ...(sourcePrefix ? { sourcePrefix } : {}),
   };
 }
 
-/** CIV-6457: the immutable release uploaded (archives, agency files, search index, manifest); the pointer is not moved. */
-async function uploadRelease(search: SearchPlan, releaseManifest: ReleaseManifest, pmtilesPath: string, overviewRoutesPm: string, releaseAgencyDir: string): Promise<void> {
-  const { releaseId, agencyPrefix } = releaseManifest;
-  console.log(`Uploading immutable data release ${releaseId}...`);
-  // The release id is in the key, so these archives never change: let browsers and the edge keep
-  // tile ranges loaded straight from the data domain (#840).
-  await r2PutFile(releaseManifest.pmtilesKey, pmtilesPath, 'application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL });
-  await r2PutFile(releaseManifest.overviewPmtilesKey, overviewRoutesPm, 'application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL });
+/** CIV-7610: a checked release waiting in the build folder: what to upload, so the upload can be a later step, or finished by a later run. */
+export interface BuiltRelease {
+  manifest: ReleaseManifest;
+  /** The agency files to upload, by name in release-agencies/ (those taken from an earlier release left out). */
+  agencyFiles: string[];
+  searchFiles: SearchPlan['files'];
+}
+
+/** CIV-7610: decides what the release uploads and leaves it in the build folder (BUILT_RELEASE_FILE). Uploads nothing. */
+async function saveBuiltRelease(search: SearchPlan, manifest: ReleaseManifest, releaseAgencyDir: string, tmpDir: string): Promise<BuiltRelease> {
   // CIV-6370 phase 2: with ATLAS_AGENCY_REUSE=1, agencies whose files match where the live release serves them (stamp left
   // out) are not uploaded; the manifest names their holder. Off, or when the plan can't be made, every file is uploaded.
   const reusePlan = agencyReuseEnabled(process.env.ATLAS_AGENCY_REUSE) ? await agencyReusePlanFor(releaseAgencyDir) : null;
   if (reusePlan && Object.keys(reusePlan.reuse).length) {
-    releaseManifest.agencyReuse = reusePlan.reuse;
+    manifest.agencyReuse = reusePlan.reuse;
     console.log(`Agency reuse: uploading ${reusePlan.send.length} agency files; ${Object.keys(reusePlan.reuse).length} agencies (${reusePlan.kept} files) taken from earlier releases.`);
   }
-  const sendNames = reusePlan && Object.keys(reusePlan.reuse).length ? reusePlan.send : fs.readdirSync(releaseAgencyDir);
-  const releaseFiles = sendNames.map(filename => ({
-    filename,
-    path: path.join(releaseAgencyDir, filename),
-  }));
+  const agencyFiles = reusePlan && Object.keys(reusePlan.reuse).length ? reusePlan.send : fs.readdirSync(releaseAgencyDir);
+  const built: BuiltRelease = { manifest, agencyFiles, searchFiles: search.files };
+  fs.writeFileSync(path.join(tmpDir, BUILT_RELEASE_FILE), JSON.stringify(built));
+  return built;
+}
+
+/**
+ * CIV-6457: the immutable release uploaded (archives, agency files, search index, manifest); the pointer is not moved.
+ * CIV-7610: a file its folder in R2 already holds as built is not sent again, so a broken upload picks up where it stopped.
+ */
+export async function uploadRelease({ manifest: releaseManifest, agencyFiles, searchFiles }: BuiltRelease, tmpDir: string): Promise<void> {
+  const { releaseId, agencyPrefix } = releaseManifest;
+  const releaseAgencyDir = path.join(tmpDir, RELEASE_AGENCIES_DIR);
+  const inR2 = new Map((await r2ListObjects(`${releasePrefixOf(releaseManifest)}/`)).map(o => [o.key, o] as const));
+  const missing = (key: string, filePath: string, json = false) => !uploadedAsBuilt(filePath, inR2.get(key), json);
+  console.log(`Uploading immutable data release ${releaseId}...`);
+  // The release id is in the key, so these archives never change: let browsers and the edge keep
+  // tile ranges loaded straight from the data domain (#840).
+  for (const [key, filePath] of [[releaseManifest.pmtilesKey, path.join(tmpDir, 'atlas.pmtiles')], [releaseManifest.overviewPmtilesKey, path.join(tmpDir, 'overview-routes.pmtiles')]]) {
+    if (missing(key, filePath)) await r2PutFile(key, filePath, 'application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL });
+  }
+  const releaseFiles = agencyFiles
+    .map(filename => ({ filename, path: path.join(releaseAgencyDir, filename) }))
+    .filter(f => missing(`${agencyPrefix}/${f.filename}`, f.path, true));
+  if (inR2.size) console.log(`Finishing an earlier upload: ${agencyFiles.length - releaseFiles.length} of ${agencyFiles.length} agency files are already up.`);
   await runWithConcurrency(
     releaseFiles.map(({ filename, path: filePath }) => async () => {
-      await r2PutFile(`${agencyPrefix}/${filename}`, filePath, 'application/json');
+      await putStoredJsonFile(`${agencyPrefix}/${filename}`, filePath);
     }),
     6,
   );
-  const searchUpload = await uploadSearchIndex(search.files, {
+  const searchUpload = await uploadSearchIndex(searchFiles, {
     listKeys: r2List,
     put: async (key, body, immutable) => { await r2Put(key, body, 'application/json', immutable ? { cacheControl: IMMUTABLE_CACHE_CONTROL } : {}); },
     runWithConcurrency,
   });
   console.log(`Search index: uploaded ${searchUpload.uploaded} files, ${searchUpload.skipped} already in R2.`);
-  await r2Put(`atlas/releases/${releaseId}/manifest.json`, JSON.stringify(releaseManifest, null, 2));
+  await r2Put(`${releasePrefixOf(releaseManifest)}/manifest.json`, JSON.stringify(releaseManifest, null, 2));
   // Leave the manifest locally for the coverage check and the final publish step.
   // The public pointer is intentionally not updated here: a release is not active
   // until its immutable PMTiles archive passes verification.
@@ -506,8 +547,17 @@ async function uploadRelease(search: SearchPlan, releaseManifest: ReleaseManifes
   console.log(`Immutable release uploaded: ${releaseId}. Run coverage verification, then publish the pointer.`);
 }
 
+/** CIV-7610: --upload-built: uploads the release a --build-only run left in the build folder, already checked there. */
+async function uploadBuiltRelease(): Promise<void> {
+  const tmpDir = path.resolve(BUILD_DIR);
+  const file = path.join(tmpDir, BUILT_RELEASE_FILE);
+  if (!fs.existsSync(file)) throw new Error(`No ${file}: run build-pmtiles --build-only first.`);
+  await uploadRelease(JSON.parse(fs.readFileSync(file, 'utf8')) as BuiltRelease, tmpDir);
+}
+
 async function main() {
-  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value', '--allow': 'value', '--allow-drop': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
+  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value', '--held-files': 'flag', '--allow': 'value', '--allow-drop': 'flag', '--build-only': 'flag', '--upload-built': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
+  if (process.argv.includes('--upload-built')) return uploadBuiltRelease();
   const dryRun = process.argv.includes('--dry-run');
   const allowStaleData = process.argv.includes('--allow-stale-data');
   checkRefreshHandoff(dryRun, allowStaleData);
@@ -525,13 +575,15 @@ async function main() {
   // agencies are read from there, and a staged file that cannot be read fails the build: falling
   // back to the top-level copy would ship the last release's data under this release's stamp.
   const sourcePrefix = parseRunPrefixArg(process.argv.slice(2), '--source-prefix');
-  const staged = sourcePrefix
+  // CIV-7610: with --held-files they are still in the reprocess's folder, sent only after this build's checks.
+  const heldFiles = process.argv.includes('--held-files');
+  const staged = heldFiles ? new Set(readHeldRun(sourcePrefix).slugs) : sourcePrefix
     ? stagedAgencySlugs(await r2List(`${sourcePrefix}/`), sourcePrefix, agencies.map(agency => agency.slug))
     : new Set<string>();
-  if (sourcePrefix) console.log(`Reading ${staged.size} agencies from ${sourcePrefix}/; the others from their published files.`);
+  if (sourcePrefix) console.log(`Reading ${staged.size} agencies from ${heldFiles ? HELD_RUN_DIR : sourcePrefix}/; the others from their published files.`);
 
   const { tmpDir, releaseAgencyDir } = prepareBuildDirs();
-  const { allRoutes, allStops } = await collectAgencyFeatures(agencies, { staged, sourcePrefix, localPreviewDir, releaseId, releaseAgencyDir });
+  const { allRoutes, allStops } = await collectAgencyFeatures(agencies, { staged, sourcePrefix, localPreviewDir, heldFiles, releaseId, releaseAgencyDir });
   const { pmtilesPath, overviewRoutesPm, overviewPmtilesPath } = await buildTileArchives(tmpDir, allRoutes, allStops, releaseId);
   verifyLocalCoverage(onlySlugs, pmtilesPath, releaseAgencyDir);
 
@@ -547,7 +599,12 @@ async function main() {
   const releaseManifest = releaseManifestFor(releaseId, releasePrefix, sourcePrefix);
   // CIV-7610: every check that can refuse the release runs before its first file goes up.
   await releasePreflight({ manifest: releaseManifest, agencyDir: releaseAgencyDir, argv: process.argv.slice(2), indexAgencies: agencies });
-  await uploadRelease(search, releaseManifest, pmtilesPath, overviewRoutesPm, releaseAgencyDir);
+  const built = await saveBuiltRelease(search, releaseManifest, releaseAgencyDir, tmpDir);
+  if (process.argv.includes('--build-only')) {
+    console.log(`Built and checked, nothing uploaded: ${releaseId}. Upload it with build-pmtiles --upload-built.`);
+    return undefined;
+  }
+  await uploadRelease(built, tmpDir);
 
   // Cleanup
   console.log(`Cleaning up temporary files...`);

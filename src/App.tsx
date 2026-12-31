@@ -16,7 +16,7 @@ import { PageTitle } from './components/ui/PageTitle';
 const Interval = React.lazy(() => import('./apps/Interval'));
 import { useTopBarPanels } from './hooks/useTopBarPanels';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
-import { PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
+import { LARGE_TEXT_TABLET_QUERY, PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
 // CIV-5082: the Overnight and Bustang connections panels are drafts in Atlas-Editorial, drawn only on the dev server.
 const NightService = draftMapPanel('night');
 const BustangConnections = draftMapPanel('bustang');
@@ -187,7 +187,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
 
   const headerLeftRef = useRef<HTMLDivElement>(null);
   // CIV-3883 (#2136): on a phone too narrow for the whole left group, the wordmark steps aside (the logo disc stays) so More never runs under the search button.
-  const topBarSqueezed = useGroupSqueezed(headerLeftRef, isPhone);
+  const phoneBarSqueezed = useGroupSqueezed(headerLeftRef, isPhone);
+  const topBarSqueezed = useMediaQuery(LARGE_TEXT_TABLET_QUERY) || phoneBarSqueezed; // CIV-7578: so does a tablet's at very large text
   const appLinksRef = useRef<HTMLDivElement>(null);
   const searchBarRef = useRef<HTMLDivElement>(null);
   const searchEnterRef = useRef<(() => void) | null>(null);

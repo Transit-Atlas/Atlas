@@ -151,6 +151,12 @@ export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, sh
   return [...said, s.other || s.day !== shown ? own : s.day !== s.own ? MCP_ANSWER_NOTES.dateFiguresOther(shown) : ''].filter(Boolean).join(' ');
 }
 
+/** Said before why a route has no figures "now", where today runs another day's timetable: "doesn't run on Sundays" alone is no answer on a Friday. */
+export const otherDayLead = (n: Pick<NowService, 'service' | 'who'>): string => {
+  const s = n.service;
+  return s.kind === 'runs' && !s.other && s.day !== s.own ? `${MCP_ANSWER_NOTES.dateOtherDay(n.who, s.date, s.day, s.own)} ` : '';
+};
+
 /**
  * The same line for a tool asked about a kind of day, not "now", when today is that kind of day and doesn't run it as usual: an app
  * asked about today often reads stop_frequency, trip_time or route_frequency ("the last bus today", asked as Weekday). Where Atlas can't tell, it says so and why (Strategy, 2026-12-25). Nothing on an ordinary day.

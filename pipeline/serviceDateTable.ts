@@ -16,6 +16,7 @@ import { pairDirectionRoutes } from './transforms/direction-route-pairs.js';
 import { mergeLetterSuffixBranches } from './transforms/letter-suffix-branches.js';
 import { renameRoutes } from './transforms/route-renames.js';
 import { renameCalendarServices } from './transforms/calendar-service-renames.js';
+import { leaveOutSaturdayEntries } from './transforms/saturday-entries-left-out.js';
 import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from './service-days/days.js';
 import { parseCsvRecords } from './parseGtfs.js';
 import { zipCsvRows, zipEntry } from './zipRows.js';
@@ -67,6 +68,7 @@ export async function tripStarts(zip: JSZip): Promise<Map<string, number>> {
 function ownTrips(gtfs: GtfsData, agency: Partial<AgencyFeedConfig>): GtfsData {
   let g = gtfs;
   if (agency.calendarServiceRenames?.length) g = renameCalendarServices(g, agency.calendarServiceRenames).gtfs;
+  if (agency.saturdayEntriesLeftOut?.length) g = leaveOutSaturdayEntries(g, agency.saturdayEntriesLeftOut).gtfs;
   if (agency.agencyName) g = filterGtfsByAgencyName(g, agency.agencyName);
   if (agency.routeTypes?.length) g = filterGtfsByRouteTypes(g, agency.routeTypes);
   if (agency.agencyId) g = filterGtfsByAgencyId(g, agency.agencyId);
@@ -80,7 +82,7 @@ function ownTrips(gtfs: GtfsData, agency: Partial<AgencyFeedConfig>): GtfsData {
 
 /** The settings of agencyProcessOptions `ownTrips` applies, and the ones it leaves out because they don't change which trips a route runs on which date
  *  (or change them the same way on every date). A setting in neither list fails service-date-table-7507.test.ts, so a new one is thought about here. */
-export const SETTINGS_READ = ['agencyName', 'routeTypes', 'excludeRouteShortNames', 'onlyRouteShortNames', 'calendarServiceRenames', 'routeRenames', 'directionRoutePairs', 'excludeTripHeadsigns', 'skipLetterSuffixMerge', 'joinSplitTripRoutes', 'agencyId'] as const;
+export const SETTINGS_READ = ['agencyName', 'routeTypes', 'excludeRouteShortNames', 'onlyRouteShortNames', 'calendarServiceRenames', 'saturdayEntriesLeftOut', 'routeRenames', 'directionRoutePairs', 'excludeTripHeadsigns', 'skipLetterSuffixMerge', 'joinSplitTripRoutes', 'agencyId'] as const;
 
 /** One zip's days: each date's running services, and what they run by route. `idPrefix`: what the published route ids of this feed start with (supplementalIdPrefixes). */
 async function feedDays(buf: Buffer, agency: Partial<AgencyFeedConfig>, idPrefix: string) {

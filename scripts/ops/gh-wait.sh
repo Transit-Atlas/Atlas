@@ -19,6 +19,7 @@
 #                                   delete-tag can wait many minutes for a runner (22 on 2026-12-25, CIV-7357). GitHub lists
 #                                   a job only when the jobs before it have ended, so a run without delete-tag in its list
 #                                   isn't done, even when every job listed is.
+#   gh_groups_done <run id>         0 once a merge check's four check groups have all ended, passed or not (CIV-7655).
 #   gh_read <gh args...>            runs gh for a read, on Atlas's own GitHub app when this Mac has its key, so another
 #                                   project using up the account's limit can't stop Atlas's checks (CIV-6288). Without a
 #                                   key, or when the app's call fails, it runs on the normal sign-in. The app can only
@@ -119,6 +120,11 @@ gh_poll_again() {
 gh_checks_done() {
   [ "$(gh_poll api "repos/{owner}/{repo}/actions/runs/$1/jobs?per_page=100" \
     -q '[.jobs[] | select(.name != "delete-tag")] as $checks | ($checks | length) > 0 and ($checks | length) < (.jobs | length) and all($checks[]; .status == "completed")')" = true ]
+}
+
+gh_groups_done() {
+  [ "$(gh_poll api "repos/{owner}/{repo}/actions/runs/$1/jobs?per_page=100" \
+    -q '[.jobs[] | select(.name | test("^Check (types|static|tests|build)$"))] | length == 4 and all(.[]; .status == "completed")')" = true ]
 }
 
 gh_download() {

@@ -56,8 +56,9 @@ describe('text colour tokens meet WCAG AA (4.5:1) in every theme', () => {
     const app = parse(vars['--bg-app'], vars);
     const header = parse(vars['--bg-header'], vars);
     const panel = over(parse(vars['--bg-panel'], vars), app);
+    const card = over(parse(vars['--bg-card'], vars), app);
     const btn = over(parse(vars['--bg-btn'], vars), panel);
-    const surfaces: Record<string, Rgba> = { 'bg-app': app, 'bg-header': header, 'bg-panel': panel, 'bg-btn': btn };
+    const surfaces: Record<string, Rgba> = { 'bg-app': app, 'bg-header': header, 'bg-panel': panel, 'bg-card': card, 'bg-btn': btn };
 
     for (const token of TEXT) {
       for (const [surfaceName, surface] of Object.entries(surfaces)) {

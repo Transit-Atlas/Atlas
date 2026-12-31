@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { answer, resetAnalyticsState, type ServiceAccount } from '../analytics';
 import { analyticsAsOfLine, ANALYTICS_FRESH_HOURS } from '../../shared/analyticsReport';
 
@@ -62,6 +62,9 @@ describe('Analytics keeps its figures (CIV-5980)', () => {
   });
 
   it('the page says when the figures were read, and why they are older', () => {
+    // CIV-7917: the line names the year once it has passed, so the clock is held in the same year as the figures.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20, 12) });
+    onTestFinished(() => { vi.useRealTimers(); });
     const asOf = new Date(2026, 11, 15, 9, 5).toISOString();
     // CIV-6102: the fresh line is the shared "Updated …" words, shown in the side menu.
     expect(analyticsAsOfLine(asOf)).toBe('Figures as of Dec 15, 9:05 AM.');

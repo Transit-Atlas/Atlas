@@ -22,8 +22,6 @@ export const KIND_REASONS: Record<RuleKind, string> = {
 
 export const KNOWN_COPIES: Record<string, Partial<Record<RuleKind, number>>> = {
   'index.html': { 'origin': 9 },
-  // Not period values: city populations that happen to match a period minute.
-  'pipeline/discover-gaps.ts': { 'period-minutes': 2 },
   'pipeline/feedReview.ts': { 'definition': 1 },
   'pipeline/route-report.ts': { 'definition': 1 },
   // CIV-4885: the share map's own credit pill (inline CSS in the page it renders), not a rules colour.

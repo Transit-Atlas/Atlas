@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as data from './atlasData';
 import { countedToday } from './todayService';
-import { tripHandlers } from './tripTools';
+import { tripHandlers, tripHeader } from './tripTools';
 import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitPaths, splitStore } from '../shared/mcpSplitStore';
@@ -21,7 +21,7 @@ const use = (table: ServiceDateTable) => {
   data.useStore({ ...memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: files as never, index: [], serviceDates: table }),
     routeNames: async () => [['1', '1', 'Route 1', 'Bus'], ['2', '2', 'Route 2', 'Bus']] as Array<[string, string, string | null, string]>, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n]?.places ?? null });
 };
-const ask = async () => await tripHandlers.combined_frequency({ agency: 'FX', from_stop: 'First Street', to_stop: 'Last Street', from_time: 'now' }) as Record<string, unknown> & { routes: string[] };
+const ask = async (more = {}) => await tripHandlers.combined_frequency({ agency: 'FX', from_stop: 'First Street', to_stop: 'Last Street', from_time: 'now', ...more }) as Record<string, unknown> & { routes: string[] };
 
 const had = process.env.ATLAS_MCP_NOW_AT;
 beforeEach(() => { process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-17T15:00:00Z') / 1000); });
@@ -35,6 +35,16 @@ describe('combined_frequency "now"', () => {
     const a = await ask();
     expect(a.routes).toEqual(['1']);
     expect(a.today).toContain('No trips that date: 2.');
+  });
+  it('asked for one route, names the other as left out only on a date it runs (CIV-7404)', async () => {
+    use(dates(false));
+    const ordinary = await ask({ routes: ['1'] });
+    expect(ordinary.routes).toEqual(['1']);
+    expect(ordinary.otherRoutesNotCounted).toMatch(/2.* also goes between these stops and is left out/);
+    use(dates(true));
+    const a = await ask({ routes: ['1'] });
+    expect(a.routes).toEqual(['1']);
+    expect(a).not.toHaveProperty('otherRoutesNotCounted');
   });
 });
 
@@ -133,6 +143,10 @@ describe('combined_frequency "now" across two agencies', () => {
   });
 });
 
+it('the one end date is the earliest of the agencies counted', () => {
+  const read = { from: ['A'], to: ['B'], fromAll: ['A'], toAll: ['B'], readOn: 'Weekday', scheduleEnds: null };
+  expect(tripHeader([{ label: 'One', scheduleEnds: '2027-06-30' }, { label: 'Two', scheduleEnds: null }, { label: 'Three', scheduleEnds: '2027-01-09' }], read, 'Weekday').scheduleValidThrough).toBe('2027-01-09');
+});
 it('the table is read again after a while, and a read that fails keeps the last one', async () => {
   vi.useFakeTimers({ now: 0 });
   let sent: unknown = { from: '20261224', days: 30, agencies: {} };

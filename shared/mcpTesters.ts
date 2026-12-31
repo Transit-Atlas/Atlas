@@ -31,9 +31,10 @@ export const MCP_DAILY_CALL_CAP_DEFAULT = 300;
 /**
  * CIV-5531: the calls a day Generate fills in for each kind, in one place. Defaults only (Ryan: "Keep in mind those limits
  * are defaults only and can be changed for all 3 tiers"): Calls a day stays editable for every kind. Internal is blank, as an
- * Internal link with no cap of its own is unlimited (CIV-4347); External and Agency get the shared cap.
+ * Internal link with no cap of its own is unlimited (CIV-4347); External gets the shared cap. Agency staff start at 2,000 (CIV-4353,
+ * CIV-7413; Ryan: "I wouldn't want them to easily hit the limit").
  */
-export const MCP_DAILY_CAP_BY_KIND: Readonly<Record<McpLinkKind, number | null>> = { internal: null, tester: MCP_DAILY_CALL_CAP_DEFAULT, agency: MCP_DAILY_CALL_CAP_DEFAULT };
+export const MCP_DAILY_CAP_BY_KIND: Readonly<Record<McpLinkKind, number | null>> = { internal: null, tester: MCP_DAILY_CALL_CAP_DEFAULT, agency: 2000 };
 /** CIV-4819 (Ryan: "why not put tools the first 2 then +X more", then "first 3 actually the +x more after that"): the call log's Tools column shows this many tools, then "+X more". */
 export const MCP_CALL_TOOLS_SHOWN = 3;
 /** The MCP page's usage chart: the days it can show, ending today (UTC). The local API reads the longest. */
