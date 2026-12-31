@@ -126,12 +126,18 @@ export function poolOneDestinationRows(routeMap: RouteMap, headsignsAtStop: Map<
 }
 
 /**
+ * Whether an overnight line says anything beside its name. One with no night number is blank, so it doesn't show its buses (LA Metro 111 at 1423,
+ * weekday: "to Florence / Jaboneria" with no words, and the 5:43 AM bus counted on it is signed Florence - Garfield).
+ */
+const showsNight = (b: Branch, period: TimePeriod): boolean => !b.overnightCard || b.periodText != null || stopRowHeadway(b, period) != null;
+
+/**
  * CIV-7567 (Strategy, 2026-12-30): "a line whose own count is 0 that night still stays, as it is today, where a bus of the route that people can board
  * leaves the stop that way that night, no line on the card names the place where that bus ends, and the route has no line without a destination
  * on the card". LA Metro 51 at 5506, Saturday: Avalon Station's line is all that shows the 2:22 and 3:22 AM buses to Avalon / Florence.
  */
-export function hidesNightBuses(b: Pick<Branch, 'directionId' | 'nightsElsewhere'>, left: readonly Branch[]): boolean {
-  const unnamed = left.filter(x => x.directionId === b.directionId && x.nightsElsewhere).reduce((ends, x) => ends.filter(end => x.nightsElsewhere!.includes(end)), b.nightsElsewhere ?? []);
+export function hidesNightBuses(b: Pick<Branch, 'directionId' | 'nightsElsewhere'>, left: readonly Branch[], period: TimePeriod): boolean {
+  const unnamed = left.filter(x => x.directionId === b.directionId && x.nightsElsewhere && showsNight(x, period)).reduce((ends, x) => ends.filter(end => x.nightsElsewhere!.includes(end)), b.nightsElsewhere ?? []);
   return left.length > 0 && unnamed.length > 0;
 }
 
@@ -165,7 +171,7 @@ export function dropUnservedRows(routeMap: RouteMap, period: TimePeriod, heads: 
     for (const [key, b] of idle) {
       const slug = b.rKey.split('::')[0];
       // By day a line stays as it was unless the lines left count every bus that leaves (TriMet 100 at 9833, weekday late evening).
-      if (period === 'overnight' ? hidesNightBuses(b, left) : !countEveryBus(name, slug, left.filter(x => x.rKey.startsWith(`${slug}::`)))) b.served = b.listed;
+      if (period === 'overnight' ? hidesNightBuses(b, left, period) : !countEveryBus(name, slug, left.filter(x => x.rKey.startsWith(`${slug}::`)))) b.served = b.listed;
       else entry.branches.delete(key);
     }
     if (entry.branches.size === 0 && asDrawn.size > 0) {

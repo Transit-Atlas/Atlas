@@ -696,7 +696,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   const settled = new Map([...routeMap].map(([name, entry]) => [name, [...entry.branches.values()]]));
   for (const trips of idleLone.values()) {
     const name = buildRouteFacts(trips.p, trips.slug).shortName, key = `${(trips.p as any).directionId ?? 0}::${trips.p.headsign ?? ''}`, row = loneRow(trips);
-    if (row && settled.has(name) && !routeMap.get(name)!.branches.has(key) && hidesNightBuses(row, settled.get(name)!)) routeMap.get(name)!.branches.set(key, row);
+    if (row && settled.has(name) && !routeMap.get(name)!.branches.has(key) && hidesNightBuses(row, settled.get(name)!, period)) routeMap.get(name)!.branches.set(key, row);
   }
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
   if (period !== 'all') { dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey); addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }

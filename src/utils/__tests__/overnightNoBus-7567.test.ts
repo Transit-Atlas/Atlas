@@ -71,6 +71,13 @@ describe('overnight rows at a stop with no bus from 2 to 6 AM (CIV-7567)', () =>
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.map(([sign]) => sign)).not.toContain('St. Joseph Hospital');
   });
+  // The 5:43 AM bus, signed Florence - Garfield, is counted on Jaboneria's line, which has no night number and so no words.
+  it('LA Metro 111 at 1423, weekday, keeps Florence / Garfield while the line that counts its bus has no words', () => {
+    const at = (change?: (row: Record<string, any>) => void) => build('lacmta-111-1423-weekday-7567.json', 'lacmta', '111', ['1423'], 'overnight', 'Weekday', undefined, change).map(([sign]) => sign);
+    expect(at()).toContain('Florence / Garfield');
+    // legitimate: it still goes where no bus leaves that another line doesn't show
+    expect(at(row => { delete row.stopNightsElsewhere; })).not.toContain('Florence / Garfield');
+  });
   it('OC Transpo 75 at 3011_stn, Saturday, never lists Cambrian, and keeps Barrhaven Centre', () => {
     const signs = build('octranspo-75-3011_stn-saturday-7567.json', 'octranspo', '75', ['3011_stn', '9944', '9947'], 'overnight', 'Saturday').map(([sign]) => sign);
     expect(signs).toEqual(['Barrhaven Centre']);
