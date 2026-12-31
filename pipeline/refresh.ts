@@ -40,7 +40,7 @@ import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { rescoreFeedQuality } from '../shared/feedQuality.js';
 import { applyOverrides, buildGateReport, formatGateSummary, gateRunId, unknownOverrideSlugs, writeGateReport, ALLOW_DROP_FLAG, type RegistryAgency } from './releaseDiff.js';
 import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, readRefreshLive, setGateRegistry } from './refresh/state.js';
-import { keptOnUnusualWeek } from './usualWeekAfterEnd.js';
+import { keptOnUnusualWeek, savedCopyReport } from './usualWeekAfterEnd.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { agencyFileUploads, refreshAgency } from './refresh/refreshAgency.js';
@@ -115,6 +115,7 @@ async function main() {
   const refused: string[] = [];
   const noUsableSource: string[] = [];
   const keptCopies: string[] = [];
+  const savedCopies: string[] = [];
   const kept: Array<{ slug: string; why: string }> = [];
   const refreshStatuses: Record<string, RefreshAgencyStatus> = {};
   const allNightServiceRoutes: NightServiceRouteEntry[] = [];
@@ -164,8 +165,9 @@ async function main() {
       if (result.stale) stale++;
       if (result.refused) refused.push(agency.slug);
       if (result.noUsableSource) noUsableSource.push(`${agency.slug}: ${result.noUsableSource}`);
+      else if (result.savedCopy) savedCopies.push(`${agency.slug}: ${result.savedCopy.reason}; ${result.savedCopy.ended ? 'the saved file ended' : 'the saved file runs to'} ${result.savedCopy.expiry ?? 'no end date'}, last checked ${agency.lastFeedCheckAt ?? 'unknown'} (${summary})`);
       // #2414: the source kind is this run's whenever some source was usable.
-      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(heldStart ? `${agency.slug}: timetable that started ${heldStart} (${summary})` : `${agency.slug}: its ended file, read again for its usual week after a holiday or break week (CIV-6242; ${summary})`);
+      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(`${agency.slug}: timetable that started ${heldStart} (${summary})`);
       if (!result.processed && (result.stale || result.refused)) kept.push({ slug: agency.slug, why: summary });
       refreshStatuses[agency.slug] = result.processed ? 'processed' : result.stale ? 'stale' : result.refused ? 'refused' : 'unchanged';
       // CIV-533: a feed this run did not process (unchanged, stale, refused) keeps its measured rating,
@@ -296,6 +298,11 @@ async function main() {
   if (keptCopies.length > 0) {
     for (const line of keptCopies) console.warn(`::warning title=Used the copy Atlas kept::${line}`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, keptCopyReport(keptCopies));
+  }
+
+  if (savedCopies.length > 0) {
+    for (const line of savedCopies) console.warn(`::warning title=Download failed, built from our saved copy::${line}`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, savedCopyReport(savedCopies));
   }
 
   // CIV-7321: said on the run page here; scripts/ops/agency-id-issues.ts keeps one issue per agency and id from the file.

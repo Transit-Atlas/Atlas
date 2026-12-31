@@ -35,7 +35,7 @@ import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { unchangedSkipper } from '../unchangedUploads.js';
-import { endedLiveCopy, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
+import { rehearsesFailedDownload, restoresUsualWeek, savedLiveCopy, type SavedLiveCopy } from '../usualWeekAfterEnd.js';
 import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readHiddenPeer, readRefreshLive, refreshLiveListed } from './state.js';
 import { shownElsewhere } from '../shownOnce.js';
 import { shownOnceZips } from './settleShownOnce.js';
@@ -62,6 +62,8 @@ export async function refreshAgency(
   nightServiceCollector?: NightServiceRouteEntry[],
   /** CIV-7517: build again from this file, the one just published, because a route shown once moved to or from this agency. */
   again?: Buffer,
+  /** CIV-8073: the download failed, and this saved file stands in for it. Never a check of the agency's file. */
+  copy?: SavedLiveCopy,
 ): Promise<RefreshAgencyResult> {
   if (!agency.feedUrl) {
     return { summary: 'skipped (no feedUrl)' };
@@ -85,33 +87,39 @@ export async function refreshAgency(
   const mapWeekToday = [expiryToday, pipelineRunDateYmd()].sort().at(-1)!;
   const configuredFeedUrl = resolveFeedUrl(agency.feedUrl, agency.feedApiKeyEnvVar, agency.feedApiKeyParam);
   const feedCandidates = buildFeedCandidates(configuredFeedUrl, agency.mdbFeedUrl, agency.feedFallbackUrls);
-  const picked = again ? { buf: again, ...await peekFeedInfo(again).then(i => ({ peekedExpiry: i.feedExpiry, peekedVersion: i.feedVersion })), selectedCandidate: { kind: agency.lastFeedSourceKind ?? 'configured', url: agency.lastFeedSourceUrl ?? configuredFeedUrl } as FeedCandidate, firstCandidateError: null } : await pickFeedOrHeldCopy(agency, feedCandidates, { download: rehearsesFailedDownload(agency.slug) ? async () => { throw new Error('download failed (rehearsed)'); } : downloadFeed, expiryToday, log: writeLog });
-  let buf = picked.buf;
-  let peekedExpiry = picked.peekedExpiry;
-  let peekedVersion = picked.peekedVersion;
-  let selectedCandidate = picked.selectedCandidate;
-  // CIV-6242: a failed download on a holiday or break map whose own file has ended reads that archived file instead.
-  if (!buf || !selectedCandidate) {
-    const copy = await endedLiveCopy({
-      liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
-      lastRawArchiveKey: agency.lastRawArchiveKey,
-      todayYmd: mapWeekToday,
-      getArchive: key => r2GetArchiveBuffer(`gtfs/archive/${agency.slug}/${key}.zip`),
-      expiryOf: async b => (await peekFeedInfo(b)).feedExpiry ?? null,
-    });
-    if (copy) {
-      writeLog(`\n  [warn] download unavailable (${picked.firstCandidateError?.message ?? 'no usable source'}); its live holiday or break map's own file ended ${copy.expiry}, read from ${copy.key}\n`);
-      buf = copy.buf;
-      peekedExpiry = copy.expiry;
-      selectedCandidate = { kind: 'kept-copy', url: agency.feedUrl ?? copy.key };
-    }
-  }
-  const firstCandidateError = picked.firstCandidateError;
+  const picked = copy ? { buf: copy.buf, peekedExpiry: copy.expiry, peekedVersion: copy.version, selectedCandidate: { kind: 'kept-copy', url: agency.feedUrl } as FeedCandidate, firstCandidateError: null } : again ? { buf: again, ...await peekFeedInfo(again).then(i => ({ peekedExpiry: i.feedExpiry, peekedVersion: i.feedVersion })), selectedCandidate: { kind: agency.lastFeedSourceKind ?? 'configured', url: agency.lastFeedSourceUrl ?? configuredFeedUrl } as FeedCandidate, firstCandidateError: null } : await pickFeedOrHeldCopy(agency, feedCandidates, { download: rehearsesFailedDownload(agency.slug) ? async () => { throw new Error('download failed (rehearsed)'); } : downloadFeed, expiryToday, log: writeLog });
+  const { buf, peekedExpiry, peekedVersion, selectedCandidate, firstCandidateError } = picked;
   // CIV-7983: a step that starts again reads Atlas's own copy, so it leaves this check's answer alone.
-  if (!again) stampFeedRead(agency, { ownFileRead: !!buf && (selectedCandidate?.kind === 'configured' || !firstCandidateError) });
+  if (!again && !copy) stampFeedRead(agency, { ownFileRead: !!buf && (selectedCandidate?.kind === 'configured' || !firstCandidateError) });
 
   if (!buf || !selectedCandidate) {
     const reason = firstCandidateError?.message ?? `no usable feed source for ${agency.slug}`;
+    // CIV-6242, CIV-8073: a holiday or break map whose week is over is built again from the file it was made from.
+    const saved = await savedLiveCopy({
+      live: await readRefreshLive(agency.slug).catch(() => null),
+      agency,
+      todayYmd: mapWeekToday,
+      getArchive: key => r2GetArchiveBuffer(`gtfs/archive/${agency.slug}/${key}.zip`),
+      infoOf: peekFeedInfo,
+      contentKeyOf: zipContentKey,
+      weekKeyOf: async b => (await serviceWeekRead(b, undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }))?.key ?? null,
+    });
+    if (saved) {
+      writeLog(`\n  [warn] download unavailable (${reason}); its holiday or break map is built again from the file it was made from, ${saved.key} (${saved.ended ? 'ended' : 'runs to'} ${saved.expiry ?? 'no end date'})\n`);
+      const before = structuredClone(agency);
+      const result = await refreshAgency(agency, manualBaseFareOverride, logger, nightServiceCollector, undefined, saved);
+      // A map that stays keeps its record too: the saved file isn't a newer one being held.
+      if (!result.processed) {
+        for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
+        Object.assign(agency, before);
+      }
+      // The status still says the download failed, and the last check is still the last time the agency's file was read.
+      agency.feedRefreshRetryCount = before.feedRefreshRetryCount;
+      markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });
+      if (before.lastFeedCheckAt === undefined) delete agency.lastFeedCheckAt;
+      else agency.lastFeedCheckAt = before.lastFeedCheckAt;
+      if (result.processed || result.refused) return { ...result, savedCopy: { reason, ended: saved.ended, expiry: saved.expiry } };
+    }
     markFeedStale(agency, { reason, todayYmd: today, problem: 'download' });
     writeLog(`\n  [warn] refresh unavailable (${reason}) — retaining the last good artifact\n`);
     return { summary: `stale (feed unavailable: ${reason})`, stale: true, noUsableSource: reason };
@@ -134,7 +142,7 @@ export async function refreshAgency(
   // A kept copy (heldFeedCopy) carries no dates of its own to re-read, so it keeps the expiry it was picked with.
   const peekedServiceEnd = peekedDates.feedExpiry ? feedServiceEnd(peekedDates, expiryToday) : peekedExpiry;
   // The check records the zip's own latest date while it runs (a placeholder cap would move every day).
-  if (!again) recordFeedCheck(agency as FeedCheckFields, { feedExpiry: isFeedExpired(peekedServiceEnd, expiryToday) ? peekedServiceEnd : peekedExpiry, todayYmd: today, expiryTodayYmd: expiryToday });
+  if (!again && !copy) recordFeedCheck(agency as FeedCheckFields, { feedExpiry: isFeedExpired(peekedServiceEnd, expiryToday) ? peekedServiceEnd : peekedExpiry, todayYmd: today, expiryTodayYmd: expiryToday });
 
   if (peekedServiceEnd && isFeedExpired(peekedServiceEnd, expiryToday)) {
     const expDate = `${peekedServiceEnd.slice(0, 4)}-${peekedServiceEnd.slice(4, 6)}-${peekedServiceEnd.slice(6, 8)}`;
@@ -252,7 +260,7 @@ export async function refreshAgency(
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
   const configKey = processConfigKey(agency);
   const skipDecision = decideRefreshSkipUnchanged({
-    forceRefresh: forceRefresh || usualAfterEnd || !!again,
+    forceRefresh: forceRefresh || usualAfterEnd || !!again || copy?.ended === false,
     hasSupplementals,
     feedExpired: isFeedExpired(peekedServiceEnd, expiryToday),
     peekedExpiry,
@@ -444,7 +452,8 @@ export async function refreshAgency(
     writeLog(`  [warn] refused: ${dropRefusal} — retaining the live artifact\n`);
     // CIV-5219: keep the held zip in the private archive, apart from the published ones, so a hold can be read later.
     const heldKey = heldFeedArchiveKey(agency.slug, rawFeedArchiveKey(feedExpiry ?? peekedExpiry, feedVersion ?? peekedVersion, buf));
-    try {
+    // The saved copy of the live map's own file is archived already, and no newer file is being held.
+    if (!copy) try {
       await r2PutArchive(heldKey, buf, 'application/zip');
     } catch (err) {
       writeLog(`  [warn] held zip not archived (${heldKey}): ${err instanceof Error ? err.message : err}\n`);
