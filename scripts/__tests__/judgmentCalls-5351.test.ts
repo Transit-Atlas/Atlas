@@ -166,7 +166,7 @@ describe('the build id (api/version.ts falls back to null, vite.config.ts to "lo
       let body = '';
       const res = { statusCode: 0, setHeader: () => undefined, end: (b?: string) => { body = b ?? ''; } } as unknown as ApiResponse;
       versionHandler(undefined, res);
-      return body;
+      return JSON.stringify({ buildId: (JSON.parse(body) as { buildId: unknown }).buildId });
     };
     vi.stubEnv('VERCEL_GIT_COMMIT_SHA', '');
     vi.stubEnv('VERCEL_DEPLOYMENT_ID', '');

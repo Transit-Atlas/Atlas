@@ -49,7 +49,7 @@ jobs:
           DAY: ${{ inputs.day }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # Reads this repo's run list to name the jobs that ran in the busy hours; actions: read above is all it gets.
+          # Reads this repo's run list and logs to name the jobs that ran in the busy hours and what each read; actions: read above is all it gets.
           GITHUB_TOKEN: ${{ github.token }}
           ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
         run: |

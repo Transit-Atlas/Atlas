@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diffStopCards, loadStopCardCode, ROUTE_LIST_ROW, stopCardRows, UNLISTED_AT_STOP } from '../audit/stopCardDiffs.js';
+import { diffStopCards, loadStopCardCode, ROUTE_LIST_ROW, stopCardRows } from '../audit/stopCardDiffs.js';
 
 // CIV-6400: ABQ Ride route 11 (4340) on Saturday, with its stop point at 1587 (Lomas @ University) and that stop's edges,
 // cut from release-mxuic1o6. The app's stop card lists 11 there for 6–9 AM as "Irregular" (trips, no number); the compare
@@ -19,7 +19,7 @@ describe('the compare builds the stop card\'s route list (CIV-6400)', () => {
   it('a route-list row that goes missing shows as a change, never as no change', async () => {
     const code = await loadStopCardCode();
     const withList = stopCardRows(code, 'abqride', fixture.agency.features, fixture.stopEdges);
-    const without = stopCardRows({ ...code, periodBits: undefined }, 'abqride', fixture.agency.features, fixture.stopEdges);
+    const without = stopCardRows(code, 'abqride', (structuredClone(fixture.agency.features) as Array<{ properties: Record<string, unknown> }>).map(f => { delete f.properties.routePeriodBits; return f; }) as never, fixture.stopEdges);
     const found = diffStopCards('abqride', withList, without);
     expect(found.diffs).toContainEqual(expect.objectContaining({ where: `11 Saturday to ${ROUTE_LIST_ROW}, amPeak`, base: 'Irregular', change: 'no row' }));
   });
@@ -74,20 +74,18 @@ describe('the compare reads the route ids that share a number together (CIV-7683
     const features = (structuredClone(fixture.agency.features) as Feature[]).map(f => (f.properties.day ? f
       : { ...f, properties: { ...f.properties, routeIds: [...(f.properties.routeIds as string[]), 'RUBY EVENING'], routePeriodBits: [...(f.properties.routePeriodBits as number[]), 0] } }));
     const asked = new Set<string>();
-    const build: typeof code.build = input => { for (const id of input.routesByAgency.abqride) asked.add(id); return code.build(input); };
-    stopCardRows({ ...code, build }, 'abqride', features as never, fixture.stopEdges);
+    const open: typeof code.open = (...args) => { const stop = code.open(...args); for (const id of stop?.cardRoutesByAgency.abqride ?? []) asked.add(id); return stop; };
+    stopCardRows({ ...code, open }, 'abqride', features as never, fixture.stopEdges);
     expect(asked).toContain('RUBY EVENING');
   });
-  it('keeps "Irregular" where only an id the stop\'s point doesn\'t list has a number, and gives that number its own row', async () => {
+  it('keeps "Irregular" where only an id the stop\'s point doesn\'t list has a number, as the card does', async () => {
     const code = await loadStopCardCode();
     const own = fixture.agency.features as Feature[];
     const unlisted = twoIds().map(f => (f.properties.day ? f : own.find(o => o.properties.stopId === f.properties.stopId)!));
     const rows = stopCardRows(code, 'abqride', unlisted as never, fixture.stopEdges);
     const at = [...rows].filter(([key, stops]) => key.startsWith('11|Saturday|amPeak|') && stops.has('1587')).map(([key]) => key);
     expect(at).toContain(`11|Saturday|amPeak|${ROUTE_LIST_ROW}`);
-    const others = at.filter(key => !key.endsWith(ROUTE_LIST_ROW));
-    expect(others.length).toBeGreaterThan(0);
-    expect(others.every(key => key.endsWith(UNLISTED_AT_STOP))).toBe(true);
+    expect(at.filter(key => !key.endsWith(ROUTE_LIST_ROW))).toEqual([]);
   });
   it('gives the number the second id has, and no "Irregular" line for the first', async () => {
     const code = await loadStopCardCode();

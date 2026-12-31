@@ -2,9 +2,9 @@
 // jobs now start from the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts); this watch, started hourly by both
 // schedulers, starts any job still without a run 30 minutes after its time and keeps one issue for the hourly check-in.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
-import { CRON_QUIET_HOURS, MISSED_GRACE_MINUTES, SCHEDULE_ISSUE_TITLE, cronQuiet, jobsToStart, scheduleIssueBody, watchMarks, type Run } from '../ops/schedule-watch';
-import { SCHEDULE_WATCH_MINUTE, dispatchScheduleWatch, workflowsFor } from '../../workers/daily-deploy-cron/src/index';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CRON_QUIET_HOURS, MISSED_GRACE_MINUTES, SCHEDULE_ISSUE_TITLE, WATCHED_JOBS, cronQuiet, jobsToStart, scheduleIssueBody, startMissed, watchMarks, type Run } from '../ops/schedule-watch';
+import worker, { SCHEDULE_WATCH_MINUTE, dispatchDeployBetween, dispatchScheduleWatch, workflowsFor } from '../../workers/daily-deploy-cron/src/index';
 import { TIMED_JOBS, lastDue } from '../../workers/daily-deploy-cron/src/timedJobs';
 
 const at = (h: number, m = 0, day = 17) => Date.UTC(2026, 11, day, h, m);
@@ -101,5 +101,130 @@ describe('the cron Worker deploys itself when main changes it (CIV-6347, one-wee
     expect([...deploy.matchAll(/secrets\.(\w+)/g)].map(m => m[1]).sort()).toEqual(['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']);
     for (const wf of [deploy, daily]) expect(wf).toMatch(/uses: \.\/\.github\/actions\/cloudflare-token/);
     expect(deploy.match(/wrangler@([\d.]+)/)![1]).toBe(daily.match(/wrangler@([\d.]+)/)![1]);
+  });
+});
+
+describe('a missed start reports itself (CIV-7965)', () => {
+  const morning = 'vercel-daily-deploy.yml', between = 'deploy-between-mornings.yml', refresh = 'refresh-monday.yml';
+  const missed = (now: number, seen: Record<string, Run[]> = {}) => jobsToStart(WATCHED_JOBS.filter(j => [morning, between, refresh].includes(j.workflow)), runs(seen), now).map(j => j.workflow);
+  const answer = (status: number, body: unknown = '') => status === 204 ? new Response(null, { status }) : new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+
+  it('covers every job the cron starts, except the uptime check (its heartbeat) and the watch itself', () => {
+    const covered = new Set(WATCHED_JOBS.map(j => j.workflow));
+    const all = new Set(Array.from({ length: 31 * 96 }, (_, i) => workflowsFor(Date.UTC(2026, 11, 1, 0, 5 + i * 15))).flat());
+    expect([...all].filter(w => !covered.has(w)).sort()).toEqual(['schedule-watch.yml', 'uptime-check.yml']);
+  });
+
+  it('starts the morning deploy missed at 10:05, but not once the deploys between mornings take over', () => {
+    const others = { [between]: [run(at(4, 5))], [refresh]: [run(at(6, 5))] };
+    expect(missed(at(10, 34), others)).toEqual([]);
+    expect(missed(at(10, 35), others)).toEqual([morning]);
+    expect(missed(at(10, 35), { ...others, [morning]: [run(at(10, 6), 'in_progress')] })).toEqual([]);
+    expect(missed(at(15, 35), others)).toEqual([]);
+  });
+
+  it("sees December 28's missed hour within the half hour, and the Monday refresh's start", () => {
+    const seen = { [between]: [run(Date.UTC(2026, 11, 28, 23, 5))], [morning]: [run(Date.UTC(2026, 11, 28, 10, 5))], [refresh]: [run(Date.UTC(2026, 11, 28, 6, 5))] };
+    expect(missed(Date.UTC(2026, 11, 28, 23, 35), seen)).toEqual([]);
+    expect(missed(Date.UTC(2026, 11, 29, 0, 35), seen)).toEqual([between]);
+    expect(missed(Date.UTC(2027, 0, 4, 6, 35), { [between]: [run(Date.UTC(2027, 0, 4, 4, 5))], [morning]: [run(Date.UTC(2027, 0, 3, 10, 5))] })).toEqual([refresh]);
+  });
+
+  it('names a job that is switched off or refused, and still starts the others', async () => {
+    const job = (workflow: string) => WATCHED_JOBS.find(j => j.workflow === workflow)!;
+    const posted: string[] = [];
+    const github = async (path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        if (path.includes(refresh)) throw new Error('GitHub answered 500 for POST');
+        posted.push(path);
+        return answer(204);
+      }
+      return answer(200, { state: path.includes(between) ? 'disabled_manually' : 'active' });
+    };
+    const result = await startMissed([job(between), job(refresh), job(morning)], github);
+    expect(posted).toEqual([`/actions/workflows/${morning}/dispatches`]);
+    expect(result.started).toEqual([morning]);
+    expect(result.notStarted.map(n => n.workflow)).toEqual([between, refresh]);
+    const body = scheduleIssueBody(null, result.started, undefined, result.notStarted);
+    expect(body).toContain(`${between}: switched off in GitHub`);
+    expect(body).toContain(`${refresh}: GitHub answered 500`);
+    expect(watchMarks(false, [], result.notStarted)).toHaveLength(2);
+  });
+
+  describe('the cron tries a failed start again', () => {
+    const start = async (...answers: (Response | Error)[]) => {
+      const calls: string[] = [], waits: number[] = [];
+      const fetcher = (async (url: string, init?: RequestInit) => {
+        calls.push(init?.method ?? 'GET');
+        const next = answers.shift();
+        if (!next) throw new Error(`no answer planned for ${url}`);
+        if (next instanceof Error) throw next;
+        return next;
+      }) as unknown as typeof fetch;
+      const error = await dispatchDeployBetween({ GITHUB_DISPATCH_TOKEN: 't' }, fetcher, async ms => { waits.push(ms); }).then(() => null, (e: Error) => e.message);
+      return { calls, waits, error };
+    };
+    const none = () => answer(200, { total_count: 0 });
+
+    it('after a 5xx, no answer or a rate limit, once GitHub says nothing started', async () => {
+      expect(await start(answer(502), none(), answer(204))).toEqual({ calls: ['POST', 'GET', 'POST'], waits: [10_000], error: null });
+      expect(await start(new Error('network'), none(), answer(403, 'secondary rate limit'), none(), answer(204))).toMatchObject({ waits: [10_000, 30_000], error: null });
+    });
+
+    it('never a second time when the failed try started a run, or when GitHub cannot say', async () => {
+      expect(await start(answer(502), answer(200, { total_count: 1 }))).toMatchObject({ calls: ['POST', 'GET'], error: null });
+      expect(await start(answer(502), answer(503), new Error('network'))).toMatchObject({ calls: ['POST', 'GET', 'GET'], error: expect.stringContaining('502') });
+    });
+
+    it('not when GitHub refuses (switched off, bad token), and fails the cron run after the last try', async () => {
+      expect(await start(answer(422, "Cannot trigger a 'workflow_dispatch' on a disabled workflow"))).toMatchObject({ calls: ['POST'], error: expect.stringContaining('disabled') });
+      expect(await start(answer(401, 'Bad credentials'))).toMatchObject({ calls: ['POST'], error: expect.stringContaining('401') });
+      expect(await start(answer(500), none(), answer(500), none(), answer(500))).toMatchObject({ calls: ['POST', 'GET', 'POST', 'GET', 'POST'], error: expect.stringContaining('500') });
+    });
+  });
+
+  // The one way a retry could do harm: the failed answer hid a start that worked. A pretend GitHub starts the run, then
+  // answers 502, drops the call, or leaves the run out of its list; the real cron handler, then the watch half an hour later, must leave it at one run.
+  describe('a start whose answer was lost is never repeated', () => {
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+    const monday = (h: number) => Date.UTC(2027, 0, 4, h, 5);
+    const cases = [[refresh, monday(6)], [morning, monday(10)], [between, monday(17)]] as const;
+    const fire = async (workflow: string, due: number, lose: 'answer' | 'call' | 'both the answer and the list' | 'answer, and the list is late') => {
+      vi.useFakeTimers({ now: due });
+      const begun: Run[] = [];
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (!url.includes(`/${workflow}/`)) return answer(204);
+        if (init?.method === 'POST') {
+          begun.push(run(Date.now(), 'in_progress'));
+          if (lose === 'call') throw new Error('network');
+          return answer(502);
+        }
+        const since = Date.parse(new URL(url).searchParams.get('created')!.slice(2));
+        return lose === 'both the answer and the list' ? answer(503) : answer(200, { total_count: lose === 'answer, and the list is late' ? 0 : begun.filter(r => Date.parse(r.created_at) >= since).length });
+      });
+      const done = Promise.resolve(worker.scheduled({ scheduledTime: due } as ScheduledController, { GITHUB_DISPATCH_TOKEN: 't' })).then(() => 'ok', () => 'failed');
+      await vi.advanceTimersByTimeAsync(60_000);
+      return { begun, cron: await done };
+    };
+
+    const watched = (workflow: string, seen: Run[], due: number) => jobsToStart(WATCHED_JOBS.filter(j => j.workflow === workflow), runs({ [workflow]: seen }), due + 30 * 60_000);
+
+    it.each(cases)('%s: one run whichever way the answer is lost, and the watch leaves it at one', async (workflow, due) => {
+      for (const lose of ['answer', 'call', 'both the answer and the list'] as const) {
+        const { begun, cron } = await fire(workflow, due, lose);
+        const seenItRun = workflow === between && lose !== 'both the answer and the list';
+        expect([lose, begun.length, cron]).toEqual([lose, 1, seenItRun ? 'ok' : 'failed']);
+        expect(watched(workflow, begun, due)).toEqual([]);
+      }
+      expect(watched(workflow, [], due)).toHaveLength(1);
+    });
+
+    // Only a job tried once is safe from a list that lags: the Worker must not ask GitHub's list and try again.
+    it('one run of every other job when the list is late too; only the deploy between mornings may repeat', async () => {
+      for (const { workflow, hours, minute, weekday } of WATCHED_JOBS.filter(j => j.workflow !== between && j.monthDay === undefined)) {
+        const { begun } = await fire(workflow, Date.UTC(2027, 0, 4 + ((weekday ?? 1) + 6) % 7, hours[0], minute), 'answer, and the list is late');
+        expect([workflow, begun.length]).toEqual([workflow, 1]);
+      }
+    });
   });
 });

@@ -252,5 +252,13 @@ export function createNightReaders(ctx: {
     return nextAtStop.filter(t => ownPattern.has(t));
   };
 
-  return { headsignTripStarts, directionMiddayWait, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt };
+  /** CIV-7356: nextDaysAt's mornings, in its order, as group keys: null for the day's own, `monday` where Monday's own trips are read. */
+  const nextDayGroups = (route: string, dirId: string | number, day: string): Array<{ key: string; monday: boolean } | null> => {
+    feedDayTypes ??= new Set([...stopDepsByGroup.keys()].map(key => key.slice(key.lastIndexOf('::') + 2)));
+    const known = (NEXT_SERVICE_DAYS[day] ?? [day]).filter(next => next !== day && feedDayTypes!.has(next));
+    const own = known.length < (NEXT_SERVICE_DAYS[day] ?? [day]).length ? [null] : [];
+    return [...own, ...known.map(next => ({ key: `${route}::${dirId}::${next}`, monday: day === 'Sunday' && next === 'Weekday' }))];
+  };
+
+  return { nextDayGroups, headsignTripStarts, directionMiddayWait, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt };
 }

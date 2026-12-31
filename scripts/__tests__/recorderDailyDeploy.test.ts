@@ -54,8 +54,8 @@ describe('the deployed build', () => {
 });
 
 describe('the pack minutes', () => {
-  it('are one recording agency a minute from PACK_FIRST_MINUTE, then the day\'s list (shared values, not typed here)', () => {
-    expect(packMinutes()).toEqual({ first: PACK_FIRST_MINUTE, last: PACK_FIRST_MINUTE + RECORDER_SLUGS.length });
+  it('open two minutes before PACK_FIRST_MINUTE and allow a minute an agency, then the day\'s list (shared values, not typed here)', () => {
+    expect(packMinutes()).toEqual({ first: PACK_FIRST_MINUTE - 2, last: PACK_FIRST_MINUTE + RECORDER_SLUGS.length });
   });
   it('waits out the window and no longer', () => {
     const w = { first: 3, last: 13 };

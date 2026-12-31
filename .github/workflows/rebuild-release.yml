@@ -45,14 +45,13 @@ on:
         default: '2'
         type: string
       start_at:
-        description: 'Publish only. Resume a stopped run: reprocess (everything), pmtiles (the earlier run staged its agency files), history, publish, or promote (the release is public; copy its files to top-level). Every step after reprocess needs resume_run_id.'
+        description: 'Publish only. Resume a stopped run: reprocess (everything), pmtiles (it stopped before its upload; within 3 days), publish (every file is up), or promote (the release is public; copy its files to top-level). When the upload itself broke off, use publish-built-release.yml. Every step after reprocess needs resume_run_id.'
         required: false
         default: reprocess
         type: choice
         options:
           - reprocess
           - pmtiles
-          - history
           - publish
           - promote
       skip_history:
@@ -60,6 +59,10 @@ on:
         required: false
         default: false
         type: boolean
+      wrong_service:
+        description: 'Only for a second release in one day: the Linear item (CIV-123) saying the live map shows service that does not run.'
+        required: false
+        type: string
       agencies:
         description: 'Dry run only. Space-separated agency slugs (e.g. "ttc translink") whose regenerated JSON (routes, stops, corridors, trips, stops-meta) is uploaded as an artifact.'
         required: false
@@ -81,13 +84,8 @@ on:
         description: 'Dry run only (CIV-3176). Space-separated agency slugs whose Studio buses-needed build in the reprocess is made to fail, to check the map files still go ahead. Empty: none.'
         required: false
         type: string
-      timetables:
-        description: 'Publish only (CIV-3205, CIV-5095). Upload each agency''s timetable file (about 0.9 GB in all), for the hosted MCP''s trip tools. On by default (Ryan, 2026-12-11); off skips it for this run.'
-        required: false
-        default: true
-        type: boolean
       resume_run_id:
-        description: 'Publish only. The run id of the earlier run to resume (its saved stamps and release manifest are downloaded, and its staged agency files under atlas/runs/<id>/ are used). Required for every start_at after reprocess.'
+        description: 'Publish only. The run id of the earlier run to resume (its saved stamps, agency files and release manifest are used). Required for every start_at after reprocess.'
         required: false
         type: string
   # CIV-3949: dryrun-tag.yml calls the dry-run job twice in one run (the tagged change and its base on main). A call can
@@ -137,6 +135,10 @@ on:
 # everything was reviewed on until the date math is timezone independent.
 env:
   TZ: America/Toronto
+  # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
+  ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
+  # CIV-7818: the release check at publish reads the live agency files the one before the upload downloaded.
+  ATLAS_RELEASE_READS: /tmp/release-reads
 
 # Only the publish job joins atlas-data-release (below). Dry runs use read-only keys and write nothing, so
 # they run side by side: a workflow-level group kept one pending run and cancelled the rest (#1704).
@@ -155,6 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read # CIV-7773: to download the release files earlier dry runs kept
     timeout-minutes: 345
     env:
       REF_INPUT: ${{ inputs.ref }}
@@ -165,6 +168,7 @@ jobs:
       RUN_AT_INPUT: ${{ inputs.run_at }}
       # CIV-3176: the dry run only; the publish job never sets it.
       ATLAS_STUDIO_VEHICLES_FAIL_TEST: ${{ inputs.studio_fail_test }}
+      ATLAS_KEPT_RELEASE: http://127.0.0.1:47880 # CIV-7773: the dry run only, too
       NODE_OPTIONS: --max-old-space-size=8192
     # GUARD (#1652): by default the dry run turns on the same CIV-1959 switches the publish job reads
     # from vars.ATLAS_*, so its release diff compares like with like. A dry run with them off compared
@@ -276,6 +280,24 @@ jobs:
         run: |
           npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
           echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
+
+      # CIV-7773: the live release's agency files, which the comparisons below read, come from a copy earlier dry runs left; whatever
+      # it lacks is read from storage. A failure here, or a base too old to have it, leaves every read to storage as before.
+      - name: Serve the release files earlier dry runs kept
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          KEPT_FILES_NAME: dry-run-release-files
+          NODE_OPTIONS: --max-old-space-size=1024
+        run: |
+          [ -f pipeline/keptReleaseReads.ts ] || { echo "This side's code reads every file from storage."; exit 0; }
+          nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 "$RUNNER_TEMP/release-files" > "$RUNNER_TEMP/data-server.txt" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/data-server.txt"; exit 1
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
@@ -482,6 +504,10 @@ jobs:
           open(out, 'a').write(f'fatal={fatal}\n')
           PY
 
+      - name: Say how much disk and memory the tile build starts with
+        if: always()
+        run: df -h "$RUNNER_TEMP" | tail -1; free -m | sed -n 2p
+
       - name: Build PMTiles from the reprocessed data (dry run)
         if: always() && steps.summary.outputs.report == 'true'
         # The run prefix has nothing staged in a dry run (read-only keys): this checks the listing and
@@ -536,6 +562,55 @@ jobs:
           R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+
+      - name: Say how many storage reads the kept release files left
+        if: always()
+        continue-on-error: true
+        run: |
+          line=$(curl -sf --max-time 10 http://127.0.0.1:47880/) || line="Kept release files: not used by this side"
+          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP" | tail -1; free -m | sed -n 2p
+      - name: Pack the release files it had to read
+        id: kept-files
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -d "$RUNNER_TEMP/release-files" ] || exit 0
+          # Few, since nearly nothing is read again once a copy is whole (CIV-7818).
+          # A run given a whole copy leaves it again, so the newest one never runs out while there are dry runs (CIV-7773).
+          CLOUD_JOB_SHARE_FROM=5 CLOUD_JOB_RENEW_FROM=1000 bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
+          # The biggest folder's list also goes up by name, for cloud jobs.
+          file=$(find "$RUNNER_TEMP/release-files/lists" -name '*.json' -size +0 -exec ls -S {} + | head -1)
+          [ -z "$file" ] || { echo "list=$(basename "$file" .json)"; echo "listfile=$file"; } >> "$GITHUB_OUTPUT"
+      # Both sides read the same files, so the later one's copy takes the earlier one's place.
+      - name: Share them with later dry runs
+        if: always() && steps.kept-files.outputs.share == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dry-run-release-files
+          path: ${{ runner.temp }}/release-files.tar.zst
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - name: Share every folder's list with later dry runs
+        if: always() && steps.kept-files.outputs.listfile != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dry-run-release-files-lists
+          path: ${{ runner.temp }}/release-files/lists/*.json
+          overwrite: true
+          retention-days: 7
+      - name: Share the list of them with later runs
+        if: always() && steps.kept-files.outputs.listfile != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.kept-files.outputs.list }}
+          path: ${{ steps.kept-files.outputs.listfile }}
+          overwrite: true
+          retention-days: 7
 
       # Atlas Studio MCP files (CIV-1855): built from this run's agency files exactly as publish builds them; nothing is uploaded.
       # A failure is a warning only: the map's release never waits on the MCP.
@@ -715,8 +790,6 @@ jobs:
       # The release is built from there, and the top-level files change only in the promote step,
       # after the release is public. A resumed run keeps the run id that reprocessed.
       RUN_PREFIX: atlas/runs/${{ inputs.resume_run_id || github.run_id }}
-      # CIV-3205, CIV-5095: the timetable files go up unless the run sets timetables off (pipeline/runArtifacts.ts timetableUploadOn).
-      ATLAS_TIMETABLE_UPLOAD: ${{ inputs.timetables == false && '0' || '1' }}
     steps:
       - name: Check the inputs
         env:
@@ -739,12 +812,19 @@ jobs:
             echo "resume_run_id must be a run id (digits), got: $RESUME_RUN_ID"; exit 1
           fi
           if [ "$START_AT" != "reprocess" ] && [ -z "$RESUME_RUN_ID" ]; then
-            echo "start_at=$START_AT needs resume_run_id: the earlier run's staged files and release manifest."; exit 1
+            echo "start_at=$START_AT needs resume_run_id: the earlier run's agency files and release manifest."; exit 1
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || 'main' }}
+
+      # CIV-7610: as in refresh-feeds.yml.
+      - name: Stop a rerun of a run that already uploaded its release
+        if: github.run_attempt != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/refuse-uploaded-rerun.sh
 
       # Publishing rebuilds the live map, so it only ever builds the code that is on main.
       - uses: ./.github/actions/atlas-internal
@@ -771,6 +851,21 @@ jobs:
         run: node pipeline/refreshSafetyStop.ts --warn-rebuild
 
       - run: npm ci
+
+      # CIV-7610: one release a day (pipeline/releaseDayLimit.ts), asked before anything is downloaded or written.
+      - name: Check no release went out today
+        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
+        env:
+          WRONG_SERVICE: ${{ inputs.wrong_service }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          args=(--full-run)
+          [ -z "$WRONG_SERVICE" ] || args+=(--wrong-service "$WRONG_SERVICE")
+          npm run release-day-limit -- "${args[@]}"
 
       # CIV-6370: the publish run pins its own listing, once, so every step reads the archive from it instead of listing each
       # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.
@@ -824,7 +919,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download the earlier run's release manifest
-        if: inputs.start_at == 'history' || inputs.start_at == 'publish'
+        if: inputs.start_at == 'publish'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-manifest-${{ inputs.resume_run_id }}
@@ -845,20 +940,44 @@ jobs:
           npm run build:agency-data
           git diff --shortstat
 
+      # CIV-7610: a run that stopped before its upload saved its agency files, since none of them were sent.
+      - name: Download the earlier run's agency files
+        if: inputs.start_at == 'pmtiles'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: rebuild-files-${{ inputs.resume_run_id }}
+          path: ${{ runner.temp }}/rebuild-files
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Put the earlier run's agency files back
+        if: inputs.start_at == 'pmtiles'
+        run: tar --zstd -xf "$RUNNER_TEMP/rebuild-files/rebuild-files.tar.zst" tmp/derived-reprocess && rm -r "$RUNNER_TEMP/rebuild-files"
+
+      - name: Check the earlier run's agency files are all up
+        if: inputs.start_at == 'publish' || inputs.start_at == 'promote'
+        run: npx tsx pipeline/stage-run-artifacts.ts --run-prefix "$RUN_PREFIX" --check
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+
       # ---- Reprocess ---------------------------------------------------------------------
 
-      # When some agency is refused the run exits 1 after uploading the others. Their stamped
+      # When some agency is refused the run exits 1 after writing the others. Their stamped
       # expiry files must still be kept, so the step records the exit code instead of failing
       # (CIV-4284: continue-on-error left a red "exit code 1" on green runs) and the check below
       # re-raises a real failure afterwards.
-      - name: Reprocess every agency and stage the artifacts in R2
+      # CIV-7610: --hold-uploads keeps every agency's files on this machine; they go up after the release, once all its checks have passed.
+      - name: Reprocess every agency
         id: reprocess
         if: inputs.start_at == 'reprocess'
         run: |
           allow_args=()
           for pair in $ALLOW_INPUT; do allow_args+=(--allow "$pair"); done
           rc=0
-          REPROCESS_CONCURRENCY="$CONCURRENCY_INPUT" REPROCESS_SHARDS="$SHARDS_INPUT" bash pipeline/reprocess-sharded.sh --write --run-prefix "$RUN_PREFIX" ${allow_args[@]+"${allow_args[@]}"} || rc=$?
+          REPROCESS_CONCURRENCY="$CONCURRENCY_INPUT" REPROCESS_SHARDS="$SHARDS_INPUT" bash pipeline/reprocess-sharded.sh --write --hold-uploads --run-prefix "$RUN_PREFIX" ${allow_args[@]+"${allow_args[@]}"} || rc=$?
           echo "exit=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -ne 0 ]; then echo "::notice title=Reprocess exited $rc::Normal when an agency is refused; the reprocess check decides whether anything really failed."; fi
         env:
@@ -980,7 +1099,7 @@ jobs:
       - name: Open or update the reprocess metadata pull request
         id: reprocess-pr
         if: always() && steps.stamps.outcome == 'success'
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore: reprocess feed expiry stamps"
@@ -1020,7 +1139,7 @@ jobs:
           FATAL: ${{ steps.reprocess-check.outputs.fatal }}
         run: |
           echo "Real error: $FATAL"
-          echo "Agencies it already wrote stay in R2, and their stamps are in the pull request. No release was built."
+          echo "Nothing was sent to Cloudflare and no release was built. The agencies it processed have their stamps in the pull request."
           exit 1
 
       # create-pull-request resets this checkout to origin/main; put the stamped files back so the
@@ -1050,7 +1169,8 @@ jobs:
 
       # A reprocess leaves no refresh handoff marker, so this intentional repack needs
       # --allow-stale-data (docs/operations/DATA_REPROCESSING.md).
-      - name: Build and upload the PMTiles release (not public yet)
+      # CIV-7610: built and checked here, uploaded only once History, Studio's files and the MCP files have been built too.
+      - name: Build the PMTiles release
         if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
         # CIV-5150: peak memory in the summary, as in refresh-feeds.yml. CIV-5544: a full rebuild peaked at 7,653 MB of
         # the 8 GB heap, so 12 GB (of the ubuntu-latest runner's 16 GB, as the refresh step uses).
@@ -1058,40 +1178,11 @@ jobs:
         run: |
           allow_args=()
           for pair in $ALLOW_INPUT; do allow_args+=(--allow "$pair"); done
-          scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --allow-stale-data --source-prefix "$RUN_PREFIX" "${allow_args[@]}"
+          scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --build-only --allow-stale-data --source-prefix "$RUN_PREFIX" --held-files "${allow_args[@]}"
         env:
           NODE_OPTIONS: --max-old-space-size=12288
           # CIV-6370 phase 2: repo variable AGENCY_REUSE, a storage switch (not one of the ATLAS_* route-reading ones): unset/0 uploads every agency file; 1 uploads only changed agencies (pipeline/agencyReusePlan.ts).
           ATLAS_AGENCY_REUSE: ${{ vars.AGENCY_REUSE }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
-          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-
-      # The manifest ties the uploaded release to verify and publish. It only exists on this
-      # runner, so keep it (with the commit it was built from) for a resume.
-      - name: Save the release manifest
-        id: manifest
-        if: always() && (inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles') && hashFiles('tmp/atlas-release-manifest.json') != ''
-        run: |
-          mkdir -p tmp/rebuild-manifest
-          cp tmp/atlas-release-manifest.json tmp/rebuild-manifest/
-          git rev-parse HEAD > tmp/rebuild-manifest/sha.txt
-
-      - name: Upload the release manifest
-        if: always() && steps.manifest.outcome == 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: rebuild-manifest-${{ github.run_id }}
-          path: tmp/rebuild-manifest
-          retention-days: 14
-
-      - name: Verify the uploaded release
-        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
-        run: npm run verify-pmtiles-remote
-        env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -1106,6 +1197,7 @@ jobs:
         run: npm run build-history
         env:
           ATLAS_HISTORY_V2: '1'
+          ATLAS_HISTORY_PACK: '1' # CIV-7818: files that haven't changed come from one packed copy, not 28,600 reads
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -1146,16 +1238,15 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MCP_LIVE_BUCKET: atlas-mcp-live
 
-      # Atlas Studio MCP files (CIV-1855): built from this release's agency files and History, uploaded to
-      # atlas/releases/<id>/mcp/ before the pointer moves. CIV-3988 (#2163): publish-data-release refuses a release whose
-      # mcp/manifest.json is missing, so a failure here holds the release (the step stays non-fatal so the summary runs).
-      - name: Build and upload the Atlas Studio MCP files
+      # Atlas Studio MCP files (CIV-1855): built from the agency files the tile step just built (a resumed run: from the release in R2),
+      # and History. CIV-7162: building and uploading has taken up to 59 minutes; each part is cut off so a hang can't hold the data queue.
+      - name: Build the Atlas Studio MCP files
         if: inputs.start_at != 'promote'
-        continue-on-error: true
-        # CIV-7162: as refresh-feeds.yml's step, with the daily deploy's limit: a rebuild has taken up to 59 minutes here.
-        timeout-minutes: 80
-        # CIV-3205: --timetable-prefix reads the timetables this run staged, not yet promoted to top-level.
-        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --timetable-prefix "$RUN_PREFIX" || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
+        timeout-minutes: 40
+        # CIV-7775: the timetables are the release's own, beside its route files.
+        run: |
+          df -h . # the build's tiles and agency files are still on the disk
+          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -1164,6 +1255,106 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           # CIV-3236: Studio's files from where Studio reads them (releaseMcpFiles step 0).
           MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-7610: the first release files go up here. A second try sends only what the first one didn't.
+      - name: Upload the PMTiles release (not public yet)
+        id: upload
+        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
+        # Each try has its own limit, so one that hangs still leaves time for the second.
+        timeout-minutes: 40
+        run: timeout -k 30s 18m npm run build-pmtiles -- --upload-built || { echo "::warning::The upload broke off; finishing it."; sleep 60; timeout -k 30s 18m npm run build-pmtiles -- --upload-built; }
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # The manifest ties the uploaded release to verify and publish. It only exists on this
+      # runner, so keep it (with the commit it was built from) for a resume.
+      - name: Save the release manifest
+        id: manifest
+        if: always() && (steps.upload.outcome == 'success' || steps.upload.outcome == 'failure') && hashFiles('tmp/atlas-release-manifest.json') != ''
+        run: |
+          mkdir -p tmp/rebuild-manifest
+          cp tmp/atlas-release-manifest.json tmp/rebuild-manifest/
+          git rev-parse HEAD > tmp/rebuild-manifest/sha.txt
+
+      - name: Upload the release manifest
+        if: always() && steps.manifest.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rebuild-manifest-${{ github.run_id }}
+          path: tmp/rebuild-manifest
+          retention-days: 14
+
+      - name: Verify the uploaded release
+        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
+        run: npm run verify-pmtiles-remote
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # Uploaded to atlas/releases/<id>/mcp/ before the pointer moves: publish-data-release refuses a release whose mcp/manifest.json
+      # is missing (CIV-3988, #2163).
+      - name: Upload the Atlas Studio MCP files
+        id: upload-mcp
+        if: inputs.start_at != 'promote'
+        timeout-minutes: 40
+        run: timeout -k 30s 18m npx tsx mcp/releaseMcpFiles.ts --upload-built || { echo "::warning::The MCP upload broke off; finishing it."; sleep 60; timeout -k 30s 18m npx tsx mcp/releaseMcpFiles.ts --upload-built; }
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-7610: the run's agency files, held until here. The promote step below copies them to top-level once the release is public.
+      - name: Upload the run's agency files
+        id: upload-files
+        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
+        timeout-minutes: 40
+        run: timeout -k 30s 18m npx tsx pipeline/stage-run-artifacts.ts --run-prefix "$RUN_PREFIX" || { echo "::warning::The upload of the agency files broke off; finishing it."; sleep 60; timeout -k 30s 18m npx tsx pipeline/stage-run-artifacts.ts --run-prefix "$RUN_PREFIX"; }
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # CIV-7610: an upload that broke off twice is finished by publish-built-release.yml from these files, not by another full run.
+      - name: Keep the built release when its upload didn't finish
+        # Also when the check of the uploaded tiles failed, which skips the MCP upload: the release is then finished or refused there.
+        if: ${{ always() && steps.upload.outcome != '' && steps.upload.outcome != 'skipped' && (steps.upload-mcp.outcome != 'success' || steps.upload-files.outcome != 'success') }}
+        uses: ./.github/actions/keep-built-release
+        with:
+          config-ref: ${{ steps.reprocess-pr.outputs.pull-request-head-sha }}
+
+      # CIV-7610: a run that stops before the upload hasn't sent its agency files, so they are saved for start_at=pmtiles instead of another reprocess.
+        # Not when an agency failed: that run is stopped on purpose, and picking it up would publish without them.
+      - name: Pack the agency files of a run that stopped before its upload
+        id: held
+        if: ${{ always() && inputs.start_at == 'reprocess' && steps.reprocess-check.outcome == 'success' && steps.reprocess-check.outputs.fatal == '' && (steps.upload.outcome == '' || steps.upload.outcome == 'skipped') && hashFiles('tmp/derived-reprocess/held-run.json') != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/rebuild-files"
+          node .github/scripts/held-run-list.mjs > "$RUNNER_TEMP/rebuild-files.txt"
+          tar --zstd -cf "$RUNNER_TEMP/rebuild-files/rebuild-files.tar.zst" -T "$RUNNER_TEMP/rebuild-files.txt"
+          echo "::notice::Nothing was sent. Once the cause is fixed outside the code, resume with start_at=pmtiles and resume_run_id=$GITHUB_RUN_ID within 3 days."
+
+      - name: Save the agency files of a run that stopped before its upload
+        if: ${{ always() && steps.held.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rebuild-files-${{ github.run_id }}
+          path: ${{ runner.temp }}/rebuild-files
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
 
       # Repeat every --allow accepted during the reprocess: publish compares the whole release
       # with the public one again.
@@ -1221,6 +1412,22 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
+      # CIV-7507: what each agency runs on each of the next weeks' dates, one file in the live release's mcp/ folder, made from the saved
+      # timetables (the archive is only read). After the release is public, so it can't hold one.
+      # Running out of time or failing means no new table this time, said in the log; answers about "now" then say Atlas can't tell.
+      - name: Make the table of what each date runs
+        if: inputs.start_at != 'promote'
+        continue-on-error: true
+        timeout-minutes: 13
+        run: nice -n 10 npx tsx mcp/releaseServiceDates.ts --minutes 10
+        env:
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
       # publish-data-release regenerates shared/data/agency-pages*.json from the new release.
       # Agency pages are prerendered from those committed files, so they go in as a small PR
       # exactly as the weekly refresh does (CI is dispatched on the branch, then auto-merge).
@@ -1259,7 +1466,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: inputs.start_at != 'promote'
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           add-paths: |

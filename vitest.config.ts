@@ -38,9 +38,12 @@ export default defineConfig({
         // CIV-6187: the slow files start first, and CI's parts get an even share of them.
         sequence: { sequencer: SlowFirstSequencer },
         // CIV-6037: a test says itself which pipeline switches are on; unset ones are meant (assertPublishFlagsSet).
-        env: { ATLAS_PUBLISH_FLAGS: 'none' },
+        // CIV-7887: a map update runs the tests with its own settings; blank here, so they see what every other run sees (testsOwnSettings-7887).
+        env: { ATLAS_PUBLISH_FLAGS: 'none', ATLAS_RELEASE_READS: '', ATLAS_STORE_COMPRESSED: '', ATLAS_ARCHIVE_LISTING: '' },
         // CIV-2975: generates public/data/index.json and the catalogs, which aren't committed.
-        globalSetup: ['./src/test/agencyDataSetup.ts'],
+        // CIV-7888: the second fails the run for a connection to storage after its test file had ended.
+        // CIV-8045: the first gives the run its own temp folder, deleted at the end; it goes first so the others use it too.
+        globalSetup: ['./src/test/runTempFolder.ts', './src/test/agencyDataSetup.ts', './src/test/refusedAtEnd.ts'],
         projects: [
             {
                 extends: true,
@@ -48,7 +51,7 @@ export default defineConfig({
                     name: 'dom',
                     environment: 'jsdom',
                     include: ['src/**/*.test.tsx', 'src/**/*.dom.test.ts'],
-                    setupFiles: ['./src/test/clearRunClock.ts', './src/test/setup.ts', './scripts/ops/guardTimeout.ts'],
+                    setupFiles: ['./src/test/noRealStorage.ts', './src/test/clearRunClock.ts', './src/test/setup.ts', './scripts/ops/guardTimeout.ts'],
                 },
             },
             {
@@ -66,7 +69,7 @@ export default defineConfig({
                         'workers/**/*.test.ts',
                     ],
                     exclude: [...configDefaults.exclude, '**/*.dom.test.ts', ...internalRepoTests],
-                    setupFiles: ['./src/test/clearRunClock.ts', './scripts/ops/guardTimeout.ts'],
+                    setupFiles: ['./src/test/noRealStorage.ts', './src/test/clearRunClock.ts', './scripts/ops/guardTimeout.ts'],
                 },
             },
             {
@@ -78,7 +81,7 @@ export default defineConfig({
                     name: 'pipeline',
                     environment: 'node',
                     include: ['pipeline/**/*.test.ts'],
-                    setupFiles: ['./src/test/clearRunClock.ts'],
+                    setupFiles: ['./src/test/noRealStorage.ts', './src/test/clearRunClock.ts'],
                     testTimeout: SLOW_TEST_TIMEOUT_MS,
                     hookTimeout: 60_000,
                 },
@@ -90,7 +93,7 @@ export default defineConfig({
                     environment: 'jsdom',
                     dir: resolve(editorialDir(), 'site'),
                     include: ['**/*.test.{ts,tsx}'],
-                    setupFiles: [resolve(import.meta.dirname, 'src/test/clearRunClock.ts'), resolve(import.meta.dirname, 'src/test/setup.ts')],
+                    setupFiles: [resolve(import.meta.dirname, 'src/test/noRealStorage.ts'), resolve(import.meta.dirname, 'src/test/clearRunClock.ts'), resolve(import.meta.dirname, 'src/test/setup.ts')],
                 },
             }] : []),
         ],

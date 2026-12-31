@@ -14,7 +14,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7035/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "Updated: Dec 15, 2026, 3:00 PM",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Port Huron, Michigan",
     "Marysville, Michigan",
@@ -26,7 +26,7 @@
     "Sarnia, Ontario",
     "Clinton Township, Michigan"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,13 +51,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c8bc44d31a5dbf0d",
+  "lastServiceWeek": "5d5cc29a90e96f5d",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20250101",
   "lastTimetableKey": "314231b5021721c1",
@@ -65,5 +65,6 @@
   "lastProcessConfigKey": "6c79ad2d4a3d5ffe",
   "lastRawArchiveKey": "20271231-db7eb22a07edb61a",
   "lastFeedContentKey": "bf0a4a3eeeb7bd1c",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20250101"
 }

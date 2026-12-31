@@ -90,7 +90,9 @@ export async function planAgencyReuse(
       const text = await sources.get(`${prefix}/${n}`);
       if (text == null) return false;
       try {
-        if (stampFree(text) !== stampFree(built.get(n)!())) return false;
+        const own = built.get(n)!();
+        if (text === own) continue; // a timetable has no stamp, so an unchanged one matches as it is
+        if (stampFree(text) !== stampFree(own)) return false;
       } catch {
         return false;
       }

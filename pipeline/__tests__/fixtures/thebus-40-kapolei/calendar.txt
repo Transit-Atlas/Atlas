@@ -1,0 +1,2 @@
+service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date,events_and_status,operating_days,duty
+27762,0,0,0,0,0,0,0,20260823,20261205,,smuwtfa,

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type ListedFile } from './uploadCheck';
-import { planReuse, reuseHolders, servedFiles, servedProblems, type FolderListing } from './releaseReuse';
+import { planReuse, reuseHolders, servedFiles, servedManifest, servedProblems, type FolderListing } from './releaseReuse';
 
 const file = (text: string): BuiltFile => ({ size: text.length, md5: createHash('md5').update(text).digest('hex') });
 const listed = (text: string): ListedFile => ({ size: text.length, etag: file(text).md5 });
@@ -27,8 +27,8 @@ describe('MCP files upload check (CIV-5857)', () => {
   it('uploads at the shared concurrency and checks every served file before the manifest goes up', () => {
     expect(MCP_UPLOAD_CONCURRENCY).toBe(24);
     expect(src).toContain('MCP_UPLOAD_CONCURRENCY)');
-    const check = src.indexOf('servedProblems(releaseId, built, p.reuse,');
-    expect(check).toBeGreaterThan(src.indexOf('await runWithConcurrency(p.send.map('));
+    const check = src.indexOf('servedProblems(releaseId, built, p,');
+    expect(check).toBeGreaterThan(src.indexOf('await upload(last);'));
     expect(check).toBeLessThan(src.indexOf("await r2PutFile(`${prefix}/${splitPaths.manifest}`"));
   });
 });
@@ -45,7 +45,7 @@ describe('only changed MCP files are sent (CIV-6257)', () => {
     expect(MCP_FILE_CACHE_SECONDS).toBe(300);
     expect(src).toContain('max-age=${MCP_FILE_CACHE_SECONDS}');
     expect(src).not.toContain('IMMUTABLE_CACHE_CONTROL');
-    expect(src).toContain('cacheSeconds: MCP_FILE_CACHE_SECONDS');
+    expect(src).toContain('as SplitManifest, p, MCP_FILE_CACHE_SECONDS)'); // servedManifest writes it down: tested below
     expect(src).toContain('ownManifest ? ownManifest.cacheSeconds === MCP_FILE_CACHE_SECONDS : !liveRelease && releaseId !== liveId');
     expect(src).toContain('ownTrusted ? own : new Map');
     expect(src).toContain('liveManifest.cacheSeconds !== MCP_FILE_CACHE_SECONDS');
@@ -66,7 +66,7 @@ describe('a release takes unchanged MCP groups from the live release (CIV-6370)'
     L: { 'catalog.json': listed('cat-1'), 'agencies/yrt/rows/Weekday/1.json': listed('yrt rows'), 'agencies/yrt/stops.json': listed('yrt stops'), 'history/ttc/index.json': listed('ttc hist'), 'rank/labels/ttc.json': listed('ttc labels'), 'agencies/ttc/rows/Weekday/1.json': listed('stale, never read') },
     H: { 'agencies/ttc/rows/Weekday/1.json': listed('ttc rows'), 'agencies/ttc/stops.json': listed('ttc stops'), 'agencies/gone/stops.json': listed('x') },
   });
-  const earlier = servedFiles('L', { 'agencies/ttc': 'H' }, listing);
+  const earlier = servedFiles('L', { reuse: { 'agencies/ttc': 'H' } }, listing);
 
   it('reuses each unchanged group from the release that holds it, and sends changed groups whole and the release-wide files', () => {
     const plan = planReuse('N', built, earlier, new Map());
@@ -95,12 +95,18 @@ describe('a release takes unchanged MCP groups from the live release (CIV-6370)'
     const plan = planReuse('N', built, earlier, new Map());
     const n = { 'catalog.json': listed('cat-2'), 'agencies/yrt/rows/Weekday/1.json': listed('yrt rows NEW'), 'agencies/yrt/stops.json': listed('yrt stops') };
     const byId = (h: Record<string, ListedFile>) => folders({ N: n, L: Object.fromEntries(listing('L')), H: h });
-    expect(servedProblems('N', built, plan.reuse, byId(Object.fromEntries(listing('H'))))).toEqual([]);
-    expect(servedProblems('N', built, plan.reuse, byId({}))).toEqual(['agencies/ttc/rows/Weekday/1.json: not in N or a release it reuses', 'agencies/ttc/stops.json: not in N or a release it reuses']);
+    expect(servedProblems('N', built, plan, byId(Object.fromEntries(listing('H'))))).toEqual([]);
+    expect(servedProblems('N', built, plan, byId({}))).toEqual(['agencies/ttc/rows/Weekday/1.json: not in N or a release it reuses', 'agencies/ttc/stops.json: not in N or a release it reuses']);
   });
 
   it('writes reuse into the manifest only after the check, and only when the hosted MCP reads it', () => {
-    expect(src.indexOf('reuse: p.reuse')).toBeGreaterThan(src.indexOf('servedProblems(releaseId, built, p.reuse,'));
+    expect(src.indexOf('servedManifest(')).toBeGreaterThan(src.indexOf('servedProblems(releaseId, built, p,'));
     expect(src).toContain('return checkReader ? cannotReuse : null;');
+    // CIV-7923: a group is shared in part only when the hosted MCP reads the manifest's list of the release's own files.
+    expect(src).toContain("cannotShare = hosted.cannot(MCP_READS_OWN_FILES,");
+    expect(src).toContain('const share = !(checkReader && cannotShare);');
+    expect(servedManifest({ releaseId: 'N', builtAt: '', agencies: [], reuse: { a: 'old' }, ownFiles: { a: ['old'] } }, { reuse: { g: 'H' }, ownFiles: { g: ['x.json'] } }, 300))
+      .toEqual({ releaseId: 'N', builtAt: '', agencies: [], cacheSeconds: 300, reuse: { g: 'H' }, ownFiles: { g: ['x.json'] } });
+    expect(servedManifest({ releaseId: 'N', builtAt: '', agencies: [], reuse: { a: 'old' } }, { reuse: {}, ownFiles: {} }, 300)).toEqual({ releaseId: 'N', builtAt: '', agencies: [], cacheSeconds: 300 });
   });
 });

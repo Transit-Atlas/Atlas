@@ -83,6 +83,9 @@ export function throughSlotFiles(store: Store): Store {
   };
 }
 
+/** Whether a UTC day is wholly in slot files, so finding what was recorded that day takes no listing. */
+export const wholeInSlotFiles = (day: string): boolean => dayHours(day).every(h => inSlotFiles(h) && inSlotFiles(h + HOUR_SEC - 1));
+
 /** What was recorded, as a folder listing gave it: the agency's key and its stored size. */
 export interface RecordedSlot { key: string; size: number }
 /** A slot and its snapshot's stored bytes: how an hour's file and a day's list hold it. */
@@ -101,12 +104,12 @@ export const seenInHour = async (store: Store, slug: string, hour: number): Prom
 /**
  * An agency's recordings of one UTC day with their sizes, for the checks that list them (the silent-feed alert, the daily watch,
  * the MCP's day counts): its folder's listing, and for the part in slot files the day's list, or each saved hour until that is
- * written. An hour not saved yet (the one under way, and up to 20 minutes of the one before) is left out: `recentSlots` reads those.
+ * written. An hour not saved yet (the one under way, and up to about 10 minutes of the one before) is left out: `recentSlots` reads those.
  */
 export async function recordedSlots(slug: string, day: string, list: (prefix: string) => Promise<RecordedSlot[]>, store: Store, days?: Map<string, Promise<Record<string, SeenSlot[]> | null>>): Promise<RecordedSlot[]> {
-  const all24 = dayHours(day), hours = all24.filter(h => inSlotFiles(h) || inSlotFiles(h + HOUR_SEC - 1));
+  const hours = dayHours(day).filter(h => inSlotFiles(h) || inSlotFiles(h + HOUR_SEC - 1));
   // A listing is billed like a write: none for a day wholly in slot files, whose saved hours hold the late files too.
-  const listed = all24.every(h => inSlotFiles(h) && inSlotFiles(h + HOUR_SEC - 1)) ? [] : await list(`${LIVE_V2_PREFIX}/${slug}/${day}/`);
+  const listed = wholeInSlotFiles(day) ? [] : await list(`${LIVE_V2_PREFIX}/${slug}/${day}/`);
   if (!hours.length) return listed;
   let whole = days?.get(day);
   if (!whole) { whole = json<Record<string, SeenSlot[]>>(store, dayListKey(day)); days?.set(day, whole); }

@@ -1,12 +1,13 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): setup. Runs when the entry imports it; code moved verbatim.
 import { readCsvByLine } from '../live-agency-summary.js';
 import { readFileSync, readdirSync } from 'fs';
+import { join } from 'path';
 import { MAX_STOP_DELAY_SEC, type RunStopDelay } from '../../../shared/stopDelay.js';
 import { onTimeWindow, LIVE_WINDOW_DAYS } from '../../../shared/rules/live.js';
 import { daysAfter } from '../../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from '../live-agency-config.js';
-import { localDate, localHour } from '../../../shared/liveAgencyConfig.js';
-import { assertDistinctFeeds, feedsOverlapping, readFeedCoverage } from '../live-gtfs-feeds.js';
+import { localDate, localHour, serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
+import { assertDistinctFeeds, daysShareByFeed, feedsOverlapping, readFeedCoverage } from '../live-gtfs-feeds.js';
 
 const args: Record<string, string> = {};
 process.argv.slice(2).forEach((a, i, all) => { if (a.startsWith('--')) args[a.slice(2)] = all[i + 1]; });
@@ -94,6 +95,18 @@ export const STRICT = ALL_FEEDS.length > 1;
 // feed alone. The window is the last --days archive dates (by file name).
 const archiveDates = readdirSync(ARCHIVE).filter(f => f.startsWith(`${ROUTE}-`) && f.endsWith('.jsonl')).map(f => f.slice(ROUTE.length + 1, -6)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
 export const FEEDS = STRICT && archiveDates.length ? feedsOverlapping(ALL_FEEDS, archiveDates.slice(-DAYS)[0], archiveDates[archiveDates.length - 1]) : ALL_FEEDS;
+/** GTFS service date: trips after midnight (before the service-day end, 6 a.m., CIV-5478) belong to the previous day. */
+export const serviceDateOf = (t: number) => { const l = local(t); return serviceDateAtLocal(l.date, l.hour, LIVE.serviceDayEndHour); };
+/** The last service date the route's recordings reach: the newest file can hold only the night before's last buses, or nothing. */
+const lastRecordedDate = () => {
+  for (const d of [...archiveDates].reverse()) {
+    const last = readFileSync(join(ARCHIVE, `${ROUTE}-${d}.jsonl`), 'utf8').trimEnd().split('\n').pop();
+    if (last) return serviceDateOf((JSON.parse(last) as { ts: number }).ts);
+  }
+  return '';
+};
+/** CIV-7398: the share of the window's days each timetable covers. Figures over the whole window count its trips by it, so a timetable that barely touches the window doesn't choose them. */
+export const WINDOW_SHARE: ReadonlyMap<string, number> = FEEDS.length < 2 ? new Map(FEEDS.map(f => [f.key, 1])) : (last => daysShareByFeed(FEEDS, archiveDates.filter(d => d <= last).slice(-DAYS)))(lastRecordedDate());
 if (!FEEDS.length) { console.error('live-segment-delay: --gtfs needs a timetable folder (or a comma-separated list of them)'); process.exit(2); }
 /** The newest feed's folder: what the agency summary reads its route names from. */
 export const GTFS = FEEDS[FEEDS.length - 1].dir;

@@ -495,7 +495,8 @@ export function compareAgencySides(slug: string, base: Side, change: Side, overl
   }
   if (overlays) {
     try {
-      const geo = (fc: typeof b) => ({ type: 'FeatureCollection', features: fc.features ?? [] }) as GeoJSON.FeatureCollection;
+      // The app adds the agency's slug as it loads a file; what the map draws can depend on it (CIV-7670's Pink Line).
+      const geo = (fc: typeof b) => ({ type: 'FeatureCollection', features: (fc.features ?? []).map(f => ({ ...f, properties: { ...f.properties, agencySlug: slug } })) }) as unknown as GeoJSON.FeatureCollection;
       append(out.diffs, diffOverlays(slug, overlayShapes(overlays.base, slug, geo(b)), overlayShapes(overlays.change, slug, geo(c))));
     } catch {
       out.overlayFailed = true;
@@ -553,7 +554,7 @@ export function compareSides(base: Side, change: Side, overlays?: Overlays, stop
   else if (overlays.sameCode) notes.push('Map overlays: both sides drawn with this checkout\'s code (no --base-src), so a change to the overlay code itself does not show.');
   if (!stopCards) notes.push('Stop cards: not compared (no stop-card code given).');
   else {
-    notes.push(`Stop cards: ${n(stopCardRowsChanged, 'stop row', 'stop rows')} changed (one route at a time at each of its stops; each change below groups a route, day, period and destination).`);
+    notes.push(`Stop cards: ${n(stopCardRowsChanged, 'stop row', 'stop rows')} changed, on every stop's card as a person opens it (CIV-7684: a station's line counts once on each of its platforms' cards, so totals are higher than in reports from before December 30, 2026; each change below groups a route, day, period and destination).`);
     if (stopCards.sameCode) notes.push('Stop cards: both sides built with this checkout\'s code (no --base-src), so a change to the stop-card code itself does not show.');
   }
   if (stopCardFailed.length) notes.push(`**Warning:** stop cards could not be built for ${stopCardFailed.join(', ')}.`);

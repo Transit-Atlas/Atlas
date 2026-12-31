@@ -4,10 +4,11 @@
  * around it, so a Wednesday is never compared with a Monday.
  */
 import type { DayType } from '../types/gtfs.js';
-import { WEEKDAYS } from '../shared/rules/days.js';
+import { DAY_TYPES, WEEKDAYS } from '../shared/rules/days.js';
 import { lineKeyOf } from './dropGuard.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { dayNumber, HOLIDAY_WEEK_TRIP_SHARE, MIN_NEW_PERIOD_WEEKS, WINDOW_WEEKS_AFTER, ymdOf } from './service-days/days.js';
+import type { TemporaryWeekend } from '../shared/feedAvailability.js';
 import { isHolidayWeekday, isPublicHoliday, weekHasHoliday } from '../shared/publicHolidays.js';
 import { lineTripsByDay, mondayOf, type LineService, type LineServiceInput } from './ordinaryService.js';
 
@@ -30,8 +31,8 @@ export interface TemporaryService { until: string; now: number; ordinary: number
  *   ordinary week has it again, with its ordinary trips or nearly (Ryan, 2026-12-16: where the file ends with the different schedule,
  *   "we don't know what is happening", so nothing is marked; one ordinary day at the end of a file isn't a return either).
  * Where the file starts inside the break, nothing in it tells a break from an old timetable about to be replaced (SEPTA's file from
- * December 20), so it isn't marked. A line with no weekday trips all week is in it too, with `now` 0: no row to mark, but the
- * agency's own note counts it. Pure.
+ * December 20), so it isn't marked. A line with no weekday trips all week, or none on the Saturday or Sunday read, is in it too, with
+ * `now` 0: no row to mark, but the agency's own note counts it (CIV-7694: London's Boxing Day leaves out 5 of its 29 Saturday routes). Pure.
  */
 export function temporaryServiceByLine(input: LineServiceInput): Record<string, Partial<Record<DayType, TemporaryService>>> {
   const { tripsOn, lines } = lineTripsByDay(input);
@@ -79,7 +80,7 @@ export function temporaryServiceByLine(input: LineServiceInput): Record<string, 
     for (const [type, day] of [...weekdays.map(d => ['Weekday', d]), ['Saturday', days[5]], ['Sunday', days[6]]] as Array<[DayType, number | null | undefined]>) {
       if (day == null || out[line]?.[type]) continue;
       const now = tripsOn(day).get(line) ?? 0;
-      if (now === 0 && !(type === 'Weekday' && outAllWeek)) continue;
+      if (now === 0 && type === 'Weekday' && !outAllWeek) continue;
       /** The nearest count other than now's that holds long enough, from the day shown outwards: its first week, or null. */
       const settled = (step: 1 | -1, same?: number): { week: number; trips: number } | null => {
         for (let w = step; Math.abs(w) <= WINDOW_WEEKS_AFTER; w += step) {
@@ -137,7 +138,8 @@ export function markTemporaryRoutes(
     if (p.stopId != null) continue;
     const line = lineKeyOf({ routeId: String(p.routeId ?? ''), routeShortName: p.routeShortName as string | undefined });
     const found = temporary[line]?.[p.day as DayType];
-    if (!found) continue;
+    // A Saturday or Sunday the line is out has no trips of its own: a row there was read from another date (CIV-7694).
+    if (!found || (found.now === 0 && p.day !== 'Weekday')) continue;
     p.temporaryService = true;
     p.temporaryUntil = found.until;
     marked.add(line);
@@ -145,20 +147,21 @@ export function markTemporaryRoutes(
   return marked.size;
 }
 
-/** At least this share of an agency's usual weekday lines affected, and the agency itself says it is on a temporary schedule. */
+/** At least this share of the lines an agency usually runs that day affected, and the agency itself says it is on a temporary schedule. */
 export const AGENCY_TEMPORARY_SHARE = 0.5;
 
 /**
- * CIV-6069: the agency-wide note: at least half of its usual weekday lines are on a temporary schedule or out for it (`weekday`: each
- * such line's last day). A line out for a season or for good isn't one. Null when too few lines are affected, or no last day is
+ * CIV-6069: the agency-wide note for one day type: at least half of the lines it usually runs that day are on a temporary schedule or
+ * out for it (`lines`: each such line's last day). Saturday and Sunday follow the weekday rule (CIV-7694). A line out for a season or for good isn't one. Null when too few lines are affected, or no last day is
  * shared by at least half of them: the note always has its date.
  */
 export function agencyTemporaryService(
-  weekday: Readonly<Record<string, string>>,
+  lines: Readonly<Record<string, string>>,
   ordinaryService: Readonly<Record<string, LineService>>,
+  day: DayType = 'Weekday',
 ): { until: string } | null {
-  const usual = Object.keys(ordinaryService).filter(line => ordinaryService[line].ordinary[0] > 0);
-  const ends = usual.filter(line => line in weekday).map(line => weekday[line]);
+  const usual = Object.keys(ordinaryService).filter(line => ordinaryService[line].ordinary[DAY_TYPES.indexOf(day)] > 0);
+  const ends = usual.filter(line => line in lines).map(line => lines[line]);
   if (ends.length === 0 || ends.length < usual.length * AGENCY_TEMPORARY_SHARE) return null;
   const counts = new Map<string, number>();
   for (const end of ends) counts.set(end, (counts.get(end) ?? 0) + 1);
@@ -166,6 +169,19 @@ export function agencyTemporaryService(
   return n * 2 >= ends.length ? { until } : null;
 }
 
-/** The weekday half of temporaryServiceByLine, as agencyTemporaryService reads it. */
-export const temporaryWeekdays = (temporary: Readonly<Record<string, Partial<Record<DayType, TemporaryService>>>>): Record<string, string> =>
-  Object.fromEntries(Object.entries(temporary).flatMap(([line, days]) => (days.Weekday ? [[line, days.Weekday.until]] : [])));
+/** Each day type's lines from temporaryServiceByLine with their last day, as agencyTemporaryService reads them. */
+export type TemporaryLines = Partial<Record<DayType, Record<string, string>>>;
+export function temporaryLinesByDay(temporary: Readonly<Record<string, Partial<Record<DayType, TemporaryService>>>>): TemporaryLines {
+  const out: TemporaryLines = {};
+  for (const [line, days] of Object.entries(temporary)) for (const [day, found] of Object.entries(days) as Array<[DayType, TemporaryService]>) (out[day] ??= {})[line] = found.until;
+  return out;
+}
+
+/** CIV-7694: the last day of the agency's temporary Saturday and Sunday schedules, each by agencyTemporaryService's rule; null when neither is on one. */
+export function agencyTemporaryWeekend(lines: TemporaryLines, ordinaryService: Readonly<Record<string, LineService>>): TemporaryWeekend | null {
+  const found = (['Saturday', 'Sunday'] as const).flatMap(day => {
+    const on = agencyTemporaryService(lines[day] ?? {}, ordinaryService, day);
+    return on ? [[day, on.until] as const] : [];
+  });
+  return found.length ? Object.fromEntries(found) : null;
+}

@@ -233,7 +233,7 @@ jobs:
       archive_listing: ${{ needs.plan.outputs.archive_listing }}
     secrets: inherit
     # GitHub checks a called workflow's every job against these, the skipped publish job included, so they must
-    # cover its permissions. The dry-run job still sets its own token to contents: read, and the publish job
+    # cover its permissions. The dry-run job still sets its own token to read only, and the publish job
     # refuses anything but a workflow_dispatch.
     permissions:
       contents: write

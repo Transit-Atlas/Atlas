@@ -10,6 +10,7 @@ import { type DayType, type GtfsData, type GtfsRoute } from '../types/gtfs.js';
 import { headwayToTierOn, nightServiceDepartureTimes, TIER_RANK } from './headway-utils.js';
 import { projectStopsOntoShape } from './geometry.js';
 import type { GeoJsonFeature } from './geojson-types.js';
+import type { EndingArrivals } from './endingArrivals.js';
 import { READ_ONLY_POOL_STOP_FIELDS, readsPoolReadOnly } from './sharedStretch.js';
 import { runsAcrossNightMidpoint } from './stretchNight.js';
 import { buildPooledStopMap } from './stopPools.js';
@@ -58,6 +59,8 @@ export interface StopRowContext {
   headlineStretchEndOf: Map<GeoJsonFeature, HeadlineStretch>;
   headsignTripStarts: (key: string) => number[] | undefined;
   leavesFromOf: WeakMap<Map<string, number[]>, Set<string>>;
+  /** CIV-7591: when trips end at a stop, by departure twin (endingArrivals.ts). */
+  endingsOf: WeakMap<Map<string, number[]>, EndingArrivals>;
   loneByRow: Map<GeoJsonFeature, Record<string, number[]>>;
   loneOfDestination: (feature: GeoJsonFeature) => Record<string, number[]> | undefined;
   maplessStopSequence: Map<GeoJsonFeature, string[]>;
@@ -80,6 +83,8 @@ export interface StopRowContext {
   rowNightStops: Map<GeoJsonFeature, string[]>;
   rowOwnLists: Map<GeoJsonFeature, string>;
   rowRunsAtNight: Map<GeoJsonFeature, boolean>;
+  /** CIV-7356: the row's own stops with departures, in travel order, and how far along its line each is. */
+  rowShapeStops: Map<GeoJsonFeature, ReadonlyArray<{ stopId: string; t: number }>>;
   rushHourOnlyFeatures: Set<GeoJsonFeature>;
   rushPatternKeys: () => MapIterator<string>;
   rushSharersFor: (poolKey: string, rushMember: string) => StopSharers | undefined;
@@ -281,6 +286,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
     ));
     ctx.rowRunsAtNight.set(feature, own.length > 0 && atNight.length * 2 > own.length);
     ctx.rowNightStops.set(feature, atNight);
+    ctx.rowShapeStops.set(feature, nightShapeStops);
   }
 
   // Step 1 to the coverage stops: the row's stop values (rowStopValues.ts, CIV-4155). The remapped stop maps go back
@@ -288,7 +294,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
   const rowStopValues = computeRowStopValues({
     feature, shortName, dirId, day, gKey, poolKey, stopMap, featureHeadsign, headsignMap, featureShape, ownMetricStopMap,
     metricStopMap, pooled, stopMetricMap, poolFor, ownMember, ownIsPattern, readOnlySharers, readOnlyOwnDeps, isMapless,
-    maplessStopProjection, shapePts, MAX_STOP_DEV2: ctx.MAX_STOP_DEV2, stopsById: ctx.stopsById, childToParent: ctx.childToParent, rushHourOnlyFeatures: ctx.rushHourOnlyFeatures, departuresOf: ctx.departuresOf, leavesFromOf: ctx.leavesFromOf,
+    maplessStopProjection, shapePts, MAX_STOP_DEV2: ctx.MAX_STOP_DEV2, stopsById: ctx.stopsById, childToParent: ctx.childToParent, rushHourOnlyFeatures: ctx.rushHourOnlyFeatures, departuresOf: ctx.departuresOf, leavesFromOf: ctx.leavesFromOf, endingsOf: ctx.endingsOf,
     stopPatternsByKey: ctx.stopPatternsByKey, stopDepsByGroup: ctx.stopDepsByGroup, stopDepsBySharedMember: ctx.stopDepsBySharedMember, stopDepsByRushMember: ctx.stopDepsByRushMember, sharedPatternKey: ctx.sharedPatternKey, readsRushPool: ctx.readsRushPool,
     stopSharersFor: ctx.stopSharersFor, rushPatternKeys: ctx.rushPatternKeys, rushSharersFor: ctx.rushSharersFor, readOnlyDepsOf: ctx.readOnlyDepsOf, loneDepartures: ctx.loneByRow.get(feature),
   });
@@ -296,7 +302,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
   const {
     allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw,
     allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw,
-    platformStations, departureMetricMap, pieceReading, departurePooled, departureValues, loneDepartureValues, ownStopHw, ownStopPeriodHw,
+    platformStations, departureMetricMap, pieceReading, departurePooled, departureValues, loneDepartureValues, leavingValues, ownLeavingAt, ownStopHw, ownStopPeriodHw,
     rushPeriodOverlay, siblingRushOverlay, coverageStops, computeStopValues, arrivalOnlyStops,
   } = rowStopValues;
   // The line readers, the stop-grade tier settle and the published stop grades (rowHeadline.ts, CIV-4156). The stop data
@@ -322,12 +328,12 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
   const stopListHw = stopListHwFor(nightOnlyLine, allStopPeriodHw, allStopHw);
   // CIV-3943: stop values at the stops only the slot's absorbed patterns serve (absorbedStopValues.ts).
   const absorbedStopValues = makeAbsorbedStopValues({
-    feature, day, shortName, isMapless, absorbedShapesOf: ctx.absorbedShapesOf, featureShapeId: ctx.featureShapeId, stopDepsByShapeRoute: ctx.stopDepsByShapeRoute, departuresOf: ctx.departuresOf, childToParent: ctx.childToParent,
+    feature, day, shortName, isMapless, absorbedShapesOf: ctx.absorbedShapesOf, featureShapeId: ctx.featureShapeId, stopDepsByShapeRoute: ctx.stopDepsByShapeRoute, departuresOf: ctx.departuresOf, endingsOf: ctx.endingsOf, childToParent: ctx.childToParent,
     ownCoverageStopsOf: ctx.ownCoverageStopsOf, shortTurnStopsOf: ctx.shortTurnStopsOf, computeStopValues,
   });
   const publishStopData = () => publishStopDataFor({
     feature, isMapless, maplessStopProjection, stopListHw, allStopPeriodHw, stopsById: ctx.stopsById, shapePts, MAX_STOP_DEV2: ctx.MAX_STOP_DEV2, options: ctx.options, allStopHw, nightOnlyLine,
-    departureValues, loneDepartureValues, arrivalOnlyStops, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent: ctx.childToParent, stopSharersFor: ctx.stopSharersFor,
+    departureValues, loneDepartureValues, leavingValues, ownLeavingAt, arrivalOnlyStops, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent: ctx.childToParent, stopSharersFor: ctx.stopSharersFor,
     poolKey, departureMetricMap, stopDepsBySharedMember: ctx.stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, absorbedStopValues, headsignMap,
     stopDeparturesToward: (stopIds, published) => ctx.stopDeparturesToward(gKey, ctx.featureMetricHeadsign(feature), stopIds, published),
     setPublishedStopTiers: lineReaders.setPublishedStopTiers, loneDepartures: ctx.loneOfDestination(feature),
@@ -370,6 +376,19 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
 }
 
 /**
+ * The stop values a row read twice takes from its pooled pass. CIV-7591: with them, the stops where its buses only arrive: a stop only
+ * that pass reads was given its wait and not that (CTtransit 82/84 to Buckland Hills/Rockville at 7579: "every 65 min", and all 4 buses end there).
+ */
+export function takePooledStopValues(props: Record<string, unknown>, pooled: Readonly<Record<string, unknown>>): void {
+  for (const k of READ_ONLY_POOL_STOP_FIELDS) {
+    if (k in pooled) props[k] = pooled[k];
+    else if (k === 'stopLeavingValues') delete props[k];
+  }
+  const arriveOnly = [...new Set([props.arriveOnlyStops, pooled.arriveOnlyStops].flatMap(stops => (stops as string[] | undefined) ?? []))];
+  if (arriveOnly.length > 0) props.arriveOnlyStops = arriveOnly;
+}
+
+/**
  * CIV-6459 (moved from processGtfsBuffer): the row pass over every row. CIV-3928: an irregular or span row in no shared
  * pool runs twice. The pass reading the pool keeps only its stop values (READ_ONLY_POOL_STOP_FIELDS); every other figure
  * (trip counts, row headways, coverage, night, filter values) and every side table comes from the pass on the row's own
@@ -381,13 +400,11 @@ export function runStopRowPass(ctx: StopRowContext, slots: ReadonlyMap<GeoJsonFe
     const props = feature.properties as Record<string, unknown>;
     const before = structuredClone(props);
     processStopRow(ctx, feature, shortName, dirId, day, true);
-    const pooledStopValues = Object.fromEntries(READ_ONLY_POOL_STOP_FIELDS.filter(k => k in props).map(k => [k, props[k]]));
+    const pooled = { ...props };
     for (const k of Object.keys(props)) delete props[k];
     Object.assign(props, before);
     processStopRow(ctx, feature, shortName, dirId, day, false);
-    for (const k of READ_ONLY_POOL_STOP_FIELDS) {
-      if (k in pooledStopValues) props[k] = pooledStopValues[k];
-    }
+    takePooledStopValues(props, pooled);
     if (ctx.options?.stopValuesOwnDestination) props.stopValuesOwnDestination = true;
   }
 }

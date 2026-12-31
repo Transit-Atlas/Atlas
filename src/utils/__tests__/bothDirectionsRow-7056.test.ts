@@ -140,18 +140,19 @@ describe('a card with no destinations (CIV-7056)', () => {
     expect(kept(irregular, ownTrips)).toEqual([0]);
   });
 
-  // CATS 3 Sunday, 6-9 AM (release-my1nk2kh): only the inbound direction reads a figure, so its line has no heading above it.
-  it('names the destination on the one line left', () => {
+  // CATS 3 Sunday, 6-9 AM (release-my1nk2kh): only the inbound direction reads a figure, on its line. CIV-7057: outbound buses set off too, so
+  // it has its own row, "Irregular" here because this file holds no trip starts.
+  it('names the destination on a direction left with one line', () => {
     const features = structuredClone(cats3).map(f => ({ ...f, properties: { ...f.properties, agencySlug: 'cats' } }));
     normalizeRouteFilterFeatures(features as never);
     const route = buildCurrentRoute('cats::3', { cats: { type: 'FeatureCollection', features } } as never, 'Sunday', 'amPeak')!;
     const model = buildRouteCardModel({ ...route, directionGroups: buildDirectionGroups(route, 'amPeak'), agencyFeatures: features as never, period: 'amPeak', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
-    expect(model.groups.map(g => [g.shared?.label, g.shared?.edgeText, g.rows.length])).toEqual([['to Inbound', 'every 40 min from 7:12 AM', 0]]);
+    expect(model.groups.map(g => [g.shared?.label, g.shared?.edgeText, g.rows.length])).toEqual([[undefined, undefined, 1], ['to Inbound', 'every 40 min from 7:12 AM', 0]]);
     // The evening card with 7 AM hovered says what the morning card does, not "3 trips from 7-9 AM".
     const evening = buildCurrentRoute('cats::3', { cats: { type: 'FeatureCollection', features } } as never, 'Sunday', 'evening')!;
     const input = { ...evening, directionGroups: buildDirectionGroups(evening, 'evening'), agencyFeatures: features as never, period: 'evening' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false };
     const hovered = withHoveredParts(evening, input, shownRouteCard(evening, input)).groups.flatMap(g => g.rows.map(row => row.display(7)));
-    expect(hovered.map(shown => [shown.value.headwayLabel, shown.limitedLabel])).toEqual([['every 40 min from 7:12 AM', undefined]]);
+    expect(hovered.map(shown => [shown.value.headwayLabel, shown.limitedLabel])).toEqual([[undefined, 'Irregular'], ['every 40 min from 7:12 AM', undefined]]);
   });
 
   // The words each part's card gives one direction with an hour hovered: its row's, or its line's where that names the destination.

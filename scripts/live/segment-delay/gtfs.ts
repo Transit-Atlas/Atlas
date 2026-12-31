@@ -8,7 +8,7 @@ import { canonicalShapeIds, feedForDate, prefixedId } from '../live-gtfs-feeds.j
 import { stopTimesFileFor } from '../stopTimesByRoute.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../../shared/rules/days.js';
 import { towardHeadsignLabel } from '../../../shared/cleanHeadsign.js';
-import { AGENCY, EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
+import { AGENCY, EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, WINDOW_SHARE, gtfsSec, readCsvFile } from './setup.js';
 import { isNonPassengerHeadsign } from '../../../shared/nonPassengerHeadsign.js';
 import { nameTripsFromStopSigns } from '../../../pipeline/filterGtfs.js';
 import type { GtfsData } from '../../../types/gtfs.js';
@@ -59,7 +59,11 @@ export const tripById = new Map(trips.map(t => [t.trip_id, t]));
 export const rawTripIdOf = (t: Record<string, string>) => t._raw ?? t.trip_id;
 export const rawTripId_ = (prefixed: string) => { const t = tripById.get(prefixed); return t ? rawTripIdOf(t) : prefixed; };
 export const timesByTrip = new Map<string, { stopId: string; seq: number; arr: number; dep: number; tp: boolean }[]>();
+/** CIV-7398: when a trip left out of the timetable (a bus not in service) is out, for telling it from another timetable's trip of the same number. */
+export const excludedSpans = new Map<string, { from: number; to: number }>();
 export const stopsById = new Map<string, Record<string, string>>();
+/** Each timetable's own stops, by its key: a stop can move at a timetable change, and stopsById keeps one place alone. */
+const stopsByFeed = new Map<string, Map<string, Record<string, string>>>();
 const STOP_RENAMES = renamesById(loadStopRenames(AGENCY));
 for (const feed of FEEDS) {
   const pre = (id: string) => prefixedId(FEEDS, feed, id);
@@ -67,23 +71,36 @@ for (const feed of FEEDS) {
   // the schedule tools' stop; the renames match the feed's own stop_id or its stop_code, as before.
   const feedStops = readCsvFile(join(feed.dir, 'stops.txt'));
   const mapId = new Map(feedStops.map(s => [s.stop_id, mapStopIdOf(s, LIVE.timetableStopCodes)]));
-  for (const st of readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => tripById.has(pre(r.trip_id)))) {
+  // CIV-7398: a timetable without this route has no stop times for it. Asking for them read the whole file, which failed the route where
+  // that is over the 512 MB one string can hold (the TTC's December 20, 2026 timetable leaves out six express routes).
+  const hasRoute = allRouteTrips.some(t => !MULTI || t._feed === feed.key);
+  for (const st of hasRoute ? readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => tripById.has(pre(r.trip_id)) || excludedTripIds.has(pre(r.trip_id))) : []) {
+    if (!tripById.has(pre(st.trip_id))) {
+      const span = excludedSpans.get(pre(st.trip_id)), arr = gtfsSec(st.arrival_time), dep = gtfsSec(st.departure_time);
+      // A stop without a printed time says nothing about when the bus is out.
+      if (Number.isFinite(arr) && Number.isFinite(dep)) excludedSpans.set(pre(st.trip_id), { from: Math.min(span?.from ?? dep, dep), to: Math.max(span?.to ?? arr, arr) });
+      continue;
+    }
     const list = timesByTrip.get(pre(st.trip_id)) ?? [];
     list.push({ stopId: mapId.get(st.stop_id) ?? st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
     timesByTrip.set(pre(st.trip_id), list);
   }
   // CIV-5276 (Atlas-Internal#1635): the agency's hand-checked renames, as the map's stops take them (TTC 15348 is Queen St
   // West at Sudbury St, which TTC's feed calls Queen St East): Speed, bunching and every Live stop name read the same name.
-  for (const s of feedStops) stopsById.set(mapId.get(s.stop_id)!, { ...s, stop_id: mapId.get(s.stop_id)!, stop_name: renamedStopName([s.stop_id, s.stop_code], s.stop_name, STOP_RENAMES) }); // newest feed last, so it wins
+  const ownStops = new Map<string, Record<string, string>>();
+  stopsByFeed.set(feed.key, ownStops);
+  for (const s of feedStops) ownStops.set(mapId.get(s.stop_id)!, { ...s, stop_id: mapId.get(s.stop_id)!, stop_name: renamedStopName([s.stop_id, s.stop_code], s.stop_name, STOP_RENAMES) });
 }
+// The timetable most of the window's days ran on wins (the newest, in a tie), as patternFor draws a pattern by it.
+for (const feed of [...FEEDS].sort((a, b) => WINDOW_SHARE.get(a.key)! - WINDOW_SHARE.get(b.key)!)) for (const [id, s] of stopsByFeed.get(feed.key)!) stopsById.set(id, s);
 for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 
 // CIV-5412: a run the feed publishes as pieces (TTC 47 split at Lansdowne Station; 98% of its runs are pieces) is one
 // trip here, by the rule the map's pipeline joins them with (shared/splitTripChains.ts, CIV-4682/CIV-5111): its stop
 // times end to end under the first piece's id, the shared stop one stop time (the first piece's arrival, the next one's
 // departure), and its line the pieces' lines end to end. A vehicle's reports on any piece are one run on that trip.
-/** A later piece's id as the live feed knows it -> its run's first piece's (runs.ts keys runs by it). */
-export const pieceHeadRaw = new Map<string, string>();
+/** A later piece's trip id -> its run's first piece's. By timetable: the next one can use the same number for another run's piece. */
+export const pieceHeads = new Map<string, string>();
 const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pieces' shapes, in order
 {
   const chains = splitTripChains(trips.map(t => ({ trip_id: t.trip_id, route_id: t.route_id, service_id: t.service_id, block_id: t.block_id, direction_id: t.direction_id })), id => timesByTrip.get(id)?.map(x => ({ stopId: x.stopId, arr: x.arr, dep: x.dep })));
@@ -95,7 +112,7 @@ const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pi
       const end = rows[rows.length - 1], start = own[0];
       rows = [...rows.slice(0, -1), { ...end, dep: start.dep, tp: end.tp || start.tp }, ...own.slice(1).map((x, i) => ({ ...x, seq: end.seq + i + 1 }))];
       absorbed.add(id);
-      pieceHeadRaw.set(rawTripIdOf(tripById.get(id)!), rawTripIdOf(tripById.get(head)!));
+      pieceHeads.set(id, head);
     }
     timesByTrip.set(head, rows);
     pieceShapes.set(head, ids.map(id => tripById.get(id)!.shape_id));
@@ -133,40 +150,69 @@ if (MULTI) {
   // A pattern whose stops change at a feed change (a stop added or removed) is two patterns here, one per feed: see
   // live-gtfs-feeds.ts, where patterns merge only when their stops match.
   const remap = canonicalShapeIds(trips.map(t => ({ feed: t._feed, shapeId: t.shape_id, direction: t.direction_id, stops: (timesByTrip.get(t.trip_id) ?? []).map(x => x.stopId) })), FEEDS.map(f => f.key));
-  for (const t of trips) t.shape_id = remap.get(t.shape_id) ?? t.shape_id;
+  for (const t of trips) { t._ownShape = t.shape_id; t.shape_id = remap.get(t.shape_id) ?? t.shape_id; }
 }
 export const tripsPerShape = new Map<string, number>();
 if (MULTI) {
-  // How many trips run a pattern is judged against one timetable's worth: the most any single feed runs it, so that adding
-  // a feed does not double every count (the thresholds below, such as 50 trips, are for one feed).
-  const perFeed = new Map<string, number>(); // `${feed}|${shape}`
-  for (const t of trips) perFeed.set(`${t._feed}|${t.shape_id}`, (perFeed.get(`${t._feed}|${t.shape_id}`) ?? 0) + 1);
-  for (const [k, n] of perFeed) { const shape = k.slice(k.indexOf('|') + 1); tripsPerShape.set(shape, Math.max(tripsPerShape.get(shape) ?? 0, n)); }
+  // How many trips run a pattern is judged against one timetable's worth, so that adding a feed does not double every count (the thresholds
+  // below, such as 50 trips, are for one feed). Each feed counts by its share of the window's days (CIV-7398): the most any one ran it let a
+  // timetable with one day in the window, or none, choose a direction's main pattern (TTC 118, December 5 to 19, 2026).
+  for (const t of trips) tripsPerShape.set(t.shape_id, (tripsPerShape.get(t.shape_id) ?? 0) + WINDOW_SHARE.get(t._feed)!);
+  for (const [shape, n] of tripsPerShape) tripsPerShape.set(shape, n > 0 ? Math.max(1, Math.round(n)) : 0);
 } else {
   for (const t of trips) tripsPerShape.set(t.shape_id, (tripsPerShape.get(t.shape_id) ?? 0) + 1);
 }
 
 export const patterns = new Map<string, Pattern>();
-export function patternFor(shapeId: string): Pattern | null {
-  if (patterns.has(shapeId)) return patterns.get(shapeId)!;
-  const pts = shapePts.get(shapeId);
-  const trip = trips.find(t => t.shape_id === shapeId);
+/** A pattern's stops along its line: `line` is the shape's id in shapes.txt, `stopAt` gives each stop's place. */
+function buildPattern(id: string, line: string, trip: Record<string, string> | undefined, stopAt: ReadonlyMap<string, Record<string, string>>): Pattern | null {
+  const pts = shapePts.get(line);
   if (!pts || !trip) return null;
   pts.sort((a, b) => a.seq - b.seq);
   const shape: Shape = buildShape(pts.map(p => [p.lon, p.lat]), 10);
   const stops: Pattern['stops'] = [];
   let last = -1;
   for (const st of timesByTrip.get(trip.trip_id) ?? []) {
-    const s = stopsById.get(st.stopId);
+    const s = stopAt.get(st.stopId);
     if (!s) continue;
     const p = projectOntoShape(shape, Number(s.stop_lat), Number(s.stop_lon));
     if (!p || p.along < last) continue;
     stops.push({ stopId: st.stopId, along: p.along });
     last = p.along;
   }
-  const pattern = { id: shapeId, directionId: Number(trip.direction_id), shape, stops };
-  patterns.set(shapeId, pattern);
+  const pattern = { id, directionId: Number(trip.direction_id), shape, stops };
+  drawnBy.set(pattern, timetableOfLine.get(line) ?? '');
   return pattern;
+}
+/** A pattern as the timetable most of the window's days ran on draws it (else the newest that has it): for figures over the whole window. A trip is measured on ownPatternOf. */
+export function patternFor(shapeId: string): Pattern | null {
+  const known = patterns.get(shapeId);
+  if (known) return known;
+  const drawn = trips.filter(t => t.shape_id === shapeId).reduce<Record<string, string> | undefined>((best, t) => (!best || WINDOW_SHARE.get(t._feed)! >= WINDOW_SHARE.get(best._feed)! && t._feed !== best._feed ? t : best), undefined);
+  const pattern = buildPattern(shapeId, MULTI && drawn ? drawn._ownShape : shapeId, drawn, drawn && MULTI ? ownStopsOf(drawn) : stopsById);
+  if (pattern) patterns.set(shapeId, pattern);
+  return pattern;
+}
+/** The stops as a trip's own timetable places them. */
+export const ownStopsOf = (trip: Record<string, string>): ReadonlyMap<string, Record<string, string>> => stopsByFeed.get(trip._feed) ?? stopsById;
+const ownPatterns = new Map<string, Pattern | null>();
+/** CIV-7398: which timetable drew a pattern's line, for the check that a day is measured on its own (runs.ts). */
+export const drawnBy = new WeakMap<Pattern, string>();
+/** The first trip each line has in its timetable: its stops are the line's, as when that timetable is loaded alone. Two trips on one line can stop at different places. */
+const firstTripOfLine = new Map([...trips].reverse().map(t => [t._ownShape ?? t.shape_id, t]));
+const timetableOfLine = new Map(trips.map(t => [t._ownShape ?? t.shape_id, t._feed ?? '']));
+/**
+ * CIV-7398: the pattern a trip's vehicle is measured on, drawn by the trip's own timetable. A new timetable redraws lines and moves stops, and
+ * measuring the days before it on its line lost stop times (Durham, December 17 to 20, 2026: 198). It keeps the id patternFor
+ * gives, so a pattern in several timetables still counts as one.
+ */
+export function ownPatternOf(trip: Record<string, string>): Pattern | null {
+  const shared = patternFor(trip.shape_id);
+  if (!MULTI) return shared;
+  const line = trip._ownShape;
+  let own = ownPatterns.get(line);
+  if (own === undefined) { own = buildPattern(trip.shape_id, line, firstTripOfLine.get(line), ownStopsOf(trip)); ownPatterns.set(line, own); }
+  return own;
 }
 
 // Direction labels from headsigns. TTC: the most common first word per direction plus "bound" ("East - 504A King

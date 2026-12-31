@@ -28,20 +28,20 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 46,
-      "feedExpiry": "20281221",
-      "routeCount": 20,
+      "featureCount": 40,
+      "feedExpiry": "20281228",
+      "routeCount": 21,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedExpiry": "20281211",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -53,11 +53,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d37fee6158788f54",
-  "feedObtainedAt": "20261221",
+  "lastServiceWeek": "40f34296c3da7c65",
+  "feedObtainedAt": "20261228",
   "lastFeedStart": "20250128",
-  "lastRawArchiveKey": "20501230-2cad9ca9442c88f8",
-  "lastFeedContentKey": "962d85ad1d8aee1b",
+  "lastRawArchiveKey": "20501230-0d169f43c3f239ca",
+  "lastFeedContentKey": "75c7b78fec10d9a7",
   "noFeedEnd": true,
   "lastTimetableKey": "b4d33c892ce7c89d",
   "timetableChangedAt": "20261221",
@@ -69,6 +69,42 @@
     }
   },
   "lastProcessConfigKey": "e78f9325e4aee6b2",
-  "nextResumeDate": "20261231",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/fast-nc/20501230-2cad9ca9442c88f8.zip",
+    "weekStart": "20261228",
+    "counts": {
+      "stops": 602,
+      "stopPoints": 857,
+      "routes": 21,
+      "lines": 21,
+      "stopsServed": {
+        "Weekday": 597,
+        "Saturday": 490,
+        "Sunday": 343
+      },
+      "departures": {
+        "Weekday": 327,
+        "Saturday": 301,
+        "Sunday": 91
+      }
+    },
+    "forCounts": {
+      "stops": 603,
+      "stopPoints": 857,
+      "routes": 21,
+      "lines": 21,
+      "stopsServed": {
+        "Weekday": 598,
+        "Saturday": 491,
+        "Sunday": 343
+      },
+      "departures": {
+        "Weekday": 327,
+        "Saturday": 301,
+        "Sunday": 91
+      }
+    }
+  },
+  "lastServiceStart": "20250128"
 }

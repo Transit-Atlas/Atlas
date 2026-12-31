@@ -1,4 +1,5 @@
 import type { HoveredBranch, ShapeProperties, TimePeriod } from './cardTypes';
+import type { TripWords } from './keptRowWords';
 import { type RouteCardRowValue } from './routeCardRowValue';
 import { type RouteContract } from './stretchCard';
 import type { RouteCardDirectionGroup } from './routeCardDirectionGroups';
@@ -35,6 +36,10 @@ export interface CardRow {
   night?: { grade: NightServiceFrequency | null; partOfRoute: boolean };
   /** A branch piece with no line of its own in the feed's data for the period: `feature` is the direction's main line under the piece's name, so its trips aren't this row's. */
   borrowedFeature?: true;
+  /** CIV-7057: the row counts the buses that set off, none of which passes the card's stop, so its words aren't read again from that stop. */
+  setOff?: true | 'uncounted';
+  /** CIV-7057: a direction's start or end, on a card or direction with no other line (edgeCardGroup); its data may hold no figure for any hour, so a hovered one reads that hour's part of the day. */
+  edgeAdded?: true;
   /** The daytime row's number, words, colour and layout, for the chart hour under the pointer (null: none). */
   display: (hoveredHour: number | null) => CardRowDisplay;
 }
@@ -53,6 +58,8 @@ export interface CardSpanRow {
   /** The one span branch the row stands for (none on the row naming several). */
   feature?: ShapeProperties;
   hover: HoveredBranch | null;
+  /** CIV-6822: a part-week branch's 1 to 3 trips and their hours, in place of the no-number word (spanRowTrips). */
+  trips?: TripWords;
 }
 
 /** What the Shared stretch line shows: a figure and its dot, or words with no figure. */

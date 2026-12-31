@@ -133,7 +133,7 @@ ok: true
    "why": [
     "Midday: every 61 min (every 61 min), not every 12 min or better"
    ],
-   "first": "6:45 AM",
+   "first": "6:15 AM",
    "last": "9:40 PM"
   },
   {
@@ -253,7 +253,7 @@ ok: true
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 12 min or better"
    ],
-   "first": "5:30 AM",
+   "first": "5:20 AM",
    "last": "11:22 PM"
   },
   {

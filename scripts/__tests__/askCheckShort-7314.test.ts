@@ -1,5 +1,5 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -70,6 +70,34 @@ describe('what a change is made of', () => {
     expect(kinds('const a = <p>{n} min</p>;', 'const a = <p>{n} minutes</p>;')).toBe('wording');
     expect(kinds('const a = <Note>Only the buses that run</Note>;', 'const a = <Note>Just the buses that run</Note>;')).toBe('wording');
   });
+  // CIV-7801: the same digits, but another fact. Each of these passed as wording before.
+  it('sends a changed time, number word, day or limit to a full review', () => {
+    const full = (before: string, after: string) => expect(kinds(`const a = <p>${before}</p>;`, `const a = <p>${after}</p>;`), `${before} -> ${after}`).toBe('full review');
+    full('Runs until 10 PM', 'Runs until 10 AM');
+    full('Runs until 10PM', 'Runs until 10AM');
+    full('Runs until 10 p.m.', 'Runs until 10 a.m.');
+    full('Every thirteen minutes', 'Every nineteen minutes');
+    full('Every 10min', 'Every 10hr');
+    full('A wait of 30s', 'A wait of 30m');
+    full('Some buses run late', 'All buses run late');
+    full('Ends at noon', 'Ends at midnight');
+    full('Trips on Saturday', 'Trips on Sunday');
+    full('Counted in October', 'Counted in November');
+    full('Under 10 minutes', 'Over 10 minutes');
+    full('Buses before 9', 'Buses after 9');
+    full('Trips are counted', 'Trips are not counted');
+    full('Trips don’t stop here', 'Trips do stop here');
+    full('Northbound buses', 'Southbound buses');
+    full('A wait of 1.5 hours', 'A wait of 1:5 hours');
+    // Put in as new text, a time is a new fact too.
+    expect(kinds('const a = <div><p>Bus</p></div>;', 'const a = <div><p>Bus</p><p>Runs until midnight</p></div>;')).toBe('full review');
+    // The same facts in other words are still wording.
+    const wording = (before: string, after: string) => expect(kinds(`const a = <p>${before}</p>;`, `const a = <p>${after}</p>;`), `${before} -> ${after}`).toBe('wording');
+    wording('Buses run until 10 PM', 'Service runs until 10 p.m.');
+    wording('Every 10 min on weekdays', 'A bus each 10 minutes, weekdays');
+    wording('The route’s buses run', 'The route has its buses run');
+    wording('Often seen in Boston', 'Often found in Boston');
+  });
   it('sends anything that can hide or remove something on screen to a full review', () => {
     const full = (before: string, after: string) => expect(kinds(before, after), after).toBe('full review');
     const classes = (before: string, after: string) => full(`const a = <span className="${before}">Search</span>;`, `const a = <span className="${after}">Search</span>;`);
@@ -107,8 +135,9 @@ describe('the two records', { timeout: 120_000 }, () => {
   const ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: ENV, encoding: 'utf8' }).trim();
   const write = (f: string, text: string) => { mkdirSync(join(repo, f, '..'), { recursive: true }); writeFileSync(join(repo, f), text); };
+  const runEnv = () => ({ ...ENV, ASK_CHECK_ITEM_FILE: join(dir, 'item.json'), ASK_CHECK_STATES_FILE: join(dir, 'states.json') });
   const run = (script: string, ...args: string[]) => spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops', script), ...args], {
-    cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_ITEM_FILE: join(dir, 'item.json'), ASK_CHECK_STATES_FILE: join(dir, 'states.json') },
+    cwd: repo, encoding: 'utf8', env: runEnv(),
   });
   const ask = (...args: string[]) => run('ask-check.ts', 'CIV-1', 'b', ...args);
   const gate = () => run('ask-check-gate.ts', 'b', 'CIV-1');
@@ -193,7 +222,7 @@ describe('the two records', { timeout: 120_000 }, () => {
     commit(card('Some buses run'));
     expect(ask('--diff').status).toBe(0);
     fillSecond();
-    commit(card('Many buses run'));
+    commit(card('Some buses now run'));
     expect(gate()).toMatchObject({ status: 1, stdout: expect.stringContaining('lines changed after the second review') });
     expect(ask('--status').status).toBe(1);
   });
@@ -275,7 +304,112 @@ describe('the two records', { timeout: 120_000 }, () => {
     passFirst('--replace');
     // The full review's brief names what the short one found.
     expect(readFileSync(join(repo, FIRST.replace(/\.json$/, '.md')), 'utf8')).toContain('- too small');
-    commit(card('Many buses run'));
+    commit(card('Some buses now run'));
     expect(ask('--diff').status).toBe(0);
+  });
+
+  // CIV-7734: a clash in the page listing agency exceptions cost CIV-7670 a second full review, and 11 outcomes with it.
+  describe('after a clash with main', () => {
+    /** A page a script builds from two source files, on main and on the branch, as docs/data/AGENCY_EXCEPTIONS.md is. */
+    const build = 'cat src/data/*.txt > docs/list.md';
+    const both = (files: Record<string, string>, message: string) => { for (const [f, text] of Object.entries(files)) write(f, text); git('add', '.'); git('commit', '-qm', message); };
+    const clash = () => { try { git('merge', '--no-edit', 'main'); throw new Error('no clash'); } catch (e) { if ((e as Error).message === 'no clash') throw e; } };
+    beforeEach(() => {
+      both({ 'scripts/ops/regenerate-generated.sh': `[ "$1" = --list ] && { echo docs/list.md; exit 0; }\n${build}\n`, 'src/data/m.txt': 'm\n', 'docs/list.md': 'm\n', 'src/clash.tsx': 'export const c = 1;\n' }, 'CIV-2: list');
+      git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', 'main'); both({ 'src/data/z.txt': 'z\n', 'docs/list.md': 'm\nz\n' }, 'CIV-1: z'); git('switch', '-q', 'main');
+      passFirst('--replace');
+      both({ 'src/data/n.txt': 'n\n', 'docs/list.md': 'm\nn\n' }, 'CIV-2: n');
+      git('switch', '-q', 'b');
+    });
+    const settle = (page: string) => { clash(); write('docs/list.md', page); git('add', '.'); git('commit', '-qm', 'Merge main'); git('switch', '-q', 'main'); commit(card('Some buses run')); };
+
+    it('takes a short review when the clash is only in a file a script builds, and it holds what the script gives', () => {
+      settle('m\nn\nz\n');
+      const before = git('worktree', 'list');
+      expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+      expect(read<ShortRecord>(SECOND).lines).toEqual(['src/card.tsx: -  <p>Some bus run</p>', 'src/card.tsx: +  <p>Some buses run</p>']);
+      fillSecond();
+      expect(gate().status).toBe(0);
+      expect(git('worktree', 'list'), 'the copy it built in is gone').toBe(before);
+    });
+    it('wants a full review when the page was settled by hand to something else', () => {
+      settle('m\nz\n');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("docs/list.md isn't what its script builds") });
+    });
+    it('wants a full review for a clash in a code file, with or without one in a built file', () => {
+      git('switch', '-q', 'main'); both({ 'src/clash.tsx': 'export const c = 2;\n' }, 'CIV-2: c');
+      git('switch', '-q', 'b'); both({ 'src/clash.tsx': 'export const c = 3;\n' }, 'CIV-1: c'); git('switch', '-q', 'main');
+      passFirst('--replace');
+      git('switch', '-q', 'b'); clash(); write('src/clash.tsx', 'export const c = 3;\n'); write('docs/list.md', 'm\nn\nz\n'); git('add', '.'); git('commit', '-qm', 'Merge main'); git('switch', '-q', 'main');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining('in src/clash.tsx') });
+    });
+    // Both got past a short review when the file was built at the branch's tip.
+    it.each([['writes something else', 'echo planted > docs/list.md'], ['writes nothing', 'true']])('wants a full review when the script changed since the review and %s', (_, body) => {
+      clash(); write('docs/list.md', 'planted\n'); git('add', '.'); git('commit', '-qm', 'Merge main');
+      both({ 'scripts/ops/regenerate-generated.sh': `[ "$1" = --list ] && { echo docs/list.md; exit 0; }\n${body}\n`, 'src/card.tsx': card('Some buses run') }, 'CIV-1: script'); git('switch', '-q', 'main');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("docs/list.md isn't what its script builds") });
+    });
+    it('clears away a copy that a stopped run left behind, and no other worktree', () => {
+      settle('m\nn\nz\n');
+      const left = (name: string, age: number, where = tmpdir()) => {
+        const at = join(mkdtempSync(join(where, 'ask-rebuild-')), name);
+        git('worktree', 'add', '-q', '--detach', at, 'main'); utimesSync(at, Date.now() / 1000 - age, Date.now() / 1000 - age); return at;
+      };
+      const old = left('old', 7200), inUse = left('used', 60), elsewhere = left('elsewhere', 7200, dir), locked = left('locked', 7200);
+      git('worktree', 'lock', locked);
+      expect(ask('--diff').status).toBe(0);
+      expect(git('worktree', 'list')).not.toContain('/old ');
+      expect([old, inUse, elsewhere, locked].map(at => existsSync(at))).toEqual([false, true, true, true]);
+      for (const at of [inUse, locked]) rmSync(join(at, '..'), { recursive: true, force: true });
+    });
+    it('a run killed while it builds the file leaves one copy, which stops no later run and is cleared an hour on', async () => {
+      settle('m\nn\nz\n');
+      const before = git('worktree', 'list'), copies = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => /^worktree .*\/ask-rebuild-/.test(l)).map(l => l.slice(9));
+      // The build script's `cat` says it has started, then hangs.
+      const bin = join(dir, 'bin'), started = join(dir, 'started');
+      mkdirSync(bin); writeFileSync(join(bin, 'cat'), `#!/bin/sh\ntouch '${started}'\nexec sleep 60\n`, { mode: 0o755 });
+      const child = spawn(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), 'CIV-1', 'b', '--diff'], { cwd: repo, env: { ...runEnv(), PATH: `${bin}:${process.env.PATH}` }, detached: true, stdio: 'ignore' });
+      const ended = new Promise(done => { child.on('exit', done); });
+      try {
+        for (let i = 0; i < 600 && !existsSync(started); i++) await new Promise(done => { setTimeout(done, 100); });
+        expect(existsSync(started)).toBe(true);
+      } finally { try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* it ended by itself */ } await ended; }
+      const [left, ...more] = copies();
+      try {
+        expect([more, existsSync(left), existsSync(join(repo, SECOND))]).toEqual([[], true, false]);
+        expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+        expect(copies(), 'under an hour old, it may still be in use').toEqual([left]);
+        utimesSync(left, Date.now() / 1000 - 7200, Date.now() / 1000 - 7200);
+        rmSync(join(repo, SECOND));
+        expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+        expect([git('worktree', 'list'), existsSync(join(left, '..'))]).toEqual([before, false]);
+      } finally { if (left) rmSync(join(left, '..'), { recursive: true, force: true }); }
+    });
+    it("doesn't let a branch add its own file to the list", () => {
+      write('scripts/ops/regenerate-generated.sh', '[ "$1" = --list ] && { echo docs/list.md; echo src/clash.tsx; exit 0; }\n'); git('add', '.'); git('commit', '-qm', 'CIV-1: script');
+      both({ 'src/clash.tsx': 'export const c = 3;\n' }, 'CIV-1: c'); git('switch', '-q', 'main'); passFirst('--replace');
+      both({ 'src/clash.tsx': 'export const c = 2;\n' }, 'CIV-2: c');
+      git('switch', '-q', 'b'); clash(); write('src/clash.tsx', 'export const c = 3;\n'); write('docs/list.md', 'm\nn\nz\n'); git('add', '.'); git('commit', '-qm', 'Merge main');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining('in src/clash.tsx') });
+    });
+  });
+
+  it('keeps the outcomes of a review that is started over, beside the new record and never in it (CIV-7734)', () => {
+    const settled = (what: string, outcome: AskRecord['differences'][number]['outcome']) => write(FIRST, JSON.stringify({ ...read<AskRecord>(FIRST), differences: [{ what, outcome }] }));
+    expect(ask('--replace').stdout).toContain('1 outcome kept');
+    expect(read<AskRecord>(FIRST).differences).toEqual([]);
+    settled('says bus, not buses', null);
+    const again = ask('--status').stdout;
+    expect(again).toContain('no outcome for: says bus, not buses');
+    expect(again).toContain('(same words) says bus, not buses\n  {"open":"CIV-9001"}');
+    expect(gate().status, 'an earlier outcome settles nothing by itself').toBe(1);
+    // Started over again with none filled in, then with another: the first is still there.
+    expect(ask('--replace').stdout).not.toContain('kept');
+    settled('too small', { open: 'CIV-9001' });
+    expect(ask('--replace').stdout).toContain('1 outcome kept');
+    settled('something new', null);
+    expect(ask('--status').stdout).toMatch(/- too small[^]*- says bus, not buses/);
+    settled('something new', { open: 'CIV-9001' });
+    expect(ask('--status').stdout, 'nothing left to match').not.toContain('earlier reviews');
   });
 });

@@ -26,14 +26,14 @@ import { dirname, resolve } from 'path';
 import { canRebuildPmtilesAfterRefresh, clearDataRefreshHandoff, writeDataRefreshMarker, writeRefreshRunResult, type RefreshAgencyStatus } from './dataRefreshMarker.js';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import './loadEnv.js';
-import { r2Put, r2Get } from './r2.js';
+import { r2Put, r2Get, r2GetArchiveBuffer } from './r2.js';
 import { buildAgencyIndex } from './agencyIndex.js';
 import { mergeNightServiceIndex, type NightServiceIndexFile, type NightServiceRouteEntry } from './nightServiceIndex.js';
 import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
 import { configFromIndexEntry } from '../shared/agencyRegistryName.js';
 import { runWithConcurrency } from './utils.js';
 import { logGateRun } from './gateHoldLog.js';
-import { shouldClearStaged } from './refreshMeta.js';
+import { markFeedHeld, shouldClearStaged } from './refreshMeta.js';
 import { COUNTRY_LAUNCH_FLAG, isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
 import { type HiddenRouteRecord } from './hiddenRoutes.js';
 import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
@@ -43,9 +43,12 @@ import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecke
 import { keptOnUnusualWeek } from './usualWeekAfterEnd.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
-import { refreshAgency } from './refresh/refreshAgency.js';
+import { agencyFileUploads, refreshAgency } from './refresh/refreshAgency.js';
 import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
+import { agencyTodayYmd } from '../shared/feedAvailability.js';
+import { shownOncePairs } from './shownOnce.js';
+import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
 
 const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
@@ -126,6 +129,9 @@ async function main() {
     }
   }
   const refreshedHiddenRoutes = new Map<string, HiddenRouteRecord[]>();
+  for (const pair of shownOncePairs(index.agencies)) for (const slug of [pair.usual, pair.other]) shownOnceZips.set(slug, null);
+  const sharedBefore = new Map(await Promise.all(index.agencies.filter(a => shownOnceZips.has(a.slug)).map(async a =>
+    [a.slug, { agency: structuredClone(a), files: await saveBeforeRun(a.slug, r2Get).catch(() => ({})) }] as const)));
   const tasks = targets.map(agency => async () => {
     let logBuffer = '';
     const logger = {
@@ -192,6 +198,56 @@ async function main() {
     );
   }
   await runWithConcurrency(tasks, 5);
+  const { sent, same } = agencyFileUploads.counts();
+  console.log(`Agency files: ${sent} sent, ${same} not sent since the stored one has the same bytes.`);
+
+  // CIV-7517: a route two agencies' files hold is shown once, read from the files this run leaves in place.
+  const settled = await settleShownOnce(index.agencies, new Set(targets.map(a => a.slug)), {
+    zipOf: async agency => shownOnceZips.get(agency.slug) ?? (agency.lastRawArchiveKey ? r2GetArchiveBuffer(`gtfs/archive/${agency.slug}/${agency.lastRawArchiveKey}.zip`) : null),
+    todayYmd: agency => agencyTodayYmd(agency),
+    rebuild: async (agency, zip) => {
+      if (onHold.has(agency.slug)) return false;
+      const night: NightServiceRouteEntry[] = [];
+      let log = '';
+      const hold = holdOf(agency);
+      const result = await refreshAgency(agency, manualBaseFareFor(fareOverrides, agency.slug, agency.fare), { log: msg => { log += msg; } }, night, zip);
+      console.log(`  ${agency.slug.padEnd(12)} ... built again for a route shown once (CIV-7517): ${result.summary}${log}`);
+      if (!result.processed) return false;
+      Object.assign(agency, hold);
+      allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug), ...night);
+      refreshedNightServiceAgencySlugs.add(agency.slug);
+      if (result.hiddenRoutes) refreshedHiddenRoutes.set(agency.slug, result.hiddenRoutes);
+      refreshStatuses[agency.slug] = 'processed';
+      uploads++;
+      writeJsonAtomically(indexPath, index);
+      writeAgencySource(agency);
+      return true;
+    },
+    keepLive: async agency => {
+      const before = sharedBefore.get(agency.slug)!;
+      if (!await restoreLiveFiles(agency.slug, before.files, { get: r2Get, put: r2Put })) return false;
+      for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
+      Object.assign(agency, before.agency);
+      markFeedHeld(agency, agencyTodayYmd(agency));
+      allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug));
+      refreshedNightServiceAgencySlugs.delete(agency.slug);
+      refreshedHiddenRoutes.delete(agency.slug);
+      refreshStatuses[agency.slug] = 'refused';
+      writeJsonAtomically(indexPath, index);
+      writeAgencySource(agency);
+      return true;
+    },
+  });
+  for (const line of settled.toLookAt) console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${line}`);
+  for (const { slug, text } of settled.neither) {
+    // Only when their live files couldn't be put back: a route on neither agency's map must never go out.
+    failures++;
+    refreshStatuses[slug] = 'failed';
+    console.error(`::error title=A route is missing from both agencies (CIV-7517)::${text}`);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY && settled.toLookAt.length + settled.neither.length) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Routes two agencies share that need a look\n\n${[...settled.neither.map(n => n.text), ...settled.toLookAt].map(l => `- ${l}`).join('\n')}\n`);
+  }
 
   const gateReport = buildGateReport(gateRunId('refresh'), 'refresh', gateChecked, gateOverrides, applyOverrides(gateFlags, gateOverrides));
   console.log(`\n${formatGateSummary(gateReport, writeGateReport(gateReport))}`);
@@ -208,10 +264,10 @@ async function main() {
   }
   // A full run always has agencies that kept their live data (country-gated,
   // stale, drop-refused); those still match the tiles, so only a failure
-  // blocks the PMTiles rebuild. refresh-release still requires `complete`.
+  // blocks the PMTiles rebuild.
   if (canRebuildPmtilesAfterRefresh(refreshResult)) {
     if (uploads > 0) bumpCacheBuild();
-    writeDataRefreshMarker('refresh', targets.map(agency => agency.slug));
+    writeDataRefreshMarker('refresh', [...targets.map(agency => agency.slug), ...settled.rebuilt]);
     console.log(`  ${uploads > 0 ? `cache build bumped (${uploads} agencies uploaded)` : 'no agency data changed'}`);
   }
   if (!canRebuildPmtilesAfterRefresh(refreshResult)) {
