@@ -14,9 +14,9 @@ const scheduleEndedSentence = (agencyName: string, expDateStr?: string): string 
 export const expiredFeedSentence = (agencyName: string, expDateStr?: string): string =>
   `${scheduleEndedSentence(agencyName, expDateStr)} Times shown may be out of date.`;
 /** CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no times; the card says it ended, with the same sentence as N2.
- *  CIV-7943: only that where our check has seen a newer file, since the agency has published one. */
-export const scheduleEndedNoFiguresNotice = (agencyName: string, expDateStr?: string, newerFileSeen = false): string =>
-  `${scheduleEndedSentence(agencyName, expDateStr)}${newerFileSeen ? '' : ' Times will show again when the agency publishes a new schedule.'}`;
+ *  CIV-7943: only that where our check has seen a newer file, or couldn't read the agency's (CIV-7983). */
+export const scheduleEndedNoFiguresNotice = (agencyName: string, expDateStr?: string, mayHaveNewerFile = false): string =>
+  `${scheduleEndedSentence(agencyName, expDateStr)}${mayHaveNewerFile ? '' : ' Times will show again when the agency publishes a new schedule.'}`;
 
 export function expiredFeedNotice(agencyName: string, expDateStr?: string, manualFeedSource = false): string {
   // N3 (Ryan): the kept-by-hand detail is in its explainer (E1's MANUAL_FEED piece, N76), not the notice.

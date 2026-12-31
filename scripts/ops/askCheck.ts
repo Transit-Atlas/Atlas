@@ -8,6 +8,7 @@
  * Records live in the git folder every worktree shares (<git common dir>/ask-checks), never in a commit.
  */
 
+import { notElsewhere } from './askCheckElsewhere';
 import { decidedProblem, liveProblem, picturesDir, type DecidedOutcome, type LiveOutcome } from './askCheckProof';
 import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
 import { flat, readMissedWords } from './ryanWordsMissed';
@@ -75,6 +76,12 @@ function notAbout(q: Judged, record: AskRecord): string | null {
   if (q.about === record.item) return 'that is this item';
   // The same words can be given twice, once about that item and once about this one: every sentence has to point there, and only there.
   const sentences = readHisWords(record.source).his.filter(h => plain(h.words) === plain(q.words)).flatMap(h => h.sentences);
+  // CIV-7858: one the reviewer found to be his has no sentences there; the item's text is read for it, and held to more.
+  if (!sentences.length && record.notTaken?.some(n => n.his === true && n.words === q.words)) {
+    const why = notElsewhere(q.words, q.about!, { id: record.item, title: record.title, source: record.source });
+    if (why) return why;
+    return q.saw.trim() ? null : '"saw" doesn\'t say why it asks nothing here';
+  }
   const named = sentences.map(s => s.match(/\b(?:CIV|RYN)-\d+\b/g) ?? []);
   if (!named.length || named.some(n => !n.includes(q.about!))) return 'a sentence that gives it as his doesn\'t name that item';
   if (named.some(n => n.includes(record.item))) return 'a sentence that gives it as his names this item too';
@@ -282,7 +289,7 @@ Open every hover or hint box too, and check it can be read in full inside its ca
 
 ## Fill in ${file}
 
-- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked). If the sentence it was read in names another item and his words ask nothing of this one, put that item in "about" and say why in "saw", with no result. If you can't tell, judge it.
+- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked). If the sentence it was read in names another item and his words ask nothing of this one, put that item in "about" and say why in "saw", with no result. Do that only if his words ask nothing of this item, even when the sentence names the other one: "As on CIV-1, his bar for this card is ..." is about this item too. If you can't tell, judge it.
 - Each step: "saw" is what you did and saw.
 ${record.notTaken?.length ? '- "notTaken": where "his" is null, read its sentence and the item. If the words are Ryan\'s, set "his" to true and add them to "quotes" as well. If not, set it to false and say whose they are in "because". If you can\'t tell, treat them as his. If one marked false is his after all, set it to true and add it to "quotes".\n' : ''}- "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
 ${outcomeBrief()}

@@ -10,7 +10,7 @@ export const MAX_AGENCY_LAYERS_IN_REACT = 24;
 
 /**
  * Drop farthest-from-viewport agency layers when over the React memory cap.
- * Always keeps viewport-intersecting slugs and `pinned` (search / selection).
+ * Always keeps `pinned` slugs (search / selection), and those in view up to the cap, so a search never drops the agency on screen.
  * Returns null when no prune is needed.
  */
 export function pruneAgencyLayers(
@@ -50,16 +50,10 @@ export function pruneAgencyLayers(
     if (row.mustKeep) continue;
     dropped.push(row.slug);
   }
-  // If still over max (everything is mustKeep), drop farthest mustKeep except pinned
-  if (agencyKeys.length - dropped.length > max) {
-    const remaining = scored
-      .filter(r => !dropped.includes(r.slug) && !pinned.has(r.slug))
-      .sort((a, b) => b.dist - a.dist);
-    for (const row of remaining) {
-      if (agencyKeys.length - dropped.length <= max) break;
-      dropped.push(row.slug);
-    }
-  }
+  // Still over: agencies in view go, farthest first, only while they alone are over the cap. A search can hold 25 agencies from anywhere, one more than
+  // the cap, and typing "King" in Toronto dropped the TTC itself, whose lines and count then came and went (CIV-7896, CIV-7909).
+  const inView = scored.filter(r => r.mustKeep && !pinned.has(r.slug));
+  dropped.push(...inView.slice(0, Math.max(0, inView.length - max)).map(r => r.slug));
 
   if (dropped.length === 0) return null;
 
