@@ -382,7 +382,7 @@ export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekd
  * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
  * to South Street near 19492, weekday PM peak, has 7 buses, one of them only at 43165 in this part of the day, and with its words kept it would give a wait.
  */
-export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = { 'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['40941'] };
+export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = { 'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['19441', '40941'] };
 
 /** Whether KEPT_TRIP_COUNTS names this line at this stop. */
 export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
