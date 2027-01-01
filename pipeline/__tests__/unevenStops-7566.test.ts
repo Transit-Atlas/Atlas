@@ -348,6 +348,8 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     const marks = unevenPeriods(capitals, [{ midday: 45 }], every, endingHere, otherSigns);
     expect(marks.midday).toMatchObject({ longest: 74 });
     expect(longestWaitFilled(marks, capitals, leftOut)).toEqual(['midday']);
+    // A "Drexel" bus in another wait leaves the longest as it is: the range stays.
+    expect(longestWaitFilled(marks, capitals, at('12:40'))).toEqual([]);
   });
 
   it('two rows under one sign keep the number that counts both rows\u2019 trains (CTA Green Line to Harlem at 40030, weekday 7\u201311 PM)', () => {
