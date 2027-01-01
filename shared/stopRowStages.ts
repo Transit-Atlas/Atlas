@@ -284,14 +284,14 @@ export const UNEVEN_SHARED_LINES: Readonly<Record<string, readonly number[]>> = 
 
 /**
  * CIV-7605 (Strategy, 2026-12-31): lines, by name (agency::route:direction|day|part of the day|destination) and stop, that keep the words they have without
- * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave these two stops after
+ * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave 2355 and 2357 after
  * 2:44 PM, and one bus to Foster & Broadway keeps the line there. CIV-8070 takes it off.
  * MVTA 465 and Roaring Fork SM: no bus of theirs leaves these stops from 6 to 9 AM (the first is 10:29 AM at 17780, 9:10 AM at 660), so no count of trips is true there either.
  * The rest (Strategy, 2026-12-31) keep a range whose longer number alone isn't their own buses' usual wait: VIA 609 to Kel-Lac Transit Center at 35479,
  * Saturday PM peak, "every 34–60", with waits of 60, 60, 30 and 30. London 04's can't be judged: a bus with no letter on its sign may be one of its own. Champaign 5 keeps its count, which holds a bus to Illinois Terminal that has no line. CapMetro 550 and CTtransit 215 keep their words because the Shared stretch line there comes more often than the buses. CIV-7277 step 3.1 takes these over.
  */
 export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
-  'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2355', '2357'],
+  'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2354', '2355', '2357', '4593'],
   'mvta::465::0|Weekday|amPeak|UMN': ['17780', '17863', '17865', '44062', '53307', '53308', '53309'],
   'rfta::SM::0|Weekday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Saturday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Sunday|amPeak|Snowmass': ['660'],
   'beeline::13::0|Weekday|amPeak|Port Chester': ['280'],
@@ -317,6 +317,34 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'via::609::0|Sunday|pmPeak|Kel-Lac Transit Center': ['35479', '36817'],
   'via::96::1|Weekday|amPeak|Vance Jackson / Downtown': ['34963'],
   'west-kootenay::3::1|Weekday|amPeak|1 Uphill': ['160290', '160375'],
+  // Strategy, 2027-01-01: without these words the card would leave out a bus it covers today, or give a Shared stretch wait its buses don't keep.
+  'thebus::14::1|Weekday|pmPeak|MAUNALANI HTS VIA KAPAHULU': ['2103'],
+  'metrostlouis::12::0|Weekday|amPeak|SCHANTZ & HWY 50 via ST CLAIR SQUARE': ['15808', '15809'],
+  'metrostlouis::12::0|Weekday|amPeak|SHILOH SCOTT TC via ST. CLAIR SQUARE': ['15808', '15809'],
+  'metrostlouis::12::0|Weekday|amPeak|SHILOH SCOTT TC': ['15808', '15809'],
+  'nyct-bus-manhattan::M2::0|Weekday|amPeak|LIMITED WASHINGTON HTS BROADWAY-168 ST': [
+    '400224', '400225', '400227', '400230', '400233', '400234', '400235', '400236', '400237', '403267', '404283', '404963',
+  ],
+  'nyct-bus-manhattan::M2::0|Weekday|amPeak|WASHINGTON HTS BWAY-168 ST via MADISON': [
+    '400224', '400225', '400227', '400230', '400233', '400234', '400235', '400236', '400237', '403267', '404283', '404963',
+  ],
+  'njt::1::0|Weekday|midday|EUCLID AVE VIA LOCKWOOD ST': ['39142'],
+  'njt::1::1|Weekday|pmPeak|NEWARK IVY HILL': ['27739'],
+  'halifax::1::1|Weekday|amPeak|MUMFORD TERM': ['8329'],
+  'cta::79::0|Saturday|amPeak|Ford City': ['2641', '2643'],
+  'mta-maryland::LIGHT RAILLINK::0|Sunday|midday|HUNT VALLEY': ['s7015'],
+  // Strategy, 2027-01-01: read at this stop, the line's own trips miss its buses at another of the card's stops.
+  'cttransit::96::1|Weekday|amPeak|Downtown Hartford': ['785'],
+  'cttransit::243::1|Saturday|evening|Downtown New Haven': ['4039'],
+  'mbta::CT3::1|Weekday|midday|Andrew (Limited Stops)': ['11803'],
+  'miami-dade-transit::77::0|Sunday|evening|DOWNTOWN MIAMI': ['130', '6507', '6508'],
+  'miami-dade-transit::27::0|Sunday|evening|COCONUT GROVE STATION': ['6257'],
+  'miami-dade-transit::62::0|Sunday|evening|BISCAYNE BLVD': ['5193'],
+  'njt::73::1|Weekday|midday|WHIPPANY TROY HILLS ROAD': ['1682'],
+  'nyct-subway::N::1|Sunday|late|Coney Island-Stillwell Av': ['Q01'],
+  'pace-bus::353::1|Weekday|amPeak|Pace Homewood Park-n-Ride': ['353s0215', '353s0220'],
+  'pace-bus::352::0|Weekday|evening|95th/Dan Ryan CTA Station Bay J': ['370n0135'],
+  'port-authority-pa::51::1|Weekday|evening|INBOUND-DOWNTOWN': ['19882'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -332,13 +360,28 @@ export const KEPT_SHARED_LINES: Readonly<Record<string, readonly string[]>> = {
   'metro-transit::68::1|Sunday|amPeak': ['41294', '9980', '9994'],
   'njt::167::1|Weekday|midday': ['394'],
   'njt::197::1|Weekday|pmPeak': ['27508'],
+  'cttransit::212::0|Weekday|amPeak': ['4379'],
+  'njt::113::1|Weekday|pmPeak': ['16570', '16653', '35296'],
+  'translink::152::0|Weekday|pmPeak': ['3469'],
 };
 
 /** Of those, the cards whose destination lines keep theirs too: with their own trips, NJ Transit 167's Shared stretch line would say "every 38 min". */
-export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set(['njt::167::1|Weekday|midday']);
+export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
+  'njt::167::1|Weekday|midday', 'cttransit::212::0|Weekday|amPeak', 'njt::113::1|Weekday|pmPeak', 'translink::152::0|Weekday|pmPeak',
+]);
 
 /** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
 export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
+
+/**
+ * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
+ * to South Street near 19492, weekday PM peak, has 7 buses, one of them only at 43165 in this part of the day, and with its words kept it would give a wait.
+ */
+export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = { 'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['40941'] };
+
+/** Whether KEPT_TRIP_COUNTS names this line at this stop. */
+export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
+  KEPT_TRIP_COUNTS[`${cardKey(slug, shortName, p, period)}|${p.headsign ?? ''}`]?.includes(stopId) === true;
 
 const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, period: TimePeriod): string =>
   `${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}`;

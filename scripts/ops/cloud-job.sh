@@ -133,6 +133,7 @@ done
 # CIV-7308: the guard (_tools/cloud-data-guard.sh) notes each read of the public address here. At the job's end it says so itself; stopped
 # at the limit it can't, and the note still tells whether the data was missing.
 if [ -n "$count" ]; then guard="$(mktemp -d)"; envs+=("ATLAS_COUNT_DIR=$COUNT_DIR" "CLOUD_GUARD_DIR=$guard"); fi
+lost_reads="$(mktemp)"; envs+=("ATLAS_LOST_READS=$lost_reads")   # CIV-8120
 marker="$(mktemp)"; sleep 1   # so a file written at once is newer than the marker on any file system
 limit=()
 command -v timeout >/dev/null 2>&1 && limit=(timeout -k 10 "${minutes}m")
@@ -142,16 +143,31 @@ code=$?
 [ "$code" = 137 ] && [ $(( $(date +%s) - began )) -ge $(( ${minutes%.*} * 60 )) ] && code=124   # timeout had to kill it, not the machine
 [ "$code" = 124 ] && echo "cloud job: stopped after $minutes minutes" >> "$out/output.txt"
 echo "$(( $(date +%s) - began ))" > "$out/seconds.txt"
+# CIV-8120: a read that failed for good fails the job, whatever its script made of the error. The data server names the files, as it knows which may be named.
+lost="" unseen=""
+gone=$(awk '{ if ($1 == "lost") l[$2] = 1; else delete l[$2] } END { for (k in l) print k }' "$lost_reads")
+if [ -n "$gone" ]; then
+  lost="$(wc -l <<< "$gone" | tr -d ' ') files could not be read"
+  [ -n "${ATLAS_CLOUD_DATA:-}" ] && curl -sf --max-time 10 --data-binary "$gone" "$ATLAS_CLOUD_DATA/lost" >/dev/null
+fi
 # CIV-7613: how much the job read from R2. A job whose release was rewritten under it has failed, whatever it made of that.
 if [ -n "${ATLAS_CLOUD_DATA:-}" ] && line=$(curl -sf --max-time 10 "$ATLAS_CLOUD_DATA/"); then
   echo "cloud job: $line" >> "$out/output.txt"
+  case "$line" in *"Reads that failed: "*) lost="${line##*Reads that failed: }"; lost="${lost%%). *}"; lost="${lost%).}) could not be read" ;; esac
   case "$line" in *STOPPED:*) code=3 ;; esac
+fi
+if [ -n "$lost" ]; then
+  echo "cloud job FAILED: $lost, so its figures are not complete." >> "$out/output.txt"
+  # A script that ended by itself with an error saw it; any other may have saved a result without the file.
+  case "$code" in 0|75|124) unseen=1 ;; esac
+  [ "$code" != 0 ] && [ "$code" != 75 ] || code=1
 fi
 
 if [ -n "$count" ]; then
   why=""
   [ "$code" != 3 ] || why="the job's data was rewritten while it ran, or its script ended with exit 3"
   { [ ! -s "$guard/tries" ] && ! grep -q '^cloud job FAILED: it tried ' "$out/output.txt"; } || why="the job tried to read the public address itself, so its data was missing"
+  [ -z "$unseen" ] || why="${why:-$lost, and its script carried on without them}"
   count_end "$count" "$out" "$why"
   [ "$COUNT_LEFT" = 0 ] || [ "$code" != 0 ] || code=75
 fi

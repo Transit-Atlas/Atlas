@@ -88,8 +88,12 @@ export function snapshotReadingWay(s: { v2?: unknown; olderReading?: unknown; cu
  * saves never compare, since nothing says they hold the same direction (STM 64 again: 33 in 2025, then 8).
  */
 export function readSameWay(a: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }, b: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }): boolean {
-  const way = snapshotReadingWay(a);
-  return way !== 'single' && way === snapshotReadingWay(b);
+  return waysCompare(snapshotReadingWay(a), snapshotReadingWay(b));
+}
+
+/** readSameWay's rule for two ways of reading already worked out: History and the MCP's route_history both ask this one (CIV-6126). */
+export function waysCompare(a: HistoryReadingWay, b: HistoryReadingWay): boolean {
+  return a !== 'single' && a === b;
 }
 
 /**

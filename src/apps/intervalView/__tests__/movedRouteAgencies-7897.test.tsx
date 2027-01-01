@@ -7,7 +7,7 @@ import { useMapFilters } from '../useMapFilters';
 const agencies = [{ slug: 'old-agency' }, { slug: 'new-agency' }, { slug: 'one' }, { slug: 'another-agency-with-a-long-name' }] as unknown as Agency[];
 const filtersFor = (search: string) => {
   window.history.replaceState(null, '', `/${search}`);
-  return renderHook(() => useMapFilters({ searchParams: new URLSearchParams(search), agencies, onDemandAllowed: true }));
+  return renderHook(() => useMapFilters({ searchParams: new URLSearchParams(search), keptMapLink: null, agencies, onDemandAllowed: true }));
 };
 
 describe('the agency showing a moved route joins the link’s agencies (CIV-7897)', () => {

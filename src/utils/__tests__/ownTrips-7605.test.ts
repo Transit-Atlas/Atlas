@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
 import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
-import { KEPT_SHARED_LINES, keepsCardWords, keepsSharedLine, keepsSiteWords, offPaceTripWords } from '../../../shared/stopRowStages';
+import { KEPT_SHARED_LINES, keepsCardWords, keepsSharedLine, keepsSiteWords, keepsTripCount, offPaceTripWords } from '../../../shared/stopRowStages';
 import { stopRouteLineHeadway } from '../../../shared/stopRowFigures';
 import type { ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
@@ -89,8 +89,8 @@ describe('a bus with no line', () => {
 
 describe('a line that keeps the site\'s words, by name (KEPT_PACE_LINES)', () => {
   const line = { directionId: 1, day: 'Weekday', headsign: 'Marine Drive & Wilson' } as const;
-  it('is CTA 146 to Marine Drive & Wilson at 2355 and 2357, weekday PM peak: 11 buses a day, none after 2:44 PM', () => {
-    for (const stop of ['2355', '2357']) expect(keepsSiteWords('cta', '146', line, stop, 'pmPeak')).toBe(true);
+  it('is CTA 146 to Marine Drive & Wilson at four stops, weekday PM peak', () => {
+    for (const stop of ['2354', '2355', '2357', '4593']) expect(keepsSiteWords('cta', '146', line, stop, 'pmPeak')).toBe(true);
   });
   it('is MVTA 465 and Roaring Fork SM from 6 to 9 AM, at stops where their first bus comes later', () => {
     const umn = { directionId: 0, day: 'Weekday', headsign: 'UMN' } as const;
@@ -100,10 +100,18 @@ describe('a line that keeps the site\'s words, by name (KEPT_PACE_LINES)', () =>
   });
   it('is no other stop, part of the day, day, direction, destination, route or agency', () => {
     expect([
-      keepsSiteWords('cta', '146', line, '2354', 'pmPeak'), keepsSiteWords('cta', '146', line, '2355', 'midday'), keepsSiteWords('cta', '146', { ...line, day: 'Saturday' }, '2355', 'pmPeak'),
+      keepsSiteWords('cta', '146', line, '2353', 'pmPeak'), keepsSiteWords('cta', '146', line, '2355', 'midday'), keepsSiteWords('cta', '146', { ...line, day: 'Saturday' }, '2355', 'pmPeak'),
       keepsSiteWords('cta', '146', { ...line, directionId: 0 }, '2355', 'pmPeak'), keepsSiteWords('cta', '146', { ...line, headsign: 'Berwyn & Broadway' }, '2355', 'pmPeak'),
       keepsSiteWords('cta', '147', line, '2355', 'pmPeak'), keepsSiteWords('ttc', '146', line, '2355', 'pmPeak'),
     ]).toEqual(Array(7).fill(false));
+  });
+  it('is every line of NYC M2 and Metro St. Louis 12 at the named stops, so the card gains no Shared stretch wait', () => {
+    for (const headsign of ['LIMITED WASHINGTON HTS BROADWAY-168 ST', 'WASHINGTON HTS BWAY-168 ST via MADISON']) {
+      for (const [stop, kept] of [['400224', true], ['404963', true], ['400042', false]] as const) expect(keepsSiteWords('nyct-bus-manhattan', 'M2', { directionId: 0, day: 'Weekday', headsign }, stop, 'amPeak')).toBe(kept);
+    }
+    for (const headsign of ['SCHANTZ & HWY 50 via ST CLAIR SQUARE', 'SHILOH SCOTT TC via ST. CLAIR SQUARE', 'SHILOH SCOTT TC']) {
+      expect(keepsSiteWords('metrostlouis', '12', { directionId: 0, day: 'Weekday', headsign }, '15808', 'amPeak')).toBe(true);
+    }
   });
   it('drops the change of pace everywhere else, and keeps it there', () => {
     const lines = (stop: string) => card('146', 'pmPeak', [{ headsign: 'Marine Drive & Wilson', buses: '15:11 16:31 17:19 18:33' }], [], { slug: 'cta', dir: 1, stops: [stop] })['Marine Drive & Wilson'];
@@ -148,7 +156,19 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
     const dumont = { directionId: 1, day: 'Weekday', headsign: '95 EXPRESS TEANECK RD DUMONT' } as const, at = (...stops: string[]) => keepsCardWords('njt', '167', dumont, stops[0], new Set(stops), 'midday');
     expect([at('392', '394'), at('394'), at('392', '410')]).toEqual([true, false, false]);
   });
+  it.each([['cttransit', '212', 0, 'amPeak', '4379'], ['njt', '113', 1, 'pmPeak', '16653'], ['translink', '152', 0, 'pmPeak', '3469']] as const)(
+    '%s %s keeps the whole card near its named stop', (slug, route, directionId, period, stop) => {
+      const any = { directionId, day: 'Weekday', headsign: 'Anywhere' } as const;
+      expect([[stop, 'T'], ['S', 'T'], [stop]].map(stops => keepsCardWords(slug, route, any, stops[0], new Set(stops), period))).toEqual([true, false, false]);
+    });
   it('does so for no other name in the list', () => {
-    expect(keepsCardWords('cta', '146', { directionId: 1, day: 'Weekday', headsign: 'Marine Drive & Wilson' }, '2354', new Set(['2354', '2355']), 'pmPeak')).toBe(false);
+    expect(keepsCardWords('cta', '146', { directionId: 1, day: 'Weekday', headsign: 'Marine Drive & Wilson' }, '2353', new Set(['2353', '2355']), 'pmPeak')).toBe(false);
+  });
+});
+
+describe('a line that keeps its trip count by name (KEPT_TRIP_COUNTS)', () => {
+  const line = { directionId: 0, day: 'Weekday', headsign: 'NEWARK SOUTH STREET' } as const;
+  it('is NJ Transit 34 to South Street at 40941, weekday PM peak, and nowhere else', () => {
+    expect([['34', '40941', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, false, false, false]);
   });
 });
