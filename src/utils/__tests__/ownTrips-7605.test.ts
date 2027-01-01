@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
 import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
-import { keepsSiteWords, offPaceTripWords } from '../../../shared/stopRowStages';
+import { KEPT_SHARED_LINES, keepsCardWords, keepsSharedLine, keepsSiteWords, offPaceTripWords } from '../../../shared/stopRowStages';
+import { stopRouteLineHeadway } from '../../../shared/stopRowFigures';
 import type { ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
 
@@ -9,8 +10,8 @@ import type { PeriodKey } from '../../../shared/config';
 // has no line is on the Shared stretch line. Every time below is from the agency's timetable, week of December 28, 2026.
 const times = (s: string) => s.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
 type Row = { headsign: string; buses: string; lone?: string; every?: number; loneAt?: Record<string, number[]> };
-const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign: string; buses: string }> = [], more: { stops?: string[]; pace?: boolean; slug?: string; dir?: number; named?: number } = {}) => {
-  const { stops = ['S'], slug = 'x', dir = 0, pace: leftOut = true, named } = more, pace = { from: 1, every: 1, before: 2 };
+const routeAt = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign: string; buses: string }> = [], more: { stops?: string[]; pace?: boolean; slug?: string; dir?: number; named?: number; longest?: number; day?: 'Weekday' | 'Saturday' | 'Sunday' } = {}) => {
+  const { stops = ['S'], slug = 'x', dir = 0, pace: leftOut = true, named, longest, day = 'Weekday' } = more, pace = { from: 1, every: 1, before: 2 };
   const all = [...rows.map(r => ({ sign: r.headsign, buses: r.buses })), ...extra], every = all.flatMap(r => times(r.buses)).sort((a, b) => a - b);
   const shared = { at: [every[0], every[every.length - 1], every.length], signs: all.map(r => r.sign).sort() };
   const features = rows.map(({ headsign, buses, lone, every: wait = 30, loneAt }, i) => {
@@ -18,19 +19,23 @@ const card = (route: string, period: PeriodKey, rows: Row[], extra: Array<{ sign
     return {
       type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
       properties: {
-        routeId: route, shortName: route, directionId: dir, day: 'Weekday', headsign, stretchRole: 'tail', stretchIndex: i, stretchCovers: ['main', i], headwayByPeriod: { [period]: wait }, headway: wait,
+        routeId: route, shortName: route, directionId: dir, day, headsign, stretchRole: 'tail', stretchIndex: i, stretchCovers: ['main', i], headwayByPeriod: { [period]: wait }, headway: wait,
         ...(named ? {} : { rowPeriodEdge: { [period]: pace } }), stopHeadways: Object.fromEntries(stops.map(s => [s, wait])), stopPeriodHeadways: named ? {} : { [stops[0]]: { [period]: wait } }, departuresByHour: Object.fromEntries(own.map(t => [Math.floor(t / 60), 1])),
         stopOwnDepartures: { [stops[0]]: { [period]: named ?? own.length } }, stopOwnPeriodHeadways: named ? {} : { [stops[0]]: { [period]: wait } }, stopLoneDepartures: loneAt ?? (lone ? { [stops[0]]: times(lone) } : undefined),
         stopPeriodEdges: { [stops[0]]: {
-          ...(leftOut ? { offPace: { [period]: [{ ...pace, late: true }] }, offPaceWaits: { [period]: [200, 200] } } : {}), sharedTrips: { [period]: shared },
+          ...(leftOut ? { offPace: { [period]: [{ ...pace, late: true }] }, offPaceWaits: { [period]: [200, 200] } } : {}), sharedTrips: { [period]: shared }, ...(longest ? { sharedOffPace: { [period]: longest } } : {}),
           offPaceTrips: { [period]: trips }, ...(named ? { [period]: [every[0], every[every.length - 1], named] } : {}),
         } },
       } as unknown as ShapeProperties,
     };
   });
   const [r] = buildStopRoutes({
-    siblingIdsByAgency: { [slug]: new Set(stops) }, routesByAgency: { [slug]: new Set([route]) }, layers: { [slug]: { type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period,
+    siblingIdsByAgency: { [slug]: new Set(stops) }, routesByAgency: { [slug]: new Set([route]) }, layers: { [slug]: { type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection }, day, period,
   });
+  return r;
+};
+const card = (...args: Parameters<typeof routeAt>) => {
+  const r = routeAt(...args), period = args[1];
   return Object.fromEntries(stopRouteLines({ branches: r.branches, shortName: r.shortName, longName: r.longName, period }).map(l => [
     l.kind === 'shared' ? 'Shared stretch' : l.branch?.headsign ?? '', stopCardLineText(l).replace(/\u2060/g, '').replace(/\u00a0/g, ' ')]));
 };
@@ -104,5 +109,42 @@ describe('a line that keeps the site\'s words, by name (KEPT_PACE_LINES)', () =>
     const lines = (stop: string) => card('146', 'pmPeak', [{ headsign: 'Marine Drive & Wilson', buses: '15:11 16:31 17:19 18:33' }], [], { slug: 'cta', dir: 1, stops: [stop] })['Marine Drive & Wilson'];
     expect(lines('S')).toMatch(/^4 trips from/);
     expect(lines('2355')).not.toMatch(/trips/);
+  });
+});
+
+describe('a Shared stretch line that keeps its words, by name (KEPT_SHARED_LINES)', () => {
+  const sunday = { directionId: 1, day: 'Sunday' } as const, near = (...stops: string[]) => new Set([...stops, 'T']);
+  it('is Metro Transit 68 near 41294, 9980 and 9994, Sunday 6 to 9 AM', () => {
+    for (const stop of ['41294', '9980', '9994']) expect(keepsSharedLine('metro-transit', '68', sunday, near(stop), 'amPeak')).toBe(true);
+  });
+  it('is no card of one stop, and no other stop, part of the day, day, direction, route or agency', () => {
+    expect([
+      keepsSharedLine('metro-transit', '68', sunday, new Set(['41294']), 'amPeak'), keepsSharedLine('metro-transit', '68', sunday, near('18095'), 'amPeak'),
+      keepsSharedLine('metro-transit', '68', sunday, near('41294'), 'midday'), keepsSharedLine('metro-transit', '68', { ...sunday, day: 'Weekday' }, near('41294'), 'amPeak'),
+      keepsSharedLine('metro-transit', '68', { ...sunday, directionId: 0 }, near('41294'), 'amPeak'), keepsSharedLine('metro-transit', '62', sunday, near('41294'), 'amPeak'),
+      keepsSharedLine('ttc', '68', sunday, near('41294'), 'amPeak'),
+    ]).toEqual(Array(7).fill(false));
+    for (const name of Object.keys(KEPT_SHARED_LINES)) expect(name.split('::')[2].split('|')).toHaveLength(3);
+  });
+  it.each([['metro-transit', '68', 'Sunday', 'amPeak', '41294'], ['njt', '167', 'Weekday', 'midday', '410'], ['njt', '197', 'Weekday', 'pmPeak', '27508']] as const)(
+    '%s %s keeps the number that the longest wait takes off elsewhere', (slug, route, day, period, stop) => {
+      const rows = [{ headsign: 'A', buses: '7:28 8:19' }, { headsign: 'B', buses: '6:56 8:08 8:57' }];
+      const at = (stops: string[]) => routeAt(route, period, rows, [], { slug, dir: 1, day, stops, longest: 200 }).branches;
+      const kept = at([stop, 'T']), other = at(['elsewhere', 'T']), alone = at([stop]);
+      expect([kept, other, alone].map(b => [b.every(x => x.sharedKept === true), b.every(x => x.sharedOffPace === 200)])).toEqual([[true, false], [false, true], [false, true]]);
+      const pair = (own: typeof kept) => own.map((b, i) => ({ ...b, periodText: undefined, paceLeftOut: undefined, rowHeadway: i ? 40 : 60 }));
+      expect(stopRouteLineHeadway(pair(kept), period)).toBe(30);
+      expect(stopRouteLineHeadway(pair(other), period)).toBeNull();
+    });
+});
+
+describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak', () => {
+  const line = { directionId: 1, day: 'Weekday', headsign: 'PARKWAY EXPRESS WESTWOOD' } as const;
+  it('keeps its words on a card with that stop, though they are read at another of its stops', () => {
+    expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '39072']), 'pmPeak')).toBe(true);
+    expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '1258']), 'pmPeak')).toBe(false);
+  });
+  it('does so for no other name in the list', () => {
+    expect(keepsCardWords('cta', '146', { directionId: 1, day: 'Weekday', headsign: 'Marine Drive & Wilson' }, '2354', new Set(['2354', '2355']), 'pmPeak')).toBe(false);
   });
 });

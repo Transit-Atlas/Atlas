@@ -20,7 +20,7 @@ import { isNamedRow, LATE_START_ROWS, NO_BUS_ROWS, WRONG_COUNT_ROWS } from '../.
 import { LIST_READS_DIRECTION } from '../../shared/routeListRange';
 import { READ_WITHOUT_LINE, ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import { KEEPS_FIRST_PLATFORM } from '../../shared/stopRoutes';
-import { KEPT_PACE_LINES, nameWithoutTimetable, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
+import { KEPT_PACE_LINES, KEPT_SHARED_LINES, nameWithoutTimetable, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
 import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
 import { STOP_ROWS_KEPT_AS_MAIN } from '../../shared/stopCardsKeptAsMain';
 
@@ -85,6 +85,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'LATE_START_ROWS', kind: 'row', names: LATE_START_ROWS, file: 'shared/routeCardSetOffRows.ts' },
   { list: 'NO_STRETCH_LINE_CARDS', kind: 'card', names: NO_STRETCH_LINE_CARDS, file: 'shared/lastStopLines.ts' },
   { list: 'UNEVEN_SHARED_LINES', kind: 'card', names: new Set(Object.keys(UNEVEN_SHARED_LINES)), file: 'shared/stopRowStages.ts' },
+  { list: 'KEPT_SHARED_LINES', kind: 'card', names: new Set(Object.keys(KEPT_SHARED_LINES)), file: 'shared/stopRowStages.ts' },
   { list: 'KEPT_PACE_LINES', kind: 'signStop', names: new Set(Object.entries(KEPT_PACE_LINES).flatMap(([line, stops]) => stops.map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
   { list: 'OTHER_ROUTES_BUSES_CARDS', kind: 'card', names: OTHER_ROUTES_BUSES_CARDS, file: 'shared/lastStopLines.ts' },
   ...AGENCY_CONFIG_LISTS.map(list => agencyConfigList(list, agencyConfigs())),

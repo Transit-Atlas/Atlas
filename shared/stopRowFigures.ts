@@ -31,6 +31,8 @@ export interface StopBranch {
   sharedEdge?: { text: string; every: number; /** CIV-6221: as estimatedMinutes, for the text. */ estimated?: readonly number[] };
   /** CIV-7588: the direction's longest wait here, where the shared stretch's change of pace doesn't hold: the line then has a number only if every wait fits it. */
   sharedOffPace?: number;
+  /** CIV-7605: this direction's Shared stretch line keeps its words here, by name (KEPT_SHARED_LINES). */
+  sharedKept?: true;
   /** CIV-7605: what the Shared stretch line says where its change of pace doesn't hold here and one of the direction's buses has no line of its own: every bus's trips and hours. */
   sharedTripsText?: string;
   /** CIV-7605: this direction's Shared stretch line has no number here, by name (dropUnevenSharedLines). */
@@ -181,7 +183,7 @@ export function stopRouteLineHeadway(rowsNow: readonly StopBranch[], period: Tim
   };
   // CIV-7588: beside a slowdown left out, the line has a number only if the direction's longest wait here fits it (Metro Transit 68 at 18095:
   // every 45, where buses leave at 8:28, 9:28 and 10:29 PM).
-  const holds = (every: number | null): every is number => every != null && !branches.some(b => [b.sharedOffPace, b.paceLeftOut?.[1]].some(w => w != null && !waitFitsEvery(w, every)));
+  const holds = (every: number | null): every is number => every != null && (branches.some(b => b.sharedKept) || !branches.some(b => [b.sharedOffPace, b.paceLeftOut?.[1]].some(w => w != null && !waitFitsEvery(w, every))));
   // CIV-7605: a row that lost its words to a late first bus never took part in the line's number, so where its own usual wait hides a longer one the
   // other rows' stands (NJ Transit 165 at 1257, weekday PM peak: every 21, not the Parkway Express's 10).
   const pooled = [pool(branches), pool(branches.filter(b => !b.startsLate))].find(holds) ?? null;
