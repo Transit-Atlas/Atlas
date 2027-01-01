@@ -17,6 +17,8 @@ import { citiesForAgency } from '../../pipeline/deriveCities';
 import { fetchCityBoundaries, type Bbox } from '../../pipeline/cityBoundaries';
 import { r2Get } from '../../pipeline/r2';
 import { publicBucketGetter } from '../../pipeline/releaseDiff';
+import { publicNames } from '../../pipeline/publicLogNames';
+import { agencyShowsPublicly } from '../../shared/agencyShows';
 import { R2_PUBLIC_URL } from '../../shared/config';
 import { ranDirectly } from '../lib/ranDirectly';
 
@@ -44,7 +46,10 @@ async function main(): Promise<void> {
   // From storage itself where its keys are set (the map update), the public address on a Mac.
   const get: Get = process.env.R2_ACCESS_KEY_ID ? r2Get : publicBucketGetter(R2_PUBLIC_URL.replace(/\/$/, ''));
 
+  // CIV-7853: the map update's log is public, so a hidden agency is only counted in it.
+  const isPublic = (slug: string) => agencyShowsPublicly({ slug });
   let updated = 0;
+  let hiddenUpdated = 0;
   let firstChanged = 0;
   const sources: Record<string, number> = {};
   let skippedNoStops = 0;
@@ -71,17 +76,18 @@ async function main(): Promise<void> {
       if (JSON.stringify(before) === JSON.stringify(cities)) continue;
       if (before[0] !== cities[0]) firstChanged++;
       updated++;
-      console.log(`${agency.slug}${agency.displayArea ? ` (displayArea ${agency.displayArea})` : ''}: ${before.slice(0, 3).join(' / ') || '(none)'} -> ${cities.slice(0, 3).join(' / ')} [${source}]`);
+      if (!isPublic(agency.slug)) hiddenUpdated++;
+      else console.log(`${agency.slug}${agency.displayArea ? ` (displayArea ${agency.displayArea})` : ''}: ${before.slice(0, 3).join(' / ') || '(none)'} -> ${cities.slice(0, 3).join(' / ')} [${source}]`);
       if (!write) continue;
       agency.cities = cities;
       writeFileSync(path, `${JSON.stringify(agency, null, 2)}\n`);
     } catch (err) {
       failed.push(agency.slug);
-      console.error(`${agency.slug}: FAILED — ${(err as Error).message}`);
+      console.error(isPublic(agency.slug) ? `${agency.slug}: FAILED — ${(err as Error).message}` : `An agency not on the public site: FAILED — ${(err as Error).message.replaceAll(agency.slug, '(agency)')}`);
     }
   }
 
-  console.log(`\n${write ? 'Updated' : 'Would update'} ${updated} agencies (${firstChanged} first-city changes; sources ${JSON.stringify(sources)}). No-stops: ${skippedNoStops}. No-gazetteer-match: ${skippedNoMatch}. Failed: ${failed.length}${failed.length ? ` (${failed.join(', ')})` : ''}.`);
+  console.log(`\n${write ? 'Updated' : 'Would update'} ${updated} agencies${hiddenUpdated ? `, ${hiddenUpdated} of them not on the public site` : ''} (${firstChanged} first-city changes; sources ${JSON.stringify(sources)}). No-stops: ${skippedNoStops}. No-gazetteer-match: ${skippedNoMatch}. Failed: ${failed.length}${failed.length ? ` (${publicNames(failed, isPublic)})` : ''}.`);
   if (failed.length) process.exitCode = 1;
 }
 
