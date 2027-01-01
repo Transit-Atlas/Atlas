@@ -8,7 +8,8 @@ const line = (over: { slug?: string; route?: string; every?: number; day?: strin
   const { slug = 'njt', route = '25', every = 39, day = 'Weekday', signs = ['Penn Station', 'Correctional Center'], saved = true, dir = 0, period = 'amPeak', stops = [], left = false } = over;
   const row = (headsign: string) => ({
     rKey: `${slug}::85`, headsign, directionId: dir, dirKey: `${slug}::85::0`, served: 1, patterns: 1, busesHere: 4, rowHeadway: every + 20,
-    service: { value: every, byPeriod: { [period]: every }, provenance: 'stop-specific' }, ...(saved ? { sharedTrips: { at: [366, 512, 8], signs } } : {}), ...(left ? { sharedPaceLeftOut: true } : {}),
+    // left: its change of pace was left out, so it has no number of its own; its 8 buses leave from 11:05 PM to 1:40 AM.
+    ...(left ? { rowHeadway: null, service: { value: null, byPeriod: {}, provenance: 'stop-specific' }, sharedPaceLeftOut: true } : { service: { value: every, byPeriod: { [period]: every }, provenance: 'stop-specific' } }), ...(saved ? { sharedTrips: { at: left ? [1385, 1540, 8] : [366, 512, 8], signs } } : {}),
   });
   const branches = new Map(['Penn Station', 'Correctional Center'].map(h => [`${dir}::${h}`, row(h)]));
   const map = new Map([[route, { shortName: route, agencySlug: slug, branches }]]) as unknown as RouteMap;
