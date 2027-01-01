@@ -1,3 +1,4 @@
+import { publicLines, publicNames } from './publicLogNames.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 export interface CoverageAgency {
   center: [number, number]; // [lat, lon]
@@ -127,3 +128,13 @@ export function isBuiltIntoTiles(agency: TileInclusionAgency): boolean {
 export function mustAppearInTiles(agency: TileInclusionAgency): boolean {
   return isBuiltIntoTiles(agency) && !!agency.lastFeedExpiry;
 }
+
+/** CIV-7853: the map build's line on the agencies it leaves out. Its log is public, so a hidden one is only counted. */
+export function leftOutLine(agencies: ReadonlyArray<TileInclusionAgency & { slug: string }>): string {
+  const shown = new Set(agencies.filter(a => agencyShowsPublicly(a)).map(a => a.slug));
+  return `Left out of the map files, as they aren't on the public site or have no published refresh: ${publicNames(agencies.map(a => a.slug).sort(), shown)}.`;
+}
+
+/** CIV-7853: a list in the coverage check's log, the same way. */
+export const agencyLines = (agencies: ReadonlyArray<TileInclusionAgency & { slug: string; name: string }>): string[] =>
+  publicLines(agencies, a => agencyShowsPublicly(a), a => `- ${a.slug} (${a.name})`).map(line => `  ${line}`);

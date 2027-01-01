@@ -9,7 +9,7 @@
  * A hold can't outlast the schedule it keeps: an agency whose current schedule has ended is refreshed, and one that ends
  * by `until` is named in the run's summary. A dry run keeps everyone's, so it names every agency whose schedule ends by then.
  *
- * Run by node itself before any install (refresh-feeds.yml), so it imports nothing of Atlas's:
+ * Run by node itself before any install (refresh-feeds.yml), so it imports only what needs no package, by its .ts name:
  *   node pipeline/refreshSafetyStop.ts      prints the plan; writes mode= to $GITHUB_OUTPUT and the plan to the summary
  *   node pipeline/refreshSafetyStop.ts --warn-rebuild      the release rebuild's warning while the stop is on
  * REQUESTED_MODE is the run's own mode; SAFETY_STOP_REHEARSE (hold or dry-run) tries a setting in a no-write run.
@@ -17,12 +17,14 @@
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { agencyShowsPublicly, type ShowsSetting } from '../shared/agencyShows.ts';
+import { publicLines, publicNames } from './publicLogNames.ts';
 
 const MODES = ['off', 'hold', 'dry-run'] as const;
 export type SafetyStopMode = typeof MODES[number];
 export interface SafetyStop { mode: SafetyStopMode; until: string; why: string; hold: string[] }
-/** An agency as the stop sees it: its current schedule's last day (YYYYMMDD), if the feed gives one. */
-export interface StopAgency { slug: string; ends: string | null }
+/** An agency as the stop sees it: its current schedule's last day (YYYYMMDD), if the feed gives one, and whether it is off the public site. */
+export interface StopAgency { slug: string; ends: string | null; hidden?: boolean }
 
 const compact = (day: string) => day.replaceAll('-', '');
 export const torontoDay = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
@@ -63,8 +65,9 @@ export function loadSafetyStop(root = process.cwd()): { stop: SafetyStop; agenci
   return {
     stop,
     agencies: readdirSync(resolve(root, 'config/agencies')).filter(f => /^[a-z0-9-]+\.json$/.test(f)).sort().map(f => {
-      const c = JSON.parse(readFileSync(resolve(root, 'config/agencies', f), 'utf8')) as { lastFeedExpiry?: string | null; noFeedEnd?: boolean };
-      return { slug: f.slice(0, -'.json'.length), ends: c.noFeedEnd ? null : c.lastFeedExpiry ?? null };
+      const c = JSON.parse(readFileSync(resolve(root, 'config/agencies', f), 'utf8')) as { lastFeedExpiry?: string | null; noFeedEnd?: boolean; shows?: ShowsSetting };
+      const slug = f.slice(0, -'.json'.length);
+      return { slug, ends: c.noFeedEnd ? null : c.lastFeedExpiry ?? null, ...(agencyShowsPublicly({ slug, shows: c.shows }) ? {} : { hidden: true }) };
     }),
   };
 }
@@ -78,13 +81,14 @@ export function slugsToHold(today = torontoDay(), env: NodeJS.ProcessEnv = proce
   return new Set(mode === 'hold' ? heldAgencies(stop, agencies, today).held : []);
 }
 
-/** The run's mode and what its summary says. `requested` is the mode the run would have without the stop. */
+/** The run's mode and what its summary says; the summary is public, so a hidden agency is only counted there (CIV-7853). `requested` is the mode the run would have without the stop. */
 export function planRun(stop: SafetyStop, agencies: StopAgency[], today: string, requested: string, rehearse = ''): { mode: string; summary: string } {
   if (rehearse && requested !== 'no-write') throw new Error('The safety stop can be rehearsed only in a no-write run.');
   const inForce = modeInForce(stop, today, rehearse);
   const how = rehearse ? ` (rehearsed here; the setting itself is ${stop.mode})` : '';
   const date = (ends: string | null) => ends ? `${ends.slice(0, 4)}-${ends.slice(4, 6)}-${ends.slice(6)}` : 'no end date';
-  const list = (rows: StopAgency[]) => rows.map(a => `- ${a.slug}: ${date(a.ends)}`).join('\n');
+  const list = (rows: StopAgency[]) => publicLines(rows, a => !a.hidden, a => `- ${a.slug}: ${date(a.ends)}`).join('\n');
+  const hidden = new Set(agencies.filter(a => a.hidden).map(a => a.slug));
   if (inForce === 'off') {
     const lapsed = stop.mode !== 'off' ? `Its setting (${stop.mode}) ended ${stop.until}, so it no longer applies.` : 'Every agency refreshes as usual.';
     return { mode: requested, summary: `### Refresh safety stop: off\n\n${lapsed}\n` };
@@ -93,7 +97,7 @@ export function planRun(stop: SafetyStop, agencies: StopAgency[], today: string,
   const { held, ended, ending } = heldAgencies(dry ? { ...stop, hold: agencies.map(a => a.slug) } : stop, agencies, today);
   const parts = dry
     ? [`### Refresh safety stop: dry run${how}`, `Nothing is published: read-only keys, through ${stop.until}. ${stop.why}`]
-    : [`### Refresh safety stop: ${held.length} agencies held${how}`, `They keep their current schedule through ${stop.until}; every other agency refreshes. ${stop.why}`, `Held: ${held.join(', ')}`];
+    : [`### Refresh safety stop: ${held.length} agencies held${how}`, `They keep their current schedule through ${stop.until}; every other agency refreshes. ${stop.why}`, `Held: ${publicNames(held, slug => !hidden.has(slug))}`];
   ending.sort((a, b) => a.ends!.localeCompare(b.ends!));
   parts.push(ending.length
     ? `**${ending.length} of these schedules end on or before ${stop.until}; the stop can't keep them past that:**\n\n${list(ending)}`
