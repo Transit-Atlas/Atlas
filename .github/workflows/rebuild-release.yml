@@ -137,6 +137,8 @@ env:
   TZ: America/Toronto
   # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
   ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
+  # CIV-7969: 1 compresses each file in the MCP's packs; unset, they stay plain.
+  ATLAS_COMPRESS_PACKS: ${{ vars.COMPRESS_PACKS }}
   # CIV-7818: the release check at publish reads the live agency files the one before the upload downloaded.
   ATLAS_RELEASE_READS: /tmp/release-reads
 
