@@ -12,6 +12,7 @@ import { isShortTurn } from './shortTurn.js';
 import { AREA_SAME_PLACE_METERS } from './areaBoundaries.js';
 import { metresBetween } from './geoDistance.js';
 import { totalDepartures } from './combinedService.js';
+import { closedBothWays, noPickupOf, positionsOf } from './timetablePairs';
 
 export const TIMETABLE_VERSION = 1;
 
@@ -61,6 +62,8 @@ export interface Timetable {
    * Platform, where only 943 picks up). departuresFrom leaves them out. Missing on timetables built before it.
    */
   noPickup?: number[];
+  /** CIV-7481: visits past a trip's first stop where riders can't get off (GTFS drop_off_type 1), as [trip, position in the trip] pairs; empty where there are none. Missing on timetables built before it. */
+  noDropOff?: number[];
   /**
    * CIV-6221: visits whose time the feed left blank and Atlas worked out between the trip's timed stops (agencies with the
    * "interpolate-untimed-stops" preprocess step), as [trip, position in the trip] pairs. Nothing reads it yet: it is there so
@@ -102,6 +105,8 @@ export interface TimetableIndex {
   flagged?: FlaggedLeg[];
   /** #1654: the timetable's no-pickup visits (Timetable.noPickup). */
   noPickup?: number[];
+  /** CIV-7481: the timetable's no-drop-off visits (Timetable.noDropOff). */
+  noDropOff?: number[];
   /** CIV-6221: the timetable's estimated visits (Timetable.estimated). */
   estimated?: number[];
   /** #1595: each trip's direction (Timetable.tripDirections), one per entry of trips. */
@@ -200,7 +205,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
   }
   const repeated = sameTimeTrips(t);
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t), ...(repeated.length ? { sameTime: repeated } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.noDropOff ? { noDropOff: t.noDropOff } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t), ...(repeated.length ? { sameTime: repeated } : {}) },
     shards: out,
   };
 }
@@ -351,6 +356,16 @@ export function tripsOfRoutes(t: Pick<TimetableIndex, 'routes' | 'trips'>, route
   const want = new Set(routeIds);
   const lists = t.routes.flatMap(([id], i) => (want.has(id) ? [byRoute.get(i) ?? []] : [])), all = lists.length === 1 ? lists[0] : lists.flat().sort((a, b) => a - b);
   return all.filter(i => t.trips[i][2] & DAY_BIT[day] && t.trips[i][4] != null);
+}
+
+/**
+ * CIV-7373: of the routes' trips that day that left their first stop before `leftBefore`, when the last to finish reaches its
+ * last stop (minutes after midnight of the service day). It is an arrival, never a departure. Null with no such trip, or an
+ * index released before arrivals were added.
+ */
+export function lastArrivalOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType, leftBefore: number): number | null {
+  const ends = tripsOfRoutes(t, routeIds, day).flatMap(i => ((t.trips[i][4] as number) < leftBefore ? t.trips[i][5] ?? [] : []));
+  return ends.length ? Math.max(...ends) : null;
 }
 
 /** Every start of the routes' trips that run that day (minutes after midnight of the service day). */
@@ -606,35 +621,16 @@ export interface TimetableRun {
   estimated?: true;
   /** CIV-3557: those legs' minutes allowed and km, where the timetable has them. */
   flaggedLegs?: Array<{ minutes: number; km: number }>;
+  /** CIV-7481: the trip, and the place and position of the two calls, given only when `overlook` is asked. */
+  calls?: { trip: number; from: { place: string; pos: number }; to: { place: string; pos: number } };
 }
 
 export type Visit = { trip: number; pos: number; dep: number; arr: number };
 
-/** #1654: each trip's no-pickup positions (Timetable.noPickup), worked out once per index. */
-const noPickupMemo = new WeakMap<object, Map<number, Set<number>>>();
-export function noPickupOf(index: Pick<TimetableIndex, 'noPickup'>): Map<number, Set<number>> | null {
-  if (!index.noPickup?.length) return null;
-  let m = noPickupMemo.get(index);
-  if (!m) {
-    m = new Map();
-    for (let k = 0; k < index.noPickup.length; k += 2) (m.get(index.noPickup[k]) ?? m.set(index.noPickup[k], new Set()).get(index.noPickup[k])!).add(index.noPickup[k + 1]);
-    noPickupMemo.set(index, m);
-  }
-  return m;
-}
-/** CIV-6221: each trip's estimated positions (TimetableIndex.estimated), worked out once per index, as noPickupOf reads its pairs. */
-const estimatedMemo = new WeakMap<object, Map<number, Set<number>>>();
-function estimatedOf(index: Pick<TimetableIndex, 'estimated'>): Map<number, Set<number>> | null {
-  if (!index.estimated?.length) return null;
-  let m = estimatedMemo.get(index);
-  if (!m) {
-    m = new Map();
-    for (let k = 0; k < index.estimated.length; k += 2) (m.get(index.estimated[k]) ?? m.set(index.estimated[k], new Set()).get(index.estimated[k])!).add(index.estimated[k + 1]);
-    estimatedMemo.set(index, m);
-  }
-  return m;
-}
-const visitEstimated = (est: Map<number, Set<number>> | null, v: Visit) => !!est?.get(v.trip)?.has(v.pos);
+/** Whether a visit is in such a list. */
+const inPairs = (at: Map<number, Set<number>> | null, v: Visit) => !!at?.get(v.trip)?.has(v.pos);
+/** Whether people can board at a visit: the one check departuresFrom and tripsBetween share. */
+const boards = (noPickup: Map<number, Set<number>> | null, v: Visit) => !inPairs(noPickup, v);
 export const visitsOf = (list: readonly number[] | undefined): Visit[] => {
   const out: Visit[] = [];
   for (let i = 0; list && i < list.length; i += 4) out.push({ trip: list[i], pos: list[i + 1], dep: list[i + 2], arr: list[i + 3] });
@@ -644,23 +640,26 @@ export const visitsOf = (list: readonly number[] | undefined): Visit[] => {
 /**
  * Every trip on the day type that stops at a `from` place and later at a `to` place: its first visit to a `from` place,
  * then its first later visit to a `to` place with no earlier arrival, as stopToStop reads a schedule (CIV-1650).
+ * CIV-7481: a visit where nobody can board doesn't leave from there, as in departuresFrom, and one where nobody can get off doesn't
+ * arrive there. `overlook` reads those as well, to tell a stop where buses only let people off, or only pick them up, from one with no bus; those runs name the two places they call at.
  */
-export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, from: Iterable<string>, to: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string>): TimetableRun[] {
+export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, from: Iterable<string>, to: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string>, overlook: 'nothing' | 'noBoarding' | 'both' = 'nothing'): TimetableRun[] {
   const bit = DAY_BIT[day];
   const keep = (trip: number) => { const t = index.trips[trip]; return !!t && (t[2] & bit) !== 0 && (!routeIds || routeIds.has(index.routes[t[0]][0])); };
-  const firstFrom = new Map<number, Visit>();
-  for (const p of from) for (const v of visitsOf(visitsAt(p))) if (keep(v.trip) && (!firstFrom.has(v.trip) || v.pos < firstFrom.get(v.trip)!.pos)) firstFrom.set(v.trip, v);
-  const firstTo = new Map<number, Visit>();
+  const placeAt = new Map<Visit, string>();
+  const firstFrom = new Map<number, Visit>(), noPickup = positionsOf(overlook === 'nothing' ? index.noPickup : closedBothWays(index));
+  for (const p of from) for (const v of visitsOf(visitsAt(p))) if (keep(v.trip) && boards(noPickup, v) && (!firstFrom.has(v.trip) || v.pos < firstFrom.get(v.trip)!.pos)) { firstFrom.set(v.trip, v); placeAt.set(v, p); }
+  const firstTo = new Map<number, Visit>(), noDropOff = positionsOf(overlook === 'both' ? closedBothWays(index) : index.noDropOff);
   for (const p of to) for (const v of visitsOf(visitsAt(p))) {
     const a = firstFrom.get(v.trip);
-    if (!a || v.pos <= a.pos) continue;
+    if (!a || v.pos <= a.pos || inPairs(noDropOff, v)) continue;
     const seen = firstTo.get(v.trip);
-    if (!seen || v.pos < seen.pos) firstTo.set(v.trip, v);
+    if (!seen || v.pos < seen.pos) { firstTo.set(v.trip, v); placeAt.set(v, p); }
   }
   const legs = new Map<number, Array<[number, number, number?, number?]>>();
   for (const [trip, a, b, minutes, km] of index.flagged ?? []) (legs.get(trip) ?? legs.set(trip, []).get(trip)!).push([a, b, minutes, km]);
   const runs: TimetableRun[] = [];
-  const estimated = estimatedOf(index);
+  const estimated = positionsOf(index.estimated);
   for (const [trip, b] of firstTo) {
     const a = firstFrom.get(trip)!;
     // The same minute counts: whole-minute files give neighbouring stops one time (TransLink 618 lost 10 of 12 buses), and `pos` already says which comes first.
@@ -668,7 +667,7 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
     const [r, h] = index.trips[trip];
     const passed = (legs.get(trip) ?? []).filter(([from, to]) => from >= a.pos && to <= b.pos);
     const measured = passed.flatMap(([, , minutes, km]) => (minutes != null && km != null ? [{ minutes, km }] : []));
-    runs.push({ route: index.routes[r][1], routeId: index.routes[r][0], headsign: h >= 0 ? index.headsigns[h] : null, start: a.dep, minutes: b.arr - a.dep, ...(visitEstimated(estimated, a) || visitEstimated(estimated, b) ? { estimated: true as const } : {}), ...(passed.length ? { flagged: true as const } : {}), ...(measured.length ? { flaggedLegs: measured } : {}) });
+    runs.push({ route: index.routes[r][1], routeId: index.routes[r][0], headsign: h >= 0 ? index.headsigns[h] : null, start: a.dep, minutes: b.arr - a.dep, ...(inPairs(estimated, a) || inPairs(estimated, b) ? { estimated: true as const } : {}), ...(passed.length ? { flagged: true as const } : {}), ...(measured.length ? { flaggedLegs: measured } : {}), ...(overlook === 'nothing' ? {} : { calls: { trip, from: { place: placeAt.get(a)!, pos: a.pos }, to: { place: placeAt.get(b)!, pos: b.pos } } }) });
   }
   return runs.sort((x, y) => x.start - y.start);
 }
@@ -680,29 +679,29 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
 export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ start: number; headsign: string | null; route: string | null; direction?: number; estimated?: true }> {
   const bit = DAY_BIT[day];
   const first = new Map<number, Visit>();
-  const noPickup = noPickupOf(index);
-  const estimated = estimatedOf(index);
+  const noPickup = positionsOf(index.noPickup);
+  const estimated = positionsOf(index.estimated);
   for (const p of places) for (const v of visitsOf(visitsAt(p))) {
     const t = index.trips[v.trip];
     if (!t || (t[2] & bit) === 0 || v.pos >= t[3] - 1) continue;
     // #1654: a visit where riders can't board is an arrival, not a departure.
-    if (noPickup?.get(v.trip)?.has(v.pos)) continue;
+    if (!boards(noPickup, v)) continue;
     if (routeIds && !routeIds.has(index.routes[t[0]]?.[0] ?? '')) continue;
     if (!first.has(v.trip) || v.pos < first.get(v.trip)!.pos) first.set(v.trip, v);
   }
-  return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null, ...(index.tripDirections ? { direction: index.tripDirections[trip] } : {}), ...(visitEstimated(estimated, v) ? { estimated: true as const } : {}) }; }).sort((a, b) => a.start - b.start);
+  return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null, ...(index.tripDirections ? { direction: index.tripDirections[trip] } : {}), ...(inPairs(estimated, v) ? { estimated: true as const } : {}) }; }).sort((a, b) => a.start - b.start);
 }
 
 /**
  * CIV-4433: every arrival at the places on the day type, departuresFrom's twin for transfer_waits: each trip's first visit
- * there that has an earlier stop to come from (a trip starting here brings no one). With `routeIds`, only those routes.
+ * there that has an earlier stop to come from (a trip starting here brings no one) and lets people off (CIV-7481). With `routeIds`, only those routes.
  */
 export function arrivalsAt(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ arrive: number; headsign: string | null; direction?: number }> {
   const bit = DAY_BIT[day];
-  const first = new Map<number, Visit>();
+  const first = new Map<number, Visit>(), noDropOff = positionsOf(index.noDropOff);
   for (const p of places) for (const v of visitsOf(visitsAt(p))) {
     const t = index.trips[v.trip];
-    if (!t || (t[2] & bit) === 0 || v.pos < 1) continue;
+    if (!t || (t[2] & bit) === 0 || v.pos < 1 || inPairs(noDropOff, v)) continue;
     if (routeIds && !routeIds.has(index.routes[t[0]]?.[0] ?? '')) continue;
     if (!first.has(v.trip) || v.pos < first.get(v.trip)!.pos) first.set(v.trip, v);
   }
@@ -738,6 +737,9 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   // #1654: the supplemental feed's no-pickup visits, on its trips' new numbers.
   const noPickup = [...(main.noPickup ?? []), ...(extra.noPickup ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
   if (noPickup.length) out.noPickup = noPickup;
+  // CIV-7481: its no-drop-off visits, likewise.
+  const noDropOff = [...(main.noDropOff ?? []), ...(extra.noDropOff ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
+  if (noDropOff.length || (main.noDropOff && extra.noDropOff)) out.noDropOff = noDropOff;
   // CIV-6221: the supplemental feed's estimated visits, on its trips' new numbers.
   const estimated = [...(main.estimated ?? []), ...(extra.estimated ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
   if (estimated.length) out.estimated = estimated;

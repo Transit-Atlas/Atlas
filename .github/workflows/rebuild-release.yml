@@ -1210,7 +1210,7 @@ jobs:
       - name: Build Atlas Studio's buses-needed and schedule-change files
         if: inputs.start_at != 'promote'
         continue-on-error: true
-        run: nice -n 10 npx tsx scripts/studio/studio-builds.ts || { echo "::warning::Some Studio files failed to build; see the log."; exit 1; }
+        run: nice -n 10 npx tsx scripts/studio/studio-builds.ts ${{ vars.STUDIO_FILES_EACH_UPDATE == '1' && '--follow-map' || '' }} || { echo "::warning::Some Studio files failed to build; see the log."; exit 1; }
         env:
           # #1874: the schedule comparison reads routes as the publish job does: the same four switches from the repo
           # variables, set here, so it never calls gh (this step has no token; every comparison failed on 2026-11-26).

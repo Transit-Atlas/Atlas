@@ -1,0 +1,135 @@
+name: "Studio: rebuild schedule changes and buses needed"
+run-name: Studio files after a map update (${{ inputs.mode }})
+
+# CIV-7510: Studio's and the MCP's schedule-change and buses-needed files, rebuilt from the timetables a map update just published, so
+# they don't wait for a full rebuild. refresh-feeds.yml starts it once its release is public. A workflow of its own, not a job there:
+# the check that the data went live waits for the whole refresh run, and the next data run waits for it too.
+#
+# A city that fails, or isn't reached in time, keeps its old files. The next daily deploy copies the new ones into the live
+# release's MCP files.
+#
+#   gh workflow run studio-files-update.yml                     dry-run: every city, read-only keys, files kept nowhere
+#   gh workflow run studio-files-update.yml -f run=<refresh run id> -f agencies="ttc yrt"     the same, from that run's timetables
+#
+# The files are private and this repository is public: the log has counts, dates and file names only, and no artifact holds them.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run stores nothing. write stores the files: main only, and only while STUDIO_FILES_EACH_UPDATE is 1.'
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - write
+      run:
+        description: "The refresh run whose timetables to build from (its id). Empty: the ones recorded on this branch."
+        required: false
+        type: string
+      agencies:
+        description: 'Space-separated agency slugs; only the Studio cities among them are rebuilt. Empty: every Studio city.'
+        required: false
+        type: string
+      run_at:
+        description: 'The date the map update read, as 2027-01-04T06:00:00Z. Empty: now.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read # the refresh run's timetable records
+
+concurrency:
+  group: ${{ inputs.mode == 'write' && 'studio-files-update' || format('studio-files-dry-run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  TZ: America/Toronto
+
+jobs:
+  studio-files:
+    if: ${{ inputs.mode == 'dry-run' || (github.ref == 'refs/heads/main' && vars.STUDIO_FILES_EACH_UPDATE == '1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # The refresh's own pull request may not be on main yet, so its records come from the run itself. Without them nothing is built:
+      # main's would give last week's timetables.
+      - name: Take the timetable records of the map update
+        id: records
+        if: ${{ inputs.run != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: studio-timetable-records-${{ inputs.run }}
+          path: config/agencies
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+
+      - name: Build the files
+        id: build
+        if: ${{ inputs.run == '' || steps.records.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          if [ -n "$RUN_AT" ]; then
+            [[ "$RUN_AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "run_at must look like 2027-01-04T06:00:00Z"; exit 1; }
+            export ATLAS_RUN_AT="$RUN_AT"
+          fi
+          mkdir -p "$RUNNER_TEMP/studio-files"
+          timeout -k 30s 40m npx tsx scripts/studio/studio-builds.ts --follow-map --out "$RUNNER_TEMP/studio-files" ${AGENCIES_INPUT:+--only "$AGENCIES_INPUT"}
+        env:
+          RUN_AT: ${{ inputs.run_at }}
+          AGENCIES_INPUT: ${{ inputs.agencies }}
+          # As in rebuild-release.yml: two cities at a time (CIV-7191), and routes read as the publish job reads them (#1874).
+          STUDIO_BUILDS_CONCURRENCY: '2'
+          NODE_OPTIONS: --max-old-space-size=8192
+          ATLAS_PUBLISH_FLAGS: none
+          ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+          ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+          ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+          ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+
+      # The finished cities are sent even when another failed.
+      - name: Store the files
+        id: store
+        if: ${{ !cancelled() && inputs.mode == 'write' && steps.build.outcome != 'skipped' }}
+        continue-on-error: true
+        run: npx tsx scripts/studio/studio-files-upload.ts --from "$RUNNER_TEMP/studio-files"
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-6236: nobody watches this run, so a failure opens one issue, which closes itself when it works again.
+      - name: Say when Studio's files were not rebuilt
+        if: ${{ !cancelled() && inputs.mode == 'write' }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.records.outcome }} Take the timetable records of the map update
+            ${{ steps.build.outcome }} Build the files
+            ${{ steps.store.outcome }} Store the files
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Studio files after a map update"
+
+      - name: Fail the run when any of it failed
+        if: ${{ !cancelled() && contains(fromJSON(format('["{0}","{1}","{2}"]', steps.records.outcome, steps.build.outcome, steps.store.outcome)), 'failure') }}
+        run: exit 1
