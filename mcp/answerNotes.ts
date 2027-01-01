@@ -242,7 +242,7 @@ export const MCP_ANSWER_NOTES = {
   serviceAmountsNotBuilt: (agency: string) => `Atlas has not built service amounts for ${agency} yet: they come with its next schedule rebuild.`,
   inService: 'Trip-hours count each trip\'s scheduled time from its first stop to its last. An agency\'s own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
-  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule, so they are not in the total.',
+  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule on the day read, so they are not in the total.',
   km: 'tripsWithoutKm are trips with no shape to measure; their km is not in the figure.',
   // #1568 (CIV-5095): the agency's published timetable predates km, so no km is given at all.
   kmNotBuilt: (agency: string) => `Atlas has no km figure for ${agency} yet: its published timetable was built before Atlas measured km. Give trips and trip-hours only; never work out a km figure.`,
@@ -753,6 +753,10 @@ export const MCP_ANSWER_NOTES = {
   longestWait: LONGEST_WAIT,
   /** CIV-7296 (Strategy, 2026-12-25): in place of a longest wait that may be the hours with no service at night. */
   nightBreak: (from: string, to: string) => `No trips between ${from} and ${to}. That may be the night break, so Atlas gives no longest wait: say there are no trips between those times, and don't call it the usual wait.`,
+  /** CIV-6184: weekday amounts are read on one weekday, and a route that runs on other weekdays only has none on it (Tahoe 51: Thursday and Friday, read on a Monday). */
+  serviceAmountsOneWeekday: (route: string, weekday: string) => `Atlas reads weekday amounts from one weekday, ${weekday}, and route ${route} has no trips on it, so Atlas has no amounts for it. It may run on other weekdays: never say it has no weekday service.`,
+  /** CIV-6184: a route whose every weekday line runs on fewer than three weekdays, with no list of which. */
+  weekdaysNotListed: 'This route seems to run on only some weekdays, and Atlas has no list of which ones. Say so when you give its weekday service. Never say it runs Monday to Friday, and never name its days.',
 
   // list_agencies and find_route (#1192): an on-demand-only service, with zones but no fixed routes
   // Atlas-Internal#1836 (round b3 OD2, OD4): asked who can ride or whether a child may ride alone, answers looked for a rule
