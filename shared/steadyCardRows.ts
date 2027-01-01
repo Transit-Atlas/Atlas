@@ -79,7 +79,7 @@ export const CARD_MARKS = ['steadyRowHeadwayByPeriod', 'partPeriodLineByPeriod']
  * CIV-8093: a line's properties without what the release build saves on it. The marks are worked out from the rest of the file, so they
  * say nothing about whether its timetable changed: the release check read every agency as changed the day they were first saved.
  */
-export function withoutSavedMarks(properties: Record<string, unknown>): Record<string, unknown> {
+export function lineWithoutMarks(properties: Record<string, unknown>): Record<string, unknown> {
   const rest = { ...properties };
   for (const field of [...CARD_MARKS, 'cardMarksVersion']) delete rest[field];
   return rest;

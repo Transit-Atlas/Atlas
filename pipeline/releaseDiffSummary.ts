@@ -11,7 +11,7 @@ import { PERIOD_KEYS } from '../shared/config.js';
 import { routeFilterHeadway } from '../shared/routeHeadwayFilter.js';
 import { median } from '../shared/segmentStats.js';
 import { routeReading } from '../shared/routeReading.js';
-import { withoutSavedMarks } from '../shared/steadyCardRows.js';
+import { lineWithoutMarks } from '../shared/steadyCardRows.js';
 import type { ShapeProperties } from '../shared/cardTypes.js';
 import { stopsJsonPoints, type LatLon } from './agencyIdentity.js';
 import { placePoints as agencyPlacePoints } from '../shared/agencyPlace.js';
@@ -248,7 +248,7 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
     counts,
     schemaVersion: typeof parsed.atlasSchemaVersion === 'number' ? parsed.atlasSchemaVersion : null,
     modes: [...modes].sort(),
-    contentHash: createHash('sha256').update(JSON.stringify(features.map(f => (f.properties ? { ...f, properties: withoutSavedMarks(f.properties) } : f)))).digest('hex'),
+    contentHash: createHash('sha256').update(JSON.stringify(features.map(f => (f.properties ? { ...f, properties: lineWithoutMarks(f.properties) } : f)))).digest('hex'),
     routeSignatures: [...signatures].sort(),
     lineRouteIds: Object.fromEntries(Object.entries(lineRouteIds).map(([line, ids]) => [line, [...ids].sort()])),
     ...(Object.keys(lineLongNames).length ? { lineLongNames } : {}),

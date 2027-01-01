@@ -27,13 +27,14 @@ describe('an agency whose timetable has ended, at the release check', () => {
     expect(flags(next, ENDED).map(f => [f.flag, f.level, f.message])).toEqual([['expired', 'yellow', `service ended ${ENDED}; output unchanged from live`]]);
   });
 
-  it('passes when the live file has marks of another version', () => {
-    const live = agency();
-    for (const f of live) {
+  it('passes when one file has a steady number and a faded mark the other lacks, or another version', () => {
+    const marked = agency();
+    for (const f of marked) {
       f.properties.cardMarksVersion = CARD_MARKS_VERSION + 1;
       for (const mark of CARD_MARKS) f.properties[mark] = { midday: 30 };
     }
-    expect(reds(built(agency()), ENDED, live)).toEqual([]);
+    expect(reds(built(agency()), ENDED, marked)).toEqual([]);
+    expect(reds(marked, ENDED)).toEqual([]);
   });
 
   it('is held when it loses a route, its weekday trips, or has a new wait', () => {
