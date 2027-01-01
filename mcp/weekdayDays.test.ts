@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../shared/cardTypes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { type RouteRows, summarize, weekdayDaysField } from './atlasData/routes';
+import { type RouteRows, summarize } from './atlasData/routes';
+import { weekdayDaysField } from './atlasData/weekdayDays';
 import { TOOLS } from './toolDefs';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-52-saturday.json'), 'utf8')) as { features: Array<{ properties: Record<string, unknown> }> };
