@@ -314,6 +314,10 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     const both = at('15:02 15:17 15:32 15:48 16:05 16:20 16:37 16:52 17:09 17:24 17:56 18:19 18:46'), kipps = at('15:17 15:48 16:20 16:52 17:24 18:19'), shown = { pmPeak: 17 }, range = unevenPeriods(both, [shown], both);
     expect(range.pmPeak).toMatchObject({ longest: 32 });
     expect(endsReadApart(range, shown, kipps, both)).toEqual([]);
+    // CDTA 85 via 5th Ave and Stow at 04435, Sunday 3\u20137 PM: no bus to its last stops between 3:00 and 4:40 (the 3:54 ends at the college), so 45\u2013100 is true.
+    const toManor = at('15:00 16:40 17:25 18:10 18:55'), sunday = { pmPeak: 45 }, manor = unevenPeriods(toManor, [sunday], toManor);
+    expect(manor.pmPeak).toMatchObject({ low: 45, longest: 100 });
+    expect(endsReadApart(manor, sunday, at('15:00 16:40 18:10'), toManor)).toEqual([]);
     // One of its own waits is as short as the range's start, or it has a single bus: nothing to test.
     expect(endsReadApart(marks, numbers, at('6:17 6:50 7:20'), going)).toEqual([]);
     expect(endsReadApart(marks, numbers, at('6:17'), going)).toEqual([]);
