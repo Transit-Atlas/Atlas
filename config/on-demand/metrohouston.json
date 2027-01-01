@@ -34,7 +34,7 @@
           ]
         },
         "hoursSource": {
-          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/329-sunnyside",
+          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/329-sunnyside-curb2curb",
           "retrievedAt": "2026-11-13"
         }
       },
@@ -62,7 +62,7 @@
           ]
         },
         "hoursSource": {
-          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/363-missouri-city",
+          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/363-missouri-city-curb2curb",
           "retrievedAt": "2026-11-13"
         }
       },
@@ -90,7 +90,7 @@
           ]
         },
         "hoursSource": {
-          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/377-kashmere-maxey-road",
+          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/377-kashmere-maxey-road-curb2curb",
           "retrievedAt": "2026-11-13"
         }
       },
@@ -118,7 +118,7 @@
           ]
         },
         "hoursSource": {
-          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/314-hiram-clarke",
+          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/314-hiram-clarke-curb2curb",
           "retrievedAt": "2026-11-13"
         }
       },
@@ -146,7 +146,7 @@
           ]
         },
         "hoursSource": {
-          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/344-acres-homes",
+          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/344-acres-homes-curb2curb",
           "retrievedAt": "2026-11-13"
         }
       },
@@ -174,7 +174,7 @@
           ]
         },
         "hoursSource": {
-          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/347-gulfton",
+          "url": "https://www.ridemetro.org/riding-metro/transit-services/curb2curb/route-details/347-gulfton-curb2curb",
           "retrievedAt": "2026-11-13"
         }
       }
