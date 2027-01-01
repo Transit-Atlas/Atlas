@@ -47,6 +47,9 @@ const CELL_DEGREES = 0.01;
 const cellOf = (lat: number, lon: number) => [Math.floor(lat / CELL_DEGREES), Math.floor(lon / CELL_DEGREES)] as const;
 
 const pointProps = (f: Feature) => f.properties as unknown as PointProps;
+/** A stop's point as the station rule reads it, with where it is. */
+const placed = (f: Feature) => { const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates; return { ...pointProps(f), lat, lon }; };
+type Placed = ReturnType<typeof placed>;
 const add = <K>(to: Map<K, number[]>, key: K, at: number) => { const list = to.get(key); if (list) list.push(at); else to.set(key, [at]); };
 const inOrder = (places: Iterable<number>) => [...new Set(places)].sort((a, b) => a - b);
 
@@ -157,13 +160,13 @@ export function openStop(layers: Layers, selectedStop: string): OpenedStop | nul
   // the same agency (the stop across the road) stay in the hub for the map and Nearby. Other agencies keep the hub's
   // grouping (GO and UP at TTC Union), since station ids don't cross feeds.
   const placesOf = (index: AgencyIndex, ids: Iterable<string>) => inOrder([...ids].flatMap(id => index.pointsById.get(String(id)) ?? []));
-  const ownSiblings = pick(own, placesOf(own, siblingIdsByAgency[slug] ?? [])).map(pointProps);
+  const ownSiblings = pick(own, placesOf(own, siblingIdsByAgency[slug] ?? [])).map(placed);
   const parent = props.parentStation;
   const together = !!parent && platformsTogether(slug, own, parent);
-  const toStation = (p: PointProps) => ({ stopId: p.stopId, stopName: p.stopName, parentStation: p.parentStation, parentStationName: p.parentStationName, knownStation: together && p.parentStation === parent, routeIds: Array.isArray(p.routeIds) ? p.routeIds : [] });
-  const card = stopCardSiblings(slug, toStation(props), ownSiblings.map(toStation), siblingIdsByAgency, routesByAgency);
+  const toStation = (p: Placed) => ({ lat: p.lat, lon: p.lon, stopId: p.stopId, stopName: p.stopName, parentStation: p.parentStation, parentStationName: p.parentStationName, knownStation: together && p.parentStation === parent, routeIds: Array.isArray(p.routeIds) ? p.routeIds : [] });
+  const card = stopCardSiblings(slug, toStation(placed(stop)), ownSiblings.map(toStation), siblingIdsByAgency, routesByAgency);
   // CIV-7668: the stops the card reads without the station's other platforms joined to it (buildStopRoutes' guardBroughtRows).
-  const alone = (p: PointProps) => ({ ...toStation(p), knownStation: false });
+  const alone = (p: Placed) => ({ ...toStation(p), knownStation: false });
 
   // CIV-1052: each route's periods at the stop and its station, so the card can tell a route with no trips here in the period (left off, CIV-1310) from one with trips but no number (#1278).
   const routePeriodBitsByAgency: OpenedStop['routePeriodBitsByAgency'] = {};
@@ -183,7 +186,7 @@ export function openStop(layers: Layers, selectedStop: string): OpenedStop | nul
   return {
     ...props, stopName: props.stopName ?? '', partOfStation, cardPoints, siblingIdsByAgency, routesByAgency,
     cardSiblingIdsByAgency: card.siblingIdsByAgency, cardRoutesByAgency: card.routesByAgency, routePeriodBitsByAgency,
-    clicked: { slug, stopId: props.stopId, ownIds: sameStationStopIds(alone(props), ownSiblings.map(alone)) },
+    clicked: { slug, stopId: props.stopId, ownIds: sameStationStopIds(alone(placed(stop)), ownSiblings.map(alone)) },
     lat, lon,
   };
 }
