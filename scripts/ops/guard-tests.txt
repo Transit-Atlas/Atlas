@@ -308,6 +308,7 @@ scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
 scripts/__tests__/testsOwnSettings-7887.test.ts
+scripts/__tests__/tripsFileSummary.test.ts
 scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
@@ -657,3 +658,4 @@ mcp/hostedVersion-7862.test.ts
 scripts/__tests__/versionUnread-7868.test.ts
 scripts/__tests__/siteFirst-7852.test.ts
 scripts/__tests__/recorderPackages-7774.test.ts
+scripts/__tests__/tripRecordGoodDays-8098.test.ts

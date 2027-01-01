@@ -10,6 +10,8 @@
 # Each step's output goes to a file under $LIVE_DATA/review/, and this prints one line per step and no names: the public run log
 # shows counts only (#1811), and the files are never uploaded. A failed step's agency and reason go to $TRIP_RECORD_REASONS, for the private alert,
 # and a saved day with a route set aside to $TRIP_RECORD_NOTES, for a private note (CIV-7602).
+# CIV-8098: a day that fails its timetable check is never saved, but the days that pass are. The script then still fails, and each such day goes to
+# $TRIP_RECORD_UNSAVED, for a private note of its own.
 set -u
 cd "$(dirname "$0")/../.."
 AGENCY="${1:?usage: live-trip-record.sh <agency>}"
@@ -43,6 +45,13 @@ if [ "$AGENCY" = "ttc" ]; then
 else
   step timetable npx tsx scripts/live/live-gtfs-for-window.ts --agency "$AGENCY" --days "$DAYS" "${GTFS_EXTRA[@]}" --feeds-dir "$FEEDS_DIR" --archive "$ARCHIVE" --set-routes-aside 1 --leave-days-out 1 --report "$REVIEW/timetable-match.json" || exit 1
 fi
+UNSAVED=0
+if node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).days.some(d => d.problem) ? 0 : 1)' "$REVIEW/timetable-match.json"; then
+  UNSAVED=1; echo "$LABEL: timetable FAILED for some days, which are not saved"
+  npx tsx scripts/live/tripRecordFailure.ts --slug "$AGENCY" --step timetable --review "$REVIEW" --label "$LABEL"
+  # A replacement compares whole windows (live-trip-replace.yml), so it stops here.
+  [ -z "${TRIP_RECORD_AGAIN:-}" ] || exit 1
+fi
 rm -f "$DATA"/out/"$AGENCY"-*-obs.json
 LIVE_SET_ASIDE_REPORT="$REVIEW/timetable-match.json" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1
 step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" --failed "$REVIEW/analyze-failed.txt" --match "$REVIEW/timetable-match.json" --notes "$REVIEW/set-aside-notes.txt" "${BUILD_EXTRA[@]}" ${TRIP_RECORD_AGAIN:+--again true} || exit 1
@@ -54,3 +63,5 @@ step upload npx tsx scripts/live/live-trip-record.ts upload --slug "$AGENCY" --f
 # Only now are the days saved, for good: the private note says which had a route set aside.
 [ -z "${TRIP_RECORD_NOTES:-}" ] || cat "$REVIEW/set-aside-notes.txt" >> "$TRIP_RECORD_NOTES"
 tail -n 1 "$REVIEW/upload.log" | sed -E 's/^trip record [a-z0-9-]+:/trip record:/'
+# The saved days are saved; the run still fails for the ones that are not.
+[ "$UNSAVED" = 0 ]
