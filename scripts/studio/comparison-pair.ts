@@ -14,7 +14,7 @@ import '../../shared/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { agencyProcessOptions, type AgencyFeedConfig } from '../../pipeline/agencyFeeds';
-import { comparedDate, findComparison, holdsSeasonBefore, savedWeeks, type SavedFile } from '../../pipeline/comparisonWeeks';
+import { comparedDate, findComparison, holdsSeasonBefore, NotFetchedError, savedWeeks, type SavedFile } from '../../pipeline/comparisonWeeks';
 import { peekFeedDates } from '../../pipeline/feedDates';
 import { mondayOf } from '../../pipeline/ordinaryService';
 import { readPreparedFeed } from '../../pipeline/preparedFeed';
@@ -46,8 +46,8 @@ async function main(): Promise<void> {
   const zip = async (file: SavedFile): Promise<Buffer> => {
     const path = join(feeds, slug, `${file.name}.zip`);
     if (existsSync(path)) return readFileSync(path);
-    const body = await (also.includes(file.name) ? fetchMdb(file.name) : r2GetArchiveBuffer(`${prefix}${file.name}.zip`));
-    if (!body) throw new Error('could not be downloaded');
+    const body = await (also.includes(file.name) ? fetchMdb(file.name) : r2GetArchiveBuffer(`${prefix}${file.name}.zip`)).catch(() => null);
+    if (!body) throw new NotFetchedError(`${file.name} could not be downloaded, so the last comparison stays`);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, body);
     return body;

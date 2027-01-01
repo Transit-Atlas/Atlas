@@ -124,7 +124,13 @@ export interface SavedFile {
   end: string | null;
 }
 
-/** Reads a city's saved files, newest first, until no unread one could change the answer. A file that can't be read is left out. */
+/** A saved file that couldn't be fetched. It may hold the right week, so nothing is picked without it. */
+export class NotFetchedError extends Error {}
+
+/**
+ * Reads a city's saved files, newest first, until no unread one could change the answer. A file with a fault of its own is left out;
+ * one that couldn't be fetched stops the city, whose last comparison then stays.
+ */
 export async function findComparison(files: readonly SavedFile[], { mapFile, mapMonday, read, say = () => {} }: {
   mapFile: string;
   mapMonday: string;
@@ -141,7 +147,10 @@ export async function findComparison(files: readonly SavedFile[], { mapFile, map
     const file = unread.shift()!;
     try {
       for (const week of await read(file)) if (!weeks.has(week.monday)) weeks.set(week.monday, week);
-    } catch (e) { say(`${file.name} left out: ${e instanceof Error ? e.message : e}`); }
+    } catch (e) {
+      if (e instanceof NotFetchedError) throw e;
+      say(`${file.name} left out: ${e instanceof Error ? e.message : e}`);
+    }
     pair = pickComparison([...weeks.values()], mapFile, mapMonday);
     if (!pair && file.name === mapFile && ![...weeks.values()].some(w => w.routes)) break;
     if (!pair?.otherSchedule) continue;

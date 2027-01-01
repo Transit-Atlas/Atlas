@@ -7,7 +7,14 @@ export const mdbSavedAt = (id: string): number => {
   return Date.UTC(Number(y), Number(m) - 1, Number(d), Number(h), Number(min)) || 0;
 };
 
-export async function fetchMdb(id: string): Promise<Buffer | null> {
-  const res = await fetch(mdbUrl(id));
-  return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+/** The dataset's zip, asked for three times at most, or null. */
+export async function fetchMdb(id: string, { ask = fetch, waitMs = 5000 }: { ask?: typeof fetch; waitMs?: number } = {}): Promise<Buffer | null> {
+  for (let tries = 1; ; tries++) {
+    try {
+      const res = await ask(mdbUrl(id));
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+    } catch { /* asked again below */ }
+    if (tries === 3) return null;
+    await new Promise(done => setTimeout(done, waitMs));
+  }
 }

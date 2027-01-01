@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mdbSavedAt, mdbUrl } from '../studio/mdbFeed';
+import { fetchMdb, mdbSavedAt, mdbUrl } from '../studio/mdbFeed';
 import { buildLanes, passVehiclesFile, sideArg } from '../studio/studio-builds';
 
 const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, Record<string, { feed: Record<string, string>; date?: string; anchor?: string }> & { dryRunOnly?: boolean }> };
@@ -44,6 +44,15 @@ describe('Studio builds config (CIV-1974)', () => {
   it('knows when MobilityDatabase saved a dataset, to sort it among our own files (CIV-7510)', () => {
     expect(new Date(mdbSavedAt('mdb-3140-202605111616')).toISOString()).toBe('2026-05-11T16:16:00.000Z');
     expect(mdbSavedAt('mdb-3140')).toBe(0);
+  });
+
+  it('asks MobilityDatabase three times before giving a file up', async () => {
+    let asked = 0;
+    const answers = (ok: number) => (async () => { if (++asked === 1) throw new Error('reset'); return asked === ok ? new Response('zip') : new Response('', { status: 503 }); }) as typeof fetch;
+    expect((await fetchMdb('mdb-1-202605111616', { ask: answers(3), waitMs: 0 }))?.toString()).toBe('zip');
+    asked = 0;
+    expect(await fetchMdb('mdb-1-202605111616', { ask: answers(9), waitMs: 0 })).toBeNull();
+    expect(asked).toBe(3);
   });
 });
 

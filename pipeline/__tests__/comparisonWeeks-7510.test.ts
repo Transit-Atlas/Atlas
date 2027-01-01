@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
-import { comparedDate, findComparison, holdsSeasonBefore, pickComparison, routesThatDiffer, savedWeeks, type SavedFile, type SavedWeek } from '../comparisonWeeks';
+import { comparedDate, findComparison, holdsSeasonBefore, NotFetchedError, pickComparison, routesThatDiffer, savedWeeks, type SavedFile, type SavedWeek } from '../comparisonWeeks';
 
 /** CIV-7510: the two weeks a schedule comparison sets side by side follow the map by themselves. */
 type Period = { from: string; to: string; starts: Record<string, string[]>; days?: string };
@@ -149,6 +149,13 @@ describe('reading the saved files', () => {
     const r = await find(Object.keys(files), { '20261220-b': null });
     expect(r.said).toEqual(['20261220-b left out: broken']);
     expect(r.before!.file).toBe('20261101-c');
+  });
+
+  it('picks nothing when a file it needs could not be fetched', async () => {
+    await expect(findComparison(list(Object.keys(files)), {
+      mapFile: '20270228-map', mapMonday: '20270118',
+      read: async f => { if (f.name === '20261220-b') throw new NotFetchedError('down'); return savedWeeks(feed(files[f.name]), f.name, { region: 'Ontario', last: '20270118' }); },
+    })).rejects.toThrow('down');
   });
 
   it("stops when the map's file isn't saved", async () => {
