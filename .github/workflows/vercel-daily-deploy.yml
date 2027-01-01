@@ -65,14 +65,20 @@ jobs:
     timeout-minutes: 45
     outputs:
       sha: ${{ steps.site.outputs.sha }}
+      vercel_called: ${{ steps.hook.outputs.called }}
       mcpgate: ${{ steps.mcpgate.outcome }}
+      beta: ${{ steps.beta.outcome }}
+      ondemand: ${{ steps.ondemand.outcome }}
+      version_unread: ${{ steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread }}
     steps:
       - name: Call the atlas Deploy Hook (production, main)
+        id: hook
         if: ${{ !inputs.check_only }}
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
           set -euo pipefail
+          echo "called=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           [ -n "$HOOK" ] || { echo "VERCEL_DEPLOY_HOOK_URL is not set: create the Deploy Hook (atlas project, branch main) and add it as a repository secret."; exit 1; }
           curl -fsS -X POST "$HOOK" | head -c 500; echo
       # Read straight after the hook call: the hook builds main's head as it is now, so this is the site's commit (a push
@@ -107,7 +113,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ steps.site.outputs.sha }}
-          # Full history, so the recorder check below can see which commits it hasn't deployed (CIV-3658).
+          # Full history, as the live-recorder job below also has.
           fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -225,20 +231,6 @@ jobs:
         working-directory: workers/daily-deploy-cron
         run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc
 
-      # CIV-5746 (the one-week bar, CIV-3490): the cloud Live recorder (atlas-live-recorder, wrangler.recorder.toml) deploys here
-      # at the site's commit, so a change to which feeds it reads (shared/liveArchiveFeeds.ts) or how (v2.ts) goes live
-      # without a hand deploy. Runs even after an MCP failure, as the other Workers do. Its secrets live in Cloudflare and
-      # survive a deploy.
-      - name: Type Check the Live recorder Worker
-        id: recorder_types
-        if: ${{ !cancelled() && !inputs.check_only && steps.cloudflare.outcome == 'success' }}
-        run: npx tsc --noEmit -p tsconfig.workers.json
-      - name: Deploy the Live recorder Worker
-        # Between mornings the changed-files step below is enough: this one replaces the recorder every time.
-        if: ${{ !cancelled() && !inputs.between && steps.recorder_types.outcome == 'success' }}
-        working-directory: workers/gtfs-rt-archiver
-        run: npx --yes wrangler@4.164.0 deploy -c wrangler.recorder.toml
-
       # CIV-4640 (Ryan picked 1 on CIV-4639, "add the step to the daily automatic update"; the one-week bar, CIV-3490): the
       # on-demand zones' beta release goes live here, so a new zone needs no hand publish. The beta release lives in the
       # staging bucket, which only a .env.staging can name (pipeline/loadEnv.ts refuses a staging run without one), so the
@@ -266,36 +258,105 @@ jobs:
           npm run -s publish-on-demand -- --write || { echo "::error::The on-demand beta publish failed; new zones won't show on beta until it runs."; rm -f .env.staging; exit 1; }
           rm -f .env.staging
 
-      - name: Stay running while Vercel starts the build (the ignored build step checks for this run)
-        if: ${{ always() && !inputs.check_only }}
-        run: sleep 600
-
-      # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here when the files it bundles
-      # (scripts/live/recorder-sources.mjs) changed since its stamped build, after a dry run, outside the hourly pack minutes
+  # CIV-7852: the Live recorder's deploy, and the wait for Vercel below it, in jobs of their own, so the site's builds start beside
+  # them instead of after them: 10 minutes sooner on every deploy, and up to 25 when the recorder's files changed.
+  live-recorder:
+    needs: deploy
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout the site's commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.deploy.outputs.sha }}
+          # Full history, so the recorder check below can see which commits it hasn't deployed (CIV-3658).
+          fetch-depth: 0
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Install dependencies
+        id: install
+        run: npm ci
+      - name: Check the Cloudflare token
+        id: cloudflare
+        uses: ./.github/actions/cloudflare-token
+        with:
+          token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          missing-note: the Live recorder was not deployed.
+      - name: Type Check the Live recorder Worker
+        id: recorder_types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc --noEmit -p tsconfig.workers.json
+      # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here, and nowhere else (CIV-7774: a second
+      # step replaced it every morning with no check, so a rollback went back to the same code), when what it bundles or is
+      # built with (scripts/live/recorder-daily-deploy.ts, rule 1) changed since its stamped build, after a dry run, outside the hourly pack minutes
       # (it waits them out: this run starts at 10:05 UTC), then checks a snapshot lands and rolls back if none does. A redeploy
       # loses no minute (a stateless cron Worker). Runs whenever the token check passed, like atlas-live-read.
       - name: Deploy the Live recorder when its files changed
-        if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.install.outcome == 'success' }}
+        # Without the site's commit (the call to Vercel failed), the checkout above is another one, so nothing deploys from it.
+        if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.recorder_types.outcome == 'success' && (inputs.check_only || needs.deploy.outputs.sha != '') }}
         env:
           CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
 
+  # Vercel's ignored-build step lets a build through only while this run is in progress. This starts with the run, so there is no
+  # moment between two jobs when nothing runs; vercel-answers below then keeps the run going for as long as Vercel needs.
+  vercel-wait:
+    if: ${{ !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Stay running while Vercel starts the build (the ignored build step checks for this run)
+        run: sleep 600
+
+  # Vercel usually answers within 3 minutes, but on December 28 beta's answer took 17 (run 52339268534), and a build that starts
+  # after this run has ended is skipped. So the run stays open until Vercel has answered for both sites, 20 minutes at most.
+  # Its answers are the marks it leaves on the commit; one from before this run's call was for a push. It fails nothing: Vercel's
+  # copy is the way back, not the site.
+  vercel-answers:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Stay running until Vercel has answered for both sites
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.deploy.outputs.sha }}
+          CALLED: ${{ needs.deploy.outputs.vercel_called }}
+        run: |
+          for try in $(seq 1 40); do
+            [ "$try" = 1 ] || sleep "${WAIT_SECONDS:-30}"
+            if ! answers=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses?per_page=100" --jq '[.[] | select((.context | startswith("Vercel")) and .created_at >= env.CALLED)] | group_by(.context)[] | max_by(.created_at) | select(.state != "pending") | "\(.context): \(.description)"'); then continue; fi
+            if [ "$(printf '%s' "$answers" | grep -c .)" -ge 2 ]; then echo "$answers"; exit 0; fi
+          done
+          echo "::warning::Vercel hasn't answered for both sites in 20 minutes, so its copy may be older than $SHA. It answered: ${answers:-nothing}"
+
+  deploy-report:
+    needs: [deploy, live-recorder, vercel-wait]
+    if: ${{ !cancelled() && !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
       # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.
       # The MCP answer gate has its own issue above. No AI. The beta hook, the on-demand publish and the MCP's version read are allowed to fail
       # without failing the deploy (continue-on-error), so their own outcomes are judged here, as the MCP files reporter
-      # judges its step: a job status of success alone would close the issue over their failure.
+      # judges its step: a job status of success alone would close the issue over their failure. The Cloudflare copies have their own.
       - name: Report a failed daily deploy
-        if: ${{ !cancelled() && !inputs.check_only }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
-          JOB_STATUS: ${{ job.status }}
-          BETA_OUTCOME: ${{ steps.beta.outcome }}
-          ONDEMAND_OUTCOME: ${{ steps.ondemand.outcome }}
+          JOB_STATUS: ${{ needs.deploy.result == 'success' && needs.live-recorder.result == 'success' && needs.vercel-wait.result == 'success' && 'success' || 'failure' }}
+          BETA_OUTCOME: ${{ needs.deploy.outputs.beta }}
+          ONDEMAND_OUTCOME: ${{ needs.deploy.outputs.ondemand }}
           # CIV-7868: opens the issue but leaves the run green, so a waiting map release still goes out after it.
-          VERSION_UNREAD: ${{ steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread }}
+          VERSION_UNREAD: ${{ needs.deploy.outputs.version_unread }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUNS_TOKEN: ${{ github.token }}
         run: |
@@ -312,7 +373,7 @@ jobs:
             [ -z "$num" ] || gh issue close "$num" --comment "The daily deploy passed: $RUN_URL"
             exit 0
           fi
-          failed=$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | .steps[] | select(.conclusion == "failure") | "- " + .name' 2>/dev/null)
+          failed=$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.name == "deploy" or .name == "live-recorder" or .name == "vercel-wait") | .steps[] | select(.conclusion == "failure") | "- " + .name' 2>/dev/null)
           if [ -n "$failed" ] && [ -n "$soft_failed" ]; then
             failed="$failed
           $soft_failed"
