@@ -19,7 +19,7 @@ import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { nightStartsAfter } from '../shared/nightStarts';
 import { noPickupOf } from '../shared/timetablePairs';
-import { oneWayStopsOf, placeOf, withAgencyRoutes, type OneWayStop } from './oneWayStops';
+import { oneWayStopsOf, stopPlaceOf, withAgencyRoutes, type OneWayStop } from './oneWayStops';
 import { DAY_BIT, visitsOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
@@ -378,7 +378,7 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   const ids = stopIds?.length ? new Set(stopIds) : null;
   const allStops = (await store.stops(slug)) ?? [];
   const at = allStops.filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
-  const places = [...new Set(at.map(placeOf))];
+  const places = [...new Set(at.map(stopPlaceOf))];
   // #2227: a place is the parent station, which can hold other platforms (TTC Union's streetcar platform sits under the
   // station with the subway), so only the matched stops' own routes count; #2228: with a route asked for, only that route.
   // #2330: a route asked for that doesn't stop here reads nothing, never every route at the stop.
@@ -390,7 +390,7 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   const loaded = new Map(await Promise.all(shards.map(async n => [n, (await store.timetableShard!(slug, n)) ?? {}] as const)));
   // CIV-4513 (#2315): where the station has several child stops, a matched stop reads its own visits (its bay or platform,
   // filed in the station's shard under its stop id), so Ossington's northbound Bay 2 never pools the southbound bays.
-  const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : placeOf(s));
+  const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : stopPlaceOf(s));
   // CIV-5928 (Atlas-Internal#1786): where the station's stops are filed one by one, a stop with no visits of its own (OC Transpo's old
   // "HURDMAN D" id beside the one in use) has no departures; read as the whole station it counted the route a second time.
   const filedByStop = new Set(allStops.filter(s => s.parent && loaded.get(shardFor(index, s.parent))?.[s.id]).map(s => s.parent));
@@ -738,7 +738,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     }
     if (!f.length || !t.length) continue;
     matchedFrom.push(...f.map(s => s.name)); matchedTo.push(...t.map(s => s.name));
-    const fromPlaces = new Set(f.map(placeOf)), toPlaces = new Set(t.map(placeOf));
+    const fromPlaces = new Set(f.map(stopPlaceOf)), toPlaces = new Set(t.map(stopPlaceOf));
     const shards = [...new Set([...fromPlaces, ...toPlaces].map(p => shardFor(index, p)))];
     budget.reads += shards.length;
     if (budget.reads > MAX_SHARD_READS) throw inputError(`"${fromQuery}" or "${toQuery}" matches too many stops in ${a.label}. Name a station or a stop as the agency writes it.`);
