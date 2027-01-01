@@ -66,6 +66,8 @@ export interface StudioBeforeAfterFile {
   unchanged: string[];
   /** CIV-6866: of the unchanged routes, those whose weekdays differ between the two weeks. For the MCP: the page shows nothing for them. Missing in older files. */
   otherWeekdays?: Array<Omit<StudioRouteChange, 'size'>>;
+  /** CIV-7510: whether a saved file holds an earlier week of the newer side's season; missing in files built before the pair followed the map. */
+  earlierSeason?: boolean;
   /**
    * Every route's drawn lines on the compared day, by side and route name (CIV-1731's map), changed or not. Missing in
    * files built before CIV-1731; a route that doesn't run on a side has no entry there.
@@ -84,6 +86,15 @@ const SEASON_BY_MONTH: readonly StudioSeason[] = ['winter', 'winter', 'spring', 
 export function studioSeason(date: string): StudioSeason | null {
   const month = Number(/^\d{4}(\d{2})\d{2}$/.exec(date)?.[1]);
   return month >= 1 && month <= 12 ? SEASON_BY_MONTH[month - 1] : null;
+}
+
+/**
+ * The two seasons the page names, or null (CIV-2058: when no earlier schedule from the same season exists). A file built before
+ * CIV-7510 doesn't say: its pair was picked by hand because there was none.
+ */
+export function comparedSeasons(file: Pick<StudioBeforeAfterFile, 'before' | 'after' | 'earlierSeason'>): [StudioSeason, StudioSeason] | null {
+  const before = studioSeason(file.before.date), after = studioSeason(file.after.date);
+  return before && after && before !== after && !file.earlierSeason ? [before, after] : null;
 }
 
 /** Where the Vite dev server serves an agency's file (tmp/studio/<slug>-before-after.json). */
