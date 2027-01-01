@@ -251,19 +251,21 @@ export function useSelectionClearing({ setSelectedRoute, setSelectedStop, setDis
   clearUserLocation: () => void;
   onMapDismiss: IntervalProps['onMapDismiss'];
 }) {
-  const clearMapSelection = useCallback(() => {
+  const closeRouteAndStopCards = useCallback(() => {
     setSelectedRoute(null);
     setSelectedStop(null);
     setDisambiguationRoutes(null);
     setHoveredBranch(null);
-    setOnDemandStopAgencySlug(null);
-    onAgencyCardClose?.();
-  }, [onAgencyCardClose, setDisambiguationRoutes, setHoveredBranch, setOnDemandStopAgencySlug, setSelectedRoute, setSelectedStop]);
+  }, [setDisambiguationRoutes, setHoveredBranch, setSelectedRoute, setSelectedStop]);
   // An agency or on-demand card's "← Map" (CIV-929): closes the card, as a click on the map outside it does.
   const closeAgencyCard = useCallback(() => {
     setOnDemandStopAgencySlug(null);
     onAgencyCardClose?.();
   }, [onAgencyCardClose, setOnDemandStopAgencySlug]);
+  const clearMapSelection = useCallback(() => {
+    closeRouteAndStopCards();
+    closeAgencyCard();
+  }, [closeRouteAndStopCards, closeAgencyCard]);
   // The user dismissing the map's selection (empty-map click, Escape): clears it and tells any other
   // view's panel over the map to close the same way (History, #1031). Data-driven clears don't.
   const dismissMapSelection = useCallback(() => {
@@ -272,7 +274,16 @@ export function useSelectionClearing({ setSelectedRoute, setSelectedStop, setDis
     clearUserLocation();
     onMapDismiss?.();
   }, [clearMapSelection, clearUserLocation, onMapDismiss]);
-  return { clearMapSelection, closeAgencyCard, dismissMapSelection };
+  return { closeRouteAndStopCards, clearMapSelection, closeAgencyCard, dismissMapSelection };
+}
+
+/** Runs `onOpened` each time a panel goes from closed to open, not while it stays open. */
+export function useWhenOpened(open: boolean, onOpened: () => void) {
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current) onOpened();
+    wasOpen.current = open;
+  }, [open, onOpened]);
 }
 
 export function useSelectionDismissEffects({ selectedRoute, selectedStop, disambiguationRoutes, selectedAgencySlug, onDemandStopAgencySlug, externalPanelOpen, setSearchFocused, dismissMapSelection }: {
