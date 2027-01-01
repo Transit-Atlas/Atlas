@@ -67,7 +67,6 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   setMapContextOpen: (open: boolean) => void;
   showMatchPercentage: boolean;
 }) {
-  // CIV-1768: Live's next try while every Live feed in view is down, counted down in the loading pill's spot.
   // Escape closes the "In view" list and goes back to the count that opened it, as the filter menus do (CIV-8040).
   const routesInViewRef = useRef<HTMLButtonElement>(null);
   const agenciesInViewRef = useRef<HTMLButtonElement>(null);
@@ -75,6 +74,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
     setMapContextOpen(false);
     (mapContextView === 'routes' ? routesInViewRef : agenciesInViewRef).current?.focus();
   }, showMapContext && mapContextOpen);
+  // CIV-1768: Live's next try while every Live feed in view is down, counted down in the loading pill's spot.
   const { retryAt: liveRetryAt, feeds: liveFeeds, listOpen: liveListOpen, setListOpen: setLiveListOpen } = useLiveFeedsDown();
   const liveRetrySeconds = useRetrySeconds(liveRetryAt);
   // CIV-2084: Live's status pill (Live / Delayed / Unavailable) holds the row while Live has agencies in view.
