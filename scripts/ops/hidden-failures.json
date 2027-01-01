@@ -138,6 +138,8 @@
     "Commit the spend lines to Atlas-Internal": { "hides": 1, "why": "After three pushes that lose a race with another run it warns instead of failing the calling job; the spend file is kept until a push succeeds." }
   },
   "studio-files-update.yml": {
+    "Find the cities behind the map": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
+    "Rebuild Studio's files": { "hides": 1, "why": "It only passes the other job's failure on to \"Say when Studio's files were not rebuilt\", which opens an issue." },
     "Take the timetable records of the map update": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
     "Build the files": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
     "Store the files": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." }

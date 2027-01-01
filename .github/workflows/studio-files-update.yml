@@ -5,6 +5,10 @@ run-name: Studio files after a map update (${{ inputs.mode }})
 # they don't wait for a full rebuild. refresh-feeds.yml starts it once its release is public. A workflow of its own, not a job there:
 # the check that the data went live waits for the whole refresh run, and the next data run waits for it too.
 #
+# Every day it also runs as `catch-up` (workers/daily-deploy-cron/src/timedJobs.ts): the cities whose files weren't made from the live
+# map's timetable are rebuilt from main's records. That covers a release published another way, and a rebuild that broke or that GitHub
+# dropped while it waited.
+#
 # A city that fails, or isn't reached in time, keeps its old files. The next daily deploy copies the new ones into the live
 # release's MCP files.
 #
@@ -16,13 +20,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'dry-run stores nothing. write stores the files: main only, and only while STUDIO_FILES_EACH_UPDATE is 1.'
+        description: 'dry-run stores nothing. write stores the files, and catch-up those of the cities behind the map: main only, and only while STUDIO_FILES_EACH_UPDATE is 1.'
         required: true
         default: dry-run
         type: choice
         options:
           - dry-run
           - write
+          - catch-up
       run:
         description: "The refresh run whose timetables to build from (its id). Empty: the ones recorded on this branch."
         required: false
@@ -41,7 +46,7 @@ permissions:
   actions: read # the refresh run's timetable records
 
 concurrency:
-  group: ${{ inputs.mode == 'write' && 'studio-files-update' || format('studio-files-dry-run-{0}', github.run_id) }}
+  group: ${{ inputs.mode != 'dry-run' && 'studio-files-update' || format('studio-files-dry-run-{0}', github.run_id) }}
   cancel-in-progress: false
 
 env:
@@ -77,9 +82,22 @@ jobs:
           cache: npm
       - run: npm ci
 
+      - name: Find the cities behind the map
+        id: behind
+        if: ${{ inputs.mode == 'catch-up' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: npx tsx scripts/studio/studio-files-behind.ts
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          MCP_LIVE_BUCKET: atlas-mcp-live
+
       - name: Build the files
         id: build
-        if: ${{ inputs.run == '' || steps.records.outcome == 'success' }}
+        if: ${{ inputs.mode == 'catch-up' && steps.behind.outputs.cities != '' || inputs.mode != 'catch-up' && (inputs.run == '' || steps.records.outcome == 'success') }}
         continue-on-error: true
         run: |
           if [ -n "$RUN_AT" ]; then
@@ -90,7 +108,7 @@ jobs:
           timeout -k 30s 40m npx tsx scripts/studio/studio-builds.ts --follow-map --out "$RUNNER_TEMP/studio-files" ${AGENCIES_INPUT:+--only "$AGENCIES_INPUT"}
         env:
           RUN_AT: ${{ inputs.run_at }}
-          AGENCIES_INPUT: ${{ inputs.agencies }}
+          AGENCIES_INPUT: ${{ inputs.mode == 'catch-up' && steps.behind.outputs.cities || inputs.agencies }}
           # As in rebuild-release.yml: two cities at a time (CIV-7191), and routes read as the publish job reads them (#1874).
           STUDIO_BUILDS_CONCURRENCY: '2'
           NODE_OPTIONS: --max-old-space-size=8192
@@ -108,7 +126,7 @@ jobs:
       # The finished cities are sent even when another failed.
       - name: Store the files
         id: store
-        if: ${{ !cancelled() && inputs.mode == 'write' && steps.build.outcome != 'skipped' }}
+        if: ${{ !cancelled() && inputs.mode != 'dry-run' && steps.build.outcome != 'skipped' }}
         continue-on-error: true
         run: npx tsx scripts/studio/studio-files-upload.ts --from "$RUNNER_TEMP/studio-files"
         env:
@@ -118,18 +136,35 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MCP_LIVE_BUCKET: atlas-mcp-live
 
-      # CIV-6236: nobody watches this run, so a failure opens one issue, which closes itself when it works again.
+      - name: Fail the run when any of it failed
+        if: ${{ !cancelled() && contains(fromJSON(format('["{0}","{1}","{2}","{3}"]', steps.records.outcome, steps.behind.outcome, steps.build.outcome, steps.store.outcome)), 'failure') }}
+        run: exit 1
+
+  # CIV-6236: nobody watches this run, so a failure opens one issue, which closes itself when it works again. A job of its own, with
+  # nothing to install, so it also tells when the one above broke while setting up or ran out of time.
+  tell:
+    needs: studio-files
+    if: ${{ always() && inputs.mode != 'dry-run' && needs.studio-files.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - name: Rebuild Studio's files
+        id: rebuilt
+        continue-on-error: true
+        run: '[ "$RESULT" = success ]'
+        env:
+          RESULT: ${{ needs.studio-files.result }}
       - name: Say when Studio's files were not rebuilt
-        if: ${{ !cancelled() && inputs.mode == 'write' }}
+        if: ${{ !cancelled() }}
         env:
           ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEPS: |
-            ${{ steps.records.outcome }} Take the timetable records of the map update
-            ${{ steps.build.outcome }} Build the files
-            ${{ steps.store.outcome }} Store the files
-        run: npx tsx scripts/ops/tell-quiet-failures.ts "Studio files after a map update"
-
-      - name: Fail the run when any of it failed
-        if: ${{ !cancelled() && contains(fromJSON(format('["{0}","{1}","{2}"]', steps.records.outcome, steps.build.outcome, steps.store.outcome)), 'failure') }}
-        run: exit 1
+            ${{ steps.rebuilt.outcome }} Rebuild Studio's files
+        run: node scripts/ops/tell-quiet-failures.ts "Studio files after a map update"
