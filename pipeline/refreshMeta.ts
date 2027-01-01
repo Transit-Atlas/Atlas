@@ -48,6 +48,8 @@ export interface FeedMetaFields {
    */
   lastProcessConfigKey?: string | null;
   lastRefreshedAt?: string | null;
+  /** CIV-8073: the day a saved copy of the same file was built again, which lastRefreshedAt doesn't say (keepAddedDate). Read through mapBuiltAt; absent after an ordinary refresh. */
+  copyBuiltAt?: string;
   lastFeedCheckAt?: string | null;
   feedRefreshStatus?: FeedRefreshStatus;
   feedRefreshError?: string | null;
@@ -368,6 +370,7 @@ export function stampFeedMeta(
   // CIV-3926: a processed feed is the timetable on show now.
   delete agency.replacedTimetableEnd;
   delete agency.endedFileSeen;
+  delete agency.copyBuiltAt;
   if (opts.rawArchiveKey !== undefined) agency.lastRawArchiveKey = opts.rawArchiveKey;
   if (opts.contentKey) agency.lastFeedContentKey = opts.contentKey;
   else if (opts.contentKey === null) delete agency.lastFeedContentKey;
@@ -490,13 +493,19 @@ export function markFeedHeld(agency: FeedMetaFields, todayYmd: string): void {
   agency.refusedSince ??= todayYmd;
 }
 
+/** CIV-8073: whether a check read a file of the agency's that couldn't be used, so Atlas has seen a newer one than the map's. */
+export const readUnusableFile = (agency: { feedCheckProblem?: string }): boolean => agency.feedCheckProblem === 'invalid' || agency.feedCheckProblem === 'no-routes';
+/** A download that fails after such a check doesn't unsay it: only reading the file again does. */
+const problemNow = (agency: { feedCheckProblem?: FeedCheckProblem }, problem: FeedCheckProblem): FeedCheckProblem =>
+  problem === 'download' && readUnusableFile(agency) ? agency.feedCheckProblem! : problem;
+
 /**
  * CIV-7983: at each check, whether the agency's own file was read. A backup source or a copy Atlas kept isn't the agency's
  * file, so a check that fell back to one because the download failed is a failed check too.
  */
 export function stampFeedRead(agency: Pick<FeedMetaFields, 'feedCheckProblem'>, opts: { ownFileRead: boolean }): void {
   if (opts.ownFileRead) delete agency.feedCheckProblem;
-  else agency.feedCheckProblem = 'download';
+  else agency.feedCheckProblem = problemNow(agency, 'download');
 }
 
 /**
@@ -522,7 +531,7 @@ export function markFeedStale(
   agency: FeedMetaFields,
   opts: { reason: string; todayYmd: string; /** Set where the check couldn't use the agency's file; left out where it read one that has ended. */ problem?: FeedCheckProblem },
 ): void {
-  if (opts.problem) agency.feedCheckProblem = opts.problem;
+  if (opts.problem) agency.feedCheckProblem = problemNow(agency, opts.problem);
   agency.lastFeedCheckAt = opts.todayYmd;
   agency.feedRefreshStatus = 'stale';
   agency.feedRefreshError = opts.reason;

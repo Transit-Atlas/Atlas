@@ -12,7 +12,8 @@ import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { placeOf, serviceDays } from './stopToStop.js';
 import type { WatchedLeg } from './watchedTripFlags.js';
-import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
+import { frequencyStartsOfFeed } from './frequencyTemplates.js';
+import { t2m } from './transit-utils.js';
 import { kmAlongShape, shapeFromLatLon } from './tripKm.js';
 import type { Shape } from '../shared/shapeProjection.js';
 import { readStopTimes } from './stopTimesView.js';
@@ -56,14 +57,11 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
     if (!list || Number.isNaN(seq)) continue;
     list.push({ seq, stop: st.stop_id, place: place(st.stop_id), dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time), noPickup: st.pickup_type?.trim() === '1', closed: isClosedStop(st), estimated: st.atlasEstimated === true });
   }
-  const windows = new Map<string, FrequencyWindow[]>();
-  for (const f of gtfs.frequencies ?? []) {
-    const w = parseFrequencyWindow(f);
-    if (w && byTrip.has(f.trip_id)) (windows.get(f.trip_id) ?? windows.set(f.trip_id, []).get(f.trip_id)!).push(w);
-  }
+  // CIV-7659: "every N minutes" rows as departures, without the buses the feed also lists as trips, as the map counts them.
+  const frequencyTrips = frequencyStartsOfFeed({ trips, stopTimes: readStopTimes(gtfs), frequencies: gtfs.frequencies });
 
   // Weekday is read on the representative weekday, picked from the whole schedule's trip counts.
-  const countOn = (d: DayName) => totalDepartures(trips.map(t => byDay.get(d)?.has(t.service_id) ? Math.max(1, windows.has(t.trip_id) ? expandTripFrequencyWindows(windows.get(t.trip_id)!).length : 1) : 0));
+  const countOn = (d: DayName) => totalDepartures(trips.map(t => byDay.get(d)?.has(t.service_id) ? frequencyTrips.get(t.trip_id)?.starts.length ?? 1 : 0));
   const counts = WEEKDAYS.map(countOn);
   const wi = pickRepresentativeWeekday(counts, counts.filter(c => c > 0).length >= ROUTE_FULL_WEEK_MIN_WEEKDAYS);
   const days: Record<DayType, DayName | null> = { Weekday: wi == null ? null : WEEKDAYS[wi], Saturday: 'Saturday', Sunday: 'Sunday' };
@@ -120,9 +118,9 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
     const first = visits[0].dep!;
     const km = kmOf(t.shape_id, visits.map(v => v.stop));
     const dir = Number(t.direction_id ?? 0);
-    const w = windows.get(t.trip_id);
+    const w = frequencyTrips.get(t.trip_id);
     // A frequency-based trip: one entry per expanded start, its stop times shifted from the template's first departure.
-    const starts = w ? expandTripFrequencyWindows(w, visits[visits.length - 1].arr! - first).map(s => Math.round(s)) : [first];
+    const starts = w ? w.starts.map(s => Math.round(s)) : [first];
     for (const s of starts) {
       if (!mask && !((lists & LIST_BIT.Monday && s < PERIOD_MINUTES.amPeak.start) || (lists & LIST_BIT.Friday && s >= MINUTES_PER_DAY))) continue;
       const { places, placeIdx, routes, routeIdx, headsigns, headsignIdx, out, flagged, childStops, noPickup, estimated, tripDirections, ...set } = mask ? published : nights;

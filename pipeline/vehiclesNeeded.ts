@@ -6,7 +6,8 @@
  * Cycles, layover and scheduled buses per service pattern are read in vehiclePatterns.ts.
  * Pure: every input is one calendar day's trips.
  */
-import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
+import { frequencyStartsOfFeed } from './frequencyTemplates.js';
+import { t2m } from './transit-utils.js';
 import { readStopTimes } from './stopTimesView.js';
 
 /** One run of a vehicle on one calendar day: a trip, or one departure of a frequencies.txt trip. */
@@ -65,15 +66,8 @@ export function tripRunsForDay(
     if (seq > e.lastSeq) { e.lastSeq = seq; e.lastStop = st.stop_id; e.end = arr; }
   }
 
-  const windowsByTrip = new Map<string, FrequencyWindow[]>();
-  for (const f of feed.frequencies ?? []) {
-    if (!tripsById.has(f.trip_id)) continue;
-    const w = parseFrequencyWindow(f);
-    if (!w) continue;
-    const list = windowsByTrip.get(f.trip_id) ?? [];
-    list.push(w);
-    windowsByTrip.set(f.trip_id, list);
-  }
+  // CIV-7659: without the buses the feed also lists as trips, which are runs of their own here.
+  const frequencyTrips = frequencyStartsOfFeed({ trips: [...tripsById.values()], stopTimes: readStopTimes(feed), frequencies: feed.frequencies });
 
   const interned = new Map<string, readonly string[]>();
   const stopIdsOf = (tripId: string): { stopIds?: readonly string[] } => {
@@ -96,10 +90,10 @@ export function tripRunsForDay(
       lastStop: e.lastStop,
       ...stopIdsOf(tripId),
     };
-    const windows = windowsByTrip.get(tripId);
-    if (windows) {
+    const frequencyTrip = frequencyTrips.get(tripId);
+    if (frequencyTrip) {
       const span = e.end - e.start;
-      for (const start of expandTripFrequencyWindows(windows, span)) {
+      for (const start of frequencyTrip.starts) {
         runs.push({ ...base, tripId: `${tripId}@${start}`, blockId: null, start, end: start + span });
       }
     } else {

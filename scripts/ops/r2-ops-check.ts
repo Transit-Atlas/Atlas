@@ -21,6 +21,7 @@
  * list and the runs' logs), ISSUES_TOKEN. No token value is printed.
  */
 import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { releaseBuiltAt } from '../../pipeline/releaseDayLimit.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
 import { jobReads, readerLines, type LoggedRun, type Ops } from './namedReaders.ts';
@@ -266,17 +267,25 @@ export function readKindLines(all: readonly HourOf[], kinds: Readonly<Record<Rea
  */
 const SAID = new Set([
   'atlas', 'releases', 'agencies', 'mcp', 'rows', 'timetable', 'history', 'rank', 'labels', 'Weekday', 'Saturday', 'Sunday', 'runs',
+  'live', 'on-demand', 'search', 'upcoming', 'history-v2-shapes',
   'release.json', 'data-version.json', 'history-config.json', 'atlas.pmtiles', 'atlas-overview.pmtiles', 'manifest.json', 'catalog.json', 'meta.json',
   'places.json', 'stopped-routes.json', 'ordinary-days.json', 'agencies.json', 'route-names.json', 'years.json', 'network.json', 'index.json', 'stops.json',
   'routes.json', 'comparison.json', 'vehicles.json', 'stop-edges.json', 'rows.pack.json', 'timetable.pack.json', 'pack.json',
   ...['Weekday', 'Saturday', 'Sunday'].flatMap(day => [`summary-${day}.json`, `waits-${day}.json`, `labels-${day}.json`]),
 ]);
 const SUFFIX = /(?:-(?:timetable|stops|corridors|sections|stop-edges|stretches|day-(?:weekday|saturday|sunday|shared)))?\.(?:json|pmtiles|pack)$/;
-/** A file's name with its agency, route and any hash or number taken out, so the same kind of file at every agency counts together. The release stays. */
+/** Atlas's first releases came after this day. A name that reads as an earlier time, or as one still to come, isn't a release's. */
+const BEFORE_RELEASES = Date.parse('2026-07-01');
+const isReleaseId = (name: string): boolean => {
+  const built = releaseBuiltAt(name)?.getTime() ?? 0;
+  return built > BEFORE_RELEASES && built <= Date.now();
+};
+/** A file's name with its agency, route and any hash or number taken out, so the same kind of file at every agency counts together.
+ * The release stays where its id is the time it was made, as every real one is. */
 export function nameShape(key: string): string {
   const parts = key.split('/'), last = parts.length - 1;
   return parts.map((part, i) => {
-    if (i === 2 && parts[1] === 'releases' && /^release-[a-z0-9]+$/.test(part)) return part;
+    if (i === 2 && parts[1] === 'releases' && isReleaseId(part)) return part;
     // An agency's own place in the path is never said, whatever its name is.
     const agency = i > 0 && ['agencies', 'labels'].includes(parts[i - 1]) || (parts[i - 1] === 'history' && i < last);
     if (SAID.has(part) && !agency) return part;

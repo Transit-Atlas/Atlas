@@ -10,7 +10,8 @@
  */
 import type { DayName, GtfsData, GtfsRoute } from '../types/gtfs.js';
 import { SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from '../shared/config.js';
-import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
+import { frequencyStartsOfFeed } from './frequencyTemplates.js';
+import { t2m } from './transit-utils.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { WEEKDAYS, type DayType } from '../shared/rules/days.js';
 import { median } from '../shared/segmentStats.js';
@@ -157,14 +158,8 @@ export function computeRunningTimes(
 
   // Frequency-based trips: parsed and expanded with the shared rules (#702, #706), so one-trip
   // TransLoc-style rows don't invent departures; the template's duration applies to each one.
-  const windowsByTrip = new Map<string, FrequencyWindow[]>();
-  for (const freq of gtfs.frequencies ?? []) {
-    const window = parseFrequencyWindow(freq);
-    if (!window || !tripById.has(freq.trip_id)) continue;
-    const list = windowsByTrip.get(freq.trip_id) ?? [];
-    list.push(window);
-    windowsByTrip.set(freq.trip_id, list);
-  }
+  // CIV-7659: a bus the feed also lists as a trip is counted by that trip alone.
+  const frequencyTrips = frequencyStartsOfFeed({ trips: [...tripById.values()], stopTimes: readStopTimes(gtfs), frequencies: gtfs.frequencies });
 
   const runs: TripRun[] = [];
   for (const [tripId, trip] of tripById) {
@@ -187,9 +182,9 @@ export function computeRunningTimes(
       pattern: `${stops}:${signature.get(tripId)}`,
       minutes,
     };
-    const windows = windowsByTrip.get(tripId);
-    if (windows) {
-      for (const start of expandTripFrequencyWindows(windows, minutes)) runs.push({ ...base, start: Math.round(start) });
+    const frequencyTrip = frequencyTrips.get(tripId);
+    if (frequencyTrip) {
+      for (const start of frequencyTrip.starts) runs.push({ ...base, start: Math.round(start) });
     } else {
       runs.push({ ...base, start: f.time });
     }
