@@ -20,6 +20,15 @@ export async function findOpenIssueByTitle(title: string): Promise<OpenIssue | n
   return issues.find(i => !i.pull_request && i.title === title) ?? null;
 }
 
+/** Whether an issue with this title was ever opened since `since` (YYYY-MM-DD), open or closed (CIV-8098). */
+export async function issueTitleUsed(title: string, since: string, read: (path: string) => Promise<Response> = githubRepoFetch): Promise<boolean> {
+  for (let page = 1; ; page++) {
+    const issues = (await (await read(`/issues?state=all&since=${since}T00:00:00Z&per_page=100&page=${page}`)).json()) as { title: string; pull_request?: unknown }[];
+    if (issues.some(i => !i.pull_request && i.title === title)) return true;
+    if (issues.length < 100) return false;
+  }
+}
+
 /**
  * What to do with the one issue: open it when something is wrong and none is open, update it only when the list of what
  * is wrong changes, close it when all is well. `before` is the list the open issue names (its marker), null with none open.
