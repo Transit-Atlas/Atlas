@@ -46,6 +46,7 @@ import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { agencyFileUploads, refreshAgency } from './refresh/refreshAgency.js';
 import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
+import { agencyShowsPublicly } from '../shared/agencyShows.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import { shownOncePairs } from './shownOnce.js';
 import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
@@ -143,7 +144,7 @@ async function main() {
     try {
       if (onHold.has(agency.slug)) {
         refreshStatuses[agency.slug] = 'skipped';
-        console.log(`  ${agency.slug.padEnd(12)} ... held by the refresh safety stop (config/refresh-safety-stop.json); its current schedule stays`);
+        if (agencyShowsPublicly(agency)) console.log(`  ${agency.slug.padEnd(12)} ... held by the refresh safety stop (config/refresh-safety-stop.json); its current schedule stays`);
         return;
       }
       if (!forceCountryLaunch) {
