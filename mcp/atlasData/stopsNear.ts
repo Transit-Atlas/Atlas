@@ -619,7 +619,9 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
         const text = stopRowText(b, hw, low);
-        if (text) d.periods[label] = b.sharedEdge && line(b.sharedEdge.text) !== line(text) ? `${line(text)}; ${MCP_ANSWER_NOTES.sharedLineHere(line(b.sharedEdge.text))}` : line(text);
+        // CIV-7605: where the card's Shared stretch line gives only trips, so does the answer: a bus to a destination with no line is counted nowhere else.
+        const sharedWords = b.sharedEdge?.every == null && b.sharedTripsText ? b.sharedTripsText : b.sharedEdge?.text;
+        if (text) d.periods[label] = sharedWords && line(sharedWords) !== line(text) ? `${line(text)}; ${MCP_ANSWER_NOTES.sharedLineHere(line(sharedWords))}` : line(text);
         // CIV-6221: the note only where a clock time the answer gives is one Atlas worked out (the row's own estimatedMinutes; where it
         // names none, every time at the stop being estimated still counts).
         if (text && hasEstimatedClockTime(text, b.estimatedMinutes ?? estimatedTimes)) estimatedShown = true;
