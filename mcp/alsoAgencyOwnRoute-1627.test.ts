@@ -3,7 +3,8 @@
  * Station to Dundas St West at Aukland Rd, and read MiWay's Aukland stops as leaving Kipling (the two ends are ~300 m apart).
  */
 import { describe, expect, it } from 'vitest';
-import { missingAgencies, nearerTo, withAgencyRoutes } from './tripData';
+import { missingAgencies, nearerTo } from './tripData';
+import { withAgencyRoutes } from './oneWayStops';
 
 const stop = (name: string, lat: number, lon: number) => ({ id: name, name, lat, lon, routeIds: [] });
 const kipling = [{ lat: 43.63747, lon: -79.53581 }], aukland = [{ lat: 43.63829, lon: -79.53796 }];

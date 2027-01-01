@@ -11,6 +11,7 @@ import { vehiclesWordForLabels } from '../shared/modeVehicles';
 import * as data from './atlasData';
 import { routeCodeIds } from './atlasData/routes';
 import * as trips from './tripData';
+import type { OneWayStop } from './oneWayStops';
 import { distinctAgencyNames } from '../shared/agencyName';
 import { HEADLINE_MIN_DEPARTURES } from '../pipeline/headway/windows';
 import { serviceClock } from './atlasData/serviceSpan';
@@ -118,7 +119,7 @@ async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agencie
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
 
 /** CIV-7481: routes nobody can board at the first stop, or get off at the second: the whole answer where nothing else goes, else a note beside the routes that do. */
-function oneWayFields(t: { oneWayStops?: readonly trips.OneWayStop[]; byRoute: ReadonlyMap<string, unknown> }, day: DayType, w: ReturnType<typeof window> = null) {
+function oneWayFields(t: { oneWayStops?: readonly OneWayStop[]; byRoute: ReadonlyMap<string, unknown> }, day: DayType, w: ReturnType<typeof window> = null) {
   const said = (['letOff', 'pickUp'] as const).flatMap(only => {
     const all = (t.oneWayStops ?? []).filter(r => r.only === only);
     // Asked about part of the day, the hours are named, for the buses that come in them; where none does then, it is said of the day.
