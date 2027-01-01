@@ -28,6 +28,7 @@ import { STUDIO_VEHICLES_PASS_DIR } from '../../pipeline/studioVehiclesFile';
 import { HEAVY_SHARD_SLUGS } from '../../pipeline/reprocessShards';
 import { arg } from '../lib/cliArg';
 import type { PairFile } from './comparison-pair';
+import { fetchMdb } from './mdbFeed';
 
 type FeedSource = { archive: string } | { mdb: string };
 /** No date: the side reads the week the pipeline picks for that feed, as the map does (an after side on the map's feed). */
@@ -70,8 +71,6 @@ export function passVehiclesFile(slug: string, b: Pick<AgencyBuild, 'vehicles'>,
 
 const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, AgencyBuild> };
 
-/** A MobilityDatabase dataset's public zip: mdb-<feed>-<stamp> lives at files.mobilitydatabase.org/mdb-<feed>/<id>/<id>.zip. */
-export const mdbUrl = (id: string): string => `https://files.mobilitydatabase.org/${id.slice(0, id.lastIndexOf('-'))}/${id}/${id}.zip`;
 const feedName = (f: FeedSource): string => ('archive' in f ? f.archive : f.mdb);
 
 async function fetchFeed(slug: string, feed: FeedSource): Promise<string> {
@@ -83,8 +82,7 @@ async function fetchFeed(slug: string, feed: FeedSource): Promise<string> {
     const { r2GetArchiveBuffer } = await import('../../pipeline/r2');
     body = await r2GetArchiveBuffer(`gtfs/archive/${slug}/${feed.archive}.zip`);
   } else {
-    const res = await fetch(mdbUrl(feed.mdb));
-    body = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+    body = await fetchMdb(feed.mdb);
   }
   if (!body) throw new Error(`${slug}: could not fetch ${feedName(feed)}`);
   writeFileSync(file, body);
@@ -109,12 +107,16 @@ export function buildLanes(slugs: readonly string[], concurrency: number): strin
   return [slugs.filter(s => HEAVY_SHARD_SLUGS.includes(s)), slugs.filter(s => !HEAVY_SHARD_SLUGS.includes(s))].filter(l => l.length);
 }
 
-/** CIV-7510: the two weeks picked for a city, or null when its last comparison stays. */
-async function pickedSides(slug: string): Promise<{ before: Side; after: Side; extra: string[] } | null> {
+/**
+ * CIV-7510: the two weeks picked for a city, or null when its last comparison stays. The config's MobilityDatabase files count as
+ * saved ones: Guelph's spring and summer of 2026 are only there.
+ */
+async function pickedSides(slug: string, b: AgencyBuild): Promise<{ before: Side; after: Side; extra: string[] } | null> {
   const file = join(feedsDir, slug, 'pair.json');
-  await run('scripts/studio/comparison-pair.ts', ['--slug', slug, '--feeds', feedsDir, '--out', file], true);
+  const also = [b.before, b.after].flatMap(s => ('mdb' in s.feed ? [s.feed.mdb] : []));
+  await run('scripts/studio/comparison-pair.ts', ['--slug', slug, '--feeds', feedsDir, '--out', file, ...(also.length ? ['--also', also.join(',')] : [])], true);
   const { pair } = JSON.parse(readFileSync(file, 'utf8')) as PairFile;
-  const side = (s: { file: string; date: string }): Side => ({ feed: { archive: s.file }, date: s.date });
+  const side = (s: { file: string; date: string }): Side => ({ feed: also.includes(s.file) ? { mdb: s.file } : { archive: s.file }, date: s.date });
   return pair && { before: side(pair.before), after: side(pair.after), extra: ['--earlier-season', pair.earlierSeason ? 'yes' : 'no'] };
 }
 
@@ -131,7 +133,7 @@ async function build(slug: string, b: AgencyBuild): Promise<boolean> {
       await run('scripts/studio/vehicles-needed.ts', [vehicles, '--slug', slug, ...(source.anchor ? ['--anchor', source.anchor] : []), '--json', join(out, studioVehiclesFileName(slug))]);
       console.log(`studio-builds: ${slug} buses needed from ${feedName(source.feed)}${source.current ? ' (the map\'s current feed)' : ' (pinned)'}`);
     }
-    const sides = followMap ? await pickedSides(slug) : { before: b.before, after: b.after, extra: [] };
+    const sides = followMap ? await pickedSides(slug, b) : { before: b.before, after: b.after, extra: [] };
     if (sides) {
       const before = await fetchFeed(slug, sides.before.feed);
       const after = await fetchFeed(slug, sides.after.feed);

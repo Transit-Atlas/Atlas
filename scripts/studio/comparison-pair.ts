@@ -4,7 +4,9 @@
  * saves the zips it needs where studio-builds.ts looks for them. Read-only: one listing of the city's folder in the archive, then
  * its files from the map's own back, until an older one can't change the answer.
  *
- *   npx tsx scripts/studio/comparison-pair.ts --slug <slug> --feeds <dir> --out <pair.json>
+ *   npx tsx scripts/studio/comparison-pair.ts --slug <slug> --feeds <dir> --out <pair.json> [--also <mdb id>,<mdb id>]
+ *
+ * --also: MobilityDatabase datasets read as saved files too, for months our own archive doesn't have.
  *
  * Writes { pair: null } when the map's file has no ordinary week yet: the last comparison then stays.
  */
@@ -21,8 +23,9 @@ import { archiveKeyEndDate } from '../../pipeline/sameSeasonFeed';
 import { mapAnchor } from '../../pipeline/serviceDays';
 import { studioSeason } from '../../shared/studioBeforeAfter';
 import { arg } from '../lib/cliArg';
+import { fetchMdb, mdbSavedAt } from './mdbFeed';
 
-export interface PairFile { pair: { before: Side; after: Side; changed: number; of: number; otherSchedule: boolean; earlierSeason: boolean } | null; read: number; saved: number }
+export interface PairFile { pair: { before: Side; after: Side; changed: number; of: number; otherSchedule: boolean; earlierSeason: boolean } | null }
 interface Side { file: string; date: string }
 
 async function main(): Promise<void> {
@@ -33,17 +36,18 @@ async function main(): Promise<void> {
   const options = agencyProcessOptions(agency);
 
   const prefix = `gtfs/archive/${slug}/`;
-  const files: SavedFile[] = (await r2ListArchiveObjects(prefix))
-    .filter(o => o.key.endsWith('.zip') && !o.key.slice(prefix.length).includes('/'))
-    .sort((a, b) => (b.lastModified?.getTime() ?? 0) - (a.lastModified?.getTime() ?? 0))
-    .map(o => ({ name: basename(o.key, '.zip'), end: archiveKeyEndDate(o.key) }));
-  let read = 0;
+  const also = arg('--also')?.split(',').filter(Boolean) ?? [];
+  const files: SavedFile[] = [
+    ...(await r2ListArchiveObjects(prefix))
+      .filter(o => o.key.endsWith('.zip') && !o.key.slice(prefix.length).includes('/'))
+      .map(o => ({ at: o.lastModified?.getTime() ?? 0, name: basename(o.key, '.zip'), end: archiveKeyEndDate(o.key) })),
+    ...also.map(id => ({ at: mdbSavedAt(id), name: id, end: null })),
+  ].sort((a, b) => b.at - a.at).map(({ name, end }) => ({ name, end }));
   const zip = async (file: SavedFile): Promise<Buffer> => {
     const path = join(feeds, slug, `${file.name}.zip`);
     if (existsSync(path)) return readFileSync(path);
-    const body = await r2GetArchiveBuffer(`${prefix}${file.name}.zip`);
-    if (!body) throw new Error('not in the archive');
-    read += 1;
+    const body = await (also.includes(file.name) ? fetchMdb(file.name) : r2GetArchiveBuffer(`${prefix}${file.name}.zip`));
+    if (!body) throw new Error('could not be downloaded');
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, body);
     return body;
@@ -57,6 +61,7 @@ async function main(): Promise<void> {
   });
 
   let found: PairFile['pair'] = null;
+  const looked = `${files.length - unread.length} of ${files.length} saved files read`;
   if (pair) {
     const date = comparedDate(pair.after.monday), before = comparedDate(pair.before.monday), season = studioSeason(date);
     let earlierSeason = weeks.some(w => w.monday < pair.after.monday && studioSeason(comparedDate(w.monday)) === season);
@@ -69,10 +74,10 @@ async function main(): Promise<void> {
     found = { before: { file: pair.before.file, date: before }, after: { file: pair.after.file, date }, changed: pair.changed, of: pair.of, otherSchedule: pair.otherSchedule, earlierSeason };
   }
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify({ pair: found, read, saved: files.length } satisfies PairFile, null, 1)}\n`);
+  writeFileSync(out, `${JSON.stringify({ pair: found } satisfies PairFile, null, 1)}\n`);
   say(found
-    ? `${found.before.date} (${found.before.file}) against ${found.after.date} (${found.after.file}): ${found.changed} of ${found.of} routes ran other start times${found.otherSchedule ? '' : ', under a tenth, so the oldest week saved'}; earlier week of that season saved: ${found.earlierSeason ? 'yes' : 'no'}; ${read} of ${files.length} saved files downloaded`
-    : `no ordinary week in the map's file to compare, so the last comparison stays; ${read} of ${files.length} saved files downloaded`);
+    ? `${found.before.date} (${found.before.file}) against ${found.after.date} (${found.after.file}): ${found.changed} of ${found.of} routes ran other start times${found.otherSchedule ? '' : ', under a tenth, so the oldest week saved'}; earlier week of that season saved: ${found.earlierSeason ? 'yes' : 'no'}; ${looked}`
+    : `no ordinary week in the map's file to compare, so the last comparison stays; ${looked}`);
 }
 
 await main();
