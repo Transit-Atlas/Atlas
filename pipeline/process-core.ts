@@ -25,6 +25,8 @@ import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
 import { applyFullRouteBoardings } from './fullRouteBoardings.js';
 import { createStopDeparturesToward } from './stopDeparturesToward.js';
+import { nextMorningVisits } from './nextMorningVisits.js';
+import { createSameSignDepartures } from './unevenStops.js';
 import { shortTurnShapes } from './shape-selection.js';
 import { dropShortTurnStopsOthersServe } from './absorbedStopValues.js';
 import { createBranchPools } from './branchPools.js';
@@ -128,6 +130,10 @@ export async function processGtfsBuffer(
     return patternCounts.get(key) ?? 0;
   };
   const stopDeparturesToward = createStopDeparturesToward(stretchVisitsByGroup, stretchTripHeadsign, (gKey, headsign) => featuresUnderHeadsign(`${gKey}|${headsign}`));
+  // CIV-7566: a frequency trip's key is its template's id and the minutes after it.
+  let morningVisits: ReturnType<typeof nextMorningVisits> | undefined;
+  const sameSignDepartures = createSameSignDepartures(stretchVisitsByGroup, key => (tripGroupByTripId.get(key) ?? tripGroupByTripId.get(key.replace(/@[^@]*$/, '')))?.[0]?.displayHeadsign, () => childToParent,
+    () => (morningVisits ??= nextMorningVisits(stopDepIndex, activeServiceIdsByCalendarDay, new Set((gtfs.frequencies ?? []).map(f => f.trip_id)))));
   // The headsigns each route direction and day draws, `${routeId}|${headsign}`. A sibling under a
   // headsign that never became a shared member (its headsign was not shared-eligible, so it is
   // in no stopDepsBySharedMember entry) still counts as the line's midday service when its
@@ -308,7 +314,7 @@ export async function processGtfsBuffer(
     partialWeekdayFeatures, railRouteIds, readOnlyDepsOf, readOnlySharersFor, readStretchOf, readsRushPool,
     readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight, rowShapeStops,
     rushHourOnlyFeatures, rushPatternKeys, rushSharersFor, sharedPatternKey, shortTurnStopsOf,
-    sparseOvernightBranchHw, stopDeparturesToward, stopDepsByGroup, stopDepsByGroupNight, stopDepsByHeadsignGroup,
+    sparseOvernightBranchHw, stopDeparturesToward, sameSignDepartures, stopDepsByGroup, stopDepsByGroupNight, stopDepsByHeadsignGroup,
     stopDepsByReadOnlyMember, stopDepsByRushMember, stopDepsByShapeGroup, stopDepsByShapeRoute,
     stopDepsBySharedMember, stopPatternsByKey, stopSharersFor, stopsById, weekdayCounts, withheldOvernightFeatures
   };

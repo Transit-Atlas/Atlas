@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1368 config exceptions across 421 agencies (365 with reason, link and date); 276 in code.
+1368 config exceptions across 421 agencies (365 with reason, link and date); 279 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -107,6 +107,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
 | kingcountymetro | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
 | piercetransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Pierce Transit's schedule file | #1911 | — |
+| seattle-streetcar | `mcp/atlasData/routes.ts` | named as host file of King County Metro's First Hill and South Lake Union streetcars | History holds both under King County Metro; they are in Seattle Streetcar's schedule file now | CIV-7489 | 2026-12-25 |
+| nyct-bus-brooklyn | `mcp/atlasData/routes.ts` | tells MCP that its old Q58 is in another agency's file | History holds the Q58 under NYCT Bus Brooklyn; it is in NYCT Bus Queens's schedule file now | CIV-7489 | 2026-12-25 |
+| nyct-bus-queens | `mcp/atlasData/routes.ts` | named as host file of NYCT Bus Brooklyn's old Q58 | the Q58 is in NYCT Bus Queens's schedule file now | CIV-7489 | 2026-12-25 |
 | rtd-denver | `mcp/atlasData/routes.ts` | pairs each Limited (0L, 3L, 15L, 169L) with its local route in route_frequency's sameNameRoutes and keeps Boulder SKIP apart from route 0 | the Limiteds have their own long names and SKIP shares route 0's "Broadway" | #2186 | 2026-12-05 |
 | soundtransit | `mcp/atlasData/routes.ts` | tells MCP that Sound Transit's ST Express buses are in other agencies' files | some of an agency's routes are in other agencies' schedule files | #1911 | — |
 | stm | `shared/agencyNameMatch.ts` | reads "Société de transport de Montréal" as STM when an MCP tool is given an agency name | a logged MCP miss typed STM's full French name, which none of its feed or config names hold; no config field carries other names to the MCP | CIV-4445 | 2026-12-07 |

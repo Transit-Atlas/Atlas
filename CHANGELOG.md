@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A map no longer stays on a holiday week after the holiday because an agency’s website turned our download away**: it is built again from the copy we already have (Savannah, whose schedule runs to April).
+- **Atlas Studio says when it has no current schedule for a route, and when its last one is from**: asked how a route changed up to now, it gave an old schedule as today's (Winnipeg 72: September 2019).
+- **The MCP finds stops by the names people use**: “Harvard Square”, “Rideau Centre” and “Union Station, Toronto” found nothing or other places, because the timetable's name differs by a word.
+- **A stop card says "3 trips" where only 3 buses come there, more than an hour apart**: TARTA 10 at Superior & Elm on Saturday reads "3 trips from 3–7 PM" where it said "every 90 min", as its route card does.
+- **A stop card line whose buses come unevenly gives a range, not one number**: Hamilton 41 at stop 3252 read “every 13 min” on weekday mornings, though some waits are 23 minutes; it now reads “every 13–23 min”.
 - **From 2 to 6 AM, stop cards list only destinations a bus leaves for then**: OC Transpo 75 said “every 42 min” at Dominion Station, where the last bus is at 11:23 PM.
 - **Stop cards leave a route off where only its branch stops and no bus leaves at that time**: Pace 808 said “every 58 min until 5:58 PM” at stops its last bus leaves by 1:17 PM.
 - **A large agency's routes appear a second or more sooner**: every visit repeated a check of the TTC's route cards that the weekly map update had already done; its answers now come with the agency's file.

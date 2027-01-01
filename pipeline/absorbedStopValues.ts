@@ -6,6 +6,8 @@ import { type EndingArrivals, withoutEndings } from './endingArrivals.js';
 import { leavingStopValues } from './stopDataPublish.js';
 import type { StopLeavingValues } from '../shared/stopLeavingValues.js';
 
+import type { UnevenStops } from '../shared/unevenStops.js';
+import { longestWaitFilled, nightBuses, unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
 /** The row's own buses at each stop only its absorbed patterns serve (CIV-7626), and the card's figures there without the ones that end (CIV-7591). */
 export interface AbsorbedStops { branchStops: Map<string, number[][]>; leavingValues?: Record<string, StopLeavingValues> | null }
 
@@ -29,6 +31,8 @@ export interface AbsorbedStopContext {
   /** CIV-4215: the stops each row gained from short-turn patterns only (dropShortTurnStopsOthersServe reads it). */
   shortTurnStopsOf: Map<GeoJsonFeature, Set<string>>;
   computeStopValues: ReturnType<typeof computeRowStopValues>['computeStopValues'];
+  /** CIV-7566: every bus the row's line stands for at a stop, given its own there (createSameSignDepartures). */
+  sameSignAt?: (stopId: string, own: readonly number[]) => SameSignBuses;
 }
 
 /**
@@ -122,12 +126,25 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
     if (Object.keys(periodHw).length > 0) feature.properties.stopPeriodHeadways = periodHw;
     feature.properties.stopPeriodCoverageHeadways = coverageHw;
     const ended = [...added.keys()].filter(id => leaving.get(id)!.length < departures.get(id)!.length);
-    if (ended.length === 0) return { branchStops: added };
+    // CIV-7566: the number here comes from these buses, not the row's own (Brampton 1 to Queen East at 7520, all signed 1A). Only those people can board count.
+    const markUneven = (left: Record<string, StopLeavingValues> | null | undefined) => {
+      const uneven = { ...(feature.properties.stopUneven as UnevenStops | undefined) };
+      for (const stopId of added.keys()) {
+        const own = [...leaving.get(stopId)!].sort((a, b) => a - b), numbers = [values.allStopPeriodHw[stopId], left?.[stopId]?.periods];
+        const [every, endingHere, otherSigns, afterMidnight = [], , othersAfterMidnight, leftOut = []] = ctx.sameSignAt?.(stopId, own) ?? [];
+        const found = unevenPeriods(own, numbers, every, endingHere, otherSigns, afterMidnight, othersAfterMidnight), filled = longestWaitFilled(found, [...(nightBuses(own, afterMidnight) ?? own), ...(nightBuses(every ?? [], afterMidnight) ?? [])], leftOut);
+        const marks = Object.entries(found).filter(([pk]) => !filled.includes(pk as PeriodKey) && numbers.some(n => n?.[pk as PeriodKey] != null));
+        if (marks.length > 0) uneven[stopId] = { own: withLeavingHours(Object.fromEntries(marks), nightBuses(own, afterMidnight) ?? own, nightBuses(every ?? [], afterMidnight) ?? every) };
+      }
+      if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;
+    };
+    if (ended.length === 0) { markUneven(null); return { branchStops: added }; }
     const left = new Map(ended.map(id => [id, leaving.get(id)!.sort((a, b) => a - b)])), without = computeStopValues(left, left, null);
     const figures = (v: typeof values) => ({ stopHw: v.allStopHw, periodHw: v.allStopPeriodHw, rangeLows: {}, coverage: v.allStopPeriodCoverageHw });
     const out = leavingStopValues(ended, departures, id => left.get(id), { with: figures(values), without: figures(without) });
     // These stops have no count of the row's own buses, so only the parts of the day when some end there gain one.
     for (const v of Object.values(out ?? {})) for (const field of [v.trips, v.own ?? {}]) for (const pk of Object.keys(field) as PeriodKey[]) if (!v.edges?.[pk]) delete field[pk];
+    markUneven(out);
     return { branchStops: added, leavingValues: out };
   };
 }
@@ -161,7 +178,7 @@ export function dropShortTurnStopsOthersServe(features: readonly GeoJsonFeature[
     const key = `${p.routeShortName ?? p.routeId}::${p.day}`;
     for (const stopId of stops) {
       if (!valued.get(`${key}::${stopId}`)?.size) continue;
-      for (const field of ['stopHeadways', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways', 'stopBranchDepartures', 'stopLeavingValues'] as const) {
+      for (const field of ['stopHeadways', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways', 'stopBranchDepartures', 'stopLeavingValues', 'stopUneven'] as const) {
         const map = p[field] as Record<string, unknown> | undefined;
         if (map && stopId in map) delete map[stopId];
       }

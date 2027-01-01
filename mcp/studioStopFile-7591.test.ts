@@ -15,3 +15,9 @@ it('Studio\'s copy says whether the counts leave out the buses that end, and say
   expect(await copyOf({ version: 1, edges: {}, leaving: {}, ownLeaving: true })).toEqual({ version: 1, edges: {}, leaving: {}, ownLeaving: true });
   expect(await copyOf({ version: 1, edges: {}, leaving: {} })).toEqual({ version: 1, edges: {}, leaving: {} });
 });
+
+// CIV-7566: without them Studio would go on saying one number where the site's card gives a range.
+it('Studio\'s copy keeps the marks of buses that come unevenly', async () => {
+  const uneven = { 'row-1': { own: { midday: { '20-41': '0-3' } } } };
+  expect(await copyOf({ version: 1, edges: {}, leaving: {}, uneven })).toEqual({ version: 1, edges: {}, leaving: {}, uneven });
+});

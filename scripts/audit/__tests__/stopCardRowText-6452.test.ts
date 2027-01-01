@@ -1,5 +1,6 @@
 // CIV-6452: the dry-run compare prints a stop card row as the card shows it, so a compare read matches the screen.
 import { describe, expect, it } from 'vitest';
+import { headwayAboutRange } from '../../../shared/headwayText';
 import { stopRowWords } from '../../../shared/stopRowText';
 import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
 import type { TimePeriod } from '../../../shared/cardTypes';
@@ -29,5 +30,9 @@ describe('a compare row reads as the card shows it', () => {
   });
   it('the card and the compare read one function', () => {
     expect(stopRowWords({ hw: 20, tripsText: 'Irregular' }, 'late')).toEqual({ limited: false, label: undefined });
+  });
+  it('prints a range whose buses come unevenly with both its ends, not its longest wait alone (CIV-7566, Brampton 1)', () => {
+    expect(words({ uneven: { low: 26, longest: 44 } }, 26, 'amPeak')).toEqual([headwayAboutRange(26, 44)]);
+    expect(words({ uneven: 'no number', tripsText: '3 trips from 6–9 AM' }, 26, 'amPeak')).toEqual(['3 trips from 6–9 AM']);
   });
 });
