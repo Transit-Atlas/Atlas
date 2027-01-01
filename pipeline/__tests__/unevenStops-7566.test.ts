@@ -177,7 +177,8 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
           trips.set(key, [{ stopId: 's', minutes, seq: 1, ...(dropOffOnly ? { noPickup: true } : {}) }, { stopId: end, minutes: minutes + 30, seq: 2, final: true }]);
         }
       }
-      const own = at(day.own), marks = unevenPeriods(own, [{ [day.period]: day.number }], ...createSameSignDepartures(new Map([['g', trips]]), key => signs.get(key), () => new Map())('g', 'Own', 's', own));
+      const own = at(day.own), [every, endingHere, otherSigns] = createSameSignDepartures(new Map([['g', trips]]), key => signs.get(key), () => new Map())('g', 'Own', 's', own);
+      const marks = unevenPeriods(own, [{ [day.period]: day.number }], every, endingHere, otherSigns);
       // Through the file, as the card reads it.
       const read = unevenAt(packUneven({ s: { own: marks } }, ['s']), ['s'], ['s'])?.s;
       const row = (headsign: string, rest: object) => ({ headsign, directionId: 0, dirKey: 'a::r::0', service: { byPeriod: {} }, served: 1, ...rest }) as unknown as StopBranch & UnevenMarks;
@@ -325,6 +326,15 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     // One of its own waits is as short as the range's start, or it has a single bus: nothing to test.
     expect(endsReadApart(marks, numbers, at('6:17 6:50 7:20'), going)).toEqual([]);
     expect(endsReadApart(marks, numbers, at('6:17'), going)).toEqual([]);
+  });
+
+  it('one sign in two capitalizations is one sign (Dayton 01 at stop 1, Sunday midday)', () => {
+    const bus = (minutes: number) => [{ stopId: 's', minutes, seq: 1 }, { stopId: 'last', minutes: minutes + 9, seq: 2, final: true }];
+    const capitals = at('9:35 10:19 11:33 12:19 13:02 13:32 14:28'), visits = new Map([['g', new Map([...capitals, 656].map(m => [m === 656 ? 'small' : `c${m}`, bus(m)]))]]);
+    const [every, , otherSigns] = createSameSignDepartures(visits, key => (key === 'small' ? 'Drexel' : 'DREXEL'), () => new Map())('g', 'DREXEL', 's', capitals);
+    expect([...every].sort((a, b) => a - b)).toEqual(at('9:35 10:19 10:56 11:33 12:19 13:02 13:32 14:28'));
+    expect(otherSigns.size).toBe(0);
+    expect(unevenPeriods(capitals, [{ midday: 45 }], every).midday).toBeUndefined();
   });
 
   it('two rows under one sign keep the number that counts both rows\u2019 trains (CTA Green Line to Harlem at 40030, weekday 7\u201311 PM)', () => {

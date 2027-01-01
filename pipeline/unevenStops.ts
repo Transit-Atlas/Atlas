@@ -190,15 +190,17 @@ export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey
   };
   const index = indexOf(new Map(), () => visitsByGroup), morning = indexOf(new Map(), nextMorning);
   return (group: string, sign: string | null | undefined, stopId: string, own: readonly number[]): SameSignBuses => {
-    const mine = new Set(own), here = index(group).get(stopId), calls = ((sign && here?.get(sign)) || []).filter(bus => !bus.again || mine.has(bus.minutes));
+    // One sign in two capitalizations is one sign (Dayton 01's "DREXEL" and "Drexel" at stop 1, Sunday midday: 56 minutes at most, not 74; CIV-7966 joins the lines).
+    const isOwn = (other: string) => other === sign || (sign != null && other.toLowerCase() === sign.toLowerCase());
+    const mine = new Set(own), here = index(group).get(stopId), calls = [...(here ?? [])].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses).filter(bus => !bus.again || mine.has(bus.minutes));
     const leaving = calls.filter(bus => bus.leaves), ends = new Set(leaving.filter(bus => mine.has(bus.minutes)).map(bus => bus.end));
     const otherSigns = new Map<string, number[]>();
     for (const [other, buses] of here ?? []) {
-      const going = other === sign ? [] : buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes);
+      const going = isOwn(other) ? [] : buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes);
       if (going.length > 0) otherSigns.set(other, going);
     }
     const afterMidnight = new Map([...(morning(group).get(stopId) ?? [])].map(([other, buses]) => [other, buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes)]));
     return [leaving.filter(bus => ends.has(bus.end)).map(bus => bus.minutes), calls.filter(bus => !bus.leaves).map(bus => bus.minutes), otherSigns,
-      afterMidnight.get(sign ?? '') ?? [], [...afterMidnight.values()].flat(), new Map([...afterMidnight].filter(([other, buses]) => other !== sign && buses.length > 0))];
+      [...afterMidnight].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses), [...afterMidnight.values()].flat(), new Map([...afterMidnight].filter(([other, buses]) => !isOwn(other) && buses.length > 0))];
   };
 }
