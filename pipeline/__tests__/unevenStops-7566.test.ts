@@ -11,7 +11,7 @@ import { processGtfsBuffer } from '../process-core';
 import { computePeriodHeadways } from '../headway/periods';
 import { packUneven, unevenAt } from '../../shared/unevenStops';
 import { threeBusHours } from '../threeBusHours';
-import { createSameSignDepartures, endsReadApart, nightBuses, unevenPeriods } from '../unevenStops';
+import { createSameSignDepartures, endsReadApart, longestWaitFilled, nightBuses, unevenPeriods } from '../unevenStops';
 
 // CIV-7566: a stop card line whose buses fail the shared evenness test (CIV-4883) never says one number. Real buses, week of December 9, 2026.
 const at = (times: string) => times.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
@@ -162,7 +162,7 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     expect(buses('Brn::0::Saturday', 'Kimball', 'station', [600])[1]).toEqual([640]);
     expect(buses('Brn::0::Saturday', 'Kimball', 'platform', [600])[0]).toEqual([600, 610]);
     expect(buses('Brn::0::Saturday', 'Kimball', 'far', [600])[0]).toEqual([]);
-    expect(buses('Brn::0::Saturday', null, 'station', [600])).toEqual([[], [], new Map(), [], [], new Map()]);
+    expect(buses('Brn::0::Saturday', null, 'station', [600])).toEqual([[], [], new Map(), [], [], new Map(), []]);
   });
 
   // Strategy, 2026-12-26: a gap that a bus to the same last stop fills isn't one, where that bus has no line of its own on the card.
@@ -306,7 +306,7 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
       const bus = (minutes: number, end = 'last', noPickup?: true) => [{ stopId: 's', minutes, seq: 1, noPickup }, { stopId: end, minutes: minutes + 9, seq: 2, final: true }];
       const night = new Map([['g', new Map([['own', bus(1478)], ['elsewhere', bus(1490, 'other')], ['drops off', bus(1500, 'last', true)], ['another sign', bus(1510)]])]]);
       const buses = createSameSignDepartures(new Map([['g', new Map([['evening', bus(1384)]])]]), key => (key === 'another sign' ? 'Other' : 'Own'), () => new Map(), () => night);
-      expect(buses('g', 'Own', 's', [1384]).slice(3)).toEqual([[1478], [1478, 1510], new Map([['Other', [1510]]])]);
+      expect(buses('g', 'Own', 's', [1384]).slice(3)).toEqual([[1478], [1478, 1510], new Map([['Other', [1510]]]), []]);
     });
   });
 
@@ -326,6 +326,18 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     // One of its own waits is as short as the range's start, or it has a single bus: nothing to test.
     expect(endsReadApart(marks, numbers, at('6:17 6:50 7:20'), going)).toEqual([]);
     expect(endsReadApart(marks, numbers, at('6:17'), going)).toEqual([]);
+  });
+
+  it('a loop\u2019s second time past a stop fills a wait (GPTC R-BMX at stop 3, weekday 6\u20139 AM)', () => {
+    const own = at('6:20 7:35 8:05 8:35 8:47'), again = new Map([[at('5:20')[0], at('6:50')[0]], [at('6:20')[0], at('7:50')[0]]]);
+    const trips = new Map([...at('5:20'), ...own].map(m => [`t${m}`, [{ stopId: 's', minutes: m, seq: 1 }, { stopId: 'mid', minutes: m + 5, seq: 2 }, ...(again.has(m) ? [{ stopId: 's', minutes: again.get(m)!, seq: 3 }] : []), { stopId: 'end', minutes: m + 99, seq: 4, final: true }]]));
+    const secondCalls = createSameSignDepartures(new Map([['g', trips]]), () => 'Metro Center', () => new Map([['s', 'station'], ['mid', 'station']]))('g', 'Metro Center', 's', [...at('5:20'), ...own])[6];
+    expect(secondCalls).toEqual(at('6:50 7:50'));
+    const marks = unevenPeriods(own, [{ amPeak: 30 }], own);
+    expect(marks.amPeak).toMatchObject({ longest: 75 });
+    expect(longestWaitFilled(marks, own, secondCalls)).toEqual(['amPeak']);
+    expect(longestWaitFilled(marks, own, [])).toEqual([]);
+    expect(longestWaitFilled(marks, own, at('8:20'))).toEqual([]);
   });
 
   it('one sign in two capitalizations is one sign (Dayton 01 at stop 1, Sunday midday)', () => {

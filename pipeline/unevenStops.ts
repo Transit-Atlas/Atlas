@@ -138,6 +138,18 @@ export function endsReadApart(marks: Partial<Record<PeriodKey, UnevenStop>>, num
 }
 
 /**
+ * The parts of the day where the longest wait is one of the line's own buses coming round again: the day's departures count each trip once at a stop, so a loop's
+ * second call is missing (GPTC's R-BMX at stop 3, weekday 6–9 AM: "every 30–75" with a bus at 6:50, its second time past). The line keeps its number.
+ */
+export function longestWaitFilled(marks: Partial<Record<PeriodKey, UnevenStop>>, buses: readonly number[], secondCalls: readonly number[]): PeriodKey[] {
+  return (Object.entries(marks) as [PeriodKey, UnevenStop][]).filter(([pk, { longest }]) => {
+    const inPeriod = (minutes: readonly number[]) => departuresInWindow([...minutes].sort((a, b) => a - b), PERIODS[pk].start, PERIODS[pk].end, false);
+    const again = secondCalls.filter(m => pk !== 'late' || !isEarly(m));
+    return inPeriod(again).length > 0 && longestWait(inPeriod([...buses, ...again])) < longest - 1;
+  }).map(([pk]) => pk);
+}
+
+/**
  * The marks with the hours the line's own buses leave this stop, on each part of the day where the card may give their trips: no range can be shown. The row's
  * hours are read at another stop, so NJ Transit's light rail to Branch Brook Park at 6900, weekday midday, said "4 trips from 9–10 AM" with a train at 2:59 PM.
  */
@@ -152,7 +164,7 @@ export function withLeavingHours(marks: Partial<Record<PeriodKey, UnevenStop>>, 
 }
 
 /** What createSameSignDepartures gives for a line at a stop. */
-export type SameSignBuses = [every: number[], endingHere: number[], otherSigns: Map<string, number[]>, afterMidnight: number[], anySignAfterMidnight: number[], othersAfterMidnight: Map<string, number[]>];
+export type SameSignBuses = [every: number[], endingHere: number[], otherSigns: Map<string, number[]>, afterMidnight: number[], anySignAfterMidnight: number[], othersAfterMidnight: Map<string, number[]>, secondCalls: number[]];
 export type Visits = ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<TripVisit & { seq: number }>>>;
 
 /**
@@ -162,27 +174,29 @@ export type Visits = ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<TripV
  * by the call the row counts (a Brown Line train calls at 41440 both ways). The second list is the sign's buses that only arrive: they are the same day's, not waits.
  * The third is the buses under other signs that leave this stop for the same last stop, by sign (UnevenFill). The fourth is the line's buses after midnight
  * that follow the day's evening, from `nextMorning` (nextMorningVisits); the fifth is those under any sign to the same last stop, for a line that shows its
- * destination's number; the sixth is the other signs' by sign.
+ * destination's number; the sixth is the other signs' by sign. The seventh is when one of the
+ * line's buses leaves this same stop again on its trip, which the day's departures leave out (longestWaitFilled).
  */
 export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey: string) => string | null | undefined, stations: () => ReadonlyMap<string, string>, nextMorning: () => Visits = () => new Map()) {
-  type Leaving = { minutes: number; end: string; leaves: boolean; again: boolean };
+  type Leaving = { minutes: number; end: string; leaves: boolean; again: boolean; /** The same stop, not only its station. */ sameStop: boolean };
   type ByStop = Map<string, Map<string, Leaving[]>>;
   const indexOf = (groups: Map<string, ByStop>, visitsOf: () => Visits) => (group: string): ByStop => {
     const made = groups.get(group);
     if (made) return made;
     const at = new Map<string, Map<string, Leaving[]>>(), stationOf = stations();
     for (const [tripKey, visits] of visitsOf().get(group) ?? []) {
-      const sign = signOf(tripKey), ordered = [...visits].sort((a, b) => a.seq - b.seq), last = ordered.at(-1), seen = new Set<string>();
+      const sign = signOf(tripKey), ordered = [...visits].sort((a, b) => a.seq - b.seq), last = ordered.at(-1), seen = new Set<string>(), called = new Set<string>();
       if (!sign || !last) continue;
       const end = stationOf.get(last.stopId) ?? last.stopId;
       for (const visit of ordered) {
         for (const stop of new Set([visit.stopId, stationOf.get(visit.stopId) ?? visit.stopId])) {
           if (visit.counted === false) continue;
-          const bus = { minutes: visit.minutes, end, leaves: visit.final !== true && !visit.noPickup, again: seen.has(stop) };
+          const bus = { minutes: visit.minutes, end, leaves: visit.final !== true && !visit.noPickup, again: seen.has(stop), sameStop: called.has(visit.stopId) };
           seen.add(stop);
           const signsHere = at.get(stop) ?? at.set(stop, new Map()).get(stop)!, list = signsHere.get(sign);
           if (list) list.push(bus); else signsHere.set(sign, [bus]);
         }
+        called.add(visit.stopId);
       }
     }
     groups.set(group, at);
@@ -201,6 +215,7 @@ export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey
     }
     const afterMidnight = new Map([...(morning(group).get(stopId) ?? [])].map(([other, buses]) => [other, buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes)]));
     return [leaving.filter(bus => ends.has(bus.end)).map(bus => bus.minutes), calls.filter(bus => !bus.leaves).map(bus => bus.minutes), otherSigns,
-      [...afterMidnight].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses), [...afterMidnight.values()].flat(), new Map([...afterMidnight].filter(([other, buses]) => !isOwn(other) && buses.length > 0))];
+      [...afterMidnight].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses), [...afterMidnight.values()].flat(), new Map([...afterMidnight].filter(([other, buses]) => !isOwn(other) && buses.length > 0)),
+      [...(here ?? [])].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses.filter(bus => bus.sameStop && bus.leaves && !mine.has(bus.minutes)).map(bus => bus.minutes))];
   };
 }
