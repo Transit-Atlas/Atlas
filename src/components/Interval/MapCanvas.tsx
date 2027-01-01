@@ -197,7 +197,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   });
 
   const { mapContextAgencies, mapContextMeasured, mapContextRegionBySlug } = useMapContext(mapRef, mapLoaded, {
-    agencies, showMapContext, countsSearch: !showMapContext && !!q.trim() && !!lineText.trim(), onRenderedRouteKeysChange, onDrawnAgencySlugsChange,
+    agencies, showMapContext, countsRoutes: !!onMapContextRouteCountChange, onRenderedRouteKeysChange, onDrawnAgencySlugsChange,
   });
 
   // Deck.gl overlay for GPU-rendered vehicle markers

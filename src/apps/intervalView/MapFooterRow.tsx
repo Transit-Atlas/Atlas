@@ -66,8 +66,6 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   setMapContextOpen: (open: boolean) => void;
   showMatchPercentage: boolean;
 }) {
-  // CIV-8041: while a typed text narrows the lines, the routes drawn for it; else every route the filters keep in view.
-  const routeCount = mapContextRouteCount ?? stats?.matching ?? 0;
   // CIV-1768: Live's next try while every Live feed in view is down, counted down in the loading pill's spot.
   const { retryAt: liveRetryAt, feeds: liveFeeds, listOpen: liveListOpen, setListOpen: setLiveListOpen } = useLiveFeedsDown();
   const liveRetrySeconds = useRetrySeconds(liveRetryAt);
@@ -189,8 +187,8 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
             && (showMapContext ? (mapContextRouteCount ?? 0) : stats.matching) === 0 && (
             <div className={`sm:hidden ${MAP_BADGE} ${MAP_PILL_HEIGHT}`}><span className={MAP_BADGE_LABEL}>{noRoutesMatchText()}</span></div>
           )}
-          {/* Counts come from the loaded agency data, so they wait for it (the in-view counts come from the tiles). */}
-          {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady && (
+          {/* The routes drawn on the map, with the panel or without it (CIV-8041); they wait for the agency data too. */}
+          {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady && mapContextRouteCount != null && (
               <div className="hidden sm:flex gap-2">
                 <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
                   {showMapContext ? (
@@ -208,8 +206,8 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                     </button>
                   ) : (
                     <>
-                      <span className={MAP_BADGE_COUNT}>{countText(routeCount)}</span>
-                      <span className={MAP_BADGE_LABEL}>{plural(routeCount, 'route')}</span>
+                      <span className={MAP_BADGE_COUNT}>{countText(mapContextRouteCount)}</span>
+                      <span className={MAP_BADGE_LABEL}>{plural(mapContextRouteCount, 'route')}</span>
                     </>
                   )}
                 </div>
