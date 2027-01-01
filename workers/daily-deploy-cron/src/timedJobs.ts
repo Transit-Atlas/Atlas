@@ -43,6 +43,8 @@ export const TIMED_JOBS: readonly TimedJob[] = [
   { workflow: 'live-trip-record.yml', inputs: { mode: 'write', scheduled: 'true' }, minute: 5, hours: [13] },
   { workflow: 'daily-feed-check.yml', inputs: REAL, minute: 5, hours: [14] },
   { workflow: 'data-landed-check.yml', minute: 35, hours: [15] },
+  // CIV-7510: rebuilds the Studio cities a map update's own rebuild missed; skips itself while STUDIO_FILES_EACH_UPDATE is off.
+  { workflow: 'studio-files-update.yml', inputs: { mode: 'catch-up' }, minute: 50, hours: [15] },
   // Mondays
   { workflow: 'agency-gaps-weekly.yml', minute: 5, hours: [11], weekday: MONDAY },
   { workflow: 'r2-inventory-weekly.yml', minute: 5, hours: [11], weekday: MONDAY },
