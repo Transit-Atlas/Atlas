@@ -8,14 +8,18 @@ import { dropNumberThatDoesntFit } from './stopRowStages';
 /** A row's own buses at the stop in the period, with the wait they give (null for one or two) and their first and last times where known. */
 export type OwnRead = { buses: number; figure: number | null; edge?: readonly [number, number, number]; /** First and last hour of exactly 3 buses, where the stop has no such times (stopThreeHours.ts). */ hours?: readonly [number, number]; /** Two patterns gave the same reading. */ repeated?: true };
 
+/** A bus passes two stops of one card within this many minutes. */
+const SAME_BUS_MINUTES = 5;
+const sameTimes = (a: OwnRead, b: OwnRead): boolean => a.edge != null && b.edge != null && [0, 1].every(i => Math.abs(a.edge![i] - b.edge![i]) <= SAME_BUS_MINUTES);
+
 /**
  * Two patterns' readings as the row's one. Patterns to one destination often each hold the destination's whole count (GO 12 to Niagara Falls,
  * Saturday late: three patterns, each with the same 3 buses), so the same count at the same wait is taken as the same buses where the row shows
- * that wait (two sets of buses would come more often), and any other adds up.
+ * that wait (two sets of buses would come more often), unless their first or last buses leave at other times (CIV-7566). Any other adds up.
  */
 export function joinOwnReads(a: OwnRead | undefined, b: OwnRead | undefined): OwnRead | undefined {
   if (!a?.buses || !b?.buses) return a?.buses ? a : b ?? a;
-  if (a.buses === b.buses && a.figure === b.figure) return { ...a, repeated: true };
+  if (a.buses === b.buses && a.figure === b.figure && (!a.edge || !b.edge || sameTimes(a, b))) return { ...a, repeated: true };
   return { buses: a.buses + b.buses, figure: null };
 }
 
@@ -28,10 +32,6 @@ export function joinStopReads(reads: StopReads | undefined, stops: Iterable<stri
   for (const stop of stops) { const both = joinOwnReads(all.get(stop), at(stop)); if (both) all.set(stop, both); }
   return all;
 }
-
-/** A bus passes two stops of one card within this many minutes. */
-const SAME_BUS_MINUTES = 5;
-const sameTimes = (a: OwnRead, b: OwnRead): boolean => a.edge != null && b.edge != null && [0, 1].every(i => Math.abs(a.edge![i] - b.edge![i]) <= SAME_BUS_MINUTES);
 
 /**
  * CIV-7566: whether the card's stops can hold more of the line's buses than `trips`, which are read at one of them (Miami-Dade 77 to Downtown Miami near 6505,
