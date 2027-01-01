@@ -156,6 +156,10 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
     const bridgeport = { directionId: 0, day: 'Weekday', headsign: 'Bridgeport Station' } as const, at = (...stops: string[]) => keepsCardWords('translink', '601', bridgeport, stops[0], new Set(stops), 'amPeak');
     expect([at('7436', '7510', '7435', '7511', '7512'), at('7436', '7510', '7437', '7511')]).toEqual([true, false]);
   });
+  it('Champaign 12 to Illinois Terminal keeps its words on a card with GRNGWN:8, and not on the card of the Illini Union stops alone', () => {
+    const terminal = { directionId: 1, day: 'Weekday', headsign: 'Illinois Terminal' } as const, at = (...stops: string[]) => keepsCardWords('mtd-champaign', '12', terminal, stops[0], new Set(stops), 'amPeak');
+    expect([at('IU:1', 'IU:2', 'GRNGWN:8'), at('IU', 'IU:1', 'IU:2', 'IU:9')]).toEqual([true, false]);
+  });
   it('NJ Transit 167 near 394, weekday midday, keeps every line\'s words, and only on a card of several stops', () => {
     const dumont = { directionId: 1, day: 'Weekday', headsign: '95 EXPRESS TEANECK RD DUMONT' } as const, at = (...stops: string[]) => keepsCardWords('njt', '167', dumont, stops[0], new Set(stops), 'midday');
     expect([at('392', '394'), at('394'), at('392', '410')]).toEqual([true, false, false]);
@@ -174,5 +178,9 @@ describe('a line that keeps its trip count by name (KEPT_TRIP_COUNTS)', () => {
   const line = { directionId: 0, day: 'Weekday', headsign: 'NEWARK SOUTH STREET' } as const;
   it('is NJ Transit 34 to South Street at 19441 and 40941, weekday PM peak, and nowhere else', () => {
     expect([['34', '40941', 'pmPeak'], ['34', '19441', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, true, false, false, false]);
+  });
+  it('and YRT Blue to Finch GO at 9789, weekday evening', () => {
+    const finch = { directionId: 1, day: 'Weekday', headsign: 'Finch GO Bus Terminal' } as const;
+    expect([['9789', 'evening'], ['9791', 'evening'], ['9789', 'pmPeak']].map(([stop, period]) => keepsTripCount('yrt', 'blue', finch, stop, period as PeriodKey))).toEqual([true, false, false]);
   });
 });

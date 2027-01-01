@@ -347,6 +347,8 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'port-authority-pa::51::1|Weekday|evening|INBOUND-DOWNTOWN': ['19882'],
   // Its 6:00 AM bus leaves one of the card's stops at 5:59, and the Overnight line doesn't count it either.
   'translink::601::0|Weekday|amPeak|Bridgeport Station': ['7435', '7512'],
+  // Its 6:39 AM bus is signed Illinois Terminal and ends at Illini Union, so the line's own trips leave it out.
+  'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal': ['GRNGWN:8'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -372,14 +374,18 @@ export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
   'njt::167::1|Weekday|midday', 'cttransit::212::0|Weekday|amPeak', 'njt::113::1|Weekday|pmPeak', 'translink::152::0|Weekday|pmPeak',
 ]);
 
-/** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435). */
-export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station']);
+/** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435, Champaign 12 near GRNGWN:8). */
+export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station', 'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal']);
 
 /**
  * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
  * to South Street near 19492, weekday PM peak, has 7 buses, one of them only at 43165 in this part of the day, and with its words kept it would give a wait.
+ * YRT Blue to Finch GO near 9789, weekday evening, has 19 buses, most of them at the platforms beside it: "4 trips" is too few already, and its own trips make it 2.
  */
-export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = { 'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['19441', '40941'] };
+export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = {
+  'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['19441', '40941'],
+  'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal': ['9789'],
+};
 
 /** Whether KEPT_TRIP_COUNTS names this line at this stop. */
 export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>

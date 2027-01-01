@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1369 config exceptions across 421 agencies (366 with reason, link and date); 304 in code.
+1369 config exceptions across 421 agencies (366 with reason, link and date); 306 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -289,6 +289,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | njt | `shared/stopRowStages.ts` | every line of route 113 one way on cards of several stops with stop 16570, 16653 or 35296 on weekdays from 3 to 7 PM keeps the words it had before CIV-7605 | with trips and hours the card would leave out a bus it covers today; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | translink | `shared/stopRowStages.ts` | every line of route 152 one way on cards of several stops with stop 3469 on weekdays from 3 to 7 PM keeps the words it had before CIV-7605 | with trips and hours the card would leave out a bus it covers today; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | translink | `shared/stopRowStages.ts` | route 601 to Bridgeport Station on cards with stop 7435 or 7512 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | with trips and hours the card would leave out its 6 AM bus, which no other line has; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
+| mtd-champaign | `shared/stopRowStages.ts` | route 12 to Illinois Terminal on cards with stop GRNGWN:8 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | with trips and hours the card would leave out its 6:39 AM bus, which ends at Illini Union; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
+| yrt | `shared/stopRowStages.ts` | route blue to Finch GO Bus Terminal at stop 9789 on weekdays from 7 to 11 PM keeps the trip count it had before CIV-7605 | the card's other platforms have most of its 19 buses, and its own trips at 9789 would make the count lower still; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | njt | `shared/stopRowStages.ts` | route 34 to NEWARK SOUTH STREET at stops 19441 and 40941 on weekdays from 3 to 7 PM keeps the trip count it had before CIV-7605, though not its change of pace | one of its buses leaves only stop 43165 in those hours, and its old words kept whole would give a wait; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | niagara | `shared/cutTripStops.ts` | routes 209 at stops 3071 and 3427 and 216 at stop 3305 keep the route card's words on a stop card | Niagara's cleanup takes out the short trips that leave there, so the count finds no bus; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-27 |
 | metrohouston | `shared/cutTripStops.ts` | route 237 at Baytown Park & Ride (stop 11605) on weekdays from 2 to 6 AM keeps the route card's words on a stop card | its trip ends at a stop closed to riders, but the same bus carries on downtown as the 236; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-28 |
