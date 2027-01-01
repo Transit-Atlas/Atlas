@@ -152,6 +152,10 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
     expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '39072']), 'pmPeak')).toBe(true);
     expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '1258']), 'pmPeak')).toBe(false);
   });
+  it('TransLink 601 to Bridgeport keeps its words on the card with 7435 and 7512, and not on the card of stops beside it', () => {
+    const bridgeport = { directionId: 0, day: 'Weekday', headsign: 'Bridgeport Station' } as const, at = (...stops: string[]) => keepsCardWords('translink', '601', bridgeport, stops[0], new Set(stops), 'amPeak');
+    expect([at('7436', '7510', '7435', '7511', '7512'), at('7436', '7510', '7437', '7511')]).toEqual([true, false]);
+  });
   it('NJ Transit 167 near 394, weekday midday, keeps every line\'s words, and only on a card of several stops', () => {
     const dumont = { directionId: 1, day: 'Weekday', headsign: '95 EXPRESS TEANECK RD DUMONT' } as const, at = (...stops: string[]) => keepsCardWords('njt', '167', dumont, stops[0], new Set(stops), 'midday');
     expect([at('392', '394'), at('394'), at('392', '410')]).toEqual([true, false, false]);

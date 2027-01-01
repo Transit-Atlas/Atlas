@@ -345,6 +345,8 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'pace-bus::353::1|Weekday|amPeak|Pace Homewood Park-n-Ride': ['353s0215', '353s0220'],
   'pace-bus::352::0|Weekday|evening|95th/Dan Ryan CTA Station Bay J': ['370n0135'],
   'port-authority-pa::51::1|Weekday|evening|INBOUND-DOWNTOWN': ['19882'],
+  // Its 6:00 AM bus leaves one of the card's stops at 5:59, and the Overnight line doesn't count it either.
+  'translink::601::0|Weekday|amPeak|Bridgeport Station': ['7435', '7512'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -370,8 +372,8 @@ export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
   'njt::167::1|Weekday|midday', 'cttransit::212::0|Weekday|amPeak', 'njt::113::1|Weekday|pmPeak', 'translink::152::0|Weekday|pmPeak',
 ]);
 
-/** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
-export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
+/** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435). */
+export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station']);
 
 /**
  * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
