@@ -60,8 +60,6 @@ export const FEW_BUSES_KEPT_AS_MAIN: ReadonlySet<string> = new Set([
   // 8:12 AM leaves from 7864 and 8:38 from 9708, and the trips would count one (Strategy, 2027-01-01).
   ...named(['translink::746::1|Weekday|amPeak|Haney Place'], ['7864']),
   ...named(['ttc::329::0|Sunday|amPeak|Exhibition (Princes\' Gates)'], ['1647']),
-  // 19 buses leave the card's stops and 2 of them from 9789: main's "4 trips" is too few already, and the trips would say 2 (Strategy, 2027-01-01).
-  ...named(['yrt::blue::1|Weekday|evening|Finch GO Bus Terminal - SB'], ['9789']),
 ]);
 
 /** Whether the line is one of the named ones at a stop the card lists. */

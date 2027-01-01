@@ -379,10 +379,10 @@ export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
   'njt::167::1|Weekday|midday', 'cttransit::212::0|Weekday|amPeak', 'njt::113::1|Weekday|pmPeak', 'translink::152::0|Weekday|pmPeak',
 ]);
 
-/** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435, Champaign 12 near GRNGWN:8). */
+/** Names of KEPT_PACE_LINES and KEPT_TRIP_COUNTS that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435, Champaign 12 near GRNGWN:8). */
 export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station', 'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal',
   'nyct-bus-manhattan::M5::1|Weekday|amPeak|31 ST 6 AV', 'rtl::8::0|Weekday|amPeak|Promenades St-Bruno', 'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview',
-  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN']);
+  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN', 'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal - SB']);
 
 /**
  * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
@@ -394,9 +394,11 @@ export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = {
   'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal - SB': ['9789'],
 };
 
-/** Whether KEPT_TRIP_COUNTS names this line at this stop. */
-export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
-  KEPT_TRIP_COUNTS[`${cardKey(slug, shortName, p, period)}|${p.headsign ?? ''}`]?.includes(stopId) === true;
+/** Whether KEPT_TRIP_COUNTS names this line at this stop, or on a card of these stops. */
+export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod, stops: ReadonlySet<string> = new Set()): boolean => {
+  const line = `${cardKey(slug, shortName, p, period)}|${p.headsign ?? ''}`, named = KEPT_TRIP_COUNTS[line];
+  return named?.includes(stopId) === true || (KEPT_ON_THE_CARD.has(line) && named?.some(stop => stops.has(stop)) === true);
+};
 
 const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, period: TimePeriod): string =>
   `${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}`;

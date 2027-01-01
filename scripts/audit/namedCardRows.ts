@@ -90,7 +90,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'KEPT_PACE_LINES', kind: 'signStop', names: new Set(Object.entries(KEPT_PACE_LINES).flatMap(([line, stops]) => stops.map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
   { list: 'KEPT_TRIP_COUNTS', kind: 'signStop', names: new Set(Object.entries(KEPT_TRIP_COUNTS).flatMap(([line, stops]) => stops.map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
   { list: 'KEPT_WHOLE_CARDS', kind: 'card', names: KEPT_WHOLE_CARDS, file: 'shared/stopRowStages.ts' },
-  { list: 'KEPT_ON_THE_CARD', kind: 'signStop', names: new Set([...KEPT_ON_THE_CARD].flatMap(line => (KEPT_PACE_LINES[line] ?? []).map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
+  { list: 'KEPT_ON_THE_CARD', kind: 'signStop', names: new Set([...KEPT_ON_THE_CARD].flatMap(line => (KEPT_PACE_LINES[line] ?? KEPT_TRIP_COUNTS[line] ?? []).map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
   { list: 'OTHER_ROUTES_BUSES_CARDS', kind: 'card', names: OTHER_ROUTES_BUSES_CARDS, file: 'shared/lastStopLines.ts' },
   ...AGENCY_CONFIG_LISTS.map(list => agencyConfigList(list, agencyConfigs())),
 ];
