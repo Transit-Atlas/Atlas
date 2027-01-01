@@ -1,7 +1,7 @@
 /**
  * CIV-1223: the daily check for feeds about to run out. Peeks every agency whose recorded schedule (main or
  * supplemental) ends within --days (default 7), plus every rolling feed (nextServiceDatesFeedUrls), and prints the
- * slugs whose new zip ends later than the recorded date. Downloads feeds only: never writes to R2, never dispatches.
+ * slugs whose new zip ends later than the recorded date, or has changed where that date was a placeholder (CIV-8109). Downloads feeds only: never writes to R2, never dispatches.
  * The daily workflow (.github/workflows/daily-feed-check.yml) passes the slugs to refresh-feeds.yml.
  *
  *   npx tsx scripts/audit/check-expiring-feeds.ts [--index public/data/index.json] [--pending-index <file>]
@@ -40,7 +40,7 @@ async function main() {
   console.error(`Peeking ${candidates.length} agencies ending within ${days} days, or rolling`);
   const results = await runWithConcurrency(candidates.map(c => () => checkCandidate(c, downloadFeed)), 4);
   for (const r of results) {
-    const feeds = r.feeds.map(f => `${f.kind} ${f.recorded ?? '-'} -> ${f.peeked ?? (f.error ? `error: ${f.error}` : '-')}`).join(', ');
+    const feeds = r.feeds.map(f => `${f.kind} ${f.recorded ?? '-'} -> ${f.peeked ?? (f.error ? `error: ${f.error}` : '-')}${f.changedTo ? ` (a changed zip, service to ${f.changedTo})` : ''}`).join(', ');
     console.error(`  ${r.newer ? 'REFRESH' : 'skip   '} ${r.slug.padEnd(22)} ${r.reason} | ${feeds}${r.refusedAgain ? ' (same zips the release gate refused)' : ''}`);
   }
   const slugs = results.filter(r => r.newer).map(r => r.slug).sort();

@@ -1,6 +1,7 @@
 /** CIV-5219: the refresh's new-schedule check for a red headway-shift (Ryan, 2026-12-12: "But 1"). */
 import '../loadEnv.js';
 import { r2GetArchiveBuffer } from '../r2.js';
+import { mapBuiltAt } from '../usualWeekAfterEnd.js';
 import { formatPeriod, isNewStartedPeriod, zipSchedulePeriod } from '../schedulePeriod.js';
 import { runNow } from '../../shared/runClock.js';
 import type { NewPeriodSource } from '../releaseDiffChecks.js';
@@ -14,13 +15,13 @@ import type { AgencyEntry } from './types.js';
  * The main feed alone, as the same-season check reads it. Read-only; any failure leaves the hold as it was.
  */
 export async function newPeriodCheck(
-  live: Pick<AgencyEntry, 'slug' | 'lastRawArchiveKey' | 'lastRefreshedAt' | 'excludeRouteShortNames'>,
+  live: Pick<AgencyEntry, 'slug' | 'lastRawArchiveKey' | 'lastRefreshedAt' | 'copyBuiltAt' | 'excludeRouteShortNames'>,
   buf: Buffer,
   todayYmd: string,
   writeLog: (msg: string) => void,
 ): Promise<NewPeriodSource | null> {
   try {
-    const refreshedAt = typeof live.lastRefreshedAt === 'string' ? live.lastRefreshedAt : null;
+    const refreshedAt = mapBuiltAt(live);
     if (!live.lastRawArchiveKey || !refreshedAt) return null;
     const liveBuf = await r2GetArchiveBuffer(`gtfs/archive/${live.slug}/${live.lastRawArchiveKey}.zip`);
     if (!liveBuf) return null;

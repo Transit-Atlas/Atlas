@@ -18,7 +18,8 @@ import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_KEPT_DAYS, LIVE_TRIP_RECORD_IN_REPORT_REFRESH, LIVE_TRIP_RECORD_ON_HOLD, LIVE_RAW_KEPT_DAYS, LIVE_TRIP_RECORD_PREFIX, LIVE_TRIP_RECORD_WRITES, LIVE_WINDOW_DAYS } from '../../shared/rules/live';
-import { backfillWindows, windowsLeft, buildTripRecords, setAsideByDate, setAsideWithoutTrips, tripRecordKey, writeTripRecords, type ObsFile, type RouteSetAside, type SetAsideReport, type TripRecordSink } from '../../shared/liveTripRecord';
+import { dayLeftOut } from './tripRecordDaysLeftOut.js';
+import { backfillWindows, windowsLeft, buildTripRecords, datesNotSaved, setAsideByDate, setAsideWithoutTrips, tripRecordKey, writeTripRecords, type ObsFile, type RouteSetAside, type SetAsideReport, type TripRecordSink } from '../../shared/liveTripRecord';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { LIVE_ARCHIVE_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { localDate, localHour, serviceDateAtLocal } from '../../shared/liveAgencyConfig';
@@ -54,7 +55,7 @@ const failedRoutes = (path: string) => [...new Set(readFileSync(path, 'utf8').sp
 
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 
-export async function build(agency: string, obsDir: string, outDir: string, through: string | undefined, sink: Pick<TripRecordSink, 'exists'> | null, from?: string, setAside?: ReadonlyMap<string, readonly RouteSetAside[]>) {
+export async function build(agency: string, obsDir: string, outDir: string, through: string | undefined, sink: Pick<TripRecordSink, 'exists'> | null, from?: string, setAside?: ReadonlyMap<string, readonly RouteSetAside[]>, leftOut: ReadonlySet<string> = new Set()) {
   const notes: string[] = [];
   const files = readdirSync(obsDir).filter(f => f.startsWith(`${agency}-`) && f.endsWith('-obs.json')).sort();
   const obs = files.map(f => JSON.parse(readFileSync(join(obsDir, f), 'utf8')) as ObsFile).filter(o => o.schema === 2 && o.agency === agency);
@@ -62,6 +63,7 @@ export async function build(agency: string, obsDir: string, outDir: string, thro
   const finished = lastFinishedDate(agency, Date.now());
   let made = 0, bytes = 0, existing = 0, aside = 0;
   for (const [date, day] of records) {
+    if (leftOut.has(date)) { console.log(`${agency} ${date}: not saved, its trips don't match a timetable`); continue; }
     if (date > finished) { console.log(`${agency} ${date}: still running, left for a later run`); continue; }
     if (sink && await sink.exists(tripRecordKey(agency, date))) { existing++; continue; }
     const missing = setAsideWithoutTrips(day);
@@ -107,7 +109,7 @@ async function main() {
     const chunk = LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(slug) ? LIVE_WINDOW_DAYS : LIVE_ARCHIVE_KEPT_DAYS;
     const client = liveArchiveClient(), sink = client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null;
     const windows = backfillWindows(lastFinishedDate(slug, Date.now()), LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, chunk);
-    const left = sink ? await windowsLeft(windows, d => sink.exists(tripRecordKey(slug, d))) : windows;
+    const left = sink ? await windowsLeft(windows, async d => dayLeftOut(slug, d) != null || await sink.exists(tripRecordKey(slug, d))) : windows;
     for (const w of windows) console.log(`${w.through} ${left.includes(w) ? w.days : 'saved'}`);
     return;
   }
@@ -123,9 +125,10 @@ async function main() {
     // --fetch <fetch.json>: the days the fetch read, so nothing before the first of them is saved.
     const from = args.fetch ? (JSON.parse(readFileSync(resolve(args.fetch), 'utf8')) as { days: { day: string }[] }).days.map(d => d.day).sort()[0] : undefined;
     // --match <timetable-match.json> (live-gtfs-for-window.ts --report): each day's routes set aside, which its file then names.
-    const setAside = args.match ? setAsideByDate(JSON.parse(readFileSync(resolve(args.match), 'utf8')) as SetAsideReport) : undefined;
+    const report = args.match ? JSON.parse(readFileSync(resolve(args.match), 'utf8')) as SetAsideReport : undefined;
+    const setAside = report && setAsideByDate(report), leftOut = report && datesNotSaved(report);
     const client = args.again ? null : liveArchiveClient();
-    const { notes } = await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null, from, setAside);
+    const { notes } = await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null, from, setAside, leftOut);
     // --notes <file>: what the private issue says of these days, once they are saved (live-trip-record.sh).
     if (args.notes) writeFileSync(resolve(args.notes), notes.map(n => `${n}\n`).join(''));
   } else if (mode === 'upload') {

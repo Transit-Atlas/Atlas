@@ -60,7 +60,8 @@ describe('the hosted MCP deploys with the site (CIV-3258)', () => {
     expect(wf).toContain('id: beta');
     // The step must fail when the hook does: a swallowed failure would leave its outcome "success".
     expect(wf).toMatch(/curl -fsS -X POST "\$HOOK" .*\|\| \{ echo "::error::.*; exit 1; \}/);
-    expect(wf).toContain("BETA_OUTCOME: ${{ steps.beta.outcome }}");
+    expect(wf).toContain("BETA_OUTCOME: ${{ needs.deploy.outputs.beta }}");
+    expect(wf).toContain('      beta: ${{ steps.beta.outcome }}\n');
     const reporter = wf.slice(at('Report a failed daily deploy'));
     expect(reporter).toContain('[ "$BETA_OUTCOME" = "failure" ]');
     expect(reporter).toContain('[ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]');

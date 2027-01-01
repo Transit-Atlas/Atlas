@@ -19,7 +19,8 @@ const comment = (identifier: string, createdAt: string, body: string): LinearCom
 function fakeLinear(pages: LinearComment[][]) {
   const seen: Array<{ auth: string | null; after: string | null; since: string }> = [];
   const fetchImpl = (async (_url: string, init: RequestInit) => {
-    const { after, since } = JSON.parse(String(init.body)).variables as { after: string | null; since: string };
+    const { after, filter } = JSON.parse(String(init.body)).variables as { after: string | null; filter: { updatedAt: { gte: string } } };
+    const since = filter.updatedAt.gte;
     seen.push({ auth: new Headers(init.headers).get('Authorization'), after, since });
     const i = after ? Number(after) : 0;
     const hasNextPage = i < pages.length - 1;

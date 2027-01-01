@@ -16,6 +16,8 @@ export interface RefreshAgencyResult {
   refused?: boolean;
   /** #1251: every source was rejected (failed, empty or invalid); the run summary names these loudly. */
   noUsableSource?: string;
+  /** CIV-8073: the download failed for `reason`, and the saved file the live map was made from was used. */
+  savedCopy?: { reason: string; ended: boolean; expiry: string | null };
   hiddenRoutes?: HiddenRouteRecord[];
 }
 

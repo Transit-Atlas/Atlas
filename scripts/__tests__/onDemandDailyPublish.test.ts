@@ -30,7 +30,8 @@ describe('the daily deploy publishes on-demand zones to beta (CIV-4640)', () => 
 
   it('is judged by its own outcome in the daily deploy failure reporter', () => {
     expect(step).toContain('id: ondemand');
-    expect(wf).toContain('ONDEMAND_OUTCOME: ${{ steps.ondemand.outcome }}');
+    expect(wf).toContain('ONDEMAND_OUTCOME: ${{ needs.deploy.outputs.ondemand }}');
+    expect(wf).toContain('      ondemand: ${{ steps.ondemand.outcome }}\n');
     const reporter = wf.slice(wf.indexOf('- name: Report a failed daily deploy'));
     expect(reporter).toContain('[ "$ONDEMAND_OUTCOME" = "failure" ]');
     expect(reporter).toContain('[ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]');

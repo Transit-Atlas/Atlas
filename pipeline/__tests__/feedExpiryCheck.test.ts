@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { addDaysYmd, checkCandidate, expiringFeedCandidates, feedIsNewer, refusalSettingsKey, type ExpiryCheckAgency } from '../feedExpiryCheck.js';
-import { feedSetSha256 } from '../feedPeek.js';
+import { feedSetSha256, zipContentKey } from '../feedPeek.js';
 import { stampFeedMeta } from '../refreshMeta.js';
 
 async function zipOf(files: Record<string, string>): Promise<Buffer> {
@@ -169,6 +169,74 @@ describe('checkCandidate (CIV-1223)', () => {
     const ending = agency({ slug: 'gated', lastPeekedExpiry: '20261105' });
     const picked = expiringFeedCandidates([ending], { todayYmd: today, days: 7, pending: [refusedAs(ending, 'abc')] });
     expect(picked[0].refusedFeedSha256).toBe('abc');
+  });
+});
+
+// CIV-8109: no real end date is later than a placeholder, so these agencies' new timetables waited for the weekly refresh.
+describe('a timetable that ended after a placeholder end date (CIV-8109)', () => {
+  const day = '20270102';
+  const at = new Date('2027-01-02T14:05:00Z');
+  const info = (end: string) => `feed_publisher_name,feed_publisher_url,feed_lang,feed_end_date,feed_version\nx,https://x.example,en,${end},1\n`;
+  const trips = 'route_id,service_id,trip_id\nr1,wk,t1\n';
+  /** A zip whose calendar runs to `end`, with feed_info's own end when given; `time` changes its timetable. */
+  const zip = (end: string, infoEnd?: string, time = '08:00:00') => zipOf({
+    'stop_times.txt': stopTimes.replaceAll('08:00:00', time), 'trips.txt': trips, 'calendar.txt': calendar(end), ...(infoEnd ? { 'feed_info.txt': info(infoEnd) } : {}),
+  });
+  const check = async (a: ExpiryCheckAgency, served: Buffer) => {
+    const [c] = expiringFeedCandidates([a], { todayYmd: day, days: 7 });
+    return checkCandidate(c, async () => served, at);
+  };
+  /** The three agencies' recorded dates on January 1, 2027, each with the contents of the zip it last served. */
+  const ended = (lastZip: Buffer) => [
+    agency({ slug: 'mountain-line', lastFeedExpiry: '20261231', lastPeekedExpiry: '20301231', lastFeedVersion: '1', lastFeedContentKey: zipContentKey(lastZip) }),
+    agency({ slug: 'carson-circuit', lastFeedExpiry: '20261126', lastPeekedExpiry: '20320103', lastFeedVersion: '1', lastFeedContentKey: zipContentKey(lastZip) }),
+  ];
+
+  it('names them when a changed zip has a real later end, or the same placeholder', async () => {
+    const last = await zip('20301231', '20261231');
+    for (const a of ended(last)) {
+      const real = await check(a, await zip('20270630'));
+      expect([a.slug, real.newer, real.feeds[0].changedTo]).toEqual([a.slug, true, '20270630']);
+      expect((await check(a, await zip('20301231', '20270630', '09:00:00'))).feeds[0].changedTo).toBe('20270630');
+      expect((await check(a, await zip('20301231', undefined, '09:00:00'))).newer).toBe(true);
+    }
+  });
+
+  it('never names an unchanged zip, whatever its end date, nor a re-zip of the same files', async () => {
+    const files = { 'stop_times.txt': stopTimes, 'trips.txt': trips, 'calendar.txt': calendar('20301231') };
+    const last = await zipOf(files);
+    const rezipped = await new JSZip().file('calendar.txt', files['calendar.txt']).file('trips.txt', trips).file('stop_times.txt', stopTimes).generateAsync({ type: 'nodebuffer', compression: 'STORE' });
+    expect(rezipped.equals(last)).toBe(false);
+    for (const a of ended(last)) {
+      expect((await check(a, last)).newer).toBe(false);
+      expect((await check(a, rezipped)).newer).toBe(false);
+    }
+  });
+
+  it('does not name a changed zip that ends no later than the shown timetable, or has ended', async () => {
+    const [a] = ended(await zip('20301231', '20261231'));
+    expect((await check(a, await zip('20261231'))).newer).toBe(false);
+    expect((await check(a, await zip('20270101'))).newer).toBe(false);
+  });
+
+  it('names an agency with no recorded contents by its version, and not again once the release gate refused that zip (Simi Valley)', async () => {
+    const simi = agency({ slug: 'simi-valley', lastFeedExpiry: '20250601', lastPeekedExpiry: '20301231', lastFeedVersion: '1' });
+    expect((await check(simi, await zip('20301231'))).newer).toBe(true); // no version in the zip, so it isn't the last one
+    expect((await check(simi, await zip('20301231', '20230601'))).newer).toBe(false); // the same version and end
+    const refused = await zip('20301231');
+    const held = refusedAs(simi, feedSetSha256([refused]));
+    expect((await check(held, refused)).newer).toBe(false);
+    // Served again with other bytes each day: still the refused zip's end date, so no refresh a day.
+    expect((await check(held, await zip('20301231', undefined, '09:00:00'))).newer).toBe(false);
+    expect((await check(held, await zip('20270630'))).newer).toBe(true);
+  });
+
+  it('leaves an agency alone whose recorded end is not a placeholder, or whose shown timetable runs on', async () => {
+    const changed = await zip('20270201');
+    const snowmass = agency({ slug: 'snowmass', lastFeedExpiry: '20261231', lastPeekedExpiry: '20270411', lastFeedContentKey: 'other' });
+    expect((await check(snowmass, changed)).newer).toBe(false);
+    const rolling = agency({ slug: 'rolling', lastFeedExpiry: '20281204', lastPeekedExpiry: '20991231', lastFeedContentKey: 'other', nextServiceDatesFeedUrls: ['https://rolling.example/next.zip'] });
+    expect((await check(rolling, changed)).newer).toBe(false);
   });
 });
 
