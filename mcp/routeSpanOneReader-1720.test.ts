@@ -18,7 +18,9 @@ describe('one reader for a route\'s first and last trips (#1720)', () => {
   });
   it('routes_near and route_frequency\'s same-name routes pass routeServiceSpan in', () => {
     const tools = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8') + readFileSync(join(import.meta.dirname, 'nearTools.ts'), 'utf8');
-    expect(tools).toMatch(/data\.routesNear\([^;]*routeServiceSpan\(a\.slug, w, 'Weekday'\)\)/);
+    // CIV-7339: one call now serves every kind of question, so the hours and the list must be read for the same day, Weekday when none is asked.
+    expect(tools).toMatch(/const day = [^;]*\?\? 'Weekday'/);
+    expect(tools).toMatch(/data\.routesNear\([^;]*w => routeServiceSpan\(a\.slug, w, day\), day, /);
     expect(tools).toMatch(/data\.sameNameRoutes\(a, dayType, r, o => routeServiceSpan\(a\.slug, o, dayType\)\)/);
   });
 });
