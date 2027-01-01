@@ -44,6 +44,11 @@ on:
         description: 'Only for a second release in one day: the Linear item (CIV-123) saying the live map shows service that does not run.'
         required: false
         type: string
+      studio_files:
+        description: "Also build every Studio city's schedule-change and buses-needed files, to see the log; they are kept nowhere. no-write runs only."
+        required: false
+        type: boolean
+        default: false
       fail_downloads:
         description: 'Space-separated agency slugs whose download fails, to rehearse it. no-write runs only.'
         required: false
@@ -878,6 +883,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
+      # CIV-7510: the same build for every city on a no-write run that asks for it, with the read-only keys. Its log says which weeks each
+      # city compares; the files stay on the runner, as a run's artifacts can be read by anyone and these files are private.
+      - name: Build Atlas Studio's files without storing them (no-write)
+        if: ${{ env.MODE == 'no-write' && inputs.studio_files }}
+        timeout-minutes: 50
+        run: npx tsx scripts/studio/studio-builds.ts --follow-map --out "$RUNNER_TEMP/studio-trial"
+        env:
+          STUDIO_BUILDS_CONCURRENCY: '2'
+          NODE_OPTIONS: --max-old-space-size=8192
+          ATLAS_PUBLISH_FLAGS: none
+          ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+          ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+          ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+          ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+
       # CIV-4139: what a no-write run would have published, for review before merge.
       - name: Summarize the no-write run
         if: ${{ always() && env.MODE == 'no-write' }}
@@ -913,15 +938,17 @@ jobs:
         if: ${{ !cancelled() && env.MODE == 'write' && steps.publish.outcome == 'success' && vars.STUDIO_FILES_EACH_UPDATE == '1' }}
         continue-on-error: true
         timeout-minutes: 50
-        # A folder of its own: tmp/studio holds the files the MCP step above read, and those must not be sent again.
+        # An update of some agencies rebuilds only the cities among them. A folder of its own: tmp/studio holds the files the MCP step above read, and those must not be sent again.
         run: |
           built=0
-          timeout -k 30s 40m nice -n 10 npx tsx scripts/studio/studio-builds.ts --out tmp/studio-update || built=$?
+          timeout -k 30s 40m nice -n 10 npx tsx scripts/studio/studio-builds.ts --follow-map --out tmp/studio-update ${AGENCIES_INPUT:+--only "$AGENCIES_INPUT"} || built=$?
           npx tsx scripts/studio/studio-files-upload.ts --from tmp/studio-update
           exit "$built"
         env:
           # As in rebuild-release.yml: two cities at a time (CIV-7191), and routes read as the publish job reads them (#1874).
           STUDIO_BUILDS_CONCURRENCY: '2'
+          NODE_OPTIONS: --max-old-space-size=8192
+          AGENCIES_INPUT: ${{ inputs.agencies }}
           ATLAS_PUBLISH_FLAGS: none
           ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
           ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}

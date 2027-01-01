@@ -4,10 +4,14 @@
  * the files Studio's pages and the Studio MCP read (tmp/studio/<slug>-vehicles.json, tmp/studio/<slug>-before-after.json).
  * Runs in the cloud rebuild before the MCP files are built, so a release carries them without a run on a laptop.
  *
- *   npx tsx scripts/studio/studio-builds.ts [--dry-run] [--out tmp/studio] [--feeds <dir>] [--only ttc,mbta]
+ *   npx tsx scripts/studio/studio-builds.ts [--dry-run] [--out tmp/studio] [--feeds <dir>] [--only ttc,mbta] [--follow-map]
  *
  * An agency marked dryRunOnly is built only with --dry-run (the rebuild's dry run), so its files are reported but never
  * published until Ryan OKs its values.
+ *
+ * --follow-map (CIV-7510): the two weeks compared are picked from the city's saved timetables (comparison-pair.ts), not read from
+ * the config's fixed before and after, and a city whose map file has no ordinary week yet keeps its last comparison. The weekly map
+ * update passes it, and the full rebuild once STUDIO_FILES_EACH_UPDATE is 1.
  *
  * Each feed is fetched once: an archived zip from the archive bucket (gtfs/archive/<slug>/<name>.zip, read only) or a
  * MobilityDatabase dataset (public). The builds themselves are scripts/studio/vehicles-needed.ts and scripts/audit/compare-feed-dates.ts,
@@ -23,6 +27,7 @@ import { studioVehiclesFileName } from '../../shared/studioVehicles';
 import { STUDIO_VEHICLES_PASS_DIR } from '../../pipeline/studioVehiclesFile';
 import { HEAVY_SHARD_SLUGS } from '../../pipeline/reprocessShards';
 import { arg } from '../lib/cliArg';
+import type { PairFile } from './comparison-pair';
 
 type FeedSource = { archive: string } | { mdb: string };
 /** No date: the side reads the week the pipeline picks for that feed, as the map does (an after side on the map's feed). */
@@ -49,7 +54,8 @@ const agencyConfigOf = (slug: string) => (existsSync(`config/agencies/${slug}.js
 const args = process.argv.slice(2);
 const out = resolve(arg('--out') ?? 'tmp/studio');
 const feedsDir = resolve(arg('--feeds') ?? join(process.env.RUNNER_TEMP ?? 'tmp', 'studio-feeds'));
-const only = arg('--only')?.split(',').filter(Boolean);
+const only = arg('--only')?.split(/[\s,]+/).filter(Boolean);
+const followMap = args.includes('--follow-map');
 const dryRun = args.includes('--dry-run');
 
 /**
@@ -85,9 +91,10 @@ async function fetchFeed(slug: string, feed: FeedSource): Promise<string> {
   return file;
 }
 
-function run(script: string, scriptArgs: string[]): Promise<void> {
+/** `told`: its own lines are shown too. */
+function run(script: string, scriptArgs: string[], told = false): Promise<void> {
   return new Promise((done, fail) => {
-    const child = spawn('npx', ['tsx', script, ...scriptArgs], { stdio: ['ignore', 'ignore', 'inherit'] });
+    const child = spawn('npx', ['tsx', script, ...scriptArgs], { stdio: ['ignore', told ? 'inherit' : 'ignore', 'inherit'] });
     child.on('error', fail);
     child.on('close', status => (status === 0 ? done() : fail(new Error(`${script} exited ${status}`))));
   });
@@ -100,6 +107,15 @@ function run(script: string, scriptArgs: string[]): Promise<void> {
 export function buildLanes(slugs: readonly string[], concurrency: number): string[][] {
   if (concurrency < 2) return [[...slugs]];
   return [slugs.filter(s => HEAVY_SHARD_SLUGS.includes(s)), slugs.filter(s => !HEAVY_SHARD_SLUGS.includes(s))].filter(l => l.length);
+}
+
+/** CIV-7510: the two weeks picked for a city, or null when its last comparison stays. */
+async function pickedSides(slug: string): Promise<{ before: Side; after: Side; extra: string[] } | null> {
+  const file = join(feedsDir, slug, 'pair.json');
+  await run('scripts/studio/comparison-pair.ts', ['--slug', slug, '--feeds', feedsDir, '--out', file], true);
+  const { pair } = JSON.parse(readFileSync(file, 'utf8')) as PairFile;
+  const side = (s: { file: string; date: string }): Side => ({ feed: { archive: s.file }, date: s.date });
+  return pair && { before: side(pair.before), after: side(pair.after), extra: ['--earlier-season', pair.earlierSeason ? 'yes' : 'no'] };
 }
 
 async function build(slug: string, b: AgencyBuild): Promise<boolean> {
@@ -115,9 +131,12 @@ async function build(slug: string, b: AgencyBuild): Promise<boolean> {
       await run('scripts/studio/vehicles-needed.ts', [vehicles, '--slug', slug, ...(source.anchor ? ['--anchor', source.anchor] : []), '--json', join(out, studioVehiclesFileName(slug))]);
       console.log(`studio-builds: ${slug} buses needed from ${feedName(source.feed)}${source.current ? ' (the map\'s current feed)' : ' (pinned)'}`);
     }
-    const before = await fetchFeed(slug, b.before.feed);
-    const after = await fetchFeed(slug, b.after.feed);
-    await run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, b.before), '--after', sideArg(after, b.after), '--json', join(out, `${slug}-before-after.json`)]);
+    const sides = followMap ? await pickedSides(slug) : { before: b.before, after: b.after, extra: [] };
+    if (sides) {
+      const before = await fetchFeed(slug, sides.before.feed);
+      const after = await fetchFeed(slug, sides.after.feed);
+      await run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, sides.before), '--after', sideArg(after, sides.after), '--json', join(out, `${slug}-before-after.json`), ...sides.extra]);
+    }
     console.log(`studio-builds: ${slug} done`);
     return true;
   } catch (e) {
