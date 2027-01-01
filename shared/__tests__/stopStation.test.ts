@@ -206,14 +206,17 @@ describe('two stations with one name (CIV-7849)', () => {
     expect(from(named('4th Ave W SB Station', { 2788: [47.90997, -122.23946], 3042: [47.8818, -122.23918] }), '2788')).toEqual(['2788']);
   });
 
-  it('keeps a real station whole: 34 St-Penn, North Station, and Oceanside, whose ends are 642 m apart with a stop between', () => {
+  it('keeps a real station whole: 34 St-Penn, North Station, Orillia, and Oceanside, whose ends are 642 m apart with a stop between', () => {
     const penn = named('34 St-Penn Station', { 128: [40.75037, -73.99106], A28: [40.75229, -73.99339] });
     expect(from(penn, '128')).toEqual(['128', 'A28']);
     const north = named('North Station', { 9070027: [42.36546, -71.05824], 'place-north': [42.36558, -71.06129], 'BNT-0000': [42.36642, -71.06233] }, { 'BNT-0000': 'place-north' });
     for (const s of north) expect(from(north, s.stopId), s.stopId).toEqual(['9070027', 'BNT-0000', 'place-north']);
     const oceanside = named('Oceanside Transit Center', { 27000: [33.19088, -117.37835], 28100: [33.18856, -117.37649], octc: [33.19367, -117.37971] });
     for (const s of oceanside) expect(from(oceanside, s.stopId), s.stopId).toEqual(['27000', '28100', 'octc']);
-    // Without the stop between them, its ends are too far apart.
+    // Route 8's bay is drawn at the hospital, 549 m from the nearest other one, though its buses leave from the terminal (CIV-8140).
+    const orillia = named('Downtown Terminal', { NRT: [44.60854, -79.4198], LRT: [44.60838, -79.41984], SRT: [44.60851, -79.41997], GRT: [44.608, -79.4204], WROBR: [44.60811, -79.42009], WRCR: [44.6054, -79.4263] });
+    for (const s of orillia) expect(from(orillia, s.stopId), s.stopId).toEqual(['GRT', 'LRT', 'NRT', 'SRT', 'WRCR', 'WROBR']);
+    // Without the stop between them, Oceanside's ends are too far apart.
     expect(from(oceanside.filter(s => s.stopId !== '27000'), 'octc')).toEqual(['octc']);
   });
 
