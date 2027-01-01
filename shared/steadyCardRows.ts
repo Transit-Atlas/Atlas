@@ -72,6 +72,19 @@ type Feature = { geometry?: { type?: string } | null; properties?: Record<string
  */
 export const CARD_MARKS_VERSION = 1;
 
+/** The marks a release build saves on a line. */
+export const CARD_MARKS = ['steadyRowHeadwayByPeriod', 'partPeriodLineByPeriod'] as const;
+
+/**
+ * CIV-8093: a line's properties without what the release build saves on it. The marks are worked out from the rest of the file, so they
+ * say nothing about whether its timetable changed: the release check read every agency as changed the day they were first saved.
+ */
+export function lineWithoutMarks(properties: Record<string, unknown>): Record<string, unknown> {
+  const rest = { ...properties };
+  for (const field of [...CARD_MARKS, 'cardMarksVersion']) delete rest[field];
+  return rest;
+}
+
 /** Drops the note that a file's marks were saved, so this code works them out itself: for the build, and audits of the code. */
 export function forgetSavedMarks(features: readonly Feature[]): void {
   for (const f of features) if (f.properties) delete f.properties.cardMarksVersion;

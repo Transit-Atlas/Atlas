@@ -297,21 +297,21 @@ export function nameShape(key: string): string {
 }
 
 export interface NameOf extends HourOf { name: string; status: string }
-/** The main bucket's reads by kind of name, most first: the total, how many different files, the failed ones, and each hour. */
+/** The main bucket's reads by kind of name, most first: the total, how many different files, the failed ones, and each hour; the failed ones' hours too (CIV-7818), to match with the jobs that ran then. */
 export function readNameLines(rows: readonly NameOf[], most = 30): string[] {
-  const shapes = new Map<string, { total: number; failed: number; names: Set<string>; hours: number[] }>();
+  const shapes = new Map<string, { total: number; failed: number; names: Set<string>; hours: number[]; failedHours: number[] }>();
   for (const r of rows) {
     if (opClass(r.action) !== 'B') continue;
     const shape = `${nameShape(r.name)} (${r.action})`;
-    const s = shapes.get(shape) ?? { total: 0, failed: 0, names: new Set<string>(), hours: Array<number>(24).fill(0) };
+    const s = shapes.get(shape) ?? { total: 0, failed: 0, names: new Set<string>(), hours: Array<number>(24).fill(0), failedHours: Array<number>(24).fill(0) };
     shapes.set(shape, s);
     s.total += r.requests; s.hours[Number(r.hour)] += r.requests; s.names.add(r.name);
-    if (r.status !== 'success') s.failed += r.requests;
+    if (r.status !== 'success') { s.failed += r.requests; s.failedHours[Number(r.hour)] += r.requests; }
   }
   const top = [...shapes].sort((a, b) => b[1].total - a[1].total);
   return [
-    ...top.slice(0, most).map(([name, s]) => `  ${name}: ${fmt(s.total)} reads of ${fmt(s.names.size)} files${s.failed ? `, ${fmt(s.failed)} failed` : ''}; by hour, 00 to 23: ${s.hours.join(' ')}`),
-    `  ${top.length} kinds of name in all, ${fmt([...shapes.values()].reduce((n, s) => n + s.total, 0))} reads`,
+    ...top.slice(0, most).map(([name, s]) => `  ${name}: ${fmt(s.total)} reads of ${fmt(s.names.size)} files${s.failed ? `, ${fmt(s.failed)} failed` : ''}; by hour, 00 to 23: ${s.hours.join(' ')}${s.failed ? `; the failed: ${s.failedHours.join(' ')}` : ''}`),
+    `  ${top.length} kinds of name in all, ${fmt(top.reduce((n, [, s]) => n + s.total, 0))} reads, ${fmt(top.reduce((n, [, s]) => n + s.failed, 0))} failed`,
   ];
 }
 

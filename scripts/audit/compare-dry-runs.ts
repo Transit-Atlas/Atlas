@@ -472,8 +472,8 @@ export function compareAgencySides(slug: string, base: Side, change: Side, overl
       out.overlayFailed = true;
     }
   }
-  // Last, since it changes the base's rows.
-  if (marksBase != null) out.overstated = overstatedMarks(slug, b.features ?? []);
+  // CIV-8091: on the file read again. Rows the comparisons above have been through gave 15 numbers as lost with nothing changed.
+  if (marksBase != null) out.overstated = overstatedMarks(slug, readAgency(base.agencies.get(slug)!).fc.features ?? []);
   return out;
 }
 
