@@ -6,7 +6,7 @@ import type { Agency } from '../../../../App';
 import { useMapContext } from '../useMapContext';
 
 const agencies = [{ slug: 'ttc', name: 'TTC', region: 'Ontario' }] as Agency[];
-const line = (routeId: string, layer = 'routes-layer') => ({ layer: { id: layer, paint: { 'line-opacity': 1 } }, properties: { agencySlug: 'ttc', routeId, routeShortName: routeId } });
+const line = (routeId: string, layer = 'routes-layer') => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, layer: { id: layer, paint: { 'line-opacity': 1 } }, properties: { agencySlug: 'ttc', routeId, routeShortName: routeId } });
 const setup = (countsSearch: boolean, showMapContext = false) => {
   const on: Record<string, () => void> = {}, drawn = { now: [line('504'), line('501'), line('40')] };
   const map = {
