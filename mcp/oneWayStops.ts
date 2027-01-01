@@ -63,7 +63,7 @@ export function withAgencyRoutes(base: TripRead, more: TripRead, slugs: Readonly
   const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
   const fromAll = [...new Set([...base.fromAll, ...more.fromAll])], toAll = [...new Set([...base.toAll, ...more.toAll])];
   return {
-    ...base, byRoute, routeIdsOf,
+    ...base, byRoute, routeIdsOf, readOn: base.readOn ?? more.readOn,
     fromAll, toAll,
     from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows,
     fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),

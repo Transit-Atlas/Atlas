@@ -1,8 +1,8 @@
 /**
- * CIV-8092: the days an agency's trip record leaves out, because the service it ran is in no timetable it published. One day that
- * doesn't match stops the agency's whole window (live-gtfs-for-window.ts), so without this its good days wait too.
+ * CIV-8092: the days an agency's trip record leaves out, because the service it ran is in no timetable it published.
  *
- * A day is listed only once its timetable has been looked for and not found. Any other day that doesn't match still fails, and a
+ * A day is listed only once its timetable has been looked for and not found. Any other day that doesn't match isn't saved either, but
+ * fails the run and opens a private note until its timetable is found or it is listed here (CIV-8098). A
  * listed day that does match (the agency published it late) is saved as usual.
  */
 import type { WindowDayMatch } from './live-gtfs-for-window';

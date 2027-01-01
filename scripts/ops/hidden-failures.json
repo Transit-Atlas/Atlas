@@ -28,7 +28,8 @@
     "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
     "List held agencies ending soon or held over 14 days": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
     "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
-    "Compare listed direction names with the buses' signs": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
+    "Compare listed direction names with the buses' signs": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
+    "Compare the files agencies' pages link with ours": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
   },
   "data-landed-check.yml": {
     "Read the live data pointer through the R2 API": { "hides": 1, "why": "The check that follows says when it could not read the pointer." }

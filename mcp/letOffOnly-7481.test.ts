@@ -128,5 +128,21 @@ describe('a stop where buses only let people off', () => {
     const a = await ask('trip_time', { from_stop: 'Main Platform' });
     expect(a.answer).toMatch(/only to let people off/);
   });
+  describe('another stop with the same words, where people can board', () => {
+    // Every trip starts at the garage, where people can board; nobody can at the platform.
+    const two = (platform: string) => use([0, 0, 1, 0, 2, 0, 3, 0], [], { features: [line('20'), line('943'), stop('DROP', platform, -79.3), stop('BAY', 'Bus Bay', -79.25), stop('GARAGE', 'Rd Avon Garage', -79.35)] });
+    it('never answers for the stop named with the other one\'s trips (SEPTA D2 at Avon Rd)', async () => {
+      two('Avon Rd');
+      for (const tool of ['trip_time', 'combined_frequency']) for (const routes of [undefined, ['20']]) {
+        const a = await ask(tool, { from_stop: 'Avon Rd', ...(routes ? { routes } : {}) });
+        expect(a.routes, tool).toEqual([]);
+        expect(a.answer, tool).toMatch(/stop at Avon Rd only to let people off/);
+      }
+    });
+    it('still finds the trips where the name asked is no stop\'s own', async () => {
+      two('Avon Rd Platform');
+      for (const from_stop of ['Avon Rd', 'Garage Avon Rd']) expect((await ask('trip_time', { from_stop })).routes.map(r => r.trips), from_stop).toEqual([2, 2]);
+    });
+  });
   it('uses the route\'s own word for its vehicles', () => expect(MCP_ANSWER_NOTES.letOffOnly(['Line 1'], 'trains', ['Union'], 'Sunday')).toMatch(/^On Sundays, trains on Line 1 stop at Union only/));
 });
