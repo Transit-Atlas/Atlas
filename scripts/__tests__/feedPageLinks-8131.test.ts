@@ -1,7 +1,7 @@
 // CIV-8131: an agency's page that links a different timetable file is flagged once; a site that refuses us is never read.
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { issueBody, listedLinks, listNow } from '../audit/check-feed-page-links';
+import { feedPageLinksBody, listedLinks, listNow } from '../audit/check-feed-page-links';
 import { checkPage, makeReader, timetableLinks, type Watched } from '../audit/feed-page-links/check';
 import { CHECK_NAME, robotsRefusal } from '../audit/feed-page-links/robots';
 import { ALARM_MARKER, oneIssueAction } from '../ops/oneIssue';
@@ -115,7 +115,7 @@ describe('the one issue', () => {
   const link = { slug: 'example', page: PAGE, link: NEWER, ours: OURS, why: 'runs later' };
   const found = { links: [link], unread: [], notes: [] }, none = { links: [], unread: [], notes: [] };
   it('the same link isn\'t flagged twice, and the issue closes once it is gone', () => {
-    const listed = listNow([found], []), body = issueBody([link], listed, [], 'run');
+    const listed = listNow([found], []), body = feedPageLinksBody([link], listed, [], 'run');
     expect(listedLinks(body)).toEqual(listed);
     expect(body).toMatch(ALARM_MARKER);
     expect(oneIssueAction(listed, null)).toBe('open');
@@ -125,7 +125,7 @@ describe('the one issue', () => {
   it('a day we can\'t read the site keeps the line, and a refusal alone opens nothing', () => {
     const unread = { links: [], unread: [{ slug: 'example', url: PAGE, why: 'HTTP 503' }], notes: [] };
     expect(listNow([unread], [`example ${NEWER}`])).toEqual([`example ${NEWER}`]);
-    expect(issueBody([], [`example ${NEWER}`], unread.unread, 'run')).toMatch(/listed earlier; not read today/);
+    expect(feedPageLinksBody([], [`example ${NEWER}`], unread.unread, 'run')).toMatch(/listed earlier; not read today/);
     expect(oneIssueAction(listNow([unread], []), null)).toBe('none');
   });
 });

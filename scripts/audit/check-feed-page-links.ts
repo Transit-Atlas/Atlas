@@ -34,7 +34,7 @@ export function listNow(results: readonly PageResult[], before: readonly string[
   return [...new Set([...now, ...before.filter(b => unread.has(b.split(' ')[0]))])].sort();
 }
 
-export function issueBody(links: readonly NewLink[], listed: readonly string[], unread: readonly Unread[], runUrl: string): string {
+export function feedPageLinksBody(links: readonly NewLink[], listed: readonly string[], unread: readonly Unread[], runUrl: string): string {
   const byId = new Map(links.map(l => [idOf(l), l]));
   return [
     'Each line is an agency whose own page links a timetable file that Atlas does not read. Nothing has been switched.',
@@ -68,11 +68,11 @@ async function main(): Promise<void> {
   for (const l of links) console.log(`DIFFERENT FILE ${l.slug}: ${l.link} ${l.why}`);
   console.log(`${FEED_PAGES.length} agencies: ${links.length} different files, ${unread.length} links or pages not checked. No page found: ${NO_PAGE_FOUND.join(', ')}.`);
   const runUrl = process.env.RUN_URL ?? 'not given';
-  if (args.includes('--dry-run')) { console.log(`\n${issueBody(links, listNow(results, []), unread, runUrl)}`); return; }
+  if (args.includes('--dry-run')) { console.log(`\n${feedPageLinksBody(links, listNow(results, []), unread, runUrl)}`); return; }
   const open = await findOpenIssueByTitle(TITLE), before = open ? listedLinks(open.body) : null, listed = listNow(results, before ?? []);
   const added = listed.filter(l => !before?.includes(l));
   await applyIssueAction(oneIssueAction(listed, before), {
-    title: TITLE, open, body: issueBody(links, listed, unread, runUrl),
+    title: TITLE, open, body: feedPageLinksBody(links, listed, unread, runUrl),
     updateNote: added.length ? `New: ${added.join('; ')}. Run: ${runUrl}` : `Fewer links are listed now. Run: ${runUrl}`,
     closeNote: `No agency's page links a different file any more, or each was settled: ${runUrl}`,
   });
