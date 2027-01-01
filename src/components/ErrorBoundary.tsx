@@ -3,7 +3,8 @@ import React from 'react';
 import { ANALYZE_DEV_HINT } from '../lib/liveReportData';
 import { RETRY_LABEL, VIEW_ERROR_TEXT } from '../../shared/noticeCopy';
 import { reportError } from '../lib/errorReports';
-import { reloadIfCodeMissing } from '../utils/appUpdate';
+import { isCodeMissing, reloadIfCodeMissing } from '../utils/appUpdate';
+import { keepMapLink } from '../utils/mapLinkAfterReload';
 
 interface Props {
   children: React.ReactNode;
@@ -12,19 +13,23 @@ interface Props {
   onRetry?: () => void;
   /** When this changes, an error on screen clears: the visitor has gone somewhere else. */
   clearOn?: string;
+  /** Loads the address again; tests pass their own. */
+  reload?: () => void;
 }
 
 interface State {
   hasError: boolean;
+  /** The error is a code file that didn't load. React keeps that failure, so only loading the page again can help (CIV-7210). */
+  codeMissing: boolean;
   /** Bumped on Retry so children remount instead of reusing broken state. */
   resetKey: number;
 }
 
 export default class ErrorBoundary extends React.Component<Props, State> {
-  state: State = { hasError: false, resetKey: 0 };
+  state: State = { hasError: false, codeMissing: false, resetKey: 0 };
 
-  static getDerivedStateFromError(): Partial<State> {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): Partial<State> {
+    return { hasError: true, codeMissing: isCodeMissing(error) };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
@@ -43,6 +48,11 @@ export default class ErrorBoundary extends React.Component<Props, State> {
 
   private handleRetry = () => {
     if (this.props.onRetry) { this.props.onRetry(); return; }
+    if (this.state.codeMissing) {
+      keepMapLink();
+      (this.props.reload ?? (() => window.location.reload()))();
+      return;
+    }
     this.setState(s => ({ hasError: false, resetKey: s.resetKey + 1 }));
   };
 

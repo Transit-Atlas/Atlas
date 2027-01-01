@@ -10,9 +10,10 @@ import { pairChanges, routePairKey } from './scheduleChangePairing';
 import type { DayType } from './dayTypes';
 import type { PeriodEdge } from './periodEdge';
 import { compareRouteNumber } from './sortCompare';
+import { countedOnDifferentDays, weekdaysNotCompared, type CountedOn } from './comparedWeekday';
 
 /** One route on the compared day, on one side. Minutes after midnight for first/last (past 1440 runs into the night). */
-export interface StudioRouteDay {
+export interface StudioRouteDay extends CountedOn {
   /** The map's route figure per period, in minutes; null or missing where the route has none. */
   headway: Partial<Record<PeriodKey, number | null>>;
   trips: number;
@@ -63,6 +64,8 @@ export interface StudioBeforeAfterFile {
   /** Changed, added and removed routes, in route order. */
   changes: StudioRouteChange[];
   unchanged: string[];
+  /** CIV-6866: of the unchanged routes, those whose weekdays differ between the two weeks. For the MCP: the page shows nothing for them. Missing in older files. */
+  otherWeekdays?: Array<Omit<StudioRouteChange, 'size'>>;
   /**
    * Every route's drawn lines on the compared day, by side and route name (CIV-1731's map), changed or not. Missing in
    * files built before CIV-1731; a route that doesn't run on a side has no entry there.
@@ -88,7 +91,7 @@ export const studioBeforeAfterDevUrl = (slug: string) => `/dev-studio/${slug}-be
 
 // ---- Building the file from a comparison ----
 
-interface InputDay { headway: Partial<Record<PeriodKey, number | null>>; trips: number; first: number | null; last: number | null; runMinutes: Record<string, number>; edge?: Partial<Record<PeriodKey, PeriodEdge>>; stops?: [number, number]; ends?: [string, string]; byHour?: Record<string, number>; longest?: Partial<Record<PeriodKey, number>> }
+interface InputDay extends CountedOn { headway: Partial<Record<PeriodKey, number | null>>; trips: number; first: number | null; last: number | null; runMinutes: Record<string, number>; edge?: Partial<Record<PeriodKey, PeriodEdge>>; stops?: [number, number]; ends?: [string, string]; byHour?: Record<string, number>; longest?: Partial<Record<PeriodKey, number>> }
 interface InputRoute { route: string; longName: string | null; days: Partial<Record<DayType, InputDay>> }
 /** The parts of pipeline/feedCompare.ts's FeedComparison this file reads. */
 export interface StudioComparisonInput {
@@ -102,6 +105,7 @@ export interface StudioComparisonInput {
   removed: InputRoute[];
   changed: Array<{ route: string; longName: string | null; days: Partial<Record<DayType, { before: InputDay | null; after: InputDay | null }>> }>;
   unchanged: string[];
+  otherWeekdays?: StudioComparisonInput['changed'];
 }
 /** The parts of pipeline/feedCompare.ts's FeedSide the lines come from. */
 export interface StudioSideInput { routes: Record<string, { days: Partial<Record<DayType, { lines?: StudioRouteLine[] }>> }> }
@@ -117,6 +121,8 @@ const slim = (d: InputDay | null | undefined): StudioRouteDay | null => d ? {
   ...(d.ends ? { ends: d.ends } : {}),
   ...(d.byHour && Object.keys(d.byHour).length ? { byHour: d.byHour } : {}),
   ...(d.longest && Object.keys(d.longest).length ? { longest: d.longest } : {}),
+  ...(d.countedOn ? { countedOn: d.countedOn } : {}),
+  ...(d.runsOn ? { runsOn: d.runsOn } : {}),
 } : null;
 
 const movedBy = (a: number | null | undefined, b: number | null | undefined, step: number) =>
@@ -188,6 +194,9 @@ export function studioBeforeAfterFile(cmp: StudioComparisonInput, sides?: { befo
   // A route renamed only in case, spacing or punctuation is one changed route, not one removed and one added (CIV-1864, #1631).
   const paired = pairChanges<StudioRouteDay, StudioRouteChange>(changes).map(c => (c.before && c.after ? { ...c, size: changeSize(c.before, c.after) } : c));
   paired.sort(byRoute);
+  // A route renamed between two weeks with no weekday in common: one route, and not compared (CIV-6866).
+  const apart = paired.filter(c => countedOnDifferentDays(c.before, c.after));
+  const otherWeekdays = [...apart.map(({ route, name, before, after }) => ({ route, name, before, after })), ...(day === 'Weekday' ? (cmp.otherWeekdays ?? []).map(c => ({ route: c.route, name: c.longName, before: slim(c.days.Weekday?.before), after: slim(c.days.Weekday?.after) })) : [])];
   const leftOut = (Object.entries(cmp.notRead) as Array<[DayType, string[]]>).map(([d, why]) => ({
     day: d,
     sides: (['before', 'after'] as const).filter(side => why.some(w => w.startsWith(`${side}:`))),
@@ -198,8 +207,9 @@ export function studioBeforeAfterFile(cmp: StudioComparisonInput, sides?: { befo
     after: { file: cmp.after.file, date: cmp.after.date },
     day,
     leftOut,
-    changes: paired,
-    unchanged: cmp.unchanged,
+    changes: paired.filter(c => !apart.includes(c)),
+    unchanged: [...cmp.unchanged, ...apart.map(c => c.route)],
+    ...(otherWeekdays.length ? { otherWeekdays } : {}),
     ...(sides && day ? { lines: { before: sideLines(sides.before, day), after: sideLines(sides.after, day) } } : {}),
   };
 }
@@ -208,13 +218,18 @@ export function studioBeforeAfterFile(cmp: StudioComparisonInput, sides?: { befo
  * Studio's page reads the file through this (CIV-1868): a route written differently in the two schedules ("KING", "King")
  * is one changed route, not one removed and one added, the same pairing the MCP's schedule_changes uses
  * (shared/scheduleChangePairing.ts). The paired route's older lines move under its newer name so the map still draws both.
+ * CIV-6866: a part-week route in one of the two weeks alone was neither added nor removed, so the page leaves it out, lines included.
  */
 export function pairedStudioFile(file: StudioBeforeAfterFile): StudioBeforeAfterFile {
   const addedByKey = new Map(file.changes.filter(c => !c.before && c.after).map(c => [routePairKey(c.route), c.route] as const));
   const renamed = file.changes.filter(c => c.before && !c.after).map(c => [c.route, addedByKey.get(routePairKey(c.route))] as const).filter((p): p is readonly [string, string] => !!p[1] && p[1] !== p[0]);
-  const changes = pairChanges(file.changes).map(c => (c.before && c.after ? { ...c, size: changeSize(c.before, c.after) } : c)).sort(byRoute);
-  if (!file.lines || !renamed.length) return { ...file, changes };
-  const before = { ...file.lines.before };
+  const all = pairChanges(file.changes).map(c => (c.before && c.after ? { ...c, size: changeSize(c.before, c.after) } : c)).sort(byRoute);
+  const changes = all.filter(c => !weekdaysNotCompared(c)), gone = all.filter(c => weekdaysNotCompared(c)).map(c => c.route);
+  // A route not compared (no weekday in common) isn't counted, or said, as one that didn't change.
+  const apart = new Set((file.otherWeekdays ?? []).filter(weekdaysNotCompared).map(c => c.route)), unchanged = apart.size ? file.unchanged.filter(r => !apart.has(r)) : file.unchanged;
+  if (!file.lines || !(renamed.length || gone.length)) return { ...file, changes, unchanged };
+  const before = { ...file.lines.before }, after = { ...file.lines.after };
+  for (const route of gone) { delete before[route]; delete after[route]; }
   for (const [oldName, newName] of renamed) if (before[oldName]) { before[newName] = before[oldName]; delete before[oldName]; }
-  return { ...file, changes, lines: { ...file.lines, before } };
+  return { ...file, changes, unchanged, lines: { before, after } };
 }

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { StudioBeforeAfterFile, StudioRouteChange } from '../../../../shared/studioBeforeAfter';
+import { pairedStudioFile, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../../shared/studioBeforeAfter';
 import { STUDIO_REDESIGN_TEXT } from '../../../../shared/studioWording';
-import { impactGroups } from '../fleetModel';
+import { changeGroups, impactGroups } from '../fleetModel';
 
 /**
  * CIV-3175 (Ryan, 2026-11-28, said twice): "group them into how they were impacted - improved, reduced, etc - then in the
@@ -60,4 +60,26 @@ describe('no per-period lists on Schedules (guard, CIV-3175)', () => {
     expect(src).not.toMatch(/function summaryGroups|function periodRow/);
     expect(src).not.toMatch(/more often|less often/);
   });
+});
+
+describe('part-week routes on the page (CIV-6866)', () => {
+  const side = (trips: number, days: object = {}) => ({ headway: { midday: 30 }, trips, first: 600, last: 900, runMinutes: [40], ...days });
+  const friday = { countedOn: 'Friday', runsOn: ['Friday'] }, line = [[[0, 0], [1, 1]]];
+  const page = pairedStudioFile({
+    slug: 'yrt', before: { file: 'a', date: '20261007' }, after: { file: 'b', date: '20261111' }, day: 'Weekday', leftOut: [], unchanged: ['1', '7'],
+    changes: [
+      { route: '360', name: null, before: side(30, friday), after: null, size: 'frequency' },
+      { route: '361', name: null, before: null, after: side(30, friday), size: 'frequency' },
+      { route: '9', name: null, before: side(40), after: null, size: 'frequency' },
+    ],
+    otherWeekdays: [{ route: '7', name: null, before: side(30, friday), after: side(10, { countedOn: 'Monday', runsOn: ['Monday'] }) }],
+    lines: { before: { 1: line, 7: line, 9: line, 360: line }, after: { 1: line, 7: line, 361: line } },
+  } as unknown as StudioBeforeAfterFile);
+  it('one in a single week is neither removed nor added, in the groups, the list or the map', () => {
+    const groups = impactGroups(page);
+    expect([groups.removed.map(r => r.change.route), groups.added]).toEqual([['9'], []]);
+    expect(changeGroups(page).flatMap(g => g.routes.map(r => r.route))).toEqual(['9']);
+    expect([Object.keys(page.lines!.before), Object.keys(page.lines!.after)]).toEqual([['1', '7', '9'], ['1', '7']]);
+  });
+  it('one with no weekday in common is not counted as unchanged', () => expect(page.unchanged).toEqual(['1']));
 });
