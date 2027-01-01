@@ -222,6 +222,11 @@ describe('two stations with one name (CIV-7849)', () => {
     for (const s of far) expect(from(far, s.stopId), s.stopId).toEqual(['A', 'B', 'P']);
   });
 
+  it("goes on from a platform the agency puts in the station to a stop of its name beside that one", () => {
+    const stops = named('Long Station', { A: [43.6, -79.5], B: [43.61, -79.5], bay: [43.612, -79.5] }, { A: 'P', B: 'P' });
+    expect(from(stops, 'A')).toEqual(['A', 'B', 'bay']);
+  });
+
   it('splits just past the limit, not just inside it', () => {
     const apart = (metres: number) => from(named('Long Station', { A: [43.6, -79.5], B: [43.6 + metres / 111_195, -79.5] }), 'A');
     expect(apart(SAME_NAME_STATION_LINK_M - 5)).toEqual(['A', 'B']);
