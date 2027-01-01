@@ -85,10 +85,25 @@
   "lastFeedStart": "20180831",
   "lastTimetableKey": "292643f52a84d5b7",
   "timetableChangedAt": "20261115",
-  "sameTimeTrips": "repeats",
+  "sameTimeTrips": [
+    "26",
+    "15",
+    "43",
+    "48",
+    "53",
+    "135_53",
+    "33",
+    "60",
+    "50",
+    "31",
+    "1",
+    "138_45",
+    "56",
+    "142"
+  ],
   "exceptionNotes": {
     "sameTimeTrips": {
-      "reason": "The file lists 336 of 721 weekday trips twice at the same minute and stops, each on its own vehicle block. The county's own timetable gives each bus once: Route D eastbound has 8 a day, where the file has 16, two at each time.",
+      "reason": "The file lists most weekday buses two or more times at the same minutes and stops, each on its own vehicle block. The county's own Monday to Saturday sheets (2025) for routes A, B, C, D, F, G, J, K, L, M and P, and the Amazon express, give each bus once. Route E isn't listed here: its sheet has two or three buses leaving together at five times. Nor are the Sunday routes, whose sheets weren't read.",
       "issue": "CIV-6327",
       "date": "2026-12-25"
     },
