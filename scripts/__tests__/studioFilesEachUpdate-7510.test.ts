@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
+import { cityState } from '../studio/studio-files-behind';
 
 /** CIV-7510: a map update has Studio's schedule-change and buses-needed files rebuilt, in a run of its own that nothing waits for. */
 interface Step { name?: string; id?: string; if?: string; uses?: string; run?: string; with?: Record<string, string>; env?: Record<string, string>; 'continue-on-error'?: boolean }
@@ -12,7 +14,7 @@ const read = (file: string) => readFileSync(`.github/workflows/${file}`, 'utf8')
 const jobs = (file: string) => (load(read(file)) as { jobs: Record<string, Job> }).jobs;
 const refresh = jobs('refresh-feeds.yml').refresh.steps;
 const at = (id: string) => refresh.findIndex(s => s.id === id);
-const files = jobs('studio-files-update.yml')['studio-files'];
+const { 'studio-files': files, tell } = jobs('studio-files-update.yml');
 const part = (id: string) => files.steps.find(s => s.id === id)!;
 
 /** A folder with stand-in commands on the path, to run a step's script as GitHub does. */
@@ -86,12 +88,12 @@ describe('the rebuild (studio-files-update.yml)', () => {
     // After the checkout, which would put main's back, and before npm ci, which makes the agency lists from them.
     expect(order.indexOf('records')).toBeGreaterThan(order.indexOf('actions/checkout'));
     expect(order.indexOf('records')).toBeLessThan(order.indexOf('npm ci'));
-    expect(part('build').if).toBe("${{ inputs.run == '' || steps.records.outcome == 'success' }}");
+    expect(part('build').if).toContain("inputs.mode != 'catch-up' && (inputs.run == '' || steps.records.outcome == 'success')");
   });
 
   it('stores files only from main with the switch on; everything else is a dry run', () => {
     expect(files.if).toBe("${{ inputs.mode == 'dry-run' || (github.ref == 'refs/heads/main' && vars.STUDIO_FILES_EACH_UPDATE == '1') }}");
-    expect(part('store').if).toContain("inputs.mode == 'write'");
+    expect(part('store').if).toContain("inputs.mode != 'dry-run'");
   });
 
   it('builds with read-only keys, and keeps the private files out of anything public', () => {
@@ -116,10 +118,9 @@ describe('the rebuild (studio-files-update.yml)', () => {
   it('sends the finished cities when another failed, and says when anything did', () => {
     expect(part('store').if).toContain('!cancelled()');
     expect(part('store').if).toContain("steps.build.outcome != 'skipped'");
-    const teller = files.steps.find(s => s.run?.includes('tell-quiet-failures.ts'))!;
-    expect(files.steps.at(-1)).toMatchObject({ run: 'exit 1', if: expect.stringContaining('steps.build.outcome') });
-    const told = teller.env!.STEPS.trim().split('\n').map(l => /^\$\{\{ steps\.([\w-]+)\.outcome \}\} (.+)$/.exec(l.trim())!.slice(1));
-    expect(told).toEqual(['records', 'build', 'store'].map(id => [id, part(id).name]));
+    const last = files.steps.at(-1)!;
+    expect(last.run).toBe('exit 1');
+    for (const s of files.steps.filter(s => s['continue-on-error'])) expect(last.if, s.name).toContain(`steps.${s.id}.outcome`);
   });
 
   it('reads routes with the switches the full rebuild uses, and that one follows the map only with the switch on', () => {
@@ -127,5 +128,41 @@ describe('the rebuild (studio-files-update.yml)', () => {
     const { R2_ACCESS_KEY_ID: _id, R2_SECRET_ACCESS_KEY: _secret, ...settings } = full.env!;
     expect(part('build').env).toMatchObject(settings);
     expect(full.run).toContain("${{ vars.STUDIO_FILES_EACH_UPDATE == '1' && '--follow-map' || '' }}");
+  });
+
+  it('tells of any end but a good one, with nothing to install first', () => {
+    expect(tell.if).toBe("${{ always() && inputs.mode != 'dry-run' && needs.studio-files.result != 'skipped' }}");
+    expect(tell.steps.some(s => /npm|npx/.test(s.run ?? ''))).toBe(false);
+    const check = tell.steps.find(s => s.id === 'rebuilt')!;
+    inFolder({}, (_dir, run) => {
+      for (const [RESULT, good] of [['success', true], ['failure', false], ['cancelled', false]] as const) expect(run(check.run!, { RESULT }).code === 0, RESULT).toBe(good);
+    });
+    // Node alone can load it, as the job does.
+    const teller = tell.steps.at(-1)!.run!;
+    const r = spawnSync('bash', ['-c', teller], { env: { PATH: process.env.PATH, STEPS: '' }, encoding: 'utf8' });
+    expect(r.stderr).toContain('STEPS names no step.');
+  });
+});
+
+describe('the daily catch-up', () => {
+  it('runs every day, for the cities behind the map alone', () => {
+    expect(TIMED_JOBS.find(j => j.workflow === 'studio-files-update.yml')).toMatchObject({ inputs: { mode: 'catch-up' }, hours: [expect.any(Number)] });
+    expect(part('behind').if).toBe("${{ inputs.mode == 'catch-up' }}");
+    expect(part('behind').env!.R2_ACCESS_KEY_ID).toContain('R2_RO_');
+    expect(part('build').if).toContain("inputs.mode == 'catch-up' && steps.behind.outputs.cities != ''");
+    expect(part('build').env!.AGENCIES_INPUT).toBe("${{ inputs.mode == 'catch-up' && steps.behind.outputs.cities || inputs.agencies }}");
+  });
+
+  it("rebuilds a city whose files were made for another timetable than the live map's, or never finished", () => {
+    expect(cityState({ live: 'new', recorded: 'new', stored: 'old' })).toBe('rebuild');
+    expect(cityState({ live: 'new', recorded: 'new', stored: null })).toBe('rebuild');
+    expect(cityState({ live: 'new', recorded: 'new', stored: 'new' })).toBe('current');
+  });
+
+  it("never rebuilds from records that aren't the live map's: an update not merged yet, or one never published", () => {
+    expect(cityState({ live: 'new', recorded: 'old', stored: 'old' })).toBe('wait');
+    expect(cityState({ live: 'old', recorded: 'new', stored: 'new' })).toBe('wait');
+    expect(cityState({ live: 'new', recorded: 'old', stored: 'new' })).toBe('current');
+    expect(cityState({ live: null, recorded: null, stored: null })).toBe('wait');
   });
 });

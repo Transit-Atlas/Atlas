@@ -21,8 +21,9 @@
  */
 import '../../shared/count-reads.mjs';
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { studioMapFeedName } from '../../shared/studioFiles';
 import { studioVehiclesFileName } from '../../shared/studioVehicles';
 import { STUDIO_VEHICLES_PASS_DIR } from '../../pipeline/studioVehiclesFile';
 import { HEAVY_SHARD_SLUGS } from '../../pipeline/reprocessShards';
@@ -50,7 +51,7 @@ export function vehiclesSource(slug: string, b: Pick<AgencyBuild, 'vehicles'>, a
   if (!b.vehicles.pinned && agencyConfig?.lastRawArchiveKey) return { feed: { archive: agencyConfig.lastRawArchiveKey }, anchor: null, current: true };
   return { feed: b.vehicles.feed, anchor: b.vehicles.anchor, current: false };
 }
-const agencyConfigOf = (slug: string) => (existsSync(`config/agencies/${slug}.json`) ? JSON.parse(readFileSync(`config/agencies/${slug}.json`, 'utf8')) as { lastRawArchiveKey?: string | null } : null);
+const agencyConfigOf = (slug: string) => (existsSync(`config/agencies/${slug}.json`) ? JSON.parse(readFileSync(`config/agencies/${slug}.json`, 'utf8')) as { lastRawArchiveKey?: string | null; lastFeedContentKey?: string | null } : null);
 
 const args = process.argv.slice(2);
 const out = resolve(arg('--out') ?? 'tmp/studio');
@@ -121,6 +122,8 @@ async function pickedSides(slug: string, b: AgencyBuild): Promise<{ before: Side
 }
 
 async function build(slug: string, b: AgencyBuild): Promise<boolean> {
+  const madeFor = join(out, studioMapFeedName(slug)), mapFeed = agencyConfigOf(slug)?.lastFeedContentKey;
+  rmSync(madeFor, { force: true });
   try {
     const fromPass = passVehiclesFile(slug, b);
     if (fromPass) {
@@ -139,6 +142,7 @@ async function build(slug: string, b: AgencyBuild): Promise<boolean> {
       const after = await fetchFeed(slug, sides.after.feed);
       await run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, sides.before), '--after', sideArg(after, sides.after), '--json', join(out, `${slug}-before-after.json`), ...sides.extra]);
     }
+    if (followMap && mapFeed) writeFileSync(madeFor, mapFeed);
     console.log(`studio-builds: ${slug} done`);
     return true;
   } catch (e) {
