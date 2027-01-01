@@ -5,7 +5,7 @@
 import type { ThreeBusHours } from '../shared/stopThreeHours.js';
 import type { UnevenStops } from '../shared/unevenStops.js';
 import { threeBusHours } from './threeBusHours.js';
-import { unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
+import { nightBuses, unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
 import { branchEndOverride, type BranchEndOverride } from './branchEnds.js';
 import { projectStopsOntoShape } from './geometry.js';
 import { stopReading } from './drawnStops.js';
@@ -278,12 +278,12 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
   const threeHours: ThreeBusHours = {};
   for (const { stopId } of onShape) {
     const own = [...new Set(ctx.ownLeavingAt?.(stopId) ?? headsignMap?.get(stopId) ?? [])].sort((a, b) => a - b), leavingHere = (feature.properties.stopLeavingValues as Record<string, StopLeavingValues> | undefined)?.[stopId], towardNumbers = towardStops?.[stopId], toward = towardAt.get(stopId) ?? [];
-    const [every, endingHere, otherSigns, afterMidnight, anySignAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
-    const ownMarks = unevenPeriods(own, [computePeriodHeadways(own), lonePublished.periodHw[stopId], leavingHere?.periods, leavingHere?.own, rowNumbers], every, endingHere, otherSigns, afterMidnight);
+    const [every, endingHere, otherSigns, afterMidnight = [], anySignAfterMidnight = [], othersAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
+    const ownMarks = unevenPeriods(own, [computePeriodHeadways(own), lonePublished.periodHw[stopId], leavingHere?.periods, leavingHere?.own, rowNumbers], every, endingHere, otherSigns, afterMidnight, othersAfterMidnight), ownNight = nightBuses(own, afterMidnight), everyNight = nightBuses(every ?? [], afterMidnight) ?? every;
     const towardMarks = Object.fromEntries(Object.entries(towardNumbers ? unevenPeriods(toward, [towardNumbers], toward, [], undefined, anySignAfterMidnight) : {}).filter(([pk]) => towardNumbers![pk as PeriodKey] != null));
-    if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, own, every);
-    if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, own, every);
-    const hours = threeBusHours(own);
+    if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, ownNight ?? own, everyNight);
+    if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, ownNight ?? own, everyNight);
+    const hours = threeBusHours(own, ownNight);
     if (Object.keys(hours).length > 0) threeHours[stopId] = hours;
   }
   if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;

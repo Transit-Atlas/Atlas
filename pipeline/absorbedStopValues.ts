@@ -7,7 +7,7 @@ import { leavingStopValues } from './stopDataPublish.js';
 import type { StopLeavingValues } from '../shared/stopLeavingValues.js';
 
 import type { UnevenStops } from '../shared/unevenStops.js';
-import { unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
+import { nightBuses, unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
 /** The row's own buses at each stop only its absorbed patterns serve (CIV-7626), and the card's figures there without the ones that end (CIV-7591). */
 export interface AbsorbedStops { branchStops: Map<string, number[][]>; leavingValues?: Record<string, StopLeavingValues> | null }
 
@@ -131,9 +131,9 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
       const uneven = { ...(feature.properties.stopUneven as UnevenStops | undefined) };
       for (const stopId of added.keys()) {
         const own = [...leaving.get(stopId)!].sort((a, b) => a - b), numbers = [values.allStopPeriodHw[stopId], left?.[stopId]?.periods];
-        const [every, endingHere, otherSigns, afterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
-        const marks = Object.entries(unevenPeriods(own, numbers, every, endingHere, otherSigns, afterMidnight)).filter(([pk]) => numbers.some(n => n?.[pk as PeriodKey] != null));
-        if (marks.length > 0) uneven[stopId] = { own: withLeavingHours(Object.fromEntries(marks), own, every) };
+        const [every, endingHere, otherSigns, afterMidnight = [], , othersAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
+        const marks = Object.entries(unevenPeriods(own, numbers, every, endingHere, otherSigns, afterMidnight, othersAfterMidnight)).filter(([pk]) => numbers.some(n => n?.[pk as PeriodKey] != null));
+        if (marks.length > 0) uneven[stopId] = { own: withLeavingHours(Object.fromEntries(marks), nightBuses(own, afterMidnight) ?? own, nightBuses(every ?? [], afterMidnight) ?? every) };
       }
       if (Object.keys(uneven).length > 0) feature.properties.stopUneven = uneven;
     };

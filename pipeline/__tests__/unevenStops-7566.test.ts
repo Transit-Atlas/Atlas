@@ -10,7 +10,8 @@ import { testStopRows, type UnevenMarks } from '../../shared/unevenStopRows';
 import { processGtfsBuffer } from '../process-core';
 import { computePeriodHeadways } from '../headway/periods';
 import { packUneven, unevenAt } from '../../shared/unevenStops';
-import { createSameSignDepartures, unevenPeriods } from '../unevenStops';
+import { threeBusHours } from '../threeBusHours';
+import { createSameSignDepartures, nightBuses, unevenPeriods } from '../unevenStops';
 
 // CIV-7566: a stop card line whose buses fail the shared evenness test (CIV-4883) never says one number. Real buses, week of December 9, 2026.
 const at = (times: string) => times.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
@@ -269,11 +270,27 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     // Monday's list opens with Sunday night's buses.
     const CTA_49 = at('0:41 1:08 1:36 23:04 23:19 23:34 23:49 24:04 24:19');
     it('after midnight, the next morning\u2019s buses are the night\u2019s (CTA 49 at 8226, weekday)', () => {
-      expect(unevenPeriods(CTA_49, [{ late: 15 }], CTA_49).late).toMatchObject({ longest: 28 });
+      expect(unevenPeriods(CTA_49, [{ late: 15 }], CTA_49).late).toBeUndefined();
       expect(unevenPeriods(CTA_49, [{ late: 15 }], CTA_49, [], new Map(), at('24:38 25:06 25:36')).late).toMatchObject({ longest: 30 });
     });
-    it('never lowers it, and never gives a range to a line that had none', () => {
-      expect(unevenPeriods(CTA_49, [{ late: 15 }], CTA_49, [], new Map(), at('24:30 24:45 25:00 25:15 25:30 25:45')).late).toMatchObject({ longest: 28 });
+    it('a date\u2019s own buses after midnight are the night before\u2019s (CTA 8 at 5757, Saturday: 21 minutes at most, not 29)', () => {
+      const own = at('0:22 0:45 23:00 23:17 23:35 23:53');
+      expect(unevenPeriods(own, [{ late: 18 }], own).late).toBeUndefined();
+      expect(unevenPeriods(own, [{ late: 18 }], own, [], new Map(), at('24:11 24:32 24:50')).late).toBeUndefined();
+      expect(unevenPeriods(own, [{ late: 18 }], own, [], new Map(), at('24:11 24:32 25:12')).late).toMatchObject({ longest: 40 });
+    });
+    it('a longer wait on the real night isn\u2019t hidden by the night before\u2019s buses (M15 at 401675, Saturday)', () => {
+      const own = at('0:10 0:36 23:02 23:14 23:26 23:38 23:50');
+      expect(unevenPeriods(own, [{ late: 12 }], own, [], new Map(), at('24:02 24:13 24:25 24:37 24:48 25:03 25:33')).late).toMatchObject({ longest: 30 });
+    });
+    it('where the next morning has no buses the number stays (PATCO at 2, Sunday: trains at 11:02 and 11:32 PM)', () => {
+      const own = at('0:02 1:02 23:02 23:32');
+      expect(unevenPeriods(own, [{ late: 30 }], own).late).toBeUndefined();
+      expect(threeBusHours(at('0:02 23:02 23:32'), nightBuses(at('0:02 23:02 23:32'), []))).toEqual({});
+      expect(threeBusHours(at('0:12 22:10 23:02 23:50'), nightBuses(at('0:12 22:10 23:02 23:50'), at('25:10'))).late).toEqual([23, 25]);
+    });
+    it('a night that comes evenly keeps its number, and no line gains a range', () => {
+      expect(unevenPeriods(CTA_49, [{ late: 15 }], CTA_49, [], new Map(), at('24:30 24:45 25:00 25:15 25:30 25:45')).late).toBeUndefined();
       const even = at('0:15 0:45 1:15 1:45 23:15 23:45');
       expect(unevenPeriods(even, [{ late: 30 }], even, [], new Map(), at('25:45')).late).toBeUndefined();
     });
@@ -284,7 +301,7 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
       const bus = (minutes: number, end = 'last', noPickup?: true) => [{ stopId: 's', minutes, seq: 1, noPickup }, { stopId: end, minutes: minutes + 9, seq: 2, final: true }];
       const night = new Map([['g', new Map([['own', bus(1478)], ['elsewhere', bus(1490, 'other')], ['drops off', bus(1500, 'last', true)], ['another sign', bus(1510)]])]]);
       const buses = createSameSignDepartures(new Map([['g', new Map([['evening', bus(1384)]])]]), key => (key === 'another sign' ? 'Other' : 'Own'), () => new Map(), () => night);
-      expect(buses('g', 'Own', 's', [1384]).slice(3)).toEqual([[1478], [1478, 1510]]);
+      expect(buses('g', 'Own', 's', [1384]).slice(3)).toEqual([[1478], [1478, 1510], new Map([['Other', [1510]]])]);
     });
   });
 

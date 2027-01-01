@@ -59,6 +59,15 @@ function filledBy(every: readonly number[], otherSigns: ReadonlyMap<string, read
   return passes.length > 0 ? { signs: signs.map(([sign]) => sign), passes } : undefined;
 }
 
+/** From midnight to 2 AM on the date itself: the end of the night before. */
+const isEarly = (minute: number) => minute < PERIODS.late.end - MINUTES_PER_DAY;
+
+/** A day's buses with the ones after midnight that follow its evening in place of its own early ones; null where it has early ones and what follows isn't known. */
+export function nightBuses(day: readonly number[], afterMidnight: readonly number[]): number[] | null {
+  if (afterMidnight.length === 0) return day.some(isEarly) ? null : [...day];
+  return [...new Set([...day.filter(m => !isEarly(m)), ...afterMidnight])].sort((a, b) => a - b);
+}
+
 /** Whether some of these buses aren't in the row's saved list, by clock minute. */
 const leavesSomeOut = (saved: readonly number[], listed: readonly number[]) => { const held = new Set(saved.map(m => m % MINUTES_PER_DAY)); return listed.some(m => !held.has(m % MINUTES_PER_DAY)); };
 
@@ -68,10 +77,23 @@ const leavesSomeOut = (saved: readonly number[], listed: readonly number[]) => {
  * where they hold each of its own buses: without one, they are another weekday's timetable (CTA 60 at 18123, after midnight: 12:42 on one, 12:43 on the other).
  * Where the saved row leaves out some of the sign's buses, evenness and both ends of the range are read from all of them, and a list that lacks one of the row's
  * own leaves today's number (Strategy, 2026-12-30: the Red Line to Alewife at Andrew, Saturday after 11 PM, holds 12 of 20 trains, whose 30-minute wait the others fill).
- * Else a range's top is never under the longest wait among those and `everyBus`, nor late under that of the evening's own buses and `afterMidnight`, those that follow it
- * (nextMorningVisits). Only the top reads those: which lines get a range doesn't change (NJ Transit 139 at 27427, CTA 49 at 8226; Strategy, 2026-12-26).
+ * Else a range's top is never under the longest wait among those and `everyBus`. Late, a date's own buses from midnight to 2 AM are the night before's, so both ends
+ * are read from the evening's buses and `afterMidnight`, those that follow it (nextMorningVisits): CTA 8 at 5757, Saturday, waits 21 minutes at most, not the 29 from
+ * 11:53 PM to Friday night's 12:22. Where that morning isn't known, or the night comes evenly, the line keeps its number; no line gains a range by it (NJ Transit 139 at 27427).
  */
-export function unevenPeriods(departures: readonly number[], numbers: readonly PeriodNumbers[], everyBus: readonly number[] = [], endingHere: readonly number[] = [], otherSigns: ReadonlyMap<string, readonly number[]> = new Map(), afterMidnight: readonly number[] = []): Partial<Record<PeriodKey, UnevenStop>> {
+export function unevenPeriods(departures: readonly number[], numbers: readonly PeriodNumbers[], everyBus: readonly number[] = [], endingHere: readonly number[] = [], otherSigns: ReadonlyMap<string, readonly number[]> = new Map(), afterMidnight: readonly number[] = [], othersAfterMidnight: ReadonlyMap<string, readonly number[]> = new Map()): Partial<Record<PeriodKey, UnevenStop>> {
+  const read = periodMarks(departures, numbers, everyBus, endingHere, otherSigns);
+  if (!read.late) return read;
+  const { late: _late, ...out } = read, known = new Set([...everyBus, ...endingHere]), evening = [...departures, ...everyBus].filter(m => m >= PERIODS.late.start);
+  const own = evening.every(m => known.has(m)) ? nightBuses(departures, afterMidnight) : null;
+  if (!own || afterMidnight.length === 0) return departures.some(isEarly) ? out : read;
+  const others = new Map([...new Set([...otherSigns.keys(), ...othersAfterMidnight.keys()])].map(sign => [sign, [...(otherSigns.get(sign) ?? []).filter(m => !isEarly(m)), ...(othersAfterMidnight.get(sign) ?? [])]]));
+  const night = periodMarks(own, numbers, nightBuses(everyBus, afterMidnight) ?? [], endingHere.filter(m => !isEarly(m)), others).late;
+  return night ? { ...out, late: night } : out;
+}
+
+/** `unevenPeriods` on one day's lists as they are, its early buses read as its late ones. */
+function periodMarks(departures: readonly number[], numbers: readonly PeriodNumbers[], everyBus: readonly number[], endingHere: readonly number[], otherSigns: ReadonlyMap<string, readonly number[]>): Partial<Record<PeriodKey, UnevenStop>> {
   const out: Partial<Record<PeriodKey, UnevenStop>> = {};
   const sorted = [...departures].sort((a, b) => a - b), every = [...everyBus].sort((a, b) => a - b), onDay = new Set([...every, ...endingHere]);
   for (const pk of Object.keys(PERIODS) as PeriodKey[]) {
@@ -93,10 +115,9 @@ export function unevenPeriods(departures: readonly number[], numbers: readonly P
     const upTo = limits.length > 0 ? Math.min(...limits) : undefined;
     if (upTo != null && upTo < fastest) continue;
     const fill = sameDay ? filledBy(every, otherSigns, start, end, exact, longest) : undefined;
-    // With the row's own buses kept in: at a station the line's list can hold fewer (CTA 85 at 41280). Late, the evening's buses, then those that follow it.
+    // With the row's own buses kept in: at a station the line's list can hold fewer (CTA 85 at 41280).
     const longestWith = (more: readonly number[]) => longestWait(collapseBunched(departuresInWindow([...sorted, ...more].sort((a, b) => a - b), start, end, false)));
-    const evening = [...sorted, ...every].filter(m => m >= start), itsNight = end > MINUTES_PER_DAY && afterMidnight.length > 0 && evening.every(m => onDay.has(m)) ? [...evening, ...afterMidnight].sort((a, b) => a - b) : [];
-    const top = Math.max(longest, sameDay ? longestWith(every) : 0, longestWait(collapseBunched(departuresInWindow(itsNight, start, end, false))));
+    const top = Math.max(longest, sameDay ? longestWith(every) : 0);
     out[pk] = { low: t.length < MIN_CARD_ROW_DEPARTURES ? 0 : Math.round(rangeLowEnd(typical, waits)), longest: Math.round(top), ...(upTo != null ? { upTo } : {}), ...(fill ? { fill } : {}) };
   }
   return out;
@@ -117,7 +138,7 @@ export function withLeavingHours(marks: Partial<Record<PeriodKey, UnevenStop>>, 
 }
 
 /** What createSameSignDepartures gives for a line at a stop. */
-export type SameSignBuses = [every: number[], endingHere: number[], otherSigns: Map<string, number[]>, afterMidnight: number[], anySignAfterMidnight: number[]];
+export type SameSignBuses = [every: number[], endingHere: number[], otherSigns: Map<string, number[]>, afterMidnight: number[], anySignAfterMidnight: number[], othersAfterMidnight: Map<string, number[]>];
 export type Visits = ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<TripVisit & { seq: number }>>>;
 
 /**
@@ -127,7 +148,7 @@ export type Visits = ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<TripV
  * by the call the row counts (a Brown Line train calls at 41440 both ways). The second list is the sign's buses that only arrive: they are the same day's, not waits.
  * The third is the buses under other signs that leave this stop for the same last stop, by sign (UnevenFill). The fourth is the line's buses after midnight
  * that follow the day's evening, from `nextMorning` (nextMorningVisits); the fifth is those under any sign to the same last stop, for a line that shows its
- * destination's number.
+ * destination's number; the sixth is the other signs' by sign.
  */
 export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey: string) => string | null | undefined, stations: () => ReadonlyMap<string, string>, nextMorning: () => Visits = () => new Map()) {
   type Leaving = { minutes: number; end: string; leaves: boolean; again: boolean };
@@ -164,6 +185,6 @@ export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey
     }
     const afterMidnight = new Map([...(morning(group).get(stopId) ?? [])].map(([other, buses]) => [other, buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes)]));
     return [leaving.filter(bus => ends.has(bus.end)).map(bus => bus.minutes), calls.filter(bus => !bus.leaves).map(bus => bus.minutes), otherSigns,
-      afterMidnight.get(sign ?? '') ?? [], [...afterMidnight.values()].flat()];
+      afterMidnight.get(sign ?? '') ?? [], [...afterMidnight.values()].flat(), new Map([...afterMidnight].filter(([other, buses]) => other !== sign && buses.length > 0))];
   };
 }
