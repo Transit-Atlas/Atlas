@@ -5,12 +5,15 @@
  *
  *   NOTES_FILE=<file, one note a line> RUN_URL=<url> npx tsx scripts/ops/tell-private-note.ts "<issue title>"
  *
+ * --each (CIV-8098): every line is an issue of its own, titled "<issue title>: <the line up to its first colon>", which ends in a date. It is opened
+ * once: never again for the same title, even after someone closed it.
+ *
  * The notes are never printed: the run log is public. Env: NOTES_FILE, ISSUES_TOKEN, RUN_URL.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { githubRepoFetch } from '../agents/lib/github.ts';
 import { ranDirectly } from '../lib/ranDirectly.ts';
-import { findOpenIssueByTitle, type OpenIssue } from './oneIssue.ts';
+import { findOpenIssueByTitle, issueTitleUsed, type OpenIssue } from './oneIssue.ts';
 
 export const noteLines = (text: string): string[] => [...new Set(text.split('\n').map(l => l.trim()).filter(Boolean))];
 
@@ -26,12 +29,27 @@ export async function postNote(title: string, notes: readonly string[], runUrl: 
   await (open ? send(`/issues/${open.number}/comments`, { body }) : send('/issues', { title, body }));
 }
 
+/** Opens one issue a note, unless one with its title was opened before. Returns how many it opened. */
+export async function postEach(title: string, notes: readonly string[], runUrl: string, used: (title: string, since: string) => Promise<boolean> = issueTitleUsed, send: Github['send'] = github.send): Promise<number> {
+  let opened = 0;
+  for (const note of notes) {
+    const name = note.split(':')[0], since = /\d{4}-\d{2}-\d{2}$/.exec(name)?.[0];
+    if (!since) throw new Error('A note for --each starts with "<what> <YYYY-MM-DD>:"');
+    if (await used(`${title}: ${name}`, since)) continue;
+    await send('/issues', { title: `${title}: ${name}`, body: [note, '', `Run: ${runUrl}`, '', 'Nothing closes this by itself. Close it once the day is settled.', '<!-- private-note: -->'].join('\n') });
+    opened++;
+  }
+  return opened;
+}
+
 async function main(): Promise<void> {
   const title = process.argv[2];
   if (!title) throw new Error('Usage: tell-private-note.ts "<issue title>"');
   const file = process.env.NOTES_FILE;
   const notes = file && existsSync(file) ? noteLines(readFileSync(file, 'utf8')) : [];
-  if (notes.length) await postNote(title, notes, process.env.RUN_URL ?? 'not given');
+  const runUrl = process.env.RUN_URL ?? 'not given';
+  if (process.argv.includes('--each')) { console.log(`Notes posted: ${await postEach(title, notes, runUrl)} of ${notes.length}.`); return; }
+  if (notes.length) await postNote(title, notes, runUrl);
   console.log(notes.length ? `Notes posted: ${notes.length}.` : 'Nothing to note.');
 }
 
