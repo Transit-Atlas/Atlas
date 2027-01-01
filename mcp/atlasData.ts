@@ -24,7 +24,7 @@ export { CORNER_MAX_APART_M, cornerSeeds, matchStopPlace, routeStopsNearest, mat
 export { agenciesNear, agencyPlacesOf, namesStopInCity, otherAgenciesAlong, stopInCity } from './atlasData/agenciesNear';
 export { RAIL_MODE_LABELS, agenciesRunningRoute, agenciesWithRouteName, lineRunsRoute, agencyIndex, kindOfAgency, modesMaybeRun, labelsOf, rankAgencies, rankAgencyOf, rankLabels, rankWaitPasses, rankWaitReading, rankWaitRuns, rankWaitValue, rankWaits, routeLongNames, routeNameLine, routeNameLinesOf, waitsOf } from './atlasData/ranking';
 export { hasHistory, historyNetwork, historyYearsOf, historyNow, historyRouteIndex, isDoubtfulHistoryFigure, networkYears, routeHistory } from './atlasData/history';
-export { type BusesNeeded, busesNeeded, agencyBusesNeeded, comparisonRoutes, frequencyChanges, pairedChanges, scheduleComparison } from './atlasData/studio';
+export { type BusesNeeded, busesNeeded, agencyBusesNeeded, comparedDaysOf, comparisonRoutes, frequencyChanges, pairedChanges, scheduleComparison } from './atlasData/studio';
 export { type StoppedMatch, agenciesWithStoppedRoute, stoppedRouteIdNames, stoppedRouteMatches, stoppedRouteNote } from './atlasData/stoppedRoutes';
 export { sameCountry } from '../shared/regionCountry';
 export type { IndexedAgency, RouteSummary } from '../shared/mcpStore';
