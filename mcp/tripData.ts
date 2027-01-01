@@ -205,7 +205,7 @@ export function withAgency(label: string, route: string): string {
   return route.toLowerCase().startsWith(`${last.toLowerCase()} `) ? `${label} ${route.slice(last.length + 1)}` : `${label} ${route}`;
 }
 
-export const placeOf = (s: McpStop) => s.parent ?? s.id;
+export const stopPlaceOf = (s: McpStop) => s.parent ?? s.id;
 type StopMatch = (stops: McpStop[], query: string) => McpStop[];
 // #2245 (CIV-4383): a platform's "towards" clause names where its trains go, not where it is: TTC's "Union Station -
 // Northbound Platform Towards Vaughan Metropolitan Centre" matched a trip to Vaughan Metropolitan Centre.
@@ -739,7 +739,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     }
     if (!f.length || !t.length) continue;
     matchedFrom.push(...f.map(s => s.name)); matchedTo.push(...t.map(s => s.name));
-    const fromPlaces = new Set(f.map(placeOf)), toPlaces = new Set(t.map(placeOf));
+    const fromPlaces = new Set(f.map(stopPlaceOf)), toPlaces = new Set(t.map(stopPlaceOf));
     const shards = [...new Set([...fromPlaces, ...toPlaces].map(p => shardFor(index, p)))];
     budget.reads += shards.length;
     if (budget.reads > MAX_SHARD_READS) throw inputError(`"${fromQuery}" or "${toQuery}" matches too many stops in ${a.label}. Name a station or a stop as the agency writes it.`);
