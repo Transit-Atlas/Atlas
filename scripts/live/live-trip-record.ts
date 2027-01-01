@@ -19,7 +19,7 @@ import { gzipSync } from 'node:zlib';
 import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_KEPT_DAYS, LIVE_TRIP_RECORD_IN_REPORT_REFRESH, LIVE_TRIP_RECORD_ON_HOLD, LIVE_RAW_KEPT_DAYS, LIVE_TRIP_RECORD_PREFIX, LIVE_TRIP_RECORD_WRITES, LIVE_WINDOW_DAYS } from '../../shared/rules/live';
 import { dayLeftOut } from './tripRecordDaysLeftOut.js';
-import { backfillWindows, windowsLeft, buildTripRecords, setAsideByDate, setAsideWithoutTrips, tripRecordKey, writeTripRecords, type ObsFile, type RouteSetAside, type SetAsideReport, type TripRecordSink } from '../../shared/liveTripRecord';
+import { backfillWindows, windowsLeft, buildTripRecords, datesNotSaved, setAsideByDate, setAsideWithoutTrips, tripRecordKey, writeTripRecords, type ObsFile, type RouteSetAside, type SetAsideReport, type TripRecordSink } from '../../shared/liveTripRecord';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { LIVE_ARCHIVE_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { localDate, localHour, serviceDateAtLocal } from '../../shared/liveAgencyConfig';
@@ -63,7 +63,7 @@ export async function build(agency: string, obsDir: string, outDir: string, thro
   const finished = lastFinishedDate(agency, Date.now());
   let made = 0, bytes = 0, existing = 0, aside = 0;
   for (const [date, day] of records) {
-    if (leftOut.has(date)) { console.log(`${agency} ${date}: left out, its service is in no published timetable`); continue; }
+    if (leftOut.has(date)) { console.log(`${agency} ${date}: not saved, its trips don't match a timetable`); continue; }
     if (date > finished) { console.log(`${agency} ${date}: still running, left for a later run`); continue; }
     if (sink && await sink.exists(tripRecordKey(agency, date))) { existing++; continue; }
     const missing = setAsideWithoutTrips(day);
@@ -126,7 +126,7 @@ async function main() {
     const from = args.fetch ? (JSON.parse(readFileSync(resolve(args.fetch), 'utf8')) as { days: { day: string }[] }).days.map(d => d.day).sort()[0] : undefined;
     // --match <timetable-match.json> (live-gtfs-for-window.ts --report): each day's routes set aside, which its file then names.
     const report = args.match ? JSON.parse(readFileSync(resolve(args.match), 'utf8')) as SetAsideReport : undefined;
-    const setAside = report && setAsideByDate(report), leftOut = new Set(report?.days.filter(d => d.leftOut).map(d => d.date));
+    const setAside = report && setAsideByDate(report), leftOut = report && datesNotSaved(report);
     const client = args.again ? null : liveArchiveClient();
     const { notes } = await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null, from, setAside, leftOut);
     // --notes <file>: what the private issue says of these days, once they are saved (live-trip-record.sh).

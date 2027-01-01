@@ -294,6 +294,7 @@ export const AGENCY_LIST_FILES: ReadonlySet<string> = new Set([
   "scripts/audit/check-a11y.mjs",
   "scripts/audit/check-sign-directions.ts",
   "scripts/audit/detect-route-branches.ts",
+  "scripts/audit/feed-page-links/pages.ts",
   "scripts/audit/peek-expired-websites.ts",
   "scripts/audit/validate-headsign-split.ts",
   "scripts/build/build-bustang-connections.ts",

@@ -11,6 +11,7 @@ import translink410 from '../../shared/__tests__/fixtures/translink-410-weekday.
 import cta35 from '../../shared/__tests__/fixtures/cta-35-weekday.json';
 import { saveCardMarks } from '../saveCardMarks';
 import { compareAgencySides, compareSides, type Side } from '../../scripts/audit/compare-dry-runs';
+import { OWN_MAP_COLOURS } from '../../scripts/audit/mapColourDiffs';
 import { marksVerdict, marksVersionOf, overstatedMarks, withoutSavedMarks } from '../../scripts/audit/savedMarksCheck';
 
 type Props = Record<string, unknown>;
@@ -140,6 +141,14 @@ describe('CIV-7730: a change that would leave overstated numbers on the cards fa
     expect(compareAgencySides('translink', base, change, undefined, undefined, undefined, 1).overstated).toEqual(row);
     expect(compareSides(base, change, undefined, undefined, undefined, undefined, 1).overstated).toEqual(row);
     expect(compareSides(base, change).overstated).toEqual([]);
+    // CIV-8091: whatever the other comparisons leave on the rows they read, the numbers are worked out from the file itself.
+    const leavesMarks = { ...OWN_MAP_COLOURS, routeFilterColourHeadway: (props: Props, period: never) => {
+      delete props.rowSteadyByPeriod;
+      return OWN_MAP_COLOURS.routeFilterColourHeadway(props, period);
+    } } as unknown as typeof OWN_MAP_COLOURS;
+    const colours = { base: leavesMarks, change: OWN_MAP_COLOURS };
+    expect(compareAgencySides('translink', change, change, undefined, undefined, colours, 1).overstated).toEqual([]);
+    expect(compareAgencySides('translink', base, change, undefined, undefined, colours, 1).overstated).toEqual(row);
     rmSync(dir, { recursive: true });
   });
 

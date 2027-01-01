@@ -1,6 +1,6 @@
 /** CIV-7190: the check-in lists a two-day-old branch only when main lacks its work by patch, and idle closed-item worktrees. */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -50,6 +50,47 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 describe('left-behind branches (CIV-7190)', () => {
   it('lists only old branches whose work main lacks by patch', () => {
     expect(staleBranches(repo, NOW).map(b => [b.name, b.ids])).toEqual([['fix/civ-1-unmerged', ['CIV-1']]]);
+  });
+
+  it('merges the changelog only for a branch whose other files change nothing, and still lists one with a line main lacks', () => {
+    const other = join(root, 'changelog'), merges = join(root, 'merges'), at = (dir: string, ...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: 'ignore',
+        env: { ...process.env, GIT_AUTHOR_DATE: `@${clock} +0000`, GIT_COMMITTER_DATE: `@${clock} +0000` } });
+    const save = (files: Record<string, string>) => {
+      clock += 60;
+      for (const [f, text] of Object.entries(files)) { writeFileSync(join(other, f), text); at(other, 'add', f); }
+      at(other, 'commit', '-qm', `at ${clock}`);
+    };
+    clock = NOW - 10 * DAY;
+    execFileSync('git', ['init', '-qb', 'main', other]);
+    // Stands in for changelog-merge.mjs: notes each run, and keeps every line either side has.
+    at(other, 'config', 'merge.atlas-changelog.driver', `echo x >> '${merges}'; sort -u %A %B > '${merges}.out'; cp '${merges}.out' %A`);
+    save({ '.gitattributes': 'CHANGELOG.md merge=atlas-changelog\n', 'CHANGELOG.md': 'a\n' });
+    for (const [name, log, file] of [['squashed', 'a\nb\n', 'one'], ['own-line', 'a\nc\n', ''], ['own-file', 'a\nd\n', 'two'], ['own-file-2', 'a\ne\n', 'three']]) {
+      at(other, 'switch', '-qc', name, 'main');
+      // Two commits, so no patch of a squashed branch is on main by itself.
+      save({ 'CHANGELOG.md': log });
+      if (file) save({ [file]: `${file}\n` });
+      at(other, 'switch', '-q', 'main');
+    }
+    save({ 'CHANGELOG.md': 'a\nb\n', one: 'one\n' });
+    expect(staleBranches(other, NOW).map(b => b.name).sort()).toEqual(['own-file', 'own-file-2', 'own-line']);
+    // One line a run: own-line only. The squashed branch's changelog is main's already, and the other two change another file.
+    expect(statSync(merges).size).toBe('x\n'.length);
+    // Main and this branch each merged the other, then main dropped its line: git's made-up base differs when the changelog isn't merged.
+    save({ 'CHANGELOG.md': 'a\nb\nm\n' });
+    const middle = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: other, encoding: 'utf8' }).trim();
+    at(other, 'switch', '-qc', 'both-ways', 'HEAD~1');
+    save({ 'CHANGELOG.md': 'a\nb\nz\n', four: 'four\n' });
+    at(other, 'switch', '-q', 'main');
+    at(other, 'merge', '-q', '--no-ff', '--no-edit', 'both-ways');
+    at(other, 'switch', '-q', 'both-ways');
+    at(other, 'merge', '-q', '--no-ff', '--no-edit', middle);
+    save({ five: 'five\n' });
+    save({ six: 'six\n' });
+    at(other, 'switch', '-q', 'main');
+    save({ 'CHANGELOG.md': 'a\nb\nm\n', five: 'five\n', six: 'six\n' });
+    expect(staleBranches(other, NOW).map(b => b.name).sort()).toEqual(['own-file', 'own-file-2', 'own-line']);
   });
 
   it('reads ids from the name, else from commit subjects', () => {

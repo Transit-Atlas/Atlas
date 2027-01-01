@@ -2,6 +2,7 @@
 // These run the real script in a small git repo, so what comes back (and what never does) is checked, not described.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
@@ -12,7 +13,19 @@ import { feedRequests } from '../ops/cloudJobFeeds';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
 
-function runJob(message: string, files: Record<string, string>, vars: Record<string, string> = {}) {
+function runJob(...given: Parameters<typeof makeJob>) {
+  const { args, options, read } = makeJob(...given);
+  let code = 0;
+  try { execFileSync('bash', args, options); } catch (err) { code = (err as { status: number }).status; }
+  return { code, read };
+}
+/** The same while this process goes on answering, for a job that reads from a server here. */
+async function runJobAsync(...given: Parameters<typeof makeJob>) {
+  const { args, options, read } = makeJob(...given);
+  const code = await new Promise<number | null>(done => spawn('bash', args, { ...options, stdio: 'ignore' }).on('exit', done));
+  return { code, read };
+}
+function makeJob(message: string, files: Record<string, string>, vars: Record<string, string> = {}) {
   const base = mkdtempSync(join(tmpdir(), 'cloud-job-'));
   const repo = join(base, 'repo');
   const scratch = join(base, 'scratch');
@@ -29,12 +42,8 @@ function runJob(message: string, files: Record<string, string>, vars: Record<str
   if (files.hook) writeFileSync(join(repo, '.git/hooks/post-checkout'), files.hook, { mode: 0o755 });
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
   writeFileSync(join(base, 'message.txt'), message.replaceAll('HEAD_SHA', head));
-  let code = 0;
-  try {
-    execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch, ...vars } });
-  } catch (err) { code = (err as { status: number }).status; }
   const read = (path: string) => existsSync(join(out, path)) ? readFileSync(join(out, path), 'utf8') : null;
-  return { code, read };
+  return { args: [SCRIPT, join(base, 'message.txt'), out], options: { cwd: repo, stdio: 'pipe' as const, env: { ...process.env, CLOUD_JOB_TMP: scratch, ...vars } }, read };
 }
 
 describe('cloud-job.sh', { timeout: 30_000 }, () => {
@@ -168,6 +177,33 @@ expect(jobReadsText(1, 0, undefined, [['a/rows/8.json', 'ECONNRESET']])).toConta
     expect([good.code, good.read('output.txt')]).toEqual([0, 'counted\ncloud job: R2 reads by this job: 3\n']);
     expect([stopped.code, stopped.read('exit-code.txt')]).toEqual([3, '3\n']);
   });
+  // CIV-8120: a script that catches a failed read and carries on once ended green, one agency short.
+  const COUNTS = `const left = []; for (const a of ['ttc', 'yrt']) { try { const r = await fetch('${DEFAULT_R2_PUBLIC_URL}/atlas/' + a + '.json'); if (r.status === 404) continue; if (!r.ok) throw new Error(); await r.text(); left.push(a); } catch {} } console.log('counted ' + left.length);\n`;
+  const serve = async (yrt: (n: number, res: import('node:http').ServerResponse) => void) => {
+    let n = 0; const told: string[] = [];
+    const server = createServer((req, res) => {
+      if (req.method === 'POST') { let body = ''; req.on('data', d => { body += d; }).on('end', () => { told.push(body); res.writeHead(204).end(); }); return; }
+      if (req.url === '/') { res.end(`Storage reads: 2.${told.length ? ` Reads that failed: 1 (${told[0]}, the connection dropped).` : ''}\n`); return; }
+      if (req.url!.includes('yrt')) yrt(++n, res); else res.end('{}');
+    });
+    await new Promise<void>(ready => server.listen(0, '127.0.0.1', ready));
+    return { server, tries: () => n, at: `http://127.0.0.1:${(server.address() as { port: number }).port}` };
+  };
+  const counts = async (yrt: Parameters<typeof serve>[0]) => {
+    const s = await serve(yrt);
+    try { const r = await runJobAsync('tool=node\narg=count.mjs\n', { 'count.mjs': COUNTS, 'scripts/ops/cloud-job-fetch.mjs': readFileSync('scripts/ops/cloud-job-fetch.mjs', 'utf8') }, { ATLAS_CLOUD_DATA: s.at }); return { ...r, tries: s.tries() }; } finally { s.server.close(); }
+  };
+  it('fails a job that lost a file to a dropped connection, and names it, though its script ended well (CIV-8120)', async () => {
+    const r = await counts((_, res) => res.destroy());
+    expect([r.code, r.read('exit-code.txt'), r.tries]).toEqual([1, '1\n', 4]);
+    expect(r.read('output.txt')).toContain('counted 1\n');
+    expect(r.read('output.txt')).toContain('cloud job FAILED: 1 (atlas/yrt.json, the connection dropped) could not be read, so its figures are not complete.');
+  });
+  it('passes a job whose dropped connection worked when tried again, and one whose file is not there (CIV-8120)', async () => {
+    const again = await counts((n, res) => (n < 3 ? res.destroy() : res.end('{}'))), none = await counts((_, res) => res.writeHead(404).end());
+    expect([again.code, again.read('output.txt')]).toEqual([0, 'counted 2\ncloud job: Storage reads: 2.\n']);
+    expect([none.code, none.read('output.txt')]).toEqual([0, 'counted 1\ncloud job: Storage reads: 2.\n']);
+  });
   it('answers part of a file as a part, which map tiles need', () => {
     expect(publicDataAnswer({ ContentLength: 5, ContentRange: 'bytes 0-4/9' })).toMatchObject({ status: 206, headers: { 'content-length': '5', 'content-range': 'bytes 0-4/9' } });
     expect(publicDataAnswer({ ContentLength: 9, ContentType: 'application/json' }).status).toBe(200);
@@ -278,7 +314,10 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => 
       // CIV-7613: a release's files, past the first listing (R2's real list and head answers), then rewritten under the job.
       const file = async (n: number) => { const r = await fetch(`${at}atlas/releases/r1/mcp/agencies/a/rows/${n}.json`); return [r.status, await r.text()]; };
       for (let n = 0; n < 40; n++) expect(await file(n)).toEqual([200, `row ${n}`]);
-      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. What its scripts read themselves is on their own lines\. From earlier jobs' copy instead: 0 files\. Asked for again and answered from memory: 1 files\. The copy was not used for everything: earlier jobs' files not found \(NoneKept\)\. Reads that failed: 1 \(a file of kind 'other', WrongBytes\)\.\n$/);
+      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. What its scripts read themselves is on their own lines\. From earlier jobs' copy instead: 0 files\. Asked for again and answered from memory: 1 files\. The copy was not used for everything: earlier jobs' files not found \(NoneKept\)\. Reads that failed: 2 \(a file of kind 'other', WrongBytes; a file of kind 'other', [^)]+\)\.\n$/);
+      expect((await fetch(`${at}lost`, { method: 'POST', body: 'atlas/hidden-one.json' })).status).toBe(204);
+      const told = await (await fetch(at)).text();
+      expect(told).toMatch(/Reads that failed: 3 .*the connection dropped/); expect(told).not.toContain('hidden-one');
       await fetch(`${at}rewrite`);
       expect((await file(41))[0]).toBe(409);
       expect(await (await fetch(at)).text()).toContain('STOPPED: ');
