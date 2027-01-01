@@ -17,13 +17,13 @@
   ],
   "feedUrl": "https://gtfs.remix.com/trinity_county_ca.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2709/latest.zip",
-  "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "Updated: Oct 7, 2026, 6:28 PM",
-  "lastRefreshedAt": "2026-12-28",
-  "lastFeedCheckAt": "20261228",
+  "lastFeedExpiry": "20271231",
+  "lastFeedVersion": "Updated: Dec 31, 2026, 4:50 PM",
+  "lastRefreshedAt": "2027-01-01",
+  "lastFeedCheckAt": "20270101",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20271231",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -34,14 +34,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 8,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20271231",
       "routeCount": 4,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-28"
+    "checkedAt": "2027-01-01"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -50,9 +50,9 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20261231",
+  "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "610c31417b0f592a",
-  "feedObtainedAt": "20261007",
+  "feedObtainedAt": "20270101",
   "lastFeedStart": "20260202",
   "lastTimetableKey": "e140500f3eaa7d93",
   "timetableChangedAt": "20261007",
@@ -70,8 +70,8 @@
     "Trinity Village, California",
     "Lewiston, California"
   ],
-  "lastRawArchiveKey": "20261231-13e10dc37fab2ffb",
-  "lastFeedContentKey": "2ae3230ec98fba11",
+  "lastRawArchiveKey": "20271231-97fdcfc59b825f1c",
+  "lastFeedContentKey": "b81484d9129d3fe8",
   "historyWaiting": "holiday",
   "lastServiceStart": "20260202"
 }
