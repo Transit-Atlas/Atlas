@@ -661,14 +661,19 @@ export async function tripTimes(agencies: readonly TripAgency[], fromQuery: stri
   try { first = await tripTimesBy(named, loaded, agencies, fromQuery, toQuery, day, routes, budget); } catch (err) {
     try { return await byWords(); } catch { throw err; }
   }
-  if (first.byRoute.size && !missingAgencies(first, agencies).length) return first;
+  // CIV-7481: where nobody can board or get off at a stop asked for by its own name, that is the answer: the word match would give another
+  // stop's trips as its own (SEPTA's D2 at Avon Rd read from Walnut St). A name that fits no stop exactly is still looked for by its words.
+  const isStop = (q: string) => loaded.some(l => l.stops.some(s => stopMatchText(s.name) === stopMatchText(q)));
+  const oneWay = first.oneWayStops.filter(r => isStop(r.only === 'letOff' ? fromQuery : toQuery)), told = first.byRoute.size > 0 || oneWay.length > 0;
+  const lacking = missingAgencies(first, agencies).filter(slug => !oneWay.some(r => r.slug === slug));
+  if (told && !lacking.length) return first;
   let retry: Awaited<ReturnType<typeof tripTimesBy>>;
   try { retry = await byWords(); } catch { return first; }
-  if (!first.byRoute.size) return retry.byRoute.size || (retry.oneWayStops.length && !first.oneWayStops.length) ? retry : first;
+  if (!told) return retry.byRoute.size || (retry.oneWayStops.length && !first.oneWayStops.length) ? retry : first;
   // CIV-5268 (Atlas-Internal#1627): with also_agencies, an agency whose stops the phrase found no trip for is read by every
   // word too, as it is alone: TTC's 49 from Kipling Station to Dundas St West at Aukland Rd was dropped beside MiWay's
   // nine routes, as only the agencies together fell back to the word match.
-  return withAgencyRoutes(first, retry, new Set(missingAgencies(first, agencies)));
+  return withAgencyRoutes(first, retry, new Set(lacking));
 }
 
 /** CIV-5508 (D5): the stops a trip read matched past the ones listed, said with how to read fewer; nothing when none were cut. */
