@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
 import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
-import { KEPT_SHARED_LINES, keepsCardWords, keepsSharedLine, keepsSiteWords, offPaceTripWords } from '../../../shared/stopRowStages';
+import { KEPT_SHARED_LINES, keepsCardWords, keepsSharedLine, keepsSiteWords, keepsTripCount, offPaceTripWords } from '../../../shared/stopRowStages';
 import { stopRouteLineHeadway } from '../../../shared/stopRowFigures';
 import type { ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
@@ -163,5 +163,12 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
     });
   it('does so for no other name in the list', () => {
     expect(keepsCardWords('cta', '146', { directionId: 1, day: 'Weekday', headsign: 'Marine Drive & Wilson' }, '2353', new Set(['2353', '2355']), 'pmPeak')).toBe(false);
+  });
+});
+
+describe('a line that keeps its trip count by name (KEPT_TRIP_COUNTS)', () => {
+  const line = { directionId: 0, day: 'Weekday', headsign: 'NEWARK SOUTH STREET' } as const;
+  it('is NJ Transit 34 to South Street at 40941, weekday PM peak, and nowhere else', () => {
+    expect([['34', '40941', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, false, false, false]);
   });
 });

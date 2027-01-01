@@ -333,6 +333,18 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'halifax::1::1|Weekday|amPeak|MUMFORD TERM': ['8329'],
   'cta::79::0|Saturday|amPeak|Ford City': ['2641', '2643'],
   'mta-maryland::LIGHT RAILLINK::0|Sunday|midday|HUNT VALLEY': ['s7015'],
+  // Strategy, 2027-01-01: read at this stop, the line's own trips miss its buses at another of the card's stops.
+  'cttransit::96::1|Weekday|amPeak|Downtown Hartford': ['785'],
+  'cttransit::243::1|Saturday|evening|Downtown New Haven': ['4039'],
+  'mbta::CT3::1|Weekday|midday|Andrew (Limited Stops)': ['11803'],
+  'miami-dade-transit::77::0|Sunday|evening|DOWNTOWN MIAMI': ['130', '6507', '6508'],
+  'miami-dade-transit::27::0|Sunday|evening|COCONUT GROVE STATION': ['6257'],
+  'miami-dade-transit::62::0|Sunday|evening|BISCAYNE BLVD': ['5193'],
+  'njt::73::1|Weekday|midday|WHIPPANY TROY HILLS ROAD': ['1682'],
+  'nyct-subway::N::1|Sunday|late|Coney Island-Stillwell Av': ['Q01'],
+  'pace-bus::353::1|Weekday|amPeak|Pace Homewood Park-n-Ride': ['353s0215', '353s0220'],
+  'pace-bus::352::0|Weekday|evening|95th/Dan Ryan CTA Station Bay J': ['370n0135'],
+  'port-authority-pa::51::1|Weekday|evening|INBOUND-DOWNTOWN': ['19882'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -360,6 +372,16 @@ export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
 
 /** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
 export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
+
+/**
+ * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
+ * to South Street near 19492, weekday PM peak, has 7 buses, one of them only at 43165 in this part of the day, and with its words kept it would give a wait.
+ */
+export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = { 'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['40941'] };
+
+/** Whether KEPT_TRIP_COUNTS names this line at this stop. */
+export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
+  KEPT_TRIP_COUNTS[`${cardKey(slug, shortName, p, period)}|${p.headsign ?? ''}`]?.includes(stopId) === true;
 
 const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, period: TimePeriod): string =>
   `${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}`;
