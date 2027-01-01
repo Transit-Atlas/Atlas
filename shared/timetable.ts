@@ -759,7 +759,7 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   if (estimated.length) out.estimated = estimated;
   // CIV-6327: the supplemental feed's known repeats, on its trips' new numbers.
   const repeats = [...(main.repeats ?? []), ...(extra.repeats ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
-  if (repeats.length || (main.repeats && extra.repeats)) out.repeats = repeats;
+  if (main.repeats && extra.repeats) out.repeats = repeats; else delete out.repeats;
   // #1595: each trip's direction, only where both feeds' timetables have them (a trip without one would shift the rest).
   if (main.tripDirections && extra.tripDirections) out.tripDirections = [...main.tripDirections, ...extra.tripDirections];
   else delete out.tripDirections;

@@ -2,7 +2,7 @@ import { sixtiethsToTenth } from '../shared/liveFormat';
 import { totalDepartures } from '../shared/combinedService';
 import type { RouteServiceAmount } from '../shared/serviceAmounts';
 
-/** CIV-6327: trips beside a total that run at exactly another trip's stops and times: the file can't say whether they are extra vehicles or repeats. */
+/** CIV-6327 (Strategy, 2026-12-25; worded in answerNotes' sameTimeTrips): trips beside a total that run at exactly another trip's stops and times: the file can't say whether they are extra vehicles or repeats. */
 export type SameTime = RouteServiceAmount['sameTime'];
 
 /** Several routes' or route ids' same-time trips as one. */
