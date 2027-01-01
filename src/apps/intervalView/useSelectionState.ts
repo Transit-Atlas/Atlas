@@ -286,6 +286,19 @@ export function useWhenOpened(open: boolean, onOpened: () => void) {
   }, [open, onOpened]);
 }
 
+/** The "In view" list opening closes whatever is in its place: a card, or the note saying a card can't be shown (CIV-8040). */
+export function useListClosesCards(open: boolean, { clearMapSelection, setMissingRoute, dismissMissingLinkCard }: {
+  clearMapSelection: () => void;
+  setMissingRoute: (missing: MissingRoute | null) => void;
+  dismissMissingLinkCard: () => void;
+}) {
+  useWhenOpened(open, () => {
+    clearMapSelection();
+    setMissingRoute(null);
+    dismissMissingLinkCard();
+  });
+}
+
 export function useSelectionDismissEffects({ selectedRoute, selectedStop, disambiguationRoutes, selectedAgencySlug, onDemandStopAgencySlug, externalPanelOpen, setSearchFocused, dismissMapSelection }: {
   selectedRoute: string | null;
   selectedStop: string | null;

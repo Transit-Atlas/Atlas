@@ -43,7 +43,7 @@ import { MapNote } from '../components/ui/MapNote';
 import { EMPTY_LAYERS } from './intervalView/intervalParts';
 import { useSelectionAnalytics, useFilterAnalytics } from './intervalView/useIntervalAnalytics';
 import { useMapFilters, useMapFilterPersistence, useFilterUrlSync, useLinkPathRewrite } from './intervalView/useMapFilters';
-import { useHoveredBranch, useStopBackTarget, useStopCardBack, useMissingSelection, useSelectionClearing, useSelectionDismissEffects, useWhenOpened } from './intervalView/useSelectionState';
+import { useHoveredBranch, useStopBackTarget, useStopCardBack, useMissingSelection, useSelectionClearing, useSelectionDismissEffects, useWhenOpened, useListClosesCards } from './intervalView/useSelectionState';
 import { useConnectionsBar, usePendingRouteHandoffs, useLiveHandoff, useSelectionLinkSync } from './intervalView/useRouteHandoffs';
 import { useCompareState, useCompareSides, useCompareView } from './intervalView/useCompareMode';
 import { useViewportBounds, useMapErrorsCard, useMergedSearch, useResearchCounts, useSelectedRouteOutOfFilter, useFooterHeight } from './intervalView/useMapViewState';
@@ -441,9 +441,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const { closeRouteAndStopCards, clearMapSelection, closeAgencyCard, dismissMapSelection } = useSelectionClearing({ setSelectedRoute, setSelectedStop, setDisambiguationRoutes, setHoveredBranch, setOnDemandStopAgencySlug, onAgencyCardClose, clearUserLocation, onMapDismiss });
   // Search and the "In view" list open where the card is, so an open card closes for them (CIV-8040).
   useWhenOpened(searchFocused, closeRouteAndStopCards);
-  useWhenOpened(showMapContext && mapContextOpen, clearMapSelection);
 
   const { missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard } = useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setSelectedStop, setOnDemandStopAgencySlug, onMovedRoute: addAgencyToLink });
+  useListClosesCards(showMapContext && mapContextOpen, { clearMapSelection, setMissingRoute, dismissMissingLinkCard });
 
   useSelectionDismissEffects({ selectedRoute, selectedStop, disambiguationRoutes, selectedAgencySlug, onDemandStopAgencySlug, externalPanelOpen, setSearchFocused, dismissMapSelection });
 
