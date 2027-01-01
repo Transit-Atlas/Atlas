@@ -1,7 +1,7 @@
 // CIV-8041: typing "504", or picking it, drew one route while the corner still said "105 routes". The corner counts the routes drawn.
 import { act, renderHook } from '@testing-library/react';
 import type * as maplibregl from 'maplibre-gl';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Agency } from '../../../../App';
 import { useMapContext } from '../useMapContext';
 
@@ -45,6 +45,16 @@ describe('the route count in the corner of the map', () => {
     expect(s.count()).toBe(3);
     s.drawn.loaded = true;
     s.fire('idle');
+    expect(s.count()).toBe(1);
+  });
+  // An agency whose file or tiles failed is done loading, so the map says it has loaded (Strategy's ruling, January 1).
+  it('counts what is drawn without an agency that failed, on first load and after a move', () => {
+    const s = setup(true);
+    s.drawn.now = [line('504'), line('501')];
+    s.fire('idle');
+    expect(s.count()).toBe(2);
+    s.drawn.now = [line('40')];
+    s.fire('moveend');
     expect(s.count()).toBe(1);
   });
   it('draws nothing anew while the same routes are in view', () => {
