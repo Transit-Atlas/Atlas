@@ -28,15 +28,21 @@
       },
       "Westerville": {
         "serviceName": "COTA//Plus",
-        "serviceHours": "Monday-Wednesday: 5:30 a.m.-8 p.m. (the same page also says Monday-Friday: 5:30 a.m.-8 p.m.)",
+        "serviceHours": "Monday-Friday: 5:30 a.m.-8 p.m. (the agency's December 2025 fact sheet says until 11 p.m. on Thursday and Friday)",
         "hoursNote": "No weekend service, except occasional special events.",
         "availability": {
+          "Weekday": [
+            {
+              "startHour": 5.5,
+              "endHour": 20
+            }
+          ],
           "Saturday": [],
           "Sunday": []
         },
         "hoursSource": {
           "url": "https://www.cota.com/services/cota-plus/",
-          "retrievedAt": "2026-10-11"
+          "retrievedAt": "2027-01-01"
         }
       },
       "South Side": {
@@ -3783,5 +3789,5 @@
       }
     }
   ],
-  "notes": "Zones from COTA's COTA_Plus_Zones layer (modified Apr 27, 2026); the older 2023 public view was not used. Each zone keeps the small detached parts the layer publishes: Grove City includes a pickup area at S High St near Obetz Rd (shown on the Nov 2025 South Side map as 'COTA//Plus Pickup to Grove City'), South Side includes the Franklin County Corrections Center area on Jackson Pike, and Westerville has two small detached parts. Westerville weekday hours conflict on the COTA//Plus page (Monday-Wednesday vs Monday-Friday); re-check and set Weekday once confirmed. Pickup method is left out because only Grove City is described as door-to-door."
+  "notes": "Zones from COTA's COTA_Plus_Zones layer (modified Apr 27, 2026); the older 2023 public view was not used. Each zone keeps the small detached parts the layer publishes: Grove City includes a pickup area at S High St near Obetz Rd (shown on the Nov 2025 South Side map as 'COTA//Plus Pickup to Grove City'), South Side includes the Franklin County Corrections Center area on Jackson Pike, and Westerville has two small detached parts. Westerville's weekday is 5:30 a.m. to 8 p.m., the hours every COTA source agrees on (checked January 1, 2027). The COTA//Plus page says Monday-Friday in one layout and Monday-Wednesday in the other; its December 2025 fact sheets say Monday-Wednesday until 8 p.m. and Thursday-Friday until 11 p.m. Re-check the later Thursday and Friday end. Pickup method is left out because only Grove City is described as door-to-door."
 }
