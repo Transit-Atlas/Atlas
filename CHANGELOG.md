@@ -5,8 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio no longer counts a bus twice where a timetable lists it two ways**: trip totals, buses needed and trip times could come out double (UGA H read 82 trips a weekday).
+- **Atlas Studio says when it has no current schedule for a route, or for the day asked, and when its last one is from**: asked how a route changed up to now, it gave an old schedule as today's (Winnipeg 72: September 2019).
 - **A map no longer stays on a holiday week after the holiday because an agency’s website turned our download away**: it is built again from the copy we already have (Savannah, whose schedule runs to April).
-- **Atlas Studio says when it has no current schedule for a route, and when its last one is from**: asked how a route changed up to now, it gave an old schedule as today's (Winnipeg 72: September 2019).
 - **The MCP finds stops by the names people use**: “Harvard Square”, “Rideau Centre” and “Union Station, Toronto” found nothing or other places, because the timetable's name differs by a word.
 - **A stop card says "3 trips" where only 3 buses come there, more than an hour apart**: TARTA 10 at Superior & Elm on Saturday reads "3 trips from 3–7 PM" where it said "every 90 min", as its route card does.
 - **A stop card line whose buses come unevenly gives a range, not one number**: Hamilton 41 at stop 3252 read “every 13 min” on weekday mornings, though some waits are 23 minutes; it now reads “every 13–23 min”.

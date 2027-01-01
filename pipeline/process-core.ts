@@ -253,7 +253,7 @@ export async function processGtfsBuffer(
 
   // frequencies.txt expansion (stopDepartureIndex.ts): each template's generated departures, after the stop_times pass.
   const { frequencyRowsByTripId } = runFrequencyExpansion({
-    ...stopDepIndex, gtfs, tripById, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey, addTripStart,
+    ...stopDepIndex, gtfs, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey, addTripStart,
   });
 
   // CIV-2229, #1791: each row's first and last boarding where its slot's trips start (stopStations.ts, CIV-6459).
