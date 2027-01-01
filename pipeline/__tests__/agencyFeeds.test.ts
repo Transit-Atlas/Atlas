@@ -87,7 +87,7 @@ describe('processAgencyFeeds (main feed + supplementals)', () => {
 
   it('fails closed when a supplemental download fails or is not a zip', async () => {
     await expect(loadSupplementalFeeds(agency, async () => { throw new Error('HTTP 503'); })).rejects.toThrow(/HTTP 503/);
-    await expect(loadSupplementalFeeds(agency, async () => Buffer.from('<html>'))).rejects.toThrow(/not a ZIP/);
+    await expect(loadSupplementalFeeds(agency, async () => Buffer.from('<html>'))).rejects.toThrow(/not a zip/);
   });
 });
 
