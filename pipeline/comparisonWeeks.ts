@@ -136,7 +136,7 @@ export interface SavedFile {
  * Saved files, newest first. An old timetable added to the archive later (archiveSelection.ts, rule 1) was saved after it had ended, so
  * it counts as no newer than its last date: it never outranks the files that followed it, nor the map's own.
  */
-export function newestFirst<T extends SavedFile & { at: number }>(files: readonly T[]): T[] {
+export function savedNewestFirst<T extends SavedFile & { at: number }>(files: readonly T[]): T[] {
   const age = (f: T): number => Math.min(f.at, f.end === null ? Infinity : Date.UTC(Number(f.end.slice(0, 4)), Number(f.end.slice(4, 6)) - 1, Number(f.end.slice(6, 8)) + 1));
   return [...files].sort((a, b) => age(b) - age(a) || b.at - a.at);
 }

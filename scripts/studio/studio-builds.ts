@@ -10,8 +10,8 @@
  * published until Ryan OKs its values.
  *
  * --follow-map (CIV-7510): the two weeks compared are picked from the city's saved timetables (comparison-pair.ts), not read from
- * the config's fixed before and after, and a city whose map file has no ordinary week yet keeps its last comparison. The weekly map
- * update passes it, and the full rebuild once STUDIO_FILES_EACH_UPDATE is 1.
+ * the config's fixed before and after, and a city whose map file has no ordinary week yet keeps its last comparison. The rebuild
+ * after each map update (studio-files-update.yml) passes it, and the full rebuild once STUDIO_FILES_EACH_UPDATE is 1.
  *
  * Each feed is fetched once: an archived zip from the archive bucket (gtfs/archive/<slug>/<name>.zip, read only) or a
  * MobilityDatabase dataset (public). The builds themselves are scripts/studio/vehicles-needed.ts and scripts/audit/compare-feed-dates.ts,

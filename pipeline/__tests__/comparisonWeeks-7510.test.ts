@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
-import { comparedDate, findComparison, holdsSeasonBefore, newestFirst, NotFetchedError, pickComparison, routesThatDiffer, savedWeeks, type SavedFile, type SavedWeek } from '../comparisonWeeks';
+import { comparedDate, findComparison, holdsSeasonBefore, savedNewestFirst, NotFetchedError, pickComparison, routesThatDiffer, savedWeeks, type SavedFile, type SavedWeek } from '../comparisonWeeks';
 
 /** CIV-7510: the two weeks a schedule comparison sets side by side follow the map by themselves. */
 type Period = { from: string; to: string; starts: Record<string, string[]>; days?: string };
@@ -180,7 +180,7 @@ describe('reading the saved files', () => {
 
   it('puts an old file added to the archive late behind the ones that followed it', () => {
     const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
-    const order = newestFirst([
+    const order = savedNewestFirst([
       { name: 'spring, added late', end: '20260620', at: at('2026-12-30') },
       { name: 'map', end: '20270228', at: at('2026-12-20') },
       { name: 'held', end: '20270331', at: at('2026-12-28') },

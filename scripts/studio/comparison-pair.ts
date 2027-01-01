@@ -14,7 +14,7 @@ import '../../shared/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { agencyProcessOptions, type AgencyFeedConfig } from '../../pipeline/agencyFeeds';
-import { comparedDate, findComparison, holdsSeasonBefore, newestFirst, NotFetchedError, savedWeeks, type SavedFile } from '../../pipeline/comparisonWeeks';
+import { comparedDate, findComparison, holdsSeasonBefore, savedNewestFirst, NotFetchedError, savedWeeks, type SavedFile } from '../../pipeline/comparisonWeeks';
 import { peekFeedDates } from '../../pipeline/feedDates';
 import { mondayOf } from '../../pipeline/ordinaryService';
 import { readPreparedFeed } from '../../pipeline/preparedFeed';
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
 
   const prefix = `gtfs/archive/${slug}/`;
   const also = arg('--also')?.split(',').filter(Boolean) ?? [];
-  const files = newestFirst<SavedFile & { at: number }>([
+  const files = savedNewestFirst<SavedFile & { at: number }>([
     ...(await r2ListArchiveObjects(prefix))
       .filter(o => o.key.endsWith('.zip') && !o.key.slice(prefix.length).includes('/'))
       .map(o => ({ at: o.lastModified?.getTime() ?? 0, name: basename(o.key, '.zip'), end: archiveKeyEndDate(o.key) })),
