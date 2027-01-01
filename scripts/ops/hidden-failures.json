@@ -151,6 +151,7 @@
     "Auto-merge refresh pull request once checks pass": { "hides": 1, "why": "The data is already out. The data-landed check reports a pull request that stays open." },
     "Report agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Suggest newer links for agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Rebuild Atlas Studio's buses-needed and schedule-change files": { "hides": 1, "why": "The release is already out, and a city that fails keeps its old files. \"Say which side reports of this refresh failed\" opens an issue." },
     "Upload the release (not public yet)": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Upload the Atlas Studio MCP files": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },

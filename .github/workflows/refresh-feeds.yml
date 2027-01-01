@@ -904,7 +904,37 @@ jobs:
           path: ${{ runner.temp }}/no-write
           retention-days: 30
 
-      # CIV-6236: these five may fail without stopping the release, and only the run page showed it. One issue, which closes
+      # CIV-7510: Studio's buses-needed and schedule-change files, from the timetables this update just published, so they don't wait
+      # for a full rebuild. Off unless the repository variable STUDIO_FILES_EACH_UPDATE is 1. After the release is public and every step
+      # above, so it can't hold or stop the map. A city that fails, or isn't reached in time, keeps its old files. The next daily
+      # deploy copies the new ones into the live release's MCP files.
+      - name: Rebuild Atlas Studio's buses-needed and schedule-change files
+        id: studio-files
+        if: ${{ !cancelled() && env.MODE == 'write' && steps.publish.outcome == 'success' && vars.STUDIO_FILES_EACH_UPDATE == '1' }}
+        continue-on-error: true
+        timeout-minutes: 50
+        # A folder of its own: tmp/studio holds the files the MCP step above read, and those must not be sent again.
+        run: |
+          built=0
+          timeout -k 30s 40m nice -n 10 npx tsx scripts/studio/studio-builds.ts --out tmp/studio-update || built=$?
+          npx tsx scripts/studio/studio-files-upload.ts --from tmp/studio-update
+          exit "$built"
+        env:
+          # As in rebuild-release.yml: two cities at a time (CIV-7191), and routes read as the publish job reads them (#1874).
+          STUDIO_BUILDS_CONCURRENCY: '2'
+          ATLAS_PUBLISH_FLAGS: none
+          ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+          ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+          ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+          ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-6236: these may fail without stopping the release, and only the run page showed it. One issue, which closes
       # itself when they work again. This step may not fail quietly.
       - name: Say which side reports of this refresh failed
         if: ${{ !cancelled() && env.MODE == 'write' }}
@@ -917,6 +947,7 @@ jobs:
             ${{ steps.feed-watch.outcome }} Feed watch (explain dropped routes)
             ${{ steps.expired-report.outcome }} Report agencies on expired timetables
             ${{ steps.link-suggestions.outcome }} Suggest newer links for agencies on expired timetables
+            ${{ steps.studio-files.outcome }} Rebuild Atlas Studio's buses-needed and schedule-change files
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Feed refresh"
 
       # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
