@@ -6,6 +6,8 @@ import { IRREGULAR_PERIOD_SHORT_LABEL } from '../shared/noticeCopy';
 import { headwayEvery } from '../shared/headwayText';
 import { publicTierOf } from '../shared/rules/frequency';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
+import { countedOnDifferentDays, weekdaysInWords, weekdaysNotCompared, type CountedOn } from '../shared/comparedWeekday';
+import { countOf } from '../shared/overflowText';
 import * as data from './atlasData';
 import { exactRouteMatches } from './atlasData/routes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -68,11 +70,34 @@ export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNot
 }
 
 type Change = ReturnType<typeof data.frequencyChanges>[number];
+type CountedSide = CountedOn & { trips: number };
+/** CIV-6866: which weekdays a part-week route's trips are counted on, in Strategy's words; nothing where both weeks run it on the same days. */
+export function countedDaysNote(c: { before: CountedSide | null; after: CountedSide | null }): string | null {
+  const { before, after } = c;
+  const days = (side: CountedSide) => weekdaysInWords(side.runsOn ?? [side.countedOn!]);
+  if (before && after) {
+    if (countedOnDifferentDays(before, after)) return before.countedOn && after.countedOn ? MCP_ANSWER_NOTES.changesWeekdayApart(days(before), days(after)) : null;
+    return before.runsOn && after.runsOn ? MCP_ANSWER_NOTES.changesWeekdayShared(days(before), days(after), before.countedOn!) : null;
+  }
+  const only = before ?? after;
+  if (!only?.countedOn) return null;
+  const trips = `${countOf(only.trips, 'trip')}${(only.runsOn?.length ?? 1) > 1 ? ` on ${only.countedOn}` : ''}`;
+  return before ? MCP_ANSWER_NOTES.changesOlderWeekOnly(days(only), trips) : MCP_ANSWER_NOTES.changesNewerWeekOnly(days(only), trips);
+}
+/** CIV-6866: each week's trips with their weekday ("30 on Friday"), where a part-week route's are counted on one it runs. */
+export function tripsByDay(c: { before: CountedSide | null; after: CountedSide | null }): { tripsByDay?: { older?: string; newer?: string } } {
+  if (!c.before?.countedOn && !c.after?.countedOn) return {};
+  const text = (side: CountedSide) => `${side.trips}${side.countedOn ? ` on ${side.countedOn}` : ''}`;
+  return { tripsByDay: { ...(c.before ? { older: text(c.before) } : {}), ...(c.after ? { newer: text(c.after) } : {}) } };
+}
+/** A row's trips: "30 → 20", with the weekday where it isn't the usual one. */
+const rowTrips = (c: Change): { tripsPerDay?: string } =>
+  (c.tripsBefore == null || c.tripsAfter == null ? {} : { tripsPerDay: `${c.tripsBefore} → ${c.tripsAfter}${c.countedOn ? ` on ${c.countedOn}` : ''}` });
 // CIV-5441 (Atlas-Internal#1692): a part-period row's before and after are the card's words; its waits include the
 // period's start or end (YRT 320 evening "every 11 min until 9:39 PM" read "typical wait 81 → 11"), so they're left out.
 // CIV-5495 (Atlas-Internal#1705): so is "better", which those waits decided: HSR 03 AM peak "every 20 min" to "every 15
 // min from 6:29 AM" read worse (more often, but none before 6:29). The note says to describe both parts.
-export const changeRow = (c: Change) => ({ route: c.route, name: c.name, period: `${c.period} (${c.hours})`, ...(c.cardWords ? { before: c.cardWords.before, after: c.cardWords.after, mapGradeNote: MCP_ANSWER_NOTES.changesPartPeriodGrade } : { before: scheduleSideText(mapGradeOf(c.before), c.beforeRuns), after: scheduleSideText(mapGradeOf(c.after), c.afterRuns) }), ...(betterKnown(c) && !c.cardWords ? { better: c.better } : {}), ...(!c.cardWords && (c.before != null || c.after != null) ? { waitMinutes: MCP_ANSWER_NOTES.changeTypicalWait(c.before ?? '–', c.after ?? '–') } : {}), ...(c.tripsBefore != null && c.tripsAfter != null ? { tripsPerDay: `${c.tripsBefore} → ${c.tripsAfter}` } : {}), ...(c.publicChange ? {} : { sameOnTheMap: true }) });
+export const changeRow = (c: Change) => ({ route: c.route, name: c.name, period: `${c.period} (${c.hours})`, ...(c.cardWords ? { before: c.cardWords.before, after: c.cardWords.after, mapGradeNote: MCP_ANSWER_NOTES.changesPartPeriodGrade } : { before: scheduleSideText(mapGradeOf(c.before), c.beforeRuns), after: scheduleSideText(mapGradeOf(c.after), c.afterRuns) }), ...(betterKnown(c) && !c.cardWords ? { better: c.better } : {}), ...(!c.cardWords && (c.before != null || c.after != null) ? { waitMinutes: MCP_ANSWER_NOTES.changeTypicalWait(c.before ?? '–', c.after ?? '–') } : {}), ...rowTrips(c), ...(c.publicChange ? {} : { sameOnTheMap: true }) });
 
 export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   schedule_changes: async ({ agency: q, offset, limit, route: routeQuery }) => {
@@ -123,9 +148,10 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
           const today = m.kind === 'removed' ? await removedRunsOtherDays(a, file.day, [m.route]) : {};
           const otherDays = today.runsOtherDays?.[0]?.days;
           const day = file.day ?? 'one day';
-          const result = m.kind === 'uncounted' ? MCP_ANSWER_NOTES.changesRouteUncounted(day) : m.kind === 'added' ? MCP_ANSWER_NOTES.changesRouteAdded : m.kind === 'removed' ? (today.runsSameDayTodayNote ? MCP_ANSWER_NOTES.changesRouteNoneCounted(day) : MCP_ANSWER_NOTES.changesRouteRemoved)
+          const compared = data.comparedDaysOf(file, m.route), daysNote = compared ? countedDaysNote(compared) : null;
+          const result = daysNote && (m.kind === 'notCompared' || m.kind === 'unchanged') ? daysNote : m.kind === 'uncounted' ? MCP_ANSWER_NOTES.changesRouteUncounted(day) : m.kind === 'added' ? MCP_ANSWER_NOTES.changesRouteAdded : m.kind === 'removed' ? (today.runsSameDayTodayNote ? MCP_ANSWER_NOTES.changesRouteNoneCounted(day) : MCP_ANSWER_NOTES.changesRouteRemoved)
             : m.kind === 'unchanged' ? MCP_ANSWER_NOTES.changesRouteUnchanged : stepRows.length ? MCP_ANSWER_NOTES.changesRouteChanged(stepRows.length, day) : own.length ? MCP_ANSWER_NOTES.changesRouteSameOnMap(day) : MCP_ANSWER_NOTES.changesRouteNoStep(day);
-          return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(today.runsSameDayTodayNote ? { runsSameDayToday: true, runsSameDayTodayNote: today.runsSameDayTodayNote } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
+          return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(daysNote && result !== daysNote ? { daysNote } : {}), ...(compared ? tripsByDay(compared) : {}), ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(today.runsSameDayTodayNote ? { runsSameDayToday: true, runsSameDayTodayNote: today.runsSameDayTodayNote } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
         })),
         ...staleComparisonNote(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone))),
         howToRead: MCP_ANSWER_NOTES.changesHowToRead,
@@ -134,7 +160,9 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     const { from, size } = pageOf({ offset, limit });
     const paired = data.pairedChanges(file);
     const stepChanges = changes.filter(c => c.publicChange);
-    const added = paired.filter(c => !c.before), removed = paired.filter(c => !c.after);
+    // CIV-6866: a part-week route in one of the two weeks alone is told apart from the added and removed ones.
+    const whole = paired.filter(c => !weekdaysNotCompared(c)), added = whole.filter(c => !c.before), removed = whole.filter(c => !c.after);
+    const partWeek = [...paired, ...(file.otherWeekdays ?? [])].flatMap(c => { const note = countedDaysNote(c); return note ? [{ route: c.route, ...(c.name ? { name: c.name } : {}), ...tripsByDay(c), note }] : []; });
     const pageCut = cutList(changes, size, undefined, from);
     const page = pageCut.rows;
     // CIV-5869: an offset at or past the end showed "4–3"; an empty page reads as none of them shown.
@@ -144,10 +172,12 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
       figureNote: gradeFigure('before and after are each', 'route_frequency'),
       routesAdded: added.map(c => c.route), routesRemoved: removed.map(c => c.route), ...(added.length || removed.length ? { addedRemovedScopeNote: MCP_ANSWER_NOTES.changesAddedRemovedWhole } : {}),
-      ...(await removedRunsOtherDays(a, file.day, paired.filter(c => !c.after).map(c => c.route))),
+      ...(await removedRunsOtherDays(a, file.day, removed.map(c => c.route))),
       // Atlas-Internal#1650 (CIV-5377): each added or removed route's trips that day, so the trips a removal lost can be told.
-      ...(paired.some(c => !c.before || !c.after) ? {
-        routesAddedOrRemovedTrips: paired.filter(c => !c.before || !c.after).map(c => ({ route: c.route, ...(c.name ? { name: c.name } : {}), change: c.before ? 'removed' : 'added', tripsPerDay: (c.before ?? c.after)!.trips })),
+      ...(partWeek.length ? { partWeekRoutes: partWeek } : {}),
+      ...(paired.some(c => c.before?.countedOn || c.after?.countedOn) ? { countedDayNote: MCP_ANSWER_NOTES.changesCountedDay } : {}),
+      ...(added.length || removed.length ? {
+        routesAddedOrRemovedTrips: whole.filter(c => !c.before || !c.after).map(c => ({ route: c.route, ...(c.name ? { name: c.name } : {}), change: c.before ? 'removed' : 'added', tripsPerDay: (c.before ?? c.after)!.trips })),
         routesAddedOrRemovedTripsNote: MCP_ANSWER_NOTES.changesAddedRemovedTrips,
       } : {}),
       frequencyChanges: page.map(changeRow),

@@ -40,8 +40,9 @@ const kinds: Record<string, number> = {}, again = askedAgain();
 const count = (key: string) => { reads++; kinds[kindOf(key)] = (kinds[kindOf(key)] ?? 0) + 1; };
 const getOnce = (key: string, range?: string) => { count(key); return client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range })); };
 const get = (key: string, range?: string) => withR2Retries(() => getOnce(key, range));
-/** The reads the job was refused, each file with why: said with the counts, since this server's own log isn't kept. */
-const failed: Array<[key: string, why: string]> = [];
+/** The reads the job never got, each file with why: said with the counts, since this server's own log isn't kept. CIV-8120: one that works later comes off. */
+const failed = new Map<string, [key: string, why: string]>();
+const lose = (key: string, range: string | undefined, error: unknown) => failed.set(`${key} ${range ?? ''}`, [publicName(key, publicSlugs), typeof error === 'string' ? error : why(error)]);
 
 /** The longest one step of fetching an earlier job's files may take; reads don't wait for it (releaseCopy's WAIT_MS). */
 const LOAD_MS = 5 * 60_000;
@@ -153,14 +154,22 @@ const copy = releaseCopy({
 const unlessDisk = (error: unknown): null => { if (isDiskError(error)) return null; throw error; };
 
 createServer(async (req, res) => {
+  // CIV-8120: the reads a script lost on the way here (cloud-job-fetch.mjs), one a line, so they are named as this server names its own.
+  if (req.method === 'POST' && req.url === '/lost') {
+    for (const key of Buffer.concat(await req.toArray() as Buffer[]).toString().split('\n').filter(Boolean)) lose(key, undefined, 'the connection dropped');
+    res.writeHead(204).end();
+    return;
+  }
   const key = publicDataKey(req.method, req.url);
-  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), failed, tiles.counts(), { kinds, again: again.answered() }) : undefined); return; }
+  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), [...failed.values()], tiles.counts(), { kinds, again: again.answered() }) : undefined); return; }
   const pinned = pinnedPointer(process.env.RELEASE_PIN, key, req.url);
   if (pinned) {
     const { status, headers } = publicDataAnswer({ ContentLength: pinned.length, ContentType: 'application/json' });
     res.writeHead(status, headers).end(req.method === 'HEAD' ? undefined : pinned);
     return;
   }
+  const range = req.headers.range, broke = (error: unknown) => { lose(key, range, error); res.destroy(error as Error); };
+  res.on('finish', () => { if (res.statusCode < 400) failed.delete(`${key} ${range ?? ''}`); });
   try {
     const tilePart = req.method === 'GET' && isTileFile(key) ? plainRange(req.headers.range) : null, part = tilePart ?? packPart(key, req.headers.range);
     // Null when the disk can't take it: the answer is then streamed from R2, as for any other file.
@@ -171,7 +180,7 @@ createServer(async (req, res) => {
       const { status, headers } = kept ? kept.answer : publicDataAnswer({ ...whole, ContentLength: whole.size });
       res.writeHead(status, headers);
       if (req.method === 'HEAD' || whole.size === 0) { res.end(); return; }
-      createReadStream(whole.file, kept ? { start: part.from, end: kept.to } : {}).on('error', error => res.destroy(error)).pipe(res);
+      createReadStream(whole.file, kept ? { start: part.from, end: kept.to } : {}).on('error', broke).pipe(res);
       return;
     }
     if (req.method === 'GET' && !req.headers.range && !copy.keeps(key)) {
@@ -183,7 +192,7 @@ createServer(async (req, res) => {
       }
       const { status, headers } = publicDataAnswer(got);
       res.writeHead(status, headers);
-      (got.Body as Readable).on('error', error => res.destroy(error)).pipe(res);
+      (got.Body as Readable).on('error', broke).pipe(res);
       return;
     }
     const object = await get(key, req.headers.range);
@@ -192,12 +201,12 @@ createServer(async (req, res) => {
     res.writeHead(status, headers);
     const body = object.Body as Readable;
     if (req.method === 'HEAD') { body.destroy(); res.end(); return; }
-    body.on('error', error => res.destroy(error)).pipe(res);
+    body.on('error', broke).pipe(res);
   } catch (error) {
-    if (error instanceof BrokeOff) { res.destroy(); return; }
+    if (error instanceof BrokeOff) { lose(key, range, error); res.destroy(); return; }
     const status = statusOf(error) ?? (error instanceof ReleaseChanged ? 409 : 502);
     if (status !== 404) console.error(`${key}: ${String(error)}`);
-    if (status !== 404 && status !== 409) failed.push([publicName(key, publicSlugs), why(error)]);
+    if (status !== 404 && status !== 409) lose(key, range, error);
     res.writeHead(status, { 'access-control-allow-origin': '*' }).end();
   }
 }).listen(port, '127.0.0.1', () => console.log(`public data on 127.0.0.1:${port}`));

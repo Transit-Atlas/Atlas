@@ -125,8 +125,8 @@ describe('daily R2 operations check (CIV-6370)', () => {
     expect(nameShape(`${mcp}/agencies/ttc/timetable/12.json`)).toBe(`${mcp}/agencies/*/timetable/N.json`);
     const read = (name: string, hour: string, requests: number, status = 'success', action = 'GetObject') => ({ name, hour, requests, status, action });
     const lines = readNameLines([read('atlas/ttc-timetable.json', '01', 5), read('atlas/go-timetable.json', '23', 2, 'userError'), read('atlas/release.json', '01', 3), read('atlas/x.json', '01', 9, 'success', 'PutObject')]);
-    expect(lines[0]).toBe(`  atlas/*-timetable.json (GetObject): 7 reads of 2 files, 2 failed; by hour, 00 to 23: 0 5 ${Array(21).fill(0).join(' ')} 2`);
-    expect(lines[2]).toBe('  2 kinds of name in all, 10 reads');
+    expect(lines[0]).toBe(`  atlas/*-timetable.json (GetObject): 7 reads of 2 files, 2 failed; by hour, 00 to 23: 0 5 ${Array(21).fill(0).join(' ')} 2; the failed: ${Array(23).fill(0).join(' ')} 2`);
+    expect(lines[2]).toBe('  2 kinds of name in all, 10 reads, 2 failed');
     expect(lines).toHaveLength(3);
     expect(lines.join()).not.toMatch(/ttc|go-/); // no agency by name in a public log
   });

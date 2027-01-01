@@ -7,11 +7,9 @@
  * features, read these same marks.
  */
 import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js';
-import { CARD_MARKS_VERSION, forgetSavedMarks } from '../shared/steadyCardRows.js';
+import { CARD_MARKS, CARD_MARKS_VERSION, forgetSavedMarks } from '../shared/steadyCardRows.js';
 
 type Feature = { geometry?: { type?: string } | null; properties?: Record<string, unknown> | null };
-
-const MARKS = ['steadyRowHeadwayByPeriod', 'partPeriodLineByPeriod'] as const;
 
 /** Saves the marks on one agency's features, in place; returns how many lines were checked and how many carry a mark. */
 export function saveCardMarks(features: readonly Feature[]): { checked: number; marked: number } {
@@ -22,14 +20,14 @@ export function saveCardMarks(features: readonly Feature[]): { checked: number; 
   features.forEach((f, i) => {
     const p = f.properties, read = copies[i].properties;
     if (!p || !read) return;
-    for (const mark of MARKS) {
+    for (const mark of CARD_MARKS) {
       if (read[mark] == null) delete p[mark];
       else p[mark] = read[mark];
     }
     if (f.geometry?.type !== 'LineString' || p.stopId != null || p.routeId == null) return;
     p.cardMarksVersion = CARD_MARKS_VERSION;
     checked++;
-    if (MARKS.some(mark => p[mark] != null)) marked++;
+    if (CARD_MARKS.some(mark => p[mark] != null)) marked++;
   });
   return { checked, marked };
 }

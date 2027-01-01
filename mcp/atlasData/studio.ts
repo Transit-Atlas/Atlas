@@ -1,7 +1,8 @@
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, type PeriodKey } from '../../shared/config';
 import { frequencyChange } from '../../shared/frequencyChange';
 import { pairFigures } from '../../shared/studioFigureText';
-import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
+import type { StudioBeforeAfterFile, StudioRouteChange } from '../../shared/studioBeforeAfter';
+import { weekdaysNotCompared, type CountedOn } from '../../shared/comparedWeekday';
 import { pairChanges } from '../../shared/scheduleChangePairing';
 import { publicTierOf } from '../../shared/rules/frequency';
 import { studioGroups, type StudioDay, type StudioVehicleGroup } from '../../shared/studioVehicles';
@@ -26,6 +27,10 @@ export function pairedChanges(file: StudioBeforeAfterFile): StudioBeforeAfterFil
  */
 const isUncounted = (c: StudioBeforeAfterFile['changes'][number]) => (!c.before || !c.after) && (c.before ?? c.after)?.trips === 0 && Object.values((c.before ?? c.after)!.headway).every(h => h == null);
 
+/** CIV-6866: a route's days in the two weeks read, by name, from its change or, where its figures are the same, the file's own list. */
+export const comparedDaysOf = (file: StudioBeforeAfterFile, route: string): Pick<StudioRouteChange, 'before' | 'after'> | undefined =>
+  pairedChanges(file).find(c => c.route === route) ?? file.otherWeekdays?.find(c => c.route === route);
+
 /**
  * #1674: whether a side's trips run during a period (its first trip before the period ends, its last after it starts). A
  * null grade there is a route with no regular frequency on the map (Kingston 2: one direction with 2 trips), not one
@@ -38,8 +43,8 @@ function runsInPeriod(day: { first: number | null; last: number | null } | null,
 
 /** Frequency changes in a comparison, by the shared rule (a grade move on the one scale), biggest first. */
 export function frequencyChanges(file: StudioBeforeAfterFile) {
-  const out: Array<{ cardWords: { before: string; after: string } | null; route: string; name: string | null; period: string; hours: string; before: number | null; after: number | null; beforeRuns: boolean; afterRuns: boolean; steps: number; better: boolean; publicChange: boolean; tripsBefore: number | null; tripsAfter: number | null }> = [];
-  for (const c of pairedChanges(file)) for (const period of PERIOD_KEYS) {
+  const out: Array<{ cardWords: { before: string; after: string } | null; route: string; name: string | null; period: string; hours: string; before: number | null; after: number | null; beforeRuns: boolean; afterRuns: boolean; steps: number; better: boolean; publicChange: boolean; tripsBefore: number | null; tripsAfter: number | null; countedOn?: CountedOn['countedOn'] }> = [];
+  for (const c of pairedChanges(file)) for (const period of weekdaysNotCompared(c) ? [] : PERIOD_KEYS) {
     const before = c.before?.headway[period] ?? null, after = c.after?.headway[period] ?? null;
     const change = frequencyChange(before, after);
     // CIV-4800 (#1508): where a side runs only part of the period, both sides in the route card's words, as Studio shows them.
@@ -50,7 +55,7 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
     // CIV-5869: both sides reading Irregular (still running, no map grade on either side: a wait past the slowest
     // grade against no figure) is no frequency change, however the waits differ; a part-period row keeps its card words.
     if (change && !cardWords && beforeRuns && afterRuns && (before == null || publicTierOf(before) == null) && (after == null || publicTierOf(after) == null)) continue;
-    if (change) out.push({ cardWords, route: c.route, name: c.name, period: PERIOD_LABELS[period], hours: formatPeriodRange(period), before, after, beforeRuns, afterRuns, steps: change.steps, better: change.better, publicChange: change.publicChange, tripsBefore: c.before?.trips ?? null, tripsAfter: c.after?.trips ?? null });
+    if (change) out.push({ cardWords, route: c.route, name: c.name, period: PERIOD_LABELS[period], hours: formatPeriodRange(period), before, after, beforeRuns, afterRuns, steps: change.steps, better: change.better, publicChange: change.publicChange, tripsBefore: c.before?.trips ?? null, tripsAfter: c.after?.trips ?? null, countedOn: c.after?.countedOn });
   }
   return out.sort((a, b) => b.steps - a.steps || Number(b.publicChange) - Number(a.publicChange));
 }
@@ -60,7 +65,7 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
  * and 929 didn't change took paging through 92 rows"). Matched by findRoute and otherExactMatches, as route_frequency
  * matches, over every route the comparison names (changed, added, removed and unchanged); each exact match is its own entry.
  */
-export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Array<{ route: string; name: string | null; kind: 'added' | 'removed' | 'changed' | 'unchanged' | 'uncounted' }> {
+export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Array<{ route: string; name: string | null; kind: 'added' | 'removed' | 'changed' | 'unchanged' | 'uncounted' | 'notCompared' }> {
   const paired = pairedChanges(file);
   // CIV-6054: a route drawn on both sides ran in both compared schedules, whatever today's feed now lists. The lines
   // keys are that evidence in the file itself, so they stand in where an older file has no unchanged list (and agree
@@ -70,7 +75,7 @@ export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Ar
   const unchangedRoutes = [...new Set([...(Array.isArray(file.unchanged) ? file.unchanged : []), ...bothSides])];
   const entries = [
     ...pairChanges(file.changes).filter(isUncounted).map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: 'uncounted' as const })),
-    ...paired.map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: (!c.before ? 'added' : !c.after ? 'removed' : 'changed') as 'added' | 'removed' | 'changed' })),
+    ...paired.map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: (weekdaysNotCompared(c) ? 'notCompared' : !c.before ? 'added' : !c.after ? 'removed' : 'changed') as 'notCompared' | 'added' | 'removed' | 'changed' })),
     ...unchangedRoutes.filter(r => !pairChanges(file.changes).some(c => c.route === r)).map(r => ({ shortName: r, name: r, longName: null, mode: '', route: r, kind: 'unchanged' as const })),
   ];
   const picked = findRoute(entries, query);

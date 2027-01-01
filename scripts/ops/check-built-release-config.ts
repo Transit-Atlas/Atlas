@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 import { r2Get } from '../../pipeline/r2';
 import { readsPastStamp } from '../../pipeline/releaseCodeVersions';
+import { publicNames } from '../../pipeline/publicLogNames';
 import { publicCatalogSlugs } from '../../pipeline/releaseGuard';
 import { keptOnDisk } from '../../pipeline/releaseReadsOnDisk';
 
@@ -58,12 +59,6 @@ export async function readStamps(slugs: readonly string[], pointer: AgencyFilePo
   }));
   out.missing.sort();
   return out;
-}
-
-/** CIV-7857: agencies as this check's lines give them. Its log is public, so one that isn't on the public site is only counted. */
-export function publicNames(slugs: readonly string[], publicSlugs: ReadonlySet<string>): string {
-  const named = slugs.filter(slug => publicSlugs.has(slug)), hidden = slugs.length - named.length;
-  return [...named, ...(hidden ? [`${hidden} not on the public site`] : [])].join(', ');
 }
 
 /** The log line naming the agencies whose file names no feed, so they can't be checked; null when every one does. */

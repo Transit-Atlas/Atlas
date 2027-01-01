@@ -39,7 +39,7 @@ import { estimatedMinutesOfWords, isOffPace, lateStartInstead, keepsLineWithoutW
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
-import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, hidesNightBuses, keepsCardWords, keepSharedTrips, keepsSharedLine, loneBusesOnce, namesFewerTrips, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteHeads, type RouteMap } from './stopRowStages';
+import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, hidesNightBuses, keepsCardWords, keepSharedTrips, keepsSharedLine, keepsTripCount, loneBusesOnce, namesFewerTrips, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteHeads, type RouteMap } from './stopRowStages';
 import { testRoutes } from './unevenStopRows';
 
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
@@ -545,7 +545,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       const measuringStopTime = periodText != null && edgeHasTimes(msEdge);
       // CIV-7588: a change of pace this row's own buses don't run at this stop is left out of its words.
       const stopEntry = p.stopPeriodEdges?.[matchingStopId], offPace = period === 'all' || keepsCardWords(slug, facts.shortName, p, matchingStopId, siblingIds, period) ? undefined : stopEntry?.offPace?.[period as PeriodKey], offPaceWaits = offPace && stopEntry?.offPaceWaits?.[period as PeriodKey];
-      const offPaceTrips = offPace ? offPaceTripWords(p, matchingStopId, period as PeriodKey, lone.get(loneKey(slug, p))?.byStop, id => stationsHere(slug).get(id)) : undefined;
+      const keptTrips = period !== 'all' && keepsTripCount(slug, facts.shortName, p, matchingStopId, period), offPaceTrips = offPace && !keptTrips ? offPaceTripWords(p, matchingStopId, period as PeriodKey, lone.get(loneKey(slug, p))?.byStop, id => stationsHere(slug).get(id)) : undefined;
       const wordsHere = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
       const words = isOffPace(offPace, wordsHere) ? undefined : wordsHere;
       // CIV-4832 B: the row reads its own buses at this stop, where the data counts them (Overnight keeps the night verdict, CIV-1764).
@@ -640,7 +640,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
           // #2109 (CIV-3852): the pooled value of the departures going to this destination at the stop (newer data only).
           ...(period !== 'all' && typeof p.stopPeriodDeparturesToward?.[matchingStopId]?.[period] === 'number' ? { toward: p.stopPeriodDeparturesToward[matchingStopId][period] as number } : {}),
           // CIV-7605: a line left with its trips here gives its own destination's, each bus once, though two of the card's stops hold it.
-          ...(tripsText !== undefined ? { tripsText: offPace && !inPlace ? offPaceTrips
+          ...(tripsText !== undefined ? { tripsText: offPace && !inPlace && !keptTrips ? offPaceTrips
             ?? noNumberWords(p, matchingStopId, period as PeriodKey, siblingIds, loneBusesOnce(lone.get(loneKey(slug, p))?.byStop, matchingStopId), published) : tripsText } : {}),
           ...(namesFewerTrips(offPaceTrips, tripsText) ? { tripsFell: true as const } : {}),
           ...(p.splitPathStop != null && period !== 'all' && (ownTripsAtStop(p, matchingStopId, period as PeriodKey) ?? 0) < MIN_CARD_ROW_DEPARTURES ? { fewOnOwnPath: true } : {}),

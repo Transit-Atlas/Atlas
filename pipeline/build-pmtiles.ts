@@ -14,7 +14,7 @@ import { runStopClustering } from './stopClustering.js';
 import { saveCardMarks } from './saveCardMarks';
 import { prepareAgencyRouteFeaturesForTiles } from './prepareAgencyRoutesForTiles.js';
 import { simplifyLine } from './geometry.js';
-import { isBuiltIntoTiles } from './pmtilesCoverage.js';
+import { isBuiltIntoTiles, notInTilesLine } from './pmtilesCoverage.js';
 import { assertRouteArtifactSchema, ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../shared/artifactSchema.js';
 import { emptyAgencySections, withDayKeys, type AgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
@@ -154,6 +154,8 @@ interface AgencyReadContext {
   routesByAgency: Feature[][];
   stopsByAgency: Feature[][];
   failedRouteFetches: string[];
+  /** CIV-7853: the agencies left out of the map files (hidden, or never refreshed). */
+  skipped: any[];
   /** CIV-7775: the agencies whose timetable is in the release. */
   timetables: string[];
 }
@@ -167,7 +169,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
   // refresh marker as the second signal instead of treating an empty expiry as
   // proof that there is nothing to include.
   if (!isBuiltIntoTiles(agency)) {
-    console.log(`Skipping ${slug}: not production-visible or has no published refresh marker.`);
+    ctx.skipped.push(agency); // said in one line at the end, as most of these are hidden (CIV-7853)
     return;
   }
   const arts = getAgencyArtifactUrls(slug);
@@ -314,7 +316,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
 }
 
 /** CIV-6457: every agency's files read (six at a time), merged in the agency list's order, and the stops grouped. */
-async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadContext, 'routesByAgency' | 'stopsByAgency' | 'failedRouteFetches' | 'timetables'>): Promise<{ allRoutes: Feature[]; allStops: Feature[] }> {
+async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadContext, 'routesByAgency' | 'stopsByAgency' | 'failedRouteFetches' | 'timetables' | 'skipped'>): Promise<{ allRoutes: Feature[]; allStops: Feature[] }> {
   const allRoutes: Feature[] = [];
   const allStops: Feature[] = [];
   // CIV-5690: each agency's features are kept in its own slot and merged in the agency list's order after the
@@ -323,14 +325,15 @@ async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadConte
   const routesByAgency: Feature[][] = agencies.map(() => []);
   const stopsByAgency: Feature[][] = agencies.map(() => []);
   const failedRouteFetches: string[] = [];
-  const timetables: string[] = [];
+  const timetables: string[] = [], skipped: any[] = [];
 
-  const downloadTasks = agencies.map((agency, agencyIndex) => () => readAgencyFiles(agency, agencyIndex, { ...read, routesByAgency, stopsByAgency, failedRouteFetches, timetables }));
+  const downloadTasks = agencies.map((agency, agencyIndex) => () => readAgencyFiles(agency, agencyIndex, { ...read, routesByAgency, stopsByAgency, failedRouteFetches, timetables, skipped }));
 
   // R2 can return 429s when all agency artifacts are fetched at once. Keep
   // this deliberately below the verification command's concurrency and fail
   // before upload if a route artifact still cannot be fetched.
   await runWithConcurrency(downloadTasks, 6);
+  if (skipped.length) console.log(notInTilesLine(skipped));
   console.log(`Timetables in the release: ${timetables.length} agencies.`);
   for (const list of routesByAgency) for (const f of list) allRoutes.push(f);
   for (const list of stopsByAgency) for (const f of list) allStops.push(f);

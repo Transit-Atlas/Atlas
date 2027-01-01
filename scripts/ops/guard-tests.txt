@@ -136,6 +136,7 @@ pipeline/__tests__/pipelineCopies-5345.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/processStages-6459.test.ts
+pipeline/__tests__/publicLogNames-7853.test.ts
 pipeline/__tests__/publishDataRelease.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
@@ -307,6 +308,7 @@ scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
 scripts/__tests__/testsOwnSettings-7887.test.ts
+scripts/__tests__/tripsFileSummary.test.ts
 scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
@@ -649,7 +651,11 @@ scripts/__tests__/liveOwnTimetableLine-7398.test.ts
 scripts/__tests__/livePiecesByTimetable-7398.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
+scripts/__tests__/tripRecordDaysLeftOut-8092.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
 scripts/__tests__/savedMarksComparison-8074.test.ts
 mcp/hostedVersion-7862.test.ts
 scripts/__tests__/versionUnread-7868.test.ts
+scripts/__tests__/siteFirst-7852.test.ts
+scripts/__tests__/recorderPackages-7774.test.ts
+scripts/__tests__/tripRecordGoodDays-8098.test.ts

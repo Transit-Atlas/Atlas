@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { builtStampOf, configMismatches, missingLine, noFeedLine, pointerFrom, publicNames, readProblem, readStamps } from './check-built-release-config';
+import { builtStampOf, configMismatches, missingLine, noFeedLine, pointerFrom, readProblem, readStamps } from './check-built-release-config';
+import { publicNames } from '../../pipeline/publicLogNames';
 
 describe('publish-built-release config check (CIV-5946)', () => {
   it('reads the builtFrom stamp at the head of an agency file, and none from an older file', () => {
