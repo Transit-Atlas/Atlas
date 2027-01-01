@@ -16,7 +16,7 @@ export async function departuresNear(slug: string, stops: readonly McpStop[], ro
   if (!read?.everyFileRead) return null;
   // Only routes with a trip on the day read: a Friday-and-Saturday route has none on the Wednesday read for weekdays, which says nothing of its stops.
   const known = new Set(index.trips.flatMap(t => (t[2] & DAY_BIT[day] ? [index.routes[t[0]][0]] : [])));
-  const out = new Map<string, Array<{ stops: string[]; starts: number[]; estimated: number[] }>>();
+  const out: NonNullable<Awaited<ReturnType<typeof departuresNear>>> = new Map();
   for (const [name, ids] of routes) {
     if (![...ids].some(id => known.has(id))) continue;
     // Bays or platforms of one name are one stop, as stop_frequency reads them: every 20 min at each of two is every 10 there.
@@ -31,7 +31,8 @@ export async function departuresNear(slug: string, stops: readonly McpStop[], ro
       const ways = new Map<number | undefined, ReturnType<typeof departuresFrom>>();
       for (const d of departuresFrom(index, read.visitsAt, keys, day, ids)) (ways.get(d.direction) ?? ways.set(d.direction, []).get(d.direction)!).push(d);
       const calls = [...[...ways.values()].flat().map(d => d.start), ...arrivalsAt(index, read.visitsAt, keys, day, ids).map(a => a.arrive)];
-      return [...ways.values()].map(deps => ({ calls, stops: [...here], starts: deps.map(d => d.start), estimated: deps.flatMap(d => (d.estimated ? [d.start] : [])) }));
+      // A stop where its buses only end their trips has those times and no departure, unlike one the agency prints no time for.
+      return (ways.size || !calls.length ? [...ways.values()] : [[]]).map(deps => ({ calls, stops: [...here], starts: deps.map(d => d.start), estimated: deps.flatMap(d => (d.estimated ? [d.start] : [])) }));
     });
     out.set(name, sides);
   }

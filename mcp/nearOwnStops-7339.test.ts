@@ -69,10 +69,10 @@ describe('routes_near', () => {
     ...every(1140, 1200, 15).map(t => [1, -1, 1, [1, t, t, 2, t + 20, t + 20], 5]),
   ];
   const timetable = { v: 1, referenceDate: '20261202', days: { Weekday: 'Wednesday', Saturday: null, Sunday: null }, places: ['E', 'W', 'F', 'X'], routes: [['P', 'P'], ['Q', 'Q']], headsigns: [], trips, tripDirections: trips.map(() => 0) } as unknown as Timetable;
-  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West') => {
+  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West', bits: Record<string, number[]> = {}) => {
     const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: files.fixture.map(f => ('stopName' in f.properties && f.properties.stopName === 'DHMC West' ? { ...f, properties: { ...f.properties, stopName: west } } : f)) } as never, index: [] });
     const { index, shards } = splitTimetable({ ...timetable, trips: rides, tripDirections: rides.map(() => 0) } as never);
-    data.useStore({ ...base, timetableIndex: async () => index, timetableShard: async (_s, n) => (shardsLoad ? shards[n]?.places ?? null : null) });
+    data.useStore({ ...base, stops: async slug => (await base.stops(slug))?.map(s => ({ ...s, ...(bits[s.id] ? { routePeriodBits: bits[s.id] } : {}) })) ?? null, timetableIndex: async () => index, timetableShard: async (_s, n) => (shardsLoad ? shards[n]?.places ?? null : null) });
   };
   type Out = { routes: Array<{ route: string; stops: string[]; closestStop: string; schedule?: string }>; notLeaving?: string; atStopNote?: string; routesTotal: number };
   const ask = async (more = {}) => await handlers.routes_near({ agency: 'FX', place: 'DHMC East', ...more }) as unknown as Out;
@@ -106,9 +106,7 @@ describe('routes_near', () => {
     const morning = stopRoutePeriodBit('Weekday', 'amPeak'), evening = stopRoutePeriodBit('Weekday', 'evening');
     /** P's times at East are gone; `marks` are P's and Q's at East, then at West. */
     const marked = (marks: [number, number, number, number], rides: unknown[] = trips.filter(t => t[0] === 1 || (t[3] as number[])[0] === 2)) => {
-      use(true, rides);
-      const store = data.currentStore();
-      data.useStore({ ...store, stops: async slug => (await store.stops(slug))?.map(s => ({ ...s, ...(s.id === 'E' ? { routePeriodBits: marks.slice(0, 2) } : s.id === 'W' ? { routePeriodBits: marks.slice(2) } : {}) })) ?? null });
+      use(true, rides, 'DHMC West', { E: marks.slice(0, 2), W: marks.slice(2) });
     };
     it('stays listed with the route\'s own words where its mark says buses stop there then', async () => {
       marked([morning, 0, 0, evening], [[0, -1, 1, [2, 380, 380, 3, 400, 400], 5], ...trips.filter(t => t[0] === 1)]);
@@ -120,7 +118,9 @@ describe('routes_near', () => {
     });
     it('is left off where the mark says none stop, and where buses stop only to end their trip', async () => {
       marked([evening, 0, morning, 0], [[0, -1, 1, [3, 380, 380, 1, 400, 400], 5], ...trips.filter(t => t[0] === 1)]);
-      expect((await ask({ period: 'AM peak' })).notLeaving).toMatch(/^The P and Q don't leave|^The P/);
+      const a = await ask({ period: 'AM peak' });
+      expect(a.routes).toEqual([]);
+      expect(a.notLeaving).toMatch(/^The P and the Q don't leave|^The P and Q don't leave/);
     });
     it('leaves which listed stop is busiest unsaid beside one with times', async () => {
       marked([morning, 0, morning, 0], trips.filter(t => t[0] === 1 || (t[3] as number[])[0] === 0));
