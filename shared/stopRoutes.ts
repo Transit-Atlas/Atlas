@@ -706,7 +706,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   if (period !== 'all') dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, stationsByAgency, directionFeaturesByKey, lone, period });
   guardBroughtRows(routeMap, period);
   dropUnevenSharedLines(routeMap, day, period);
-  keepSharedTrips(routeMap, period);
+  keepSharedTrips(routeMap, period, day, siblingIdsByAgency);
   /** The routes left with no row whose card would have listed them; a route it wouldn't have goes by the rule below, as before. */
   const leftOff: RouteMap = new Map([...dropped].filter(([, entry]) => entry.branches.size > 0));
   if (period !== 'all') { addOwnTimes(leftOff, period); dropNumbersThatDontFit(leftOff, period); }

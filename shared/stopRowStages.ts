@@ -353,6 +353,7 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'nyct-bus-manhattan::M5::1|Weekday|amPeak|31 ST 6 AV': ['400617'],
   'rtl::8::0|Weekday|amPeak|Promenades St-Bruno': ['3704'],
   'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview': ['9994'],
+  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN': ['1385'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -380,7 +381,8 @@ export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
 
 /** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435, Champaign 12 near GRNGWN:8). */
 export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station', 'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal',
-  'nyct-bus-manhattan::M5::1|Weekday|amPeak|31 ST 6 AV', 'rtl::8::0|Weekday|amPeak|Promenades St-Bruno', 'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview']);
+  'nyct-bus-manhattan::M5::1|Weekday|amPeak|31 ST 6 AV', 'rtl::8::0|Weekday|amPeak|Promenades St-Bruno', 'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview',
+  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN']);
 
 /**
  * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
@@ -402,6 +404,18 @@ const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'dire
 /** Whether KEPT_SHARED_LINES names this line at one of the card's stops. */
 export const keepsSharedLine = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, stops: ReadonlySet<string>, period: TimePeriod): boolean =>
   stops.size > 1 && KEPT_SHARED_LINES[cardKey(slug, shortName, p, period)]?.some(stop => stops.has(stop)) === true;
+
+/**
+ * CIV-7605: cards, by route, direction, day, part of the day and stop, that get no new Shared stretch line from keepSharedTrips, because it would count
+ * more buses than leave: CTA 62 on a Sunday night, where a bus after midnight counts on the wrong night (CIV-7829), would say 10 trips for 9 buses at 4471.
+ */
+export const NO_SHARED_TRIPS: Readonly<Record<string, readonly string[]>> = {
+  'cta::62::0|Sunday|late': [
+    '1427', '1429', '1430', '1431', '1864', '2370', '4470', '4471', '4472', '4474', '4475',
+    '4476', '4478', '4479', '4480', '4481', '4483', '4484', '4485', '4486', '4487', '4489',
+    '5917', '14136', '14137', '14225', '14504', '15854', '17306', '17590', '18122', '18236',
+  ],
+};
 
 /** keepsSiteWords at the stop the line is read at, or on a card named above. */
 export const keepsCardWords = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, stops: ReadonlySet<string>, period: TimePeriod): boolean => {
@@ -435,12 +449,14 @@ export function dropUnevenSharedLines(routeMap: RouteMap, day: string, period: T
  * 1393, weekday evening, "14 trips from 7–11 PM", 2 of them to Dumont by Queen Anne Rd, which has no line. Or once its trips fall to its own
  * buses: VIA 28 at 12379, Saturday evening, named 3 trips to Downtown via Southcross, 2 of them to Downtown Only, which has no line.
  */
-export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
+export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod, day = '', stopsByAgency: Readonly<Record<string, ReadonlySet<string>>> = {}): void {
   const noNumber = noNumberRowLabel({ nightView: false });
   for (const entry of routeMap.values()) {
     for (const dirKey of new Set([...entry.branches.values()].map(b => b.dirKey))) {
       const rows = [...entry.branches.values()].filter(b => b.dirKey === dirKey);
       const trips = rows.find(b => b.sharedTrips)?.sharedTrips;
+      const without = NO_SHARED_TRIPS[`${entry.agencySlug}::${nameWithoutTimetable(entry.shortName)}::${rows[0].directionId}|${day}|${period}`];
+      if (without?.some(stop => stopsByAgency[entry.agencySlug]?.has(stop))) continue;
       if (!trips || trips.signs.every(sign => rows.some(b => (b.headsign ?? '') === sign && (b.served > 0 || (b.busesHere ?? 0) > 0)))) continue;
       if (rows.length > 1 && stopRouteLineHeadway(rows as StopBranch[], period) != null) continue;
       // Taken away by its number alone (SEPTA 67 at 973, weekday AM peak: a 34-minute wait beside "every 23"), only where the line had a number to lose, and never over its own words.
