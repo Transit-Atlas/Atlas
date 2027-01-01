@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP no longer reports a change between two years Atlas read in different ways**: the figures can differ when service didn't, so it gives both and no change, as History does (STM 64, 2015 and 2026).
 - **History opens on your route in a tab left open over a site update, and going back keeps your day and filters**: the page loaded itself again and forgot them. Retry on the map's error message now loads the page again too.
 - **Atlas Studio says when it doesn't know which weekdays a route runs**: with no list it kept quiet, so a Monday, Wednesday and Friday route read as running every weekday.
+- **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
 - **A new timetable shows up within a day when the last one gave a made-up end date**: an agency whose last file ran to 2030 could wait up to a week, because no real end date is later than that.
 - **Atlas Studio says when it has no current schedule for a route, or for the day asked, and when its last one is from**: asked how a route changed up to now, it gave an old schedule as today's (Winnipeg 72: September 2019).
 - **A map no longer stays on a holiday week after the holiday because an agency’s website turned our download away**: it is built again from the copy we already have (Savannah, whose schedule runs to April).
