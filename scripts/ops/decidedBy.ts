@@ -5,16 +5,19 @@
  *   - Decided by: Ryan
  *   - Decided by: Strategy, under CIV-1
  *   - Decided by: the manager, under CIV-1      (a way of building, never what a card or the map says)
+ *   - Decided by: the Costs chat, under CIV-1   (only a chat in DECIDING_CHATS, CIV-8097)
  *
  * An older December entry can name anyone, or say "not recorded". Pure, and read by plain node.
  */
 export const DECIDED_FROM = '2026-12-28';
+/** The chats a rule of Ryan's lets decide something themselves, with that rule. Any other chat's name is refused: it asks Strategy or Ryan. */
+export const DECIDING_CHATS: Readonly<Record<string, string>> = { Costs: 'CIV-7823' };
 export const DECIDED_HELP = 'add "- Decided by: Ryan" or "- Decided by: Strategy, under CIV-<id>" under its heading';
 export const NOT_RECORDED = 'not recorded';
 
 export interface Decision { line: number; date: string; title: string; /** The items the heading names. */ items: string[]; /** "Ryan", "Strategy", "the manager"; null when the entry has no such line. */ by: string | null; /** The line's own words. */ said: string; lines: string[] }
 
-const SETTLED = /^- Decided by: (?:(Ryan)|(Strategy|the manager), under CIV-\d+)(?=$|[.;]| \()/;
+const SETTLED = new RegExp(`^- Decided by: (?:Ryan|(?:Strategy|the manager|the (?:${Object.keys(DECIDING_CHATS).join('|')}) chat), under CIV-\\d+)(?=$|[.;]| \\()`);
 const LINE = /^- Decided by: (.+)$/;
 
 export function decisionsIn(text: string): Decision[] {
@@ -47,6 +50,9 @@ export function decidedProblems(file: string, text: string): string[] {
 export const deciderByLine = (text: string): Map<number, string> =>
   new Map(decisionsIn(text).flatMap(d => d.lines.map((_, i) => [d.line + i, d.said || NOT_RECORDED] as const)));
 
+/** A name as it is compared: "the Costs chat", "Costs" and "costs" are one. */
+export const deciderKey = (who: string): string => who.toLowerCase().replace(/^the\s+/, '').replace(/\s+chat$/, '').trim();
+
 /** What one person or chat decided from one day to another (both counted), newest first. */
-export const decidedBy = (all: readonly Decision[], who: string, from: string, to: string): Decision[] =>
-  all.filter(d => d.by?.toLowerCase() === who.toLowerCase() && d.date >= from && d.date <= to).sort((a, b) => b.date.localeCompare(a.date));
+export const decidedBy = <D extends Pick<Decision, 'by' | 'date'>>(all: readonly D[], who: string, from: string, to: string): D[] =>
+  all.filter(d => d.by != null && deciderKey(d.by) === deciderKey(who) && d.date >= from && d.date <= to).sort((a, b) => b.date.localeCompare(a.date));
