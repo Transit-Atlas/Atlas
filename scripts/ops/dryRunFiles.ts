@@ -94,13 +94,21 @@ export function markUsed(root: string, run: string, now = new Date()): void {
   touch(join(runFolder(root, run), USED), now);
 }
 
+/** Whether the saved copy is this file: a run started again under its number makes new files with the old names (CIV-7801). */
+const isSaved = (path: string, f: ZipFile): boolean => statSync(path, { throwIfNoEntry: false })?.size === f.size && crc32(readFileSync(path)) === f.crc;
+
+/** GitHub's saved files for a run, the newest of each name: a run started again can leave its first try's in the list. */
+export const newestOfEach = <T extends { id: number; name: string }>(saved: readonly T[]): T[] =>
+  saved.filter(a => !saved.some(b => b.name === a.name && b.id > a.id));
+
 /**
- * Saves the files not there yet and returns how many. Each is written beside its place and moved in whole, so another
- * chat never reads half a file. Its last-read time is set just before its written time: the Mac then notes the next read.
+ * Saves the files not there yet, or there from an earlier try of the run, and returns how many. Each is written beside its
+ * place and moved in whole, so another chat never reads half a file. Its last-read time is set just before its written time:
+ * the Mac then notes the next read.
  */
 export async function saveFiles(root: string, run: string, part: string, files: readonly ZipFile[], read: ReadRange): Promise<number> {
   const folder = runFolder(root, run);
-  const wanted = files.filter(f => !existsSync(join(folder, part, f.name)));
+  const wanted = files.filter(f => !isSaved(join(folder, part, f.name), f));
   const groups = fetchGroups(wanted);
   const next = async (): Promise<void> => {
     for (let g = groups.shift(); g; g = groups.shift()) {
