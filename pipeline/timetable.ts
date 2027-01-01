@@ -50,12 +50,12 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
   const anyDay = new Set<string>();
   for (const ids of byDay.values()) for (const id of ids) anyDay.add(id);
   const trips = (gtfs.trips ?? []).filter(t => anyDay.has(t.service_id) && !duplicates.has(t.trip_id));
-  const byTrip = new Map(trips.map(t => [t.trip_id, [] as Array<{ seq: number; stop: string; place: string; dep: number | null; arr: number | null; noPickup: boolean; closed: boolean; estimated: boolean }>]));
+  const byTrip = new Map(trips.map(t => [t.trip_id, [] as Array<{ seq: number; stop: string; place: string; dep: number | null; arr: number | null; noPickup: boolean; noDropOff: boolean; closed: boolean; estimated: boolean }>]));
   for (const st of readStopTimes(gtfs)) {
     const list = byTrip.get(st.trip_id);
     const seq = parseInt(st.stop_sequence);
     if (!list || Number.isNaN(seq)) continue;
-    list.push({ seq, stop: st.stop_id, place: place(st.stop_id), dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time), noPickup: st.pickup_type?.trim() === '1', closed: isClosedStop(st), estimated: st.atlasEstimated === true });
+    list.push({ seq, stop: st.stop_id, place: place(st.stop_id), dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time), noPickup: st.pickup_type?.trim() === '1', noDropOff: st.drop_off_type?.trim() === '1', closed: isClosedStop(st), estimated: st.atlasEstimated === true });
   }
   const windows = new Map<string, FrequencyWindow[]>();
   for (const f of gtfs.frequencies ?? []) {
@@ -86,6 +86,8 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
     childStops: {} as Record<string, number[]>,
     // #1654 (CIV-5381): visits where riders can't board (pickup_type 1) and the trip goes on, as [trip, position] pairs.
     noPickup: [] as number[],
+    // CIV-7481: visits where riders can't get off (drop_off_type 1) past the trip's first stop, as [trip, position] pairs.
+    noDropOff: [] as number[],
     // CIV-6221: visits whose time Atlas worked out between timed stops (the feed left it blank), as [trip, position] pairs.
     estimated: [] as number[],
     // #1595 (CIV-5164): each entry's direction, as the route's rows are grouped (resultExtras' trips lookup reads it the same way).
@@ -128,7 +130,7 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
     const starts = w ? expandTripFrequencyWindows(w, visits[visits.length - 1].arr! - first).map(s => Math.round(s)) : [first];
     for (const s of starts) {
       if (!mask && !((lists & LIST_BIT.Monday && s < PERIOD_MINUTES.amPeak.start) || (lists & LIST_BIT.Friday && s >= MINUTES_PER_DAY))) continue;
-      const { places, placeIdx, routes, routeIdx, headsigns, headsignIdx, out, flagged, childStops, noPickup, estimated, tripDirections, ...set } = mask ? published : nights;
+      const { places, placeIdx, routes, routeIdx, headsigns, headsignIdx, out, flagged, childStops, noPickup, noDropOff, estimated, tripDirections, ...set } = mask ? published : nights;
       const r = idx(routeIdx, t.route_id, () => routes.push([t.route_id, routeName.get(t.route_id) ?? t.route_id]));
       const hs = t.trip_headsign?.trim();
       const h = hs ? idx(headsignIdx, hs, () => headsigns.push(hs)) : -1;
@@ -144,6 +146,8 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
       visits.forEach((v, pos) => { if (v.noPickup && pos < visits.length - 1) noPickup.push(out.length - 1, pos); });
       const open = visits.findLastIndex(v => !v.closed) + 1;
       if (open < visits.length) set.closedFrom.set(out.length - 1, open);
+      // A trip's last stop marked so is still where everyone gets off: TTC 37 at Islington Station, TransLink 99 at Commercial Dr.
+      visits.forEach((v, pos) => { if (v.noDropOff && pos > 0 && pos < visits.length - 1) noDropOff.push(out.length - 1, pos); });
       visits.forEach((v, pos) => { if (v.estimated) estimated.push(out.length - 1, pos); });
       for (const l of legsByTrip.get(t.trip_id) ?? []) {
         const a = visits.findIndex(v => v.stop === l.fromStopId);
@@ -152,11 +156,11 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
       }
     }
   }
-  const listed = ({ places, routes, headsigns, out, flagged, childStops, noPickup, estimated, tripDirections, lists, ids, vehicles, closedFrom }: ReturnType<typeof newSet>): ListedTrips => {
+  const listed = ({ places, routes, headsigns, out, flagged, childStops, noPickup, noDropOff, estimated, tripDirections, lists, ids, vehicles, closedFrom }: ReturnType<typeof newSet>): ListedTrips => {
     // One bus can't run a trip twice at once; and where the agency's own timetable shows each bus once, every copy is a repeat (Whitehorse, most Dutchess routes).
     const once = gtfs.sameTimeTrips, shownOnce = (trip: number) => once === 'repeats' || once?.includes(routes[out[trip][0]][0]);
     const repeats = sameTimeTrips({ trips: out, tripDirections, noPickup }, trip => (shownOnce(trip) ? '' : vehicles[trip]));
-    return { lists, ids, closedFrom, timetable: { v: TIMETABLE_VERSION, referenceDate, days, ...(datesRead ? { datesRead } : {}), places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), ...(estimated.length ? { estimated } : {}), ...(repeats.length ? { repeats } : {}) } };
+    return { lists, ids, closedFrom, timetable: { v: TIMETABLE_VERSION, referenceDate, days, ...(datesRead ? { datesRead } : {}), places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), noDropOff, ...(estimated.length ? { estimated } : {}), ...(repeats.length ? { repeats } : {}) } };
   };
   const runs = (day: DayName) => trips.some(t => byDay.get(day)?.has(t.service_id));
   const feedDays = new Set<TripList>([...(days.Weekday ? ['Weekday' as const] : []), ...(['Saturday', 'Sunday', 'Monday', 'Friday'] as const).filter(runs)]);
