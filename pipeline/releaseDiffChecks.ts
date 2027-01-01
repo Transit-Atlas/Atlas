@@ -167,7 +167,9 @@ export function isSameFeedCalendarSwitch(opts: {
 }): boolean {
   const sameFile = !!opts.liveDigest && opts.liveDigest === opts.nextDigest;
   const sameTimetable = !!opts.liveTimetableKey && opts.liveTimetableKey === opts.nextTimetableKey;
-  return Boolean((sameFile || sameTimetable) && opts.liveWeek && opts.nextWeek && opts.liveWeek !== opts.nextWeek);
+  // CIV-8149: the week alone. '+w...' names our watched-speed entries (watchKeyForSlug), so a change to that list is not a new week.
+  const week = (key: string | null | undefined) => key?.split('+')[0];
+  return Boolean((sameFile || sameTimetable) && week(opts.liveWeek) && week(opts.nextWeek) && week(opts.liveWeek) !== week(opts.nextWeek));
 }
 
 /** CIV-5547: the live and new service weeks behind a calendar switch (the refresh's week keys). */
