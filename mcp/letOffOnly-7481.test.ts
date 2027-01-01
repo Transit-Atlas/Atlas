@@ -129,8 +129,8 @@ describe('a stop where buses only let people off', () => {
     expect(a.answer).toMatch(/only to let people off/);
   });
   describe('another stop with the same words, where people can board', () => {
-    // Every trip starts at the garage, where people can board; nobody can at the platform.
-    const two = (platform: string) => use([0, 0, 1, 0, 2, 0, 3, 0], [], { features: [line('20'), line('943'), stop('DROP', platform, -79.3), stop('BAY', 'Bus Bay', -79.25), stop('GARAGE', 'Rd Avon Garage', -79.35)] });
+    // Every trip starts at the garage, about 40 m away, where people can board; nobody can at the platform. Further off, the word match would leave it out.
+    const two = (platform: string) => use([0, 0, 1, 0, 2, 0, 3, 0], [], { features: [line('20'), line('943'), stop('DROP', platform, -79.3), stop('BAY', 'Bus Bay', -79.25), stop('GARAGE', 'Rd Avon Garage', -79.3005)] });
     it('never answers for the stop named with the other one\'s trips (SEPTA D2 at Avon Rd)', async () => {
       two('Avon Rd');
       for (const tool of ['trip_time', 'combined_frequency']) for (const routes of [undefined, ['20']]) {
