@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { startsAfterClock } from './atlasData/routes';
+import { startsAfterClock } from './atlasData/routesByHours';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 
 // #1629 (CIV-5270): starts_after "05:00" listed TTC 301, 305, 304 and 316, whose first trips are after midnight.

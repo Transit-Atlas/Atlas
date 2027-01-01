@@ -243,7 +243,7 @@ export const MCP_ANSWER_NOTES = {
   inService: 'Trip-hours count each trip\'s scheduled time from its first stop to its last. An agency\'s own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
   // CIV-6327 (Strategy, 2026-12-25): copies the file puts on another vehicle, or on none, are given beside the total.
-  sameTimeTrips: (of: string, day: string, trips: number, more: number, vehicles: string) => `${of}: ${trips.toLocaleString('en-CA')} ${day === 'Weekday' ? 'weekday' : day} trips, and ${more.toLocaleString('en-CA')} more that ${more === 1 ? 'runs' : 'run'} at exactly the same times as another trip. The file lists ${more === 1 ? 'it as a separate trip' : 'those as separate trips'}, and Atlas can't tell whether ${more === 1 ? `it's an extra vehicle or a repeat` : `they're extra ${vehicles} or repeats`}. Give both numbers; every total here leaves those trips out.`,
+  sameTimeTrips: (of: string, day: string, trips: number, more: number, vehicles: string) => `${of}: ${trips.toLocaleString('en-CA')} ${day === 'Weekday' ? 'weekday' : day} ${trips === 1 ? 'trip' : 'trips'}, and ${more.toLocaleString('en-CA')} more that ${more === 1 ? 'runs' : 'run'} at exactly the same times as another trip. The file lists ${more === 1 ? 'it as a separate trip' : 'those as separate trips'}, and Atlas can't tell whether ${more === 1 ? `it's an extra vehicle or a repeat` : `they're extra ${vehicles} or repeats`}. Give both numbers; every total here leaves ${more === 1 ? 'that trip' : 'those trips'} out.`,
   notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule on the day read, so they are not in the total.',
   km: 'tripsWithoutKm are trips with no shape to measure; their km is not in the figure.',
   // #1568 (CIV-5095): the agency's published timetable predates km, so no km is given at all.
@@ -473,10 +473,15 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5509 (#1711 E4): two filters no route can meet together.
   startsAfterEndsBefore: (startsAfter: string, endsBefore: string) => `starts_after ${startsAfter} and ends_before ${endsBefore} can't both hold: a route can't start after ${startsAfter} and also end before ${endsBefore}, which is earlier. Call again with a starts_after earlier than ends_before.`,
   afterMidnight: 'A last trip after midnight counts as that night, not as early.',
+  // CIV-7373: routes_by_hours ends_after goes by first-stop departures, never read as "nothing else runs". The trip still out needn't be the last to leave.
+  endsAfterReads: 'The main list goes by when each route\'s last trip leaves its first stop, at the time asked or later. It leaves out trips Atlas counts as the next morning\'s first, so never say from it that no other route runs or departs then. For the hours from 2 to 6 AM, call night_service too.',
+  stillRunningByHours: (n: number) => `${n === 1 ? '1 more route is' : `${n} more routes are`} still running then: a trip that left its first stop before the time asked reaches its last stop after it. Name ${n === 1 ? 'it' : 'them'} too, as a separate list. The time beside ${n === 1 ? 'it' : 'each'} is when that trip reaches its last stop, not a departure time.`,
+  stillRunningUnchecked: "Atlas's timetable for this agency doesn't say when trips end, so Atlas can't tell which other routes were still running then: say so.",
   // Atlas-Internal#1895: 35 TTC night routes came back with no times and no word why.
   runsAllNight: 'A route marked runsAllNight runs all night, so it has no first or last trip of the day: say it runs all night.',
   // CIV-5510 (Atlas-Internal#1712 F4): TTC 301 and the other all-night routes read "starts after 7 AM" with no first or last trip.
   occasionalByHours: 'The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.',
+  occasionalStillRunning: 'The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list. Some are still running at the time asked, on a trip that left before it. The time given for those is when that trip reaches its last stop, not a departure time.',
   startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
   // schedule_changes
@@ -731,8 +736,7 @@ export const MCP_ANSWER_NOTES = {
    */
   tripsOutsidePeriods: (times: readonly string[], from: string, to: string) =>
     `Includes ${times.length} ${times.length === 1 ? 'trip' : 'trips'} leaving outside Atlas's periods (${from} to ${to} the next morning), at ${joinList([...times])}; stop and route figures read the periods only, so they count ${times.length} fewer.`,
-  /** CIV-7481 (Strategy, 2026-12-25): never "no service", because buses do come. */
-  /** `offRead`: the schedule file also says where people can get off; one built before CIV-7481 only says where they can't board. */
+  /** CIV-7481 (Strategy, 2026-12-25): never "no service", because buses do come. `offRead`: the schedule file also says where people can get off; one built before CIV-7481 only says where they can't board. */
   letOffOnly: (routes: readonly string[], vehicles: string, stops: readonly string[], day: DayType, offRead = true, hours: { start: number; end: number } | null = null) => `${oneWayWhen(day, hours)}, ${offRead ? `${vehicles} on ${theRoutes(routes)} stop at ${joinList(stops)} only to let people off: nobody can board there` : `nobody can board ${vehicles} on ${theRoutes(routes)} at ${joinList(stops)}`}. Say that, never that there is no service. Another stop nearby may have trips people can board.`,
   pickUpOnly: (routes: readonly string[], vehicles: string, stops: readonly string[], day: DayType, hours: { start: number; end: number } | null = null) => `${oneWayWhen(day, hours)}, ${vehicles} on ${theRoutes(routes)} stop at ${joinList(stops)} only to pick people up: nobody can get off there. Say that, never that ${theRoutes(routes)} ${routes.length === 1 ? "doesn't" : "don't"} go there or that there is no service. Another stop nearby may have trips people can get off.`,
   tripLeaves: 'Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.',

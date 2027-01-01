@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Atlas Studio counts a trip once when an agency's file lists it twice**: Dutchess's weekday total read 721 trips where 384 are different. Copies that could be extra buses are given beside the total.
+- **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
 - **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
 - **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.
 - **The MCP no longer reports a change between two years Atlas read in different ways**: the figures can differ when service didn't, so it gives both and no change, as History does (STM 64, 2015 and 2026).

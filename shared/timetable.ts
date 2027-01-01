@@ -372,6 +372,16 @@ export function tripsOfRoutes(t: Pick<TimetableIndex, 'routes' | 'trips'>, route
   return all.filter(i => t.trips[i][2] & DAY_BIT[day] && t.trips[i][4] != null);
 }
 
+/**
+ * CIV-7373: of the routes' trips that day that left their first stop before `leftBefore`, when the last to finish reaches its
+ * last stop (minutes after midnight of the service day). It is an arrival, never a departure. Null with no such trip, or an
+ * index released before arrivals were added.
+ */
+export function lastArrivalOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType, leftBefore: number): number | null {
+  const ends = tripsOfRoutes(t, routeIds, day).flatMap(i => ((t.trips[i][4] as number) < leftBefore ? t.trips[i][5] ?? [] : []));
+  return ends.length ? Math.max(...ends) : null;
+}
+
 /** Every start of the routes' trips that run that day (minutes after midnight of the service day). */
 export function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
   return tripsOfRoutes(t, routeIds, day).map(i => t.trips[i][4] as number);

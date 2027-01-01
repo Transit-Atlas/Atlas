@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitTimetable, type Timetable } from '../shared/timetable';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, unknown> }> };
 const features = FIXTURE.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
@@ -66,6 +67,9 @@ describe('service_amounts (CIV-4446)', () => {
     expect(res.routes[0]).not.toHaveProperty('same');
     expect(res.agencyTotal).toMatchObject(beside);
     expect(res.sameTimeTripsNote).toMatch(/^Fixture Transit: 2 weekday trips, and 1 more that runs at exactly the same times as another trip\. .* an extra vehicle or a repeat/);
+    // One trip, or one copy, reads as one.
+    expect(MCP_ANSWER_NOTES.sameTimeTrips('H1', 'Weekday', 1, 1, 'buses')).toMatch(/^H1: 1 weekday trip, and 1 more that runs .* leaves that trip out\.$/);
+    expect(MCP_ANSWER_NOTES.sameTimeTrips('H1', 'Weekday', 2, 3, 'buses')).toMatch(/^H1: 2 weekday trips, and 3 more that run .* leaves those trips out\.$/);
     const known = await (await setUp(true, true, { ...twice, repeats: [2, 1] })).service_amounts({ agency: 'FX', day: 'Weekday' }) as Record<string, any>;
     expect(known.agencyTotal).toMatchObject({ trips: 2 });
     expect(known.agencyTotal).not.toHaveProperty('sameTimeTrips');
