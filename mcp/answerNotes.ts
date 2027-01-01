@@ -473,7 +473,7 @@ export const MCP_ANSWER_NOTES = {
   endsAfterReads: 'The main list goes by when each route\'s last trip leaves its first stop, at the time asked or later. It leaves out trips Atlas counts as the next morning\'s first, so never say from it that no other route runs or departs then. For the hours from 2 to 6 AM, call night_service too.',
   /** The trip still out needn't be the last to leave: a later, shorter one can be done first. */
   stillRunningByHours: (n: number) => `${n === 1 ? '1 more route is' : `${n} more routes are`} still running then: a trip that left its first stop before the time asked reaches its last stop after it. Name ${n === 1 ? 'it' : 'them'} too, as a separate list. The time beside ${n === 1 ? 'it' : 'each'} is when that trip reaches its last stop, not a departure time.`,
-  stillRunningUnchecked: "Atlas's timetable for this agency doesn't say when trips end, so Atlas can't tell which other routes were still running then: say so.",
+  stillRunningUnchecked: "Atlas's schedule for this agency doesn't say when trips end, so Atlas can't tell which other routes were still running then: say so.",
   // Atlas-Internal#1895: 35 TTC night routes came back with no times and no word why.
   runsAllNight: 'A route marked runsAllNight runs all night, so it has no first or last trip of the day: say it runs all night.',
   // CIV-5510 (Atlas-Internal#1712 F4): TTC 301 and the other all-night routes read "starts after 7 AM" with no first or last trip.
@@ -728,7 +728,7 @@ export const MCP_ANSWER_NOTES = {
   tripsOutsidePeriods: (times: readonly string[], from: string, to: string) =>
     `Includes ${times.length} ${times.length === 1 ? 'trip' : 'trips'} leaving outside Atlas's periods (${from} to ${to} the next morning), at ${joinList([...times])}; stop and route figures read the periods only, so they count ${times.length} fewer.`,
   /** CIV-7481 (Strategy, 2026-12-25): never "no service", because buses do come. */
-  /** `offRead`: the timetable also says where people can get off; one built before CIV-7481 only says where they can't board. */
+  /** `offRead`: the schedule file also says where people can get off; one built before CIV-7481 only says where they can't board. */
   letOffOnly: (routes: readonly string[], vehicles: string, stops: readonly string[], day: DayType, offRead = true, hours: { start: number; end: number } | null = null) => `${oneWayWhen(day, hours)}, ${offRead ? `${vehicles} on ${theRoutes(routes)} stop at ${joinList(stops)} only to let people off: nobody can board there` : `nobody can board ${vehicles} on ${theRoutes(routes)} at ${joinList(stops)}`}. Say that, never that there is no service. Another stop nearby may have trips people can board.`,
   pickUpOnly: (routes: readonly string[], vehicles: string, stops: readonly string[], day: DayType, hours: { start: number; end: number } | null = null) => `${oneWayWhen(day, hours)}, ${vehicles} on ${theRoutes(routes)} stop at ${joinList(stops)} only to pick people up: nobody can get off there. Say that, never that ${theRoutes(routes)} ${routes.length === 1 ? "doesn't" : "don't"} go there or that there is no service. Another stop nearby may have trips people can get off.`,
   tripLeaves: 'Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.',
