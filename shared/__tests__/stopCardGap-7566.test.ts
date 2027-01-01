@@ -5,12 +5,13 @@ import { buildStopRoutes } from '../stopRoutes';
 type Counts = Record<string, number>;
 const PER = 'pmPeak', plain = (words: string | undefined) => words?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 /** One line of a card of stops s and t, its buses at each, read at s: `marked` where they come unevenly there with no range to show. */
-const line = (counts: Counts, { marked = false, wait = 90, more = [] as Counts[], later = 2 as number | null } = {}) => {
+const line = (counts: Counts, { marked = false, wait = 90, more = [] as Counts[], later = 2 as number | readonly [number, number] | null } = {}) => {
+  const [first, last] = typeof later === 'number' ? [later, later] : later ?? [0, 0];
   const feature = (at: Counts) => ({ type: 'Feature', geometry: { type: 'LineString' }, properties: {
     routeId: '77', routeShortName: '77', agencySlug: 'mdt', day: 'Weekday', directionId: 0, headsign: 'Downtown Miami', stretchRole: 'tail', stretchIndex: 0,
     stopOrder: ['s', 't', 'end'], stopHeadways: { s: wait, t: wait }, stopPeriodHeadways: { s: { [PER]: wait }, t: { [PER]: wait } }, headwayByPeriod: { [PER]: wait },
     stopOwnDepartures: Object.fromEntries(Object.entries(at).map(([id, n]) => [id, { [PER]: n }])), stopOwnPeriodHeadways: { s: { [PER]: wait }, t: { [PER]: wait } },
-    stopPeriodEdges: { s: { [PER]: [15 * 60 + 17, 18 * 60 + 17, at.s] }, ...(later == null ? {} : { t: { [PER]: [15 * 60 + 17 + later, 18 * 60 + 17 + later, at.t] } }) }, departuresByHour: { 15: 1, 16: 1, 18: at.s - 2 },
+    stopPeriodEdges: { s: { [PER]: [15 * 60 + 17, 18 * 60 + 17, at.s] }, ...(later == null ? {} : { t: { [PER]: [15 * 60 + 17 + first, 18 * 60 + 17 + last, at.t] } }) }, departuresByHour: { 15: 1, 16: 1, 18: at.s - 2 },
     ...(marked ? { stopUneven: Object.fromEntries(['s', 't'].map(id => [id, { own: { [PER]: { low: 0, longest: 170 } } }])) } : {}),
   } });
   const features = [counts, ...more].map(feature);
@@ -31,10 +32,14 @@ describe('a line whose card stops can hold buses its trips leave out (CIV-7566)'
     for (const t of [2, 6]) expect(line({ s: 5, t }, UNEVEN).trips).toBe(false);
   });
   it('keeps its wait where the other stop has as many at other times, or its times aren\'t known', () => {
-    for (const later of [6, null]) {
+    for (const later of [6, [6, 2], [2, 6], null] as const) {
       expect(line({ s: 3, t: 3 }, { later }).trips).toBe(false);
       expect(line({ s: 5, t: 5 }, { ...UNEVEN, later }).trips).toBe(false);
     }
+  });
+  it('counts every pattern of the line at the other stop, not only the last one read', () => {
+    expect(line({ s: 3, t: 3 }, { more: [{ s: 3 }] }).trips).toBe(true);
+    expect(line({ s: 3, t: 3 }, { later: 6, more: [{ s: 3 }] }).trips).toBe(false);
   });
   it('gives its trips where no bus leaves the other stop', () => {
     for (const counts of [{ s: 5 }, { s: 5, t: 0 }] as Counts[]) expect(line(counts, UNEVEN).trips).toBe(true);
