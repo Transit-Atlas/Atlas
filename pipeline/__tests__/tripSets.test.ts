@@ -608,7 +608,9 @@ describe('night service on part of the route counts, on the part it runs (Ryan, 
     expect(rows.every(p => p.stretchNight30 === false)).toBe(true);
     const lit = rows.filter(p => p.nightService60);
     expect(lit.length).toBeGreaterThan(0);
-    expect(lit.every(p => p.nightServicePartOfRoute === true && p.nightServiceStops.length >= 2)).toBe(true);
+    // CIV-7356: every lit row says so, and each direction has a row the owl's part is drawn on.
+    expect(lit.every(p => p.nightServicePartOfRoute === true)).toBe(true);
+    for (const dir of new Set(lit.map(p => p.directionId))) expect(lit.some(p => p.directionId === dir && p.nightServiceStops[60].length >= 2)).toBe(true);
   });
   it('NYC subway 3, 5, M, N and R run a shorter night route: each qualifies at 30 and 60 as part of the route', async () => {
     // Oracle at each night middle stop, 2-5: every 20 (227S/226N, 504S/503N, M06S/M08N, R27S, R35S/R35N).
@@ -619,6 +621,26 @@ describe('night service on part of the route counts, on the part it runs (Ryan, 
       expect(rows.some(p => p.nightServicePartOfRoute === true), route).toBe(true);
     }
   }, 30_000);
+});
+
+describe('CIV-7356: only the part the night buses serve is drawn and marked', () => {
+  const lit = (r: Run, route: string) => r.rows.filter(p => p.routeShortName === route && p.day === 'Weekday' && p.nightService90 === true);
+  const names = async (name: string, slug: string, route: string) => { const rows = lit(await run(name, slug), route); expect(rows.length, route).toBeGreaterThan(0); return rows; };
+  it.each([
+    ['kingcountymetro-4-night', 'kingcountymetro', '4', ['12485', '12532']], // Judkins Park to 23rd Ave S: nothing from 0:04 to 5:23
+    ['cta-79-night', 'cta', '79', []],
+    ['sfmta-38-44-night', 'sfmta', '44', []],
+    ['sfmta-38-44-night', 'sfmta', '38', ['3566', '5511']], // the V.A. Hospital loop: nothing from 0:25 to 6:02
+  ])('%s: %s %s is marked', async (name, slug, route, noNightBus) => {
+    const rows = await names(name, slug, route);
+    expect(rows.every(p => p.nightServicePartOfRoute === true)).toBe(true);
+    expect(rows.some(p => (p.stopOrder ?? p.nightServiceLine.stops).length - p.nightServiceStops[90].length >= 2)).toBe(true);
+    for (const stop of noNightBus) expect(rows.some(p => p.nightServiceStops[90].includes(stop)), stop).toBe(false);
+  });
+  it.each([['ttc-353-395-weekday', 'ttc', '353']])('%s: %s %s runs all night end to end', async (name, slug, route) => {
+    const rows = await names(name, slug, route);
+    expect(rows.every(p => p.nightServicePartOfRoute === undefined && p.nightServiceStops === undefined)).toBe(true);
+  });
 });
 
 describe('D8 midpoint shadow (YRT Viva Weekday overnight)', () => {

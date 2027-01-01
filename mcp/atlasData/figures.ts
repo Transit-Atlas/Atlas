@@ -4,7 +4,7 @@ import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
-import { partWeekListIrregular } from '../../shared/partWeekRows';
+import { partWeekListIrregular, partWeekRowsLeavingIn } from '../../shared/partWeekRows';
 import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
 import { listRangeOptions, routeListNoRegularService } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
@@ -14,7 +14,7 @@ import { frequencyShown } from '../../shared/frequencyDisplay';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, serviceEndsIn, type CardDirectionContext } from './cardLines';
+import { busesEachWay, cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type LastBuses, listWordsLeaving, serviceEndsIn, timesIn, tripWaysAfter, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -170,7 +170,13 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const counted = departuresInPeriodClockHours(r.rows as Array<{ departuresByHour?: Record<string, number> | null }>, period, lastBoarding);
   // CIV-6761: a part-week row can read "Irregular" from its flag alone. The trip count and the timetable's own words (how many trips
   // leave, the first at when) say more, so they come first and the list's word is used only without them.
-  const flagOnly = text === IRREGULAR_PERIOD_SHORT_LABEL && partWeekListIrregular(r.rows, period) && !routeListNoRegularService(r.rows, period);
+  // CIV-6769: Overnight too, where the lists stay blank (#1322) but the route card says it runs: a day type is a service day until
+  // 6 AM, so CyRide 992's 2:00 AM trip on Friday nights is weekday Overnight service.
+  // CIV-6822: and where a trip that set off earlier still leaves stops, as the card's row says.
+  // CIV-7749: so can a route with a trip or two in the period, for having a trip at all.
+  const flagOnly = text == null ? partWeekRowsLeavingIn(r.rows, period).length > 0
+    : text === IRREGULAR_PERIOD_SHORT_LABEL && !routeListNoRegularService(r.rows, period)
+      && (partWeekListIrregular(r.rows, period) || filter.tripsOnly === true);
   const shown = flagOnly ? null : text;
   // #2204 (CIV-4253): a period that holds both the night's last trips and the next morning's first (Overnight 2–6 AM) says
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all
@@ -241,7 +247,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? text! : running?.shown ?? 'no service'),
+    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? IRREGULAR_PERIOD_SHORT_LABEL : running?.shown ?? 'no service'),
     ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!), firstStops) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly.first), boardedOnly.trips) } : running ? { meaning: running.meaning } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
@@ -335,8 +341,8 @@ export function periodScheduleFirst(f: ReturnType<typeof periodForAnswer>, sched
  * keeps the route at (readingKeptAt), in place of the edge-wait bitmask a model can't read. The summary keeps the reading
  * whole, for figurePasses.
  */
-export function periodForAnswer(f: PeriodFigure): Omit<PeriodFigure, 'filter'> & { filter?: { wait: number | null; keptAt: number | null } } {
-  const { filter, ...rest } = f;
+export function periodForAnswer(f: PeriodFigure): Omit<PeriodFigure, 'filter' | 'leaves'> & { filter?: { wait: number | null; keptAt: number | null } } {
+  const { filter, leaves: _leaves, ...rest } = f;
   const keptAt = filter ? readingKeptAt(filter) : null;
   // CIV-3847 (#2120): the map's filter can keep a route at a tier where the route has no wait of its own (Wichita 13
   // Saturday AM peak: kept at 60, shown "Irregular"); the answer says the two disagree, as the waitMinutes warning does.
@@ -390,11 +396,46 @@ export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey)
  * CIV-5687: a list row's figure, with its schedule line wherever scheduleInPeriod's whole part of the day would be wrong. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
  * Saturday Late: until 1:43 AM, while the other way runs to 1:51 AM), so the row's schedule gives every end.
  */
-export function listFigure(r: RouteRows, period: PeriodKey, lastGiven: number | null = null): PeriodFigure {
-  const f = periodFigure(r, period, null, undefined, null, null, lastGiven);
-  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period).schedule, period)
-    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period)) : null;
-  return schedule ? { ...f, schedule } : f;
+export function listFigure(r: RouteRows, period: PeriodKey, given?: LastBuses, lastGiven: number | null = null): PeriodFigure {
+  // CIV-7718: a time the route's own line gives is the list's too, so the two never disagree; one that is still an arrival there is CIV-7477's.
+  const own = given?.arrival && new Set(cardPeriodFor(r, period, undefined, undefined, { ...given, arrival: undefined, later: () => null }).schedule?.match(/\d{1,2}(?::\d{2})? [AP]M/g));
+  const buses: LastBuses | undefined = own ? { ...given!, arrival: (time, dirId) => (own.has(clockTime(time)) ? null : given!.arrival!(time, dirId)) } : given;
+  const read = periodFigure(r, period, null, undefined, null, null, lastGiven), words = buses && /^(?:every|At) /.test(read.shown) ? listWordsLeaving(read.shown, r, period, buses) : null;
+  const f = words && words.shown !== read.shown ? { ...read, shown: words.shown } : read;
+  // Strategy, 2026-12-27: where a line gives its trips, so does the list, and every direction gives its own line.
+  if (words?.trips) {
+    // Two shared stretches with no direction named read "Shared stretch: ...; Shared stretch: ..." (NJ Transit 159).
+    const lines = cardPeriodFor(r, period, undefined, undefined, { ...buses!, later: () => null }, words.trips).schedule?.replace(/^Shared stretch: ([^;]*); Shared stretch: ([^;]*)$/, 'One way: $1; the other way: $2') ?? null;
+    const leaves = busesEachWay(r, period, buses!, words.trips);
+    const more = lines ? tripWaysAfter(r, period, buses!, Math.max(PERIOD_MINUTES[period].start, ...timesIn(lines, PERIOD_MINUTES[period].start))) : [];
+    if (lines) return { ...read, shown: lines.replace(/(^|: )(Every|At|No) /g, (_, a: string, b: string) => `${a}${b === 'At' ? b : b.toLowerCase()} `), schedule: more.length ? `${lines}. ${buses!.say(more)}` : lines, ...(leaves ? { leaves } : {}) };
+  }
+  const line = cardPeriodFor(r, period, undefined, undefined, buses), ownLine = line.schedule?.replace(line.others ?? '', '') ?? null;
+  // Where every way has one wait and its own hours, a list reads them from the route's own line, so the two never disagree. Not where a way gives trips: Winnipeg 74's two to the university aren't every 33 minutes until 2 AM.
+  const ways = /^every /.test(f.shown) ? hoursOfWays(ownLine, period, f.shown) : null, ends = ways ?? (/^every /.test(f.shown) ? serviceEndsIn(r, period, buses) : null);
+  // The words' one end can be only one way's (Pace 505 on Saturday: 4:37 PM, and the other way runs to 5:10), and words with only a start name no end (AC Transit NX: from 4:45 PM, and the last at 6:15).
+  const plain = /^(every [\d–]+ min) (?:from|until) \d{1,2}(?::\d{2})? [AP]M$/.exec(f.shown)?.[1];
+  const everyEnd = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(ownLine, period)
+    ?? (plain && ways && (clockTime(ways.end[0]) !== clockTime(ways.end[1]) || (/ from /.test(f.shown) && ways.end[1] < PERIOD_MINUTES[period].end)) ? scheduleToItsEnds(plain, ways) : null)
+    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, ends) : null;
+  // The buses that leave later from other stops are said as the route's own answer says them (Muni's T on Saturday: to 11:36 PM, and trains until 12:49 AM).
+  const whole = everyEnd ?? scheduleInPeriod(f.shown, period), more = buses && /^every /.test(f.shown) ? [...line.laterWays, ...tripWaysAfter(r, period, buses, Math.max(...timesIn(whole, PERIOD_MINUTES[period].start)))] : [];
+  const schedule = more.length ? `${whole}. ${buses!.say(more)}` : everyEnd;
+  // The map still counts the time to a start or end the words no longer name (QM24, weekday 3–7 PM: "from 4:03 PM" was a bus getting in), so its buses say how often it runs.
+  const leaves = f !== read && edgeWait(read.shown, read.waitMinutes) && !edgeWait(f.shown, f.waitMinutes) ? busesEachWay(r, period, buses!, new Set()) : null;
+  return { ...f, ...(schedule ? { schedule } : {}), ...(leaves ? { leaves } : {}) };
+}
+
+/** Each way's first start and last end in a route's own schedule line, where every way has one wait from one time to another; null otherwise, or where they all fill the part of the day. */
+function hoursOfWays(line: string | null, period: PeriodKey, shown: string): { start: [number, number]; end: [number, number] } | null {
+  const { start, end } = PERIOD_MINUTES[period], ways = (line ?? '').split('; ').map(l => (/(?:^|: )Every [\d–]+ min from [^,]+ to [^,]+$/.test(l) ? timesIn(l, start) : []));
+  // A shared stretch's hours aren't a way's: other buses run past it (CTA Purple Line on Saturday: the stretch to 1:26 AM, trains until 1:58).
+  if (!ways.length || ways.some(w => w.length !== 2) || /Shared stretch/.test(line ?? '')) return null;
+  // Nor are the hours of buses with another wait than the list's: TCAT 10's own line at midday gives only its "Last Loop" buses, every 24 min to 11:48 AM, and the list's every 12 run on past 3 PM.
+  const wait = (l: string) => /every ([\d–]+) min/i.exec(l)?.[1];
+  if (!line!.split('; ').some(l => wait(l) === wait(shown))) return null;
+  const from = ways.map(w => w[0]), to = ways.map(w => w[1]);
+  return from.every(t => t === start) && to.every(t => t === end) ? null : { start: [Math.min(...from), Math.max(...from)], end: [Math.min(...to), Math.max(...to)] };
 }
 
 /**

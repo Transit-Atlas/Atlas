@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1321 config exceptions across 414 agencies (317 with reason, link and date); 210 in code.
+1369 config exceptions across 421 agencies (366 with reason, link and date); 223 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -20,11 +20,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
 | Split trips joined | `joinSplitTripRoutes` | 2 | 6 | 6 | 6 | 6 |
 | Longer wait inside a joined trip | `joinSplitTripWaits` | 1 | 2 | 2 | 2 | 2 |
-| Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
+| Routes left out | `excludeRouteShortNames` | 10 | 33 | 8 | 8 | 8 |
+| Route shown under another agency that shares it | `shownUnder` | 2 | 8 | 8 | 8 | 8 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
+| Feed preprocessing fix | `preprocess` | 19 | 21 | 7 | 7 | 7 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Entries left out on Saturday | `saturdayEntriesLeftOut` | 1 | 1 | 1 | 1 | 1 |
@@ -46,6 +47,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End tail read apart | `endTailRows` | 1 | 1 | 1 | 1 | 0 |
 | Side stretch left out of the route figure | `quietTails` | 1 | 1 | 1 | 1 | 1 |
 | Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
+| Stop card line keeps its wait without an end time | `bareEndTimes` | 11 | 29 | 29 | 29 | 29 |
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
 | Directions named from the buses' signs | `directionsFromSigns` | 7 | 7 | 7 | 7 | 7 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
@@ -71,7 +73,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Long shape jumps kept | `keepLongShapeJumps` | 3 | 3 | 2 | 2 | 2 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 85 | 85 | 84 | 84 | 84 |
+| Feed with no end date accepted | `noFeedEnd` | 86 | 86 | 85 | 85 | 85 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
@@ -105,6 +107,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
 | kingcountymetro | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
 | piercetransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Pierce Transit's schedule file | #1911 | — |
+| seattle-streetcar | `mcp/atlasData/routes.ts` | named as host file of King County Metro's First Hill and South Lake Union streetcars | History holds both under King County Metro; they are in Seattle Streetcar's schedule file now | CIV-7489 | 2026-12-25 |
+| nyct-bus-brooklyn | `mcp/atlasData/routes.ts` | tells MCP that its old Q58 is in another agency's file | History holds the Q58 under NYCT Bus Brooklyn; it is in NYCT Bus Queens's schedule file now | CIV-7489 | 2026-12-25 |
+| nyct-bus-queens | `mcp/atlasData/routes.ts` | named as host file of NYCT Bus Brooklyn's old Q58 | the Q58 is in NYCT Bus Queens's schedule file now | CIV-7489 | 2026-12-25 |
 | rtd-denver | `mcp/atlasData/routes.ts` | pairs each Limited (0L, 3L, 15L, 169L) with its local route in route_frequency's sameNameRoutes and keeps Boulder SKIP apart from route 0 | the Limiteds have their own long names and SKIP shares route 0's "Broadway" | #2186 | 2026-12-05 |
 | soundtransit | `mcp/atlasData/routes.ts` | tells MCP that Sound Transit's ST Express buses are in other agencies' files | some of an agency's routes are in other agencies' schedule files | #1911 | — |
 | stm | `shared/agencyNameMatch.ts` | reads "Société de transport de Montréal" as STM when an MCP tool is given an agency name | a logged MCP miss typed STM's full French name, which none of its feed or config names hold; no config field carries other names to the MCP | CIV-4445 | 2026-12-07 |
@@ -190,6 +195,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | sam | `shared/rowsKeptAsMain.ts` | route 415 to Sandy from 9 AM to 3 PM, every day keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
 | via | `shared/rowsKeptAsMain.ts` | route 96 to Vance Jackson / Downtown on Sundays from 7 to 11 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
 | victoria | `shared/rowsKeptAsMain.ts` | route 39 to Interurban on weekdays from 7 to 11 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| dart | `shared/stopCardsKeptAsMain.ts` | on Sundays from 2 to 6 AM, the Red Line to Parker Road at 19 stops and the Orange Line at 6 stops keep the words they had | their day starts at about 3 AM, so the night rule counts their first trains for the night before (CIV-8064) | CIV-7567 | 2026-12-31 |
+| metro-transit | `shared/stopCardsKeptAsMain.ts` | route 54 to Mall of America at 13 stops on Saturdays from 2 to 6 AM keeps "1 trip from 5–6 AM" | its day starts at about 3 AM, so the night rule counts its first buses for the night before (CIV-8064) | CIV-7567 | 2026-12-31 |
+| mta-maryland | `shared/stopCardsKeptAsMain.ts` | route 75 to Patapsco Station at 4 stops on Saturdays from 2 to 6 AM keeps "every 60" | its first buses count for the night before, and the weekday card shows no line for them; it goes once that card shows its own 4:16 and 5:19 AM buses (CIV-7277) | CIV-7567 | 2026-12-31 |
+| nyct-subway | `shared/stopCardsKeptAsMain.ts` | the 4 to Crown Hts-Utica Av at 19 stations on Saturdays from 2 to 6 AM keeps "1 trip from 5–6 AM" | its first trains count as Friday night's, and the weekday card doesn't list them, so no card would | CIV-7567 | 2026-12-27 |
+| pace-bus | `shared/stopCardsKeptAsMain.ts` | route 379 to Midway CTA Station at 379w0300 on Saturdays from 2 to 6 AM keeps "1 trip from 3–4 AM" | its day starts at about 3 AM, so the night rule counts its first buses for the night before (CIV-8064) | CIV-7567 | 2026-12-31 |
+| septa | `shared/stopCardsKeptAsMain.ts` | route 63 to Lankenau Medical Center via Produce Market at 8 stops on Sundays from 2 to 6 AM keeps "every 35" | its own count is one bus, and three more leave that night on Monday's list | CIV-7567 | 2026-12-31 |
 | camtran | `shared/listsKeptAsMain.ts` | route 7 on weekdays from 9 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
 | colts | `shared/listsKeptAsMain.ts` | route 41 on weekdays from 6 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
 | mata | `shared/listsKeptAsMain.ts` | route 36 on Sundays from 9 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
@@ -198,11 +209,15 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | t3-transit | `shared/listsKeptAsMain.ts` | route 23 on Saturdays from 9 AM to 7 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
 | trimet | `shared/listsKeptAsMain.ts` | routes 6 and 35 on weekdays from 7 to 11 PM keep the route list line they had before their two paths were read apart | the new number leaves out their more frequent buses before 9 and 10 PM | CIV-6520 | 2026-12-25 |
 | rtd-denver | `shared/stopRoutes.ts` | route GS to Federal Center at Downtown Boulder Station on weekdays from 6 to 9 AM keeps the 2 trips its stop card line had before platforms in use were read first | its 8:21 AM bus is saved at two gates, so the busier gate would count it twice; goes with CIV-7277 step 1 | CIV-7668 | 2026-12-26 |
-| bart | `shared/endOnlyStationLines.ts` | the Green line at Berryessa / North San Jose in the evening is left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
-| communitytransit | `shared/endOnlyStationLines.ts` | routes 901 and 166 at Cathcart Park & Ride, 904 at Marysville Cedar and Grove, 907 at Stanwood I-5 and 908 at Snohomish Park & Ride, in the parts of weekdays their buses only end there, are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
-| octranspo | `shared/endOnlyStationLines.ts` | routes 302 at St-Laurent (weekdays from 9 AM to 3 PM) and 406 at Limebank (weekdays from 3 to 7 PM) are left off the cards of the station's other platforms | they aren't in the published timetable, so nothing shows a bus leaves there; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
-| ttc | `shared/endOnlyStationLines.ts` | routes 87 and 506 at Main Street overnight on Sundays are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
-| valleymetro | `shared/endOnlyStationLines.ts` | routes SME (weekdays from 3 to 7 PM), 70 (Saturdays and Sundays from 11 PM) and 30 (Sundays from 11 PM) at 24th St/Baseline are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; goes when CIV-7449 brings each stop's leaving hours | CIV-7668 | 2026-12-26 |
+| niagara | `shared/cutTripStops.ts` | routes 209 at stops 3071 and 3427 and 216 at stop 3305 keep the route card's words on a stop card | Niagara's cleanup takes out the short trips that leave there, so the count finds no bus; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-27 |
+| metrohouston | `shared/cutTripStops.ts` | route 237 at Baytown Park & Ride (stop 11605) on weekdays from 2 to 6 AM keeps the route card's words on a stop card | its trip ends at a stop closed to riders, but the same bus carries on downtown as the 236; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-28 |
+| valleymetro | `shared/cutTripStops.ts` | route 685 at Thomas Rd & Desert Sky TC (stop 2014) on weekdays from 2 to 6 AM keeps the route card's words on a stop card | one bus leaves, at 3:06 AM after a Friday only, and no other weekday has one; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-28 |
+| cta | `shared/cutTripStops.ts` | route 82 at Homan & Jackson (stop 11177) and Homan & Monroe (stop 15673) on Saturdays from 2 to 6 AM keeps the route card's words on a stop card | the count takes in the bus at about 2 AM that ends Friday night's service: 7 trips for 6, and 2 for 1; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7802 | 2026-12-31 |
+| bart | `shared/endOnlyStationLines.ts` | the Green line at Berryessa / North San Jose in the evening is left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
+| communitytransit | `shared/endOnlyStationLines.ts` | routes 901 and 166 at Cathcart Park & Ride, 904 at Marysville Cedar and Grove, 907 at Stanwood I-5 and 908 at Snohomish Park & Ride, in the parts of weekdays their buses only end there, are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
+| octranspo | `shared/endOnlyStationLines.ts` | routes 302 at St-Laurent (weekdays from 9 AM to 3 PM) and 406 at Limebank (weekdays from 3 to 7 PM) are left off the cards of the station's other platforms | they aren't in the published timetable, so nothing shows a bus leaves there; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7668 | 2026-12-26 |
+| ttc | `shared/endOnlyStationLines.ts` | routes 87 and 506 at Main Street overnight on Sundays are left off the cards of the station's other platforms | nobody can board one there from 2 to 3 AM, the hour the route card's words name; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7668 | 2026-12-26 |
+| valleymetro | `shared/endOnlyStationLines.ts` | routes SME (weekdays from 3 to 7 PM), 70 (Saturdays and Sundays from 11 PM) and 30 (Sundays from 11 PM) at 24th St/Baseline are left off the cards of the station's other platforms | the buses only end there then, so nobody can board one; read only while the agency's file has no leaving hours, and goes once no live file is older than CIV-7449's build | CIV-7668 | 2026-12-26 |
 | starmetro | `shared/endOnlyStationLines.ts` | routes F (weekdays) and SATF (Saturdays) at Appleyard Dr and Jackson Bluff Rd from 7 to 11 PM are left off the stop card | its only bus then ends there, so nobody can board one; goes when CIV-7277 step 3.1 counts each row's own buses | CIV-7795 | 2026-12-28 |
 | tricounty-link | `shared/endOnlyStationLines.ts` | route B104 at 1 Riverwood Drive on weekdays from 7 to 11 PM is left off the stop card | its only bus then ends there, so nobody can board one; goes when CIV-7277 step 3.1 counts each row's own buses | CIV-7795 | 2026-12-28 |
 | west-kootenay | `shared/endOnlyStationLines.ts` | route 46 at Columbia Ave at Spokane St on weekdays from 6 to 9 AM is left off the stop card | its only bus then ends there, so nobody can board one; goes when CIV-7277 step 3.1 counts each row's own buses | CIV-7795 | 2026-12-28 |
@@ -1335,6 +1350,13 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | appalcart | POP1 | — | — | — |
 | appalcart | R1 | — | — | — |
 | appalcart | GR1 | — | — | — |
+| embark | 1 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 2 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 3 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 4 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 5 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 6 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 100X | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
 | kingcountymetro | South Lake Union Streetcar | — | — | — |
 | kingcountymetro | First Hill Streetcar | — | — | — |
 | knoxville | 51-A | — | — | — |
@@ -1354,6 +1376,20 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | stjoseph-mo | DR D | — | — | — |
 | stjoseph-mo | DR E | — | — | — |
 | stratford | LOS | — | — | — |
+| yolobus | 138 | Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of the… | CIV-7517 | 2026-12-26 |
+
+## Route shown under another agency that shares it (`shownUnder`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| embark | 1: citylink-edmond | Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves. | CIV-7517 | 2026-12-28 |
+| embark | 2: citylink-edmond | Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves. | CIV-7517 | 2026-12-28 |
+| embark | 3: citylink-edmond | Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves. | CIV-7517 | 2026-12-28 |
+| embark | 4: citylink-edmond | Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves. | CIV-7517 | 2026-12-28 |
+| embark | 5: citylink-edmond | Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves. | CIV-7517 | 2026-12-28 |
+| embark | 6: citylink-edmond | Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves. | CIV-7517 | 2026-12-28 |
+| embark | 100X: citylink-edmond | Citylink Edmond runs these seven routes, and Embark's file repeats them. If Edmond's file ends or its trips no longer match, they come back here by themselves. | CIV-7517 | 2026-12-28 |
+| yolobus | 138: sacrt | Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of the… | CIV-7517 | 2026-12-26 |
 
 ## End date read without a route (`endDateWithoutRoutes`)
 
@@ -1389,6 +1425,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | amarillo | interpolate-untimed-stops | — | — | — |
 | bangor | fill-partly-timed-stops | The feed times some stops on only some of a route's buses (B and V), and such a stop read as a part of the route with fewer buses: "Irregular" beside the share… | CIV-6277 | 2026-12-24 |
 | brantford | brantford-route-labels | — | — | — |
+| citylink-edmond | interpolate-untimed-stops | The feed times only some of each trip's stops, so most stops between them had no frequency. Embark's copy of the same trips times them all. | CIV-7517 | 2026-12-25 |
 | cta | cta-loop-directions | — | — | — |
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
@@ -1401,7 +1438,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | mnr | mnr-bus-pairs | — | — | — |
 | mountain-line | mountain-line-frequency-fix | — | — | — |
 | niagara | nrt-cleanup | — | — | — |
-| santafetrails | santafe-pickup-schedule | — | — | — |
+| santafetrails | santafe-pickup-schedule | Since December 27, 2026 the feed times only 99 of its 274 stops, so the other 175 would leave the map. Weekend Pick-Up trips: #1076 | CIV-7636 | 2026-12-30 |
+| santafetrails | interpolate-untimed-stops | Since December 27, 2026 the feed times only 99 of its 274 stops, so the other 175 would leave the map. Weekend Pick-Up trips: #1076 | CIV-7636 | 2026-12-30 |
 | siskiyou | siskiyou-route5-pm-trip | — | — | — |
 | st-george | st-george-labels | — | — | — |
 | wvu-prt | wvu-prt-line | — | — | — |
@@ -1632,6 +1670,40 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | mta-bus-company | routeShortName QM20 | QM20's express buses leave Queens in the AM peak and reach Manhattan after 10, so its midday read every 15 from AM-peak buses; it counts midday buses by when t… | CIV-4465 | 2026-12-08 |
 
+## Stop card line keeps its wait without an end time (`bareEndTimes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| brampton | route 511, day Weekday, period amPeak | The time would be 7:13 AM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| brampton | route 511, day Saturday, period amPeak | The time would be 7:02 AM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| brampton | route 511, day Saturday, period late | The time would be 11:50 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| broome | route 8, day Weekday, period evening | The time would be 9:15 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| cta | route 3, day Saturday, period late | The time would be 12:50 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 3, day Sunday, period late | The time would be 12:59 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 151, day Sunday, period late | The time would be 12:56 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 12, day Sunday, period late | The time would be 12:57 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 8, day Saturday, period late | The time would be 12:53 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 155, day Saturday, period late | The time would be 12:51 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 155, day Sunday, period late | The time would be 12:54 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 95, day Sunday, period late | The time would be 12:31 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 119, day Saturday, period late | The time would be 12:46 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 119, day Sunday, period late | The time would be 12:40 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 54, day Saturday, period late | The time would be 12:52 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| cta | route 54, day Sunday, period late | The time would be 12:57 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| goldengate | route 101, day Weekday, period midday | The time would be 1:50 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| goldengate | route 101, day Weekday, period pmPeak | The time would be 4:40 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| nyct-bus-brooklyn | route Q55, day Sunday, period late | The time would be 1 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| nyct-bus-manhattan | route M7, day Sunday, period late | The time would be 12:59 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| part-nc | route 1, day Weekday, period evening | The time would be 9:34 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| part-nc | route 1, day Saturday, period evening | The time would be 9:34 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| regina | route 60, day Weekday, period late | The time would be 12:51 AM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| sdmts | route Blue, day Weekday, period evening | The time would be 8:58 PM, but nobody can board that bus here. | CIV-7591 | 2026-12-28 |
+| septa | route T5, day Sunday, period late | The time would be 12:41 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date. | CIV-7829 | 2026-12-28 |
+| via | route 25, day Weekday, period evening | The line would end at 9:24 PM, but a later bus to the same place (9:54 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| via | route 32, day Weekday, period evening | The line would end at 9:33 PM, but a later bus to the same place (10:08 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| via | route 76, day Saturday, period evening | The line would end at 9:36 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+| via | route 5, day Sunday, period evening | The line would end at 9:21 PM, but a later bus to the same place (10:06 PM) is in no row of the data, so the card can't show it. | CIV-7590 | 2026-12-28 |
+
 ## Branch lines under a no-number trunk (`branchLinesUnderNoNumberTrunk`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1822,6 +1894,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | appalcart | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | appleton | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder. | https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383 | 2026-12-09 |
+| athens-oh | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2027-01-01 |
 | bangor | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | bata | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | beach-cities-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |

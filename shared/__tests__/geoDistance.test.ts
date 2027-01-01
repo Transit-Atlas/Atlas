@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lonLatPoint, metresBetween, projectOntoSegment } from '../geoDistance';
-import { STOP_HUB_PROXIMITY_M } from '../../src/utils/stopHub';
+import { STOP_HUB_PROXIMITY_M } from '../stopHub';
 
 // CIV-1592: the one distance between two points.
 describe('metresBetween', () => {

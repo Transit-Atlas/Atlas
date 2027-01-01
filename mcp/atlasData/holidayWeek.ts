@@ -19,8 +19,13 @@ export function holidayWeekOf(referenceDate: string, region: string | null | und
 }
 const DAYS_TO_SUNDAY = 6;
 
+/** The date (YYYYMMDD) the agency's timetable was read on; null with no timetable. */
+export async function weekReadOn(agency: Pick<McpAgency, 'slug'>): Promise<string | null> {
+  return (await store.timetableIndex?.(agency.slug).catch(() => null))?.referenceDate ?? null;
+}
+
 /** The agency's own holiday week, from the date its timetable was read on; null in an ordinary week or with no timetable. */
 export async function holidayWeekRead(agency: Pick<McpAgency, 'slug' | 'region'>): Promise<string | null> {
-  const index = await store.timetableIndex?.(agency.slug).catch(() => null);
-  return index?.referenceDate ? holidayWeekOf(index.referenceDate, agency.region) : null;
+  const readOn = await weekReadOn(agency);
+  return readOn ? holidayWeekOf(readOn, agency.region) : null;
 }

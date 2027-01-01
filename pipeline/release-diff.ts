@@ -34,6 +34,7 @@ import {
   formatGateSummary,
   gateRunId,
   gateOverridesForRun,
+  hiddenPeerReader,
   liveReleaseAgencies,
   publicBucketGetter,
   readLiveSummary,
@@ -42,6 +43,8 @@ import {
   writeGateReport,
   type GateCandidate,
 } from './releaseDiff.js';
+import { shownElsewhere, type ShownOnceAgency } from './shownOnce.js';
+import { readsWhereHeld } from './releaseReadsOnDisk.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 const argv = process.argv.slice(2);
@@ -78,8 +81,8 @@ async function main(): Promise<void> {
     slugs = index.agencies.filter(a => isBuiltIntoTiles(a as TileInclusionAgency)).map(a => a.slug).filter(keep).sort();
     candidates.push(...await runWithConcurrency(slugs.map(slug => async () => ({
       slug,
-      next: await readLiveSummary(slug, get, [agencyPrefixFor(newPointer, slug)]) ?? summarizeArtifact('{"features":[]}', null),
-      service: { end: registry.get(slug)?.lastFeedExpiry ?? null },
+      next: await readLiveSummary(slug, readsWhereHeld(newPointer, get), [agencyPrefixFor(newPointer, slug)]) ?? summarizeArtifact('{"features":[]}', null),
+      service: { end: registry.get(slug)?.lastFeedExpiry ?? null, shownElsewhere: shownElsewhere(slug, index.agencies as ShownOnceAgency[]) },
       home: { center: registry.get(slug)?.center, names: configNames((registry.get(slug) ?? {}) as Record<string, unknown>) },
     })), 6));
     if (release?.agencyPrefix) livePrefixes = slug => [agencyPrefixFor(release, slug)];
@@ -102,17 +105,17 @@ async function main(): Promise<void> {
     candidates.push({
       slug,
       next,
-      service: dates ? { start: dates.feedStart, end: dates.feedExpiry } : { end: registry.get(slug)?.lastFeedExpiry ?? null },
+      service: { ...(dates ? { start: dates.feedStart, end: dates.feedExpiry } : { end: registry.get(slug)?.lastFeedExpiry ?? null }), shownElsewhere: shownElsewhere(slug, index.agencies as ShownOnceAgency[]) },
       home: { center: registry.get(slug)?.center, names: configNames((registry.get(slug) ?? {}) as Record<string, unknown>) },
     });
   }
 
   const flags = await evaluateRun({
     candidates,
-    getLive: cachedSummaryReader(slug => readLiveSummary(slug, get, livePrefixes(slug))),
+    getLive: cachedSummaryReader(slug => readLiveSummary(slug, readsWhereHeld(release, get), livePrefixes(slug))),
     // Like publish: visible peers are the release itself, hidden/staged ones only warn.
     registry: newRelease ? index.agencies.filter(a => !agencyShowsPublicly(a as ShowsEntry)) : index.agencies,
-    getHiddenLive: cachedSummaryReader(slug => readLiveSummary(slug, get, ['atlas'])),
+    getHiddenLive: hiddenPeerReader(get),
     todayYmd: slug => agencyTodayYmd(index.agencies.find(a => a.slug === slug) ?? {}),
     allowMissingLive: true,
     liveListed: await liveReleaseAgencies(get),

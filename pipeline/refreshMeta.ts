@@ -2,8 +2,11 @@
  * Pure helpers for refresh.ts feed-metadata stamping.
  * Separated so unit tests can cover stamp decisions without R2.
  */
-import { addYearsYmd, isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
+import { addYearsYmd, isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta, type TemporaryWeekend } from '../shared/feedAvailability.js';
 import { PLACEHOLDER_EXPIRY_YEARS } from '../shared/rules/limits.js';
+
+/** CIV-7983: what stopped a check: no download, a supplemental file missing, a file with errors, or one that makes no routes. */
+export type FeedCheckProblem = 'download' | 'supplemental' | 'invalid' | 'no-routes';
 
 export interface FeedMetaFields {
   lastFeedExpiry?: string | null;
@@ -21,6 +24,8 @@ export interface FeedMetaFields {
   temporaryService?: boolean;
   /** CIV-6069: that schedule's last day (YYYY-MM-DD); always there with `temporaryService`. */
   temporaryUntil?: string;
+  /** CIV-7694: the same for its Saturday and Sunday, each with its last day; Atlas Studio reads it. Absent when neither is. */
+  temporaryWeekend?: TemporaryWeekend;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
@@ -43,11 +48,17 @@ export interface FeedMetaFields {
    */
   lastProcessConfigKey?: string | null;
   lastRefreshedAt?: string | null;
+  /** CIV-8073: the day a saved copy of the same file was built again, which lastRefreshedAt doesn't say (keepAddedDate). Read through mapBuiltAt; absent after an ordinary refresh. */
+  copyBuiltAt?: string;
   lastFeedCheckAt?: string | null;
   feedRefreshStatus?: FeedRefreshStatus;
   feedRefreshError?: string | null;
   feedRefreshErrorAt?: string | null;
   feedRefreshRetryCount?: number;
+  /** CIV-7983: why the last check couldn't read the agency's own file or build a map from it (FeedCheckProblem); absent after a check that could. */
+  feedCheckProblem?: FeedCheckProblem;
+  /** CIV-7983: the end (YYYYMMDD) of a newer file than the one on show that has itself ended, as last read; cleared once a feed is processed. */
+  endedFileSeen?: string;
   lastSupplementalFeeds?: SupplementalFeedMeta[];
   /** A fetched timetable starting on this date waits until then (#1144); cleared once one is processed. */
   heldFeedStart?: string | null;
@@ -331,6 +342,8 @@ export function stampFeedMeta(
     resumeDate?: string | null;
     /** CIV-6069: AgencyFeedResult.temporaryService; cleared when null. */
     temporaryService?: { until: string } | null;
+    /** CIV-7694: AgencyFeedResult.temporaryWeekend; cleared when null. */
+    temporaryWeekend?: TemporaryWeekend | null;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
@@ -356,6 +369,8 @@ export function stampFeedMeta(
   stampNoFeedEnd(agency, placeholder, expiry, undefined, isRollingFeedEnd(opts.feedExpiry, opts.calendarOnlyEnd, opts.blanketYearEnd));
   // CIV-3926: a processed feed is the timetable on show now.
   delete agency.replacedTimetableEnd;
+  delete agency.endedFileSeen;
+  delete agency.copyBuiltAt;
   if (opts.rawArchiveKey !== undefined) agency.lastRawArchiveKey = opts.rawArchiveKey;
   if (opts.contentKey) agency.lastFeedContentKey = opts.contentKey;
   else if (opts.contentKey === null) delete agency.lastFeedContentKey;
@@ -383,6 +398,8 @@ export function stampFeedMeta(
     delete agency.temporaryUntil;
     if (opts.temporaryService) Object.assign(agency, { temporaryService: true, temporaryUntil: opts.temporaryService.until });
   }
+  if (opts.temporaryWeekend) agency.temporaryWeekend = opts.temporaryWeekend;
+  else if (opts.temporaryWeekend === null) delete agency.temporaryWeekend;
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;
@@ -476,11 +493,45 @@ export function markFeedHeld(agency: FeedMetaFields, todayYmd: string): void {
   agency.refusedSince ??= todayYmd;
 }
 
+/** CIV-8073: whether a check read a file of the agency's that couldn't be used, so Atlas has seen a newer one than the map's. */
+export const readUnusableFile = (agency: { feedCheckProblem?: string }): boolean => agency.feedCheckProblem === 'invalid' || agency.feedCheckProblem === 'no-routes';
+/** A download that fails after such a check doesn't unsay it: only reading the file again does. */
+const problemNow = (agency: { feedCheckProblem?: FeedCheckProblem }, problem: FeedCheckProblem): FeedCheckProblem =>
+  problem === 'download' && readUnusableFile(agency) ? agency.feedCheckProblem! : problem;
+
+/**
+ * CIV-7983: at each check, whether the agency's own file was read. A backup source or a copy Atlas kept isn't the agency's
+ * file, so a check that fell back to one because the download failed is a failed check too.
+ */
+export function stampFeedRead(agency: Pick<FeedMetaFields, 'feedCheckProblem'>, opts: { ownFileRead: boolean }): void {
+  if (opts.ownFileRead) delete agency.feedCheckProblem;
+  else agency.feedCheckProblem = problemNow(agency, 'download');
+}
+
+/**
+ * CIV-7983 (Xpress GA): the file just read has ended. Records its end when it is a newer file than the one on show, not the
+ * same file: other contents, and a later end or a later start. stampReplacedTimetable takes only one that ends before the
+ * timetable on show, whose expiry it lowers.
+ */
+export function stampEndedFileSeen(
+  agency: Pick<FeedMetaFields, 'lastFeedExpiry' | 'lastPeekedExpiry' | 'lastFeedStart' | 'feedObtainedAt' | 'lastRefreshedAt' | 'endedFileSeen'>,
+  opts: { end: string | null; start: string | null; sameFile: boolean },
+): void {
+  const { end } = opts;
+  const shown = [agency.lastFeedExpiry, agency.lastPeekedExpiry].filter(isYmd).sort().at(-1);
+  const newer = isYmd(end) && !opts.sameFile && ((!!shown && end > shown) || candidateStartsLater({
+    candidateStart: opts.start, existingStart: agency.lastFeedStart, existingObtainedAt: agency.feedObtainedAt, recordedAt: agency.lastRefreshedAt,
+  }));
+  if (newer) agency.endedFileSeen = end;
+  else delete agency.endedFileSeen;
+}
+
 /** Preserve the last good artifact while recording that a refresh needs another attempt. */
 export function markFeedStale(
   agency: FeedMetaFields,
-  opts: { reason: string; todayYmd: string },
+  opts: { reason: string; todayYmd: string; /** Set where the check couldn't use the agency's file; left out where it read one that has ended. */ problem?: FeedCheckProblem },
 ): void {
+  if (opts.problem) agency.feedCheckProblem = problemNow(agency, opts.problem);
   agency.lastFeedCheckAt = opts.todayYmd;
   agency.feedRefreshStatus = 'stale';
   agency.feedRefreshError = opts.reason;

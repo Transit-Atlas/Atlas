@@ -21,3 +21,18 @@ describe('a route number never picks a longer number (#1657)', () => {
     expect(longerNumber('King', '13')).toBe(false);
   });
 });
+
+// CIV-7896: the same where the agency leaves the number blank and puts it in the name.
+describe('a number that starts a route\'s name follows the same rule', () => {
+  const r = (longName: string) => ({ key: longName, name: longName, shortName: '', longName, mode: 'Bus', rows: [] });
+  const routes = [r('Route 101'), r('Route 7-1'), r('Route 2'), r('Route 100X Expresslink')];
+  it('finds the number itself, or the one with a letter after it', () => {
+    expect(['2', 'Route 2', '100'].map(q => findRoute(routes, q)?.name)).toEqual(['Route 2', 'Route 2', 'Route 100X Expresslink']);
+  });
+  it('finds no route for a number none of them has', () => {
+    expect(['1', '10', '0', '3'].map(q => findRoute(routes, q))).toEqual([null, null, null, null]);
+  });
+  it('comes after a name that gives the number whole (Tri-Valley 89)', () => {
+    expect(findRoute([r('89er South'), r('80/89 City Route Mid-Day/City Commuter')], '89')?.name).toBe('80/89 City Route Mid-Day/City Commuter');
+  });
+});

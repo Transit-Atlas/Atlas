@@ -4,6 +4,7 @@
  * flags, then annotates shared stretches. Moved verbatim; the pass takes what it reads from the caller's scope through
  * one context object.
  */
+import { dropBareEndTimes, dropMarksBeforeLaterPass, laterPasses } from './bareEndTimes.js';
 import type { GtfsData } from '../types/gtfs.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { TIER_MAXES } from '../shared/rules/frequency.js';
@@ -25,6 +26,7 @@ import { type NightHandover, type NextMorning, type DirectionStretches, type Tri
 import { rollupDirection } from './tripSetRollups.js';
 import { clearRouteStretchFigures, stampStretchShadow } from './tripSetShadow.js';
 import { nightOnlyTrips } from './stretchNight.js';
+import { stampNightPart } from './nightPartStops.js';
 import { rowOwnStop } from '../shared/measuringStop.js';
 import { branchReadingsFromEnv, headlineFromTrunkFromEnv, pieceSpacingTreatment } from './pieces.js';
 import { noOwnServicePeriods } from './noOwnService.js';
@@ -39,6 +41,7 @@ import { ownDeparturesInPeriod } from '../shared/ownDepartures.js';
 import { directionStretches } from './stretchDirections.js';
 import { originRowWithoutNight } from './convergingOrigins.js';
 import type { ProcessOptions } from './process-core.js';
+import type { StopDepIndex } from './stopDepartureIndex.js';
 
 /** What the pass reads from processGtfs's scope (read-only except headlineBeforeRiderWait, which it fills, and the rows). */
 export interface StretchShadowContext {
@@ -70,11 +73,16 @@ export interface StretchShadowContext {
   partialWeekdayFeatures: Set<GeoJsonFeature>;
   rowNightStops: Map<GeoJsonFeature, string[]>;
   rowRunsAtNight: Map<GeoJsonFeature, boolean>;
+  rowShapeStops: Map<GeoJsonFeature, ReadonlyArray<{ stopId: string; t: number }>>;
+  /** CIV-7356: the mornings nextDaysAt reads, as group keys, and Monday's own night trips. */
+  nextDayGroups: (route: string, dirId: string | number, day: string) => Array<{ key: string; monday: boolean } | null>;
+  mondayNightVisitsByGroup: ReadonlyMap<string, Map<string, Array<{ stopId: string; minutes: number }>>>;
   headlineBeforeRiderWait: Map<GeoJsonFeature, number>;
   sharedPatternKey: (routeId: string, headsign: string | null, shapeId: string | null | undefined) => string | null;
   featureShapeId: Map<GeoJsonFeature, string>;
   sharedPatternsOf: (poolKey: string) => SharedStretchPattern[];
   childToParent: Map<string, string>;
+  stopTimesByTripId: StopDepIndex['stopTimesByTripId'];
   /** CIV-3943: a row's own stops before its absorbed patterns' stops joined its stop values; the stretch stamp reads these. */
   ownCoverageStopsOf: Map<GeoJsonFeature, string[]>;
 }
@@ -93,8 +101,8 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
     gtfs, options, features, featureStopHeadwaySlots, stretchVisitsByGroup, stretchTripHeadsign, stopsById, stopDepsByGroup, stopDepsByHeadsignGroup,
     stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign, branchIndex,
     firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
-    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
-    sharedPatternsOf, childToParent, ownCoverageStopsOf, estimatedDeps,
+    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, rowShapeStops, nextDayGroups, mondayNightVisitsByGroup, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
+    sharedPatternsOf, childToParent, stopTimesByTripId, ownCoverageStopsOf, estimatedDeps,
   } = ctx;
   // Frequency focus step 3, shadow only: the stretch selector's values beside today's, for the
   // report. Nothing reads them, and tiles leave them out. Routes with no direction_id in the feed
@@ -204,7 +212,12 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
         const rowTripsIn = (pk: PeriodKey) => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk);
         const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, stopId => onlySomePaths.get(feature)?.(stopId) === true || readsOwnLateStart(options?.slug, slot.shortName, slot.dirId, slot.day, stopId), p.stretchRole === 'tail' ? rowTripsIn : undefined);
-        if (edges) p.stopPeriodEdges = edges;
+        if (edges && Object.values(edges).some(e => e.same)) {
+          const trips = branchIndex().tripsByHsKey.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${headsign}`) ?? [];
+          dropMarksBeforeLaterPass(edges, measuringEdges, laterPasses(trips.map(id => stopTimesByTripId.get(id)), childToParent));
+        }
+        const kept = edges && dropBareEndTimes(edges, options?.bareEndTimes, String(p.routeShortName || p.routeId), slot.day);
+        if (kept) p.stopPeriodEdges = kept;
         // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
         const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], rowTripsIn);
         if (Object.keys(substitute).length > 0) p.rowSubstituteEdge = substitute;
@@ -374,8 +387,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       if (!featureStopHeadwaySlots.has(feature)) continue;
       const p = feature.properties;
       // A route that qualifies only on its night version (part of the route, or a night path)
-      // lights every row its night service runs on, and lists the stops it runs at, so the map
-      // draws and the card names only that part.
+      // lights every row its night service runs on.
       const nightStops = rowNightStops.get(feature) ?? [];
       // CIV-1329: the loosest grade the route passes decides whether it runs on part of the route.
       const partial = p.stretchNight60 === true ? p.stretchNightPartial60 === true : p.stretchNightPartial90 === true;
@@ -385,14 +397,14 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       p.nightService60 = p.stretchNight60 === true && runs;
       p.nightService90 = p.stretchNight90 === true && runs;
       p.nightService = p.nightService60;
-      if (p.nightService90 && partial) {
-        p.nightServicePartOfRoute = true;
-        p.nightServiceStops = nightStops;
-      } else {
-        delete p.nightServicePartOfRoute;
-        delete p.nightServiceStops;
-      }
     }
+    // CIV-7356: the part of the route the night buses run on, for the card's words and the lines the map draws.
+    stampNightPart(features, {
+      slotOf: feature => featureStopHeadwaySlots.get(feature) ?? null,
+      shapeStopsOf: feature => rowShapeStops.get(feature) ?? [],
+      stretchesOf: key => stretchesByKey.get(key),
+      morningsOf: ({ shortName, dirId, day }) => nextDayGroups(shortName, dirId, day).map(next => (next == null ? undefined : (next.monday ? mondayNightVisitsByGroup : stretchVisitsByGroup).get(next.key))),
+    });
   }
 
   annotateSharedStretches(features, {

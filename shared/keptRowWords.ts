@@ -142,6 +142,21 @@ export function ownTripsOfFilledRow(feature: ShapeProperties, period: TimePeriod
   return words ? { words, trips: own } : undefined;
 }
 
+/**
+ * CIV-7449: the hours of the service day that trip words name ("2 trips from 4–6 AM": 28 and 29), or none where they name none ("Irregular") or can't be read.
+ * The words come from stopRunsOnlyText, whose hours are joined runs of formatPeriodRangeLong, so each run is matched whole.
+ */
+export function hoursNamedIn(words: string, period: TimePeriod): number[] {
+  const bounds = TIME_PERIODS.find(p => p.key === period), plain = (text: string) => text.replace(/\u2060/g, '').replace(/\u00a0/g, ' '), said = plain(words).split(/ from /)[1];
+  if (!bounds || !said) return [];
+  const runs = new Map<string, number[]>();
+  for (let start = bounds.startHour; start < bounds.endHour; start++) {
+    for (let end = start + 1; end <= bounds.endHour; end++) runs.set(plain(formatPeriodRangeLong(start, end)), Array.from({ length: end - start }, (_, i) => start + i));
+  }
+  const named = said.split(/ and |, /).map(run => runs.get(run));
+  return named.every(run => run) ? named.flatMap(run => run!) : [];
+}
+
 /** CIV-4537: a stop whose only service for the route's direction is lone trips: their count and hours, from the stop's minutes. */
 export function loneTripWords(loneMinutes: readonly number[], period: TimePeriod, noNumberWord: string): string {
   return tripsByHourWords(withLoneTrips({}, loneMinutes), period, noNumberWord);

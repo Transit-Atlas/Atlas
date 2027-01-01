@@ -126,6 +126,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     return history;
   };
   const features = new Map<string, RouteFile['features']>();
+  const stopLists = new Map<string, McpStop[]>();
   const stopped = new Map<string, McpStoppedRoute[]>();
   const ordinary = new Map<string, Record<string, DayType[]> | null>();
   const lastDays = new Map<string, Record<string, string> | null>();
@@ -164,9 +165,11 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     async stops(slug) {
       const all = read(slug);
       if (!all) return null;
-      return all.filter(isStopFeature).map((f): McpStop => ({
+      // Made once: the TTC's list takes a moment, and making Studio's files asks for it for every route (CIV-7530).
+      if (!stopLists.has(slug)) stopLists.set(slug, all.filter(isStopFeature).map((f): McpStop => ({
         id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}), ...stopPeriodBitsOf(f.properties),
-      }));
+      })));
+      return [...stopLists.get(slug)!];
     },
     async stoppedRoutes(slug) { read(slug); return stopped.get(slug) ?? null; },
     async ordinaryDays(slug) { read(slug); return ordinary.get(slug) ?? null; },
@@ -201,7 +204,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     allHistory,
     // CIV-3206: built from the History file this checkout reads, as the release build builds it.
     async historyNetwork(slug) { const ag = (await allHistory())?.find(x => x.slug === slug); return ag ? buildHistoryNetwork(ag) : null; },
-    evict(slug) { features.delete(slug); stopped.delete(slug); ordinary.delete(slug); timetables.delete(slug); },
+    evict(slug) { features.delete(slug); stopLists.delete(slug); stopped.delete(slug); ordinary.delete(slug); timetables.delete(slug); },
   };
   return store;
 }

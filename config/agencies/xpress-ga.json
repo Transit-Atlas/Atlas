@@ -45,6 +45,7 @@
   "feedRefreshError": "all available feeds expired (latest 20260918)",
   "feedRefreshErrorAt": "20261228",
   "feedRefreshRetryCount": 15,
+  "endedFileSeen": "20260918",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gamobility.info/wp-content/uploads/2025/09/google_transit.zip"
 }

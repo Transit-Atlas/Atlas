@@ -44,14 +44,20 @@ const sourcesIn = (dir: string) => readdirSync(join(import.meta.dirname, dir)).f
 const TOOL_FILES = [...sourcesIn('.').filter(f => f !== 'listCut.ts'), ...sourcesIn('atlasData').map(f => `atlasData/${f}`)];
 /** `.slice(0, …)` lines that cut text, not a list: splitting the words typed, a date's year or day, a short commit hash, all-but-last for a sentence, a file name's extension. */
 const TEXT_SLICES: Record<string, string[]> = {
+  'todayNotes.ts': ['+ymd.slice(0, 4)'],
+  'serviceDatesFile.ts': ["digest('hex').slice(0, 12)"],
   'listAgenciesSteps.ts': ['words.slice(0, k)', 'typed.slice(0, k)'],
   'tripTools.ts': ['named.slice(0, -1)'],
   'scheduleChangesTools.ts': ['afterYmd.slice(0, 4)', 'ymd.slice(0, 4)'],
   'routeSpanTools.ts': ['d.slice(0, 4)'],
+  'atlasData/commonStopNames.ts': ['words.slice(0, -1)', 'query.slice(0, comma)', 'words.slice(0, -n)'],
+  'atlasData/cardLines.ts': ['said.value.slice(0, -until[0].length)', 'said.value.slice(0, -until![0].length)', 'line.value.slice(0, -arrives.length)', 'ended.value.slice(0, slower.index)'],
   'atlasData/history.ts': ['toISOString().slice(0, 7)', 'lastRefreshedAt?.slice(0, 7)', 'lastFeedExpiry.slice(0, 4)', 'todayIso.slice(0, 4)'],
   'atlasData/historyDates.ts': ['asked.ymd.slice(0, 4)'],
   'atlasData/ranking.ts': ['want.slice(0, -1)'],
-  'atlasData/stopsNear.ts': ['parts.slice(0, end)', 'split[0].slice(0, end)', 'query.slice(0, comma)'],
+  // CIV-7811: takes a line's own ending off its words, to name its last bus instead.
+  'stopLongestWaits.ts': ['out[label].slice(0, -to.length)'],
+  'atlasData/stopsNear.ts': ['parts.slice(0, end)', 'split[0].slice(0, end)'],
   'atlas-mcp.ts': ['questionId.trim().slice(0, 100)'],
   'call-local.ts': ['buf.slice(0, i)'],
   'devReload.ts': ['at?.slice(0, 9)'],

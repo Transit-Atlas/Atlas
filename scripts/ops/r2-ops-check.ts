@@ -21,10 +21,12 @@
  * list and the runs' logs), ISSUES_TOKEN. No token value is printed.
  */
 import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { releaseBuiltAt } from '../../pipeline/releaseDayLimit.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
-import { jobReads, readerLines, type LoggedRun } from './namedReaders.ts';
-import { workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
+import { jobReads, readerLines, type LoggedRun, type Ops } from './namedReaders.ts';
+import { workerStorage } from './workerStorage.ts';
+import { workerCpu, workerCpuLines, workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const R2_OPS_ISSUE_TITLE = 'R2 operations above normal';
@@ -173,8 +175,18 @@ async function dailyStored(account: string, from: string, to: string): Promise<S
 
 /** The account holds other projects' buckets too. */
 const isAtlas = (bucket: string): boolean => /^atlas(-|$)/.test(bucket);
-/** A day's reads of Atlas's own buckets. */
-export const atlasReads = (rows: readonly DayCount[], day: string): number => rows.reduce((n, r) => n + (r.date === day && isAtlas(r.bucket) && opClass(r.action) === 'B' ? r.requests : 0), 0);
+/** A day's reads, writes and listings of Atlas's own buckets. */
+export function atlasOps(rows: readonly DayCount[], day: string): Ops {
+  const ops: Ops = { read: 0, write: 0, list: 0, listsIn: {} };
+  for (const r of rows) {
+    const cls = r.date === day && isAtlas(r.bucket) ? opClass(r.action) : null;
+    if (cls !== 'A' && cls !== 'B') continue;
+    const op = cls === 'B' ? 'read' : r.action.startsWith('List') ? 'list' : 'write';
+    ops[op] += r.requests;
+    if (op === 'list') ops.listsIn[r.bucket] = (ops.listsIn[r.bucket] ?? 0) + r.requests;
+  }
+  return ops;
+}
 
 /** One line per bucket for the log: the day's writes and lists, its reads, and what it holds with the size a week before.
  * The log is public and the account holds other projects' buckets, so only Atlas's own are named. */
@@ -255,17 +267,25 @@ export function readKindLines(all: readonly HourOf[], kinds: Readonly<Record<Rea
  */
 const SAID = new Set([
   'atlas', 'releases', 'agencies', 'mcp', 'rows', 'timetable', 'history', 'rank', 'labels', 'Weekday', 'Saturday', 'Sunday', 'runs',
+  'live', 'on-demand', 'search', 'upcoming', 'history-v2-shapes',
   'release.json', 'data-version.json', 'history-config.json', 'atlas.pmtiles', 'atlas-overview.pmtiles', 'manifest.json', 'catalog.json', 'meta.json',
   'places.json', 'stopped-routes.json', 'ordinary-days.json', 'agencies.json', 'route-names.json', 'years.json', 'network.json', 'index.json', 'stops.json',
   'routes.json', 'comparison.json', 'vehicles.json', 'stop-edges.json', 'rows.pack.json', 'timetable.pack.json', 'pack.json',
   ...['Weekday', 'Saturday', 'Sunday'].flatMap(day => [`summary-${day}.json`, `waits-${day}.json`, `labels-${day}.json`]),
 ]);
 const SUFFIX = /(?:-(?:timetable|stops|corridors|sections|stop-edges|stretches|day-(?:weekday|saturday|sunday|shared)))?\.(?:json|pmtiles|pack)$/;
-/** A file's name with its agency, route and any hash or number taken out, so the same kind of file at every agency counts together. The release stays. */
+/** Atlas's first releases came after this day. A name that reads as an earlier time, or as one still to come, isn't a release's. */
+const BEFORE_RELEASES = Date.parse('2026-07-01');
+const isReleaseId = (name: string): boolean => {
+  const built = releaseBuiltAt(name)?.getTime() ?? 0;
+  return built > BEFORE_RELEASES && built <= Date.now();
+};
+/** A file's name with its agency, route and any hash or number taken out, so the same kind of file at every agency counts together.
+ * The release stays where its id is the time it was made, as every real one is. */
 export function nameShape(key: string): string {
   const parts = key.split('/'), last = parts.length - 1;
   return parts.map((part, i) => {
-    if (i === 2 && parts[1] === 'releases' && /^release-[a-z0-9]+$/.test(part)) return part;
+    if (i === 2 && parts[1] === 'releases' && isReleaseId(part)) return part;
     // An agency's own place in the path is never said, whatever its name is.
     const agency = i > 0 && ['agencies', 'labels'].includes(parts[i - 1]) || (parts[i - 1] === 'history' && i < last);
     if (SAID.has(part) && !agency) return part;
@@ -391,11 +411,14 @@ async function main(): Promise<void> {
   if (dryRun) console.log(await readsByKind(account, day).then(got => readKindLines(...got).join('\n'), (e: unknown) => `Reads by kind of file not split: ${e instanceof Error ? e.message : e}`));
   // CIV-7777: which files, so a job nobody thought of can be named. 24 questions, so hand runs only.
   if (dryRun) console.log(await readsByName(account, day).then(({ rows, cut }) => [`The ${MAIN_BUCKET} reads by name${cut.length ? `, less the least read files of hours ${cut.join(', ')}` : ''}:`, ...readNameLines(rows)].join('\n'), (e: unknown) => `Reads by name not split: ${e instanceof Error ? e.message : e}`));
-  // CIV-7818: the reads each cloud job counted. Only for the log.
-  if (process.env.GITHUB_TOKEN) console.log(await runsDuring(day).then(runs => jobReads(runs, day, runLog)).then(got => readerLines(got, atlasReads(rows, day), day).join('\n'), (e: unknown) => `Readers not named: ${e instanceof Error ? e.message : e}`));
+  // CIV-7818: the reads each cloud job counted, and each Worker (CIV-7876). Only for the log.
+  const byWorker = await workerStorage(account, day).catch((e: unknown) => { console.log(`Workers' own storage counts not read: ${e instanceof Error ? e.message : e}`); return []; });
+  if (process.env.GITHUB_TOKEN) console.log(await runsDuring(day).then(runs => jobReads(runs, day, runLog)).then(got => readerLines({ ...got, jobs: [...got.jobs, ...byWorker].sort((a, b) => b.read - a.read) }, atlasOps(rows, day), day).join('\n'), (e: unknown) => `Readers not named: ${e instanceof Error ? e.message : e}`));
   // CIV-7781: the Workers' failures, by kind and hour: the day's, or a hand run's last 7 days. Only for the log, as the sizes are.
   const workersFrom = dryRun ? new Date(Date.parse(`${day}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : day;
   console.log(await workerRuns(graphql, account, workersFrom, day).then(got => workerErrorLines(got, workersFrom, day).join('\n'), (e: unknown) => `Worker failures not read: ${e instanceof Error ? e.message : e}`));
+  // CIV-8047: their computing time, by day, over the same days. Only for the log.
+  console.log(await workerCpu(graphql, account, workersFrom, day).then(got => workerCpuLines(got, workersFrom, day).join('\n'), (e: unknown) => `Workers' computing time not read: ${e instanceof Error ? e.message : e}`));
   // CIV-7779: a Worker's reads look like any other in the storage counts; its own hours help tell them apart, though what they count as requests isn't reads alone. Hand runs only.
   if (dryRun) console.log(await workerHours(graphql, account, day).then(got => workerHourLines(got, day).join('\n'), (e: unknown) => `Workers by hour not read: ${e instanceof Error ? e.message : e}`));
   const pace = budgetPace(rows, day, opClass);

@@ -11,7 +11,8 @@ import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardD
 import { copyPeriodEdge, edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { PERIOD_MINUTES } from './rules/periods';
-import { ownDeparturesInPeriod } from './ownDepartures';
+import { ownDeparturesInPeriod, rowShowsNothing } from './ownDepartures';
+import { partWeekRowsLeavingIn } from './partWeekRows';
 import { heldToBestPart } from './combinedService';
 import { rowTrips } from './rowTrips';
 import { directionHourSeries, type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
@@ -220,6 +221,22 @@ export function routeCardSharedStretchEdge(features: readonly ShapeProperties[],
   if (period === 'all' || !hasStretchRoles(features)) return undefined;
   const group = buildDirectionGroups({ directions: [...features] }, period).find(g => g.dirId === directionId);
   return group ? sharedStretchEdge(group, period, true) : undefined;
+}
+
+/**
+ * CIV-6822 (Atlas-Internal#2046): a row with no figure whose part-week trip runs in the period, by the data, reads the card's word for no
+ * regular number ("Irregular"), as a row that has only such trips already does. It had shown its name alone (AVTA 94, weekday 9 AM-3 PM).
+ */
+export function partWeekRowsWorded(groups: CardGroup[], period: TimePeriod, word: string): { groups: CardGroup[]; worded: boolean } {
+  if (period === 'all') return { groups, worded: false };
+  let worded = false;
+  const wordless = (r: CardRow) => !r.night && partWeekRowsLeavingIn([r.feature], period as PeriodKey).length > 0 && rowShowsNothing(r.display(null).value);
+  const out = groups.map(g => (!g.rows.some(wordless) ? g : { ...g, rows: g.rows.map(r => {
+    if (!wordless(r)) return r;
+    worded = true;
+    return { ...r, display: (hour: number | null) => { const d = r.display(hour); return { ...d, value: { ...d.value, isLimited: true }, limitedLabel: word }; } };
+  }) }));
+  return { groups: out, worded };
 }
 
 /**

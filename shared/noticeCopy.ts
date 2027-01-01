@@ -241,6 +241,7 @@ export {
   MAP_LINK,
   noServiceOnDayNotice,
   stopNoRoutesNotice,
+  stopNoPickupsNotice,
   stopNoRoutesOnDayNotice,
   STOP_NOT_FOUND,
   NIGHT_LOAD_FAILED,

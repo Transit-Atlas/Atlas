@@ -78,7 +78,7 @@ export function isPoolablePattern(feature: GeoJsonFeature): boolean {
  * row's stops by its stop values (stopHeadways), not by stopOrder.
  */
 export const READ_ONLY_POOL_STOP_FIELDS = [
-  'stopHeadways', 'stopTiers', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways', 'stopPeriodRangeLows',
+  'stopHeadways', 'stopTiers', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways', 'stopPeriodRangeLows', 'stopLeavingValues',
 ] as const;
 
 export function readsPoolReadOnly(feature: GeoJsonFeature): boolean {

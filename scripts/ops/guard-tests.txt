@@ -123,6 +123,7 @@ pipeline/__tests__/historyV2Restore-6037.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
 pipeline/__tests__/irregularRange-4731.test.ts
 pipeline/__tests__/leftOutAgencyIds-7321.test.ts
+pipeline/__tests__/listArchiveOnce-7818.test.ts
 pipeline/__tests__/liveReportRefreshWorkflow.test.ts
 pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
@@ -148,6 +149,7 @@ pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
+pipeline/__tests__/savedCardMarks-7730.test.ts
 pipeline/__tests__/searchPrune.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
 pipeline/__tests__/stopNoPlace-7785.test.ts
@@ -163,7 +165,9 @@ scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/askCheck-6029.test.ts
+scripts/__tests__/askCheckProof-7759.test.ts
 scripts/__tests__/askCheckShort-7314.test.ts
+scripts/__tests__/askedAgain-7913.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/blindChecks-7839.test.ts
@@ -206,6 +210,7 @@ scripts/__tests__/hangRetry-6344.test.ts
 scripts/__tests__/guardTimeout-7390.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/hiddenFailures-6103.test.ts
+scripts/__tests__/hiddenPeerReader-7901.test.ts
 scripts/__tests__/historyAgencyListBuild-5884.test.ts
 scripts/__tests__/historyRebuildMatrix-5857.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
@@ -216,6 +221,7 @@ scripts/__tests__/keepGateReport-5461.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/lateNotSwap-5435.test.ts
 scripts/__tests__/layerBoundaries.test.ts
+scripts/__tests__/leftOutAgencies-7101.test.ts
 scripts/__tests__/linesBack-6242.test.ts
 scripts/__tests__/liveAgencyConfig.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
@@ -227,6 +233,7 @@ scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/liveTripRecordWholeDays-7398.test.ts
 scripts/__tests__/liveTripRecordWorkflow-5823.test.ts
+scripts/__tests__/liveTripReplace-7398.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mapVisible-7197.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
@@ -251,6 +258,7 @@ scripts/__tests__/mergeTimeoutRerun-7390.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/mondayRefreshStart-6237.test.ts
 scripts/__tests__/moveTeamIssue-5399.test.ts
+scripts/__tests__/noRealStorage-7888.test.ts
 scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
@@ -288,6 +296,7 @@ scripts/__tests__/shrinkBaselines-6660.test.ts
 scripts/__tests__/siteCompare-6008.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
+scripts/__tests__/storageCounts-7876.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
@@ -297,6 +306,7 @@ scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
+scripts/__tests__/testsOwnSettings-7887.test.ts
 scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
@@ -307,9 +317,11 @@ scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/__tests__/agencyPlace-7838.test.ts
-scripts/audit/__tests__/stopCardRowText-6452.test.ts
+scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
+scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
+scripts/audit/namedCardRows.test.ts
 scripts/build/build-agency-page-summaries.test.ts
 scripts/ops/checkBuiltReleaseConfig.test.ts
 scripts/ops/guardTests.test.ts
@@ -630,7 +642,14 @@ scripts/__tests__/releaseCopy-7613.test.ts
 scripts/__tests__/releaseTimetables-7775.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts
 scripts/__tests__/devReleaseFiles-7770.test.ts
+scripts/__tests__/liveOtherDaysNumber-7398.test.ts
+scripts/__tests__/liveSharedLineReusedNumber-7398.test.ts
+scripts/__tests__/liveWindowTimetable-7398.test.ts
+scripts/__tests__/liveOwnTimetableLine-7398.test.ts
+scripts/__tests__/livePiecesByTimetable-7398.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
+scripts/__tests__/savedMarksComparison-8074.test.ts
 mcp/hostedVersion-7862.test.ts
+scripts/__tests__/versionUnread-7868.test.ts

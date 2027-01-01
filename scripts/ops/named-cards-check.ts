@@ -21,11 +21,20 @@ export const namesMarker = (names: readonly string[]): string => `<!-- named-car
 export const reportedNames = (body: string | null | undefined): string[] | null =>
   body === undefined ? null : /<!-- named-cards-check: ([^>]*) -->/.exec(body ?? '')?.[1].trim().split(',').filter(Boolean).map(decodeURIComponent) ?? [];
 
-export function namedCardsIssueBody(stale: NamedCardsResult['stale'], releaseId: string, runUrl?: string): string {
+/** How the hidden line says an agency's file couldn't be read, so its names weren't checked. */
+const UNREAD = 'not read: ';
+const namesOf = (agency: string, lists: readonly NamedList[]): number => lists.reduce((n, l) => n + [...l.names].filter(name => name.startsWith(`${agency}::`)).length, 0);
+
+/** `unread`: agencies whose file couldn't be read. `kept`: names of theirs the open issue already lists; they stay on it until the file is read again. */
+export function namedCardsIssueBody(stale: NamedCardsResult['stale'], releaseId: string, runUrl?: string, unread: readonly string[] = [], kept: readonly string[] = [], lists: readonly NamedList[] = NAMED_LISTS): string {
+  const partly = !unread.length ? '' : `**This check is incomplete.** ${unread.length === 1 ? "One agency's file" : `${unread.length} agencies' files`} in ${releaseId} couldn't be read, so these names were not checked:\n\n${unread.map(a => `- ${a}: ${namesOf(a, lists)} names`).join('\n')}\n\n`
+    + (kept.length ? `Listed before, and not checked this time: ${kept.map(n => `\`${n}\``).join(', ')}.\n\n` : '');
+  const end = `${lastReadLines().join('\n')}\n\n${runUrl ? `Check run: ${runUrl}\n\n` : ''}${namesMarker([...stale.map(s => s.name), ...kept, ...unread.map(a => UNREAD + a)])}`;
+  if (!stale.length) return `${partly}Every name that was checked matches (CIV-7589).\n\n${end}`;
   const rows = stale.map(({ name, list }) => `- \`${name}\` (${list}, last read against a timetable ${lastRead(name, list) ?? 'on no recorded day'})`);
-  return `These route cards are kept as they are by name, and the name matches nothing in ${releaseId} (CIV-7589). Each card is back to the words it was named to avoid.\n\n${rows.join('\n')}\n\n`
+  return `${partly}These route cards are kept as they are by name, and the name matches nothing in ${releaseId} (CIV-7589). Each card is back to the words it was named to avoid.\n\n${rows.join('\n')}\n\n`
     + `For each: find the card\'s new route ID, destination or direction, read it against the timetable, then change the name or take it off its list (and off scripts/audit/codeExceptions.ts).\n\n`
-    + `${lastReadLines().join('\n')}\n\n${runUrl ? `Check run: ${runUrl}\n\n` : ''}${namesMarker(stale.map(s => s.name))}`;
+    + end;
 }
 
 export interface CheckDeps {
@@ -36,7 +45,7 @@ export interface CheckDeps {
   lists?: readonly NamedList[];
 }
 
-/** Runs the check on the live release and keeps the one issue. Throws where a file can\'t be read, so the run shows it; nothing is posted or closed then. */
+/** Runs the check on the live release and keeps the one issue. Where a file can\'t be read, the issue says the check is incomplete and never closes, and this throws once it is posted, so the run shows it too. */
 export async function runNamedCardsCheck({ read, findIssue, apply, runUrl, lists = NAMED_LISTS }: CheckDeps): Promise<string> {
   const text = await read('atlas/release.json');
   if (!text) throw new Error('atlas/release.json could not be read');
@@ -46,13 +55,16 @@ export async function runNamedCardsCheck({ read, findIssue, apply, runUrl, lists
     if (!file) throw new Error('no file in the live release');
     return file;
   }, lists);
-  if (unread.length) throw new Error(`could not read ${unread.join('; ')}`);
-  const open = await findIssue(), names = stale.map(s => s.name), action = oneIssueAction(names, open ? reportedNames(open.body) : null);
+  const open = await findIssue(), names = stale.map(s => s.name), before = open ? reportedNames(open.body) : null, missed = unread.map(u => u.split(': ')[0]).sort();
+  const kept = (before ?? []).filter(n => missed.some(a => n.startsWith(`${a}::`))), action = oneIssueAction([...names, ...kept, ...missed.map(a => UNREAD + a)], before);
+  const partly = missed.length ? ` Incomplete: no file could be read for ${missed.join(', ')}.` : '';
   await apply(action, {
-    title: NAMED_CARDS_ISSUE_TITLE, body: namedCardsIssueBody(stale, pointer.releaseId, runUrl), open,
-    updateNote: `Now matching nothing: ${names.map(n => `\`${n}\``).join(', ')}.`, closeNote: 'Every name matches a card in the live data.',
+    title: NAMED_CARDS_ISSUE_TITLE, body: namedCardsIssueBody(stale, pointer.releaseId, runUrl, missed, kept, lists), open,
+    updateNote: `${names.length ? `Now matching nothing: ${names.map(n => `\`${n}\``).join(', ')}.` : 'Every name that was checked matches.'}${partly}`, closeNote: 'Every name matches a card in the live data.',
   });
-  return `${pointer.releaseId}: ${checked} names checked, ${stale.length} match nothing${names.length ? ` (${names.join('; ')})` : ''}, ${offThatDay.length} not running that day. Issue: ${action}.`;
+  const line = `${pointer.releaseId}: ${checked} names on the lists, ${stale.length} match nothing${names.length ? ` (${names.join('; ')})` : ''}, ${offThatDay.length} not running that day. Issue: ${action}.`;
+  if (unread.length) throw new Error(`INCOMPLETE. ${line} Could not read ${unread.join('; ')}`);
+  return line;
 }
 
 async function main(): Promise<void> {

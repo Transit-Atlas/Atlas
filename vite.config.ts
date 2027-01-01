@@ -462,8 +462,12 @@ export default defineConfig(({ mode, command, isPreview }) => {
           // files; small shared app modules are grouped.
           codeSplitting: {
             groups: [
+              // CIV-7914: deck.gl loads parts of itself on demand, so Vite's own loader would land in its file, and every page would
+              // then load all of deck.gl. Only a build with Live has that file.
+              ...(env.VITE_LIVE_ENABLED === 'true' ? [{ name: 'preload', test: /vite[\\/]preload-helper/, priority: 40 }] : []),
               { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/, priority: 30 },
-              { name: 'deck', test: /node_modules[\\/]@deck\.gl/, priority: 30 },
+              // CIV-7914: with the libraries only deck.gl uses, so no other page loads them once Live is switched on.
+              { name: 'deck', test: /node_modules[\\/](@(deck|luma|math|loaders|probe)\.gl|probe\.gl|mjolnir\.js|apache-arrow|flatbuffers|astronomy-engine|cdt2d|robust-|two-(sum|product)|splaytree|binary-search-bounds|@mapbox[\\/]martini)/, priority: 30 },
               // #1697: only map code reads tiles; kept out of vendor so other pages don't load them before first paint.
               { name: 'pmtiles', test: /node_modules[\\/](pmtiles|fflate)[\\/]/, priority: 30 },
               // CIV-3836: Sentry loads only where error reports are on (production with a DSN), so it stays out of vendor.

@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { memoryStore } from '../shared/mcpMemoryStore';
+import { memoryStore, ordinaryDates } from '../shared/mcpMemoryStore';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, any> }> };
 const lineFeatures = FIXTURE.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
@@ -47,7 +47,7 @@ const AGENCY = { slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontar
 
 async function setup() {
   const data = await import('./atlasData');
-  data.useStore(memoryStore({ catalog: [AGENCY], meta: { ttc: { shortName: 'TTC', parentAgency: null, timezone: 'America/Toronto' } }, files: { ttc: [...lineFeatures, ...sundayFeatures, ...stopFeatures] as never } }));
+  data.useStore(memoryStore({ catalog: [AGENCY], meta: { ttc: { shortName: 'TTC', parentAgency: null, timezone: 'America/Toronto' } }, files: { ttc: [...lineFeatures, ...sundayFeatures, ...stopFeatures] as never }, serviceDates: ordinaryDates('ttc', '20261212') }));
   const { handlers } = await import('./tools');
   return handlers;
 }

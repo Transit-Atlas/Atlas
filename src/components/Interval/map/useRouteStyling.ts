@@ -1,4 +1,6 @@
-import { routeNumberSpellings, searchFold } from '../../../../shared/searchFold';
+import { searchedAgencies } from './searchedLines';
+import { useNamesTilesMiss } from './useNamesTilesMiss';
+import { routeTextTileFilter } from '../../../../shared/routeMatchTiles';
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
@@ -32,9 +34,6 @@ export interface RoutesForStop {
   stopName?: string | null;
   siblingIdsByAgency?: Record<string, Set<string>>;
 }
-
-/** Letters typed before an agency's name can match (CIV-3743: a search length). */
-const MIN_NAME_QUERY_CHARS = 3;
 
 export interface RouteStylingInput {
   agencies: Agency[];
@@ -182,23 +181,9 @@ function routeLayerPresence(map: maplibregl.Map) {
   };
 }
 
-/**
- * The agency a search names, so that searching an agency actually restricts the visible routes on the map (in addition
- * to sidebar stats): by slug prefix, or by name from MIN_NAME_QUERY_CHARS letters.
- */
-function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
-  const folded = searchFold(ql);
-  if (folded && agencies && agencies.length) {
-    for (const a of agencies) {
-      if (searchFold(a.slug || '').startsWith(folded) || (folded.length >= MIN_NAME_QUERY_CHARS && [a.name || '', ...(a.fullNames ?? [])].some(name => searchFold(name).includes(folded)))) return a.slug;
-    }
-  }
-  return null;
-}
-
 type RouteFilterInput = Pick<RouteStylingInput,
   'agencies' | 'tileFilter' | 'frequencySegmentOverlay' | 'showRouteLayers' | 'nightServiceView'
-  | 'frequentServiceView' | 'filterToAgencies' | 'agencyFilterSlugs' | 'historyOverlay' | 'liveRoutesOnly' | 'onlyRoutes'> & { ql: string };
+  | 'frequentServiceView' | 'filterToAgencies' | 'agencyFilterSlugs' | 'historyOverlay' | 'liveRoutesOnly' | 'onlyRoutes'> & { ql: string; namesTilesMiss: readonly string[] };
 
 /**
  * The route lines' filter (search, agency allowlist, History's year view, Live's routes), and the History year view's
@@ -206,15 +191,9 @@ type RouteFilterInput = Pick<RouteStylingInput,
  */
 function buildRouteFilter({
   ql, agencies, tileFilter, frequencySegmentOverlay, showRouteLayers, nightServiceView,
-  frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
+  frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes, namesTilesMiss,
 }: RouteFilterInput): { routeFilter: any; historyYearAgencyMatch: any } {
-  const matchedAgencySlug = matchSearchAgency(ql, agencies);
-
-  // Substring match as an unambiguous expression — legacy-style ['in', string, …]
-  // makes MapLibre classify the whole combined filter as legacy syntax and reject it.
-  const contains = (prop: string, text = ql): any =>
-    ['>=', ['index-of', text, ['downcase', ['coalesce', ['get', prop], '']]], 0];
-  const searchAnyField: any = ['any', ...routeNumberSpellings(ql).map(text => contains('routeShortName', text)), contains('routeId'), contains('agencySlug')];
+  const named = ql ? searchedAgencies(ql, agencies) : [];
 
   // See broadenFilterForPartialMatches' doc comment: pulls #317 partial-match routes back into
   // routes-layer's filter, which tileFilter's own headway clause otherwise excludes them from.
@@ -230,9 +209,8 @@ function buildRouteFilter({
     // global PMTiles route layer empty so it cannot duplicate or hide the local result.
     routeFilter = ['==', ['get', 'agencySlug'], ''];
   } else if (ql) {
-    const searchClause = matchedAgencySlug
-      ? ['==', ['get', 'agencySlug'], matchedAgencySlug]
-      : searchAnyField;
+    const found = routeTextTileFilter(ql, namesTilesMiss);
+    const searchClause = named.length ? ['any', ['in', ['get', 'agencySlug'], ['literal', named]], found] : found;
     routeFilter = concatFilters(effectiveTileFilter, searchClause);
   } else {
     routeFilter = effectiveTileFilter;
@@ -657,6 +635,7 @@ export function useRouteStyling(
   }: RouteStylingInput,
 ) {
   // Update Vector Tile Styling & Filters dynamically on parameters change
+  const namesTilesMiss = useNamesTilesMiss(layers, q || '');
   // CIV-4184 (#2188): the effect reads the agency layers only for a selected stop's serving routes, so an agency finishing
   // its load (search prefetches while typing) doesn't rerun every route filter and paint call when no stop is selected.
   const stopLayers = selectedStop && routesForStop?.siblingIdsByAgency ? layers : undefined;
@@ -673,7 +652,7 @@ export function useRouteStyling(
     const gateHeadwayExpr: any = tileDrawGateHeadwayExpr(period);
     const { routeFilter, historyYearAgencyMatch } = buildRouteFilter({
       ql, agencies, tileFilter, frequencySegmentOverlay, showRouteLayers, nightServiceView,
-      frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
+      frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes, namesTilesMiss,
     });
 
     const hoveredDirection = hoveredDirectionOf(hoveredBranch, selectedRoute);
@@ -722,5 +701,5 @@ export function useRouteStyling(
     }
 
     applyStopVisibility(map, has.hasStops, { showRouteLayers, stopZoomTier, selectedStop, routesForStop, lightMode });
-  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, lightMode, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes]);
+  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, lightMode, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes, namesTilesMiss]);
 }
