@@ -184,7 +184,7 @@ describe('a line that keeps its trip count by name (KEPT_TRIP_COUNTS)', () => {
     expect([['34', '40941', 'pmPeak'], ['34', '19441', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, true, false, false, false]);
   });
   it('and YRT Blue to Finch GO at 9789, weekday evening', () => {
-    const finch = { directionId: 1, day: 'Weekday', headsign: 'Finch GO Bus Terminal' } as const;
+    const finch = { directionId: 1, day: 'Weekday', headsign: 'Finch GO Bus Terminal - SB' } as const;
     expect([['9789', 'evening'], ['9791', 'evening'], ['9789', 'pmPeak']].map(([stop, period]) => keepsTripCount('yrt', 'blue', finch, stop, period as PeriodKey))).toEqual([true, false, false]);
   });
 });

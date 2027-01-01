@@ -391,7 +391,7 @@ export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekd
  */
 export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = {
   'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['19441', '40941'],
-  'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal': ['9789'],
+  'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal - SB': ['9789'],
 };
 
 /** Whether KEPT_TRIP_COUNTS names this line at this stop. */
