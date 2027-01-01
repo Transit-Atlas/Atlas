@@ -11,7 +11,7 @@ import { processGtfsBuffer } from '../process-core';
 import { computePeriodHeadways } from '../headway/periods';
 import { packUneven, unevenAt } from '../../shared/unevenStops';
 import { threeBusHours } from '../threeBusHours';
-import { createSameSignDepartures, nightBuses, startsBelowOwnWaits, unevenPeriods } from '../unevenStops';
+import { createSameSignDepartures, endsReadApart, nightBuses, unevenPeriods } from '../unevenStops';
 
 // CIV-7566: a stop card line whose buses fail the shared evenness test (CIV-4883) never says one number. Real buses, week of December 9, 2026.
 const at = (times: string) => times.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
@@ -305,13 +305,18 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     });
   });
 
-  it('a range read from every bus to the place never starts below the line\u2019s own waits (CDTA 85 to the Manor via Stow at 04435, Sunday 3\u20137 PM)', () => {
-    const toManor = at('15:00 16:40 17:25 18:10 18:55'), viaStow = at('15:00 16:40 18:10'), numbers = { pmPeak: 45 }, marks = unevenPeriods(toManor, [numbers], toManor);
-    expect(marks.pmPeak).toMatchObject({ low: 45, longest: 100 });
-    expect(startsBelowOwnWaits(marks, numbers, viaStow)).toEqual(['pmPeak']);
-    // One of its own waits is that short, or it has a single bus: the range stands.
-    expect(startsBelowOwnWaits(marks, numbers, at('15:00 16:40 17:25'))).toEqual([]);
-    expect(startsBelowOwnWaits(marks, numbers, at('15:00'))).toEqual([]);
+  it('a destination\u2019s range stays only where both its ends read the same buses', () => {
+    // CDTA 85 via 5th Ave at 00358, weekday 6\u20139 AM: the sign's buses go to two last stops, and the destination's list leaves out the 6:50 and the 7:40.
+    const viaFifth = at('6:17 7:20 8:05 8:47'), listed = at('6:17 7:20 8:05 8:25 8:47'), going = at('6:17 6:50 7:20 7:40 8:05 8:25 8:47'), numbers = { amPeak: 34 }, marks = unevenPeriods(listed, [numbers], listed);
+    expect(marks.amPeak).toMatchObject({ low: 38, longest: 63 });
+    expect(endsReadApart(marks, numbers, viaFifth, going)).toEqual(['amPeak']);
+    // London 01 to 1A Kipps Lane at COMMDEV4, weekday 3\u20137 PM: the 1A and the 1B, at both ends.
+    const both = at('15:02 15:17 15:32 15:48 16:05 16:20 16:37 16:52 17:09 17:24 17:56 18:19 18:46'), kipps = at('15:17 15:48 16:20 16:52 17:24 18:19'), shown = { pmPeak: 17 }, range = unevenPeriods(both, [shown], both);
+    expect(range.pmPeak).toMatchObject({ longest: 32 });
+    expect(endsReadApart(range, shown, kipps, both)).toEqual([]);
+    // One of its own waits is as short as the range's start, or it has a single bus: nothing to test.
+    expect(endsReadApart(marks, numbers, at('6:17 6:50 7:20'), going)).toEqual([]);
+    expect(endsReadApart(marks, numbers, at('6:17'), going)).toEqual([]);
   });
 
   it('two rows under one sign keep the number that counts both rows\u2019 trains (CTA Green Line to Harlem at 40030, weekday 7\u201311 PM)', () => {

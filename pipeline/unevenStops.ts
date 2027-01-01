@@ -124,15 +124,16 @@ function periodMarks(departures: readonly number[], numbers: readonly PeriodNumb
 }
 
 /**
- * The parts of the day where a range read from every bus to the line's destination would start below each wait between the line's own buses at the stop: it
- * would promise a wait nobody has for that bus, so the line keeps its number (CDTA 85 to the Manor via Stow at 04435, Sunday 3–7 PM: "every 45–100", its own
- * buses 100 and 90 minutes apart).
+ * The parts of the day where a destination's range starts below each wait between the line's own buses, and its longest wait isn't the longest among `going`, every
+ * bus to the last stops those go to: its two ends stand for different buses, so the line keeps its number (Strategy, 2026-12-31). CDTA 85 via 5th Ave at 00358,
+ * weekday 6–9 AM, has two last stops, and the list behind "every 38–63" left out the buses to one of them: none waits over 42. London 01 to Kipps Lane keeps
+ * "every 19–32", both ends read from the 1A and the 1B.
  */
-export function startsBelowOwnWaits(marks: Partial<Record<PeriodKey, UnevenStop>>, numbers: PeriodNumbers, own: readonly number[]): PeriodKey[] {
-  const sorted = [...own].sort((a, b) => a - b);
-  return (Object.entries(marks) as [PeriodKey, UnevenStop][]).filter(([pk, { low }]) => {
-    const t = departuresInWindow(sorted, PERIODS[pk].start, PERIODS[pk].end, false), shortest = Math.min(...t.slice(1).map((minute, i) => minute - t[i]));
-    return low > 0 && t.length > 1 && Math.max(low, Math.round(numbers?.[pk] ?? 0)) < Math.floor(shortest);
+export function endsReadApart(marks: Partial<Record<PeriodKey, UnevenStop>>, numbers: PeriodNumbers, own: readonly number[], going: readonly number[]): PeriodKey[] {
+  return (Object.entries(marks) as [PeriodKey, UnevenStop][]).filter(([pk, { low, longest }]) => {
+    const inPeriod = (minutes: readonly number[]) => departuresInWindow([...minutes].sort((a, b) => a - b), PERIODS[pk].start, PERIODS[pk].end, false);
+    const t = inPeriod(own), shortest = Math.min(...t.slice(1).map((minute, i) => minute - t[i]));
+    return low > 0 && t.length > 1 && Math.max(low, Math.round(numbers?.[pk] ?? 0)) < Math.floor(shortest) && Math.abs(longestWait(collapseBunched(inPeriod(going))) - longest) > 1;
   }).map(([pk]) => pk);
 }
 
