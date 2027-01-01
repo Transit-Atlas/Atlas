@@ -13,15 +13,20 @@ import { drawnRouteLayers, queryDrawnRouteFeatures } from './drawnRoutes';
 export function useMapContext(
   mapRef: React.RefObject<maplibregl.Map | null>,
   mapLoaded: boolean,
-  { agencies, showMapContext, onRenderedRouteKeysChange, onDrawnAgencySlugsChange }: {
+  { agencies, showMapContext: panelShown, countsSearch = false, onRenderedRouteKeysChange, onDrawnAgencySlugsChange }: {
     agencies: Agency[];
     showMapContext: boolean;
+    /** A typed text narrows the lines, so the routes are counted from the ones drawn, panel or not (CIV-8041). */
+    countsSearch?: boolean;
     onRenderedRouteKeysChange?: (keys: Set<string>) => void;
     onDrawnAgencySlugsChange?: (key: string) => void;
   },
 ) {
   const [mapContextAgencies, setMapContextAgencies] = useState<MapContextAgency[]>([]);
   const [mapContextMeasured, setMapContextMeasured] = useState(false);
+  const showMapContext = panelShown || countsSearch;
+  // A search starts with no count: the first is taken once the map has drawn its lines.
+  useEffect(() => (countsSearch ? () => setMapContextMeasured(false) : undefined), [countsSearch]);
   const mapContextRegionBySlug = useMemo(
     () => new Map(agencies.map(agency => [agency.slug, agency.region ?? 'Other'])),
     [agencies],
@@ -56,7 +61,7 @@ export function useMapContext(
     if (!mapLoaded || (!showMapContext && !reportsRenderedRoutes && !reportsDrawnSlugs)) return;
     const map = mapRef.current;
     if (!map) return;
-    updateMapContext();
+    if (countsSearch) map.triggerRepaint(); else updateMapContext();
     // CIV-1567 (beta): the count reported when the map goes idle is committed inside that event, so it is painted in
     // the same frame and Compare's label, which waits for it, changes with it.
     const onIdle = () => flushSync(updateMapContext);
@@ -66,7 +71,7 @@ export function useMapContext(
       map.off('idle', onIdle);
       map.off('moveend', updateMapContext);
     };
-  }, [mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs, updateMapContext, mapRef]);
+  }, [mapLoaded, showMapContext, countsSearch, reportsRenderedRoutes, reportsDrawnSlugs, updateMapContext, mapRef]);
 
   return { mapContextAgencies, mapContextMeasured, mapContextRegionBySlug };
 }

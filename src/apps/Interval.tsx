@@ -47,7 +47,6 @@ import { useHoveredBranch, useStopBackTarget, useStopCardBack, useMissingSelecti
 import { useConnectionsBar, usePendingRouteHandoffs, useLiveHandoff, useSelectionLinkSync } from './intervalView/useRouteHandoffs';
 import { useCompareState, useCompareSides, useCompareView } from './intervalView/useCompareMode';
 import { useViewportBounds, useMapErrorsCard, useMergedSearch, useResearchCounts, useSelectedRouteOutOfFilter, useFooterHeight } from './intervalView/useMapViewState';
-import { useSearchedRouteCount } from './intervalView/useSearchedRouteCount';
 import { MapFooterRow } from './intervalView/MapFooterRow';
 import { SelectionCards } from './intervalView/SelectionCards';
 import { HeaderControls } from './intervalView/HeaderControls';
@@ -347,7 +346,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     ? Object.fromEntries(Object.entries(layers).filter(([slug]) => !longEnded.has(slug))) as typeof layers
     : layers, [layers, longEnded, nightServiceView, frequentServiceView]);
   const drawnFocusSlugs = useMemo(() => focusAgencySlugs && longEnded.size > 0 ? focusAgencySlugs.filter(slug => !longEnded.has(slug)) : focusAgencySlugs, [focusAgencySlugs, longEnded]);
-  const { stats, matchingRoutes, searchMatches, searchMatchResults: loadedRouteMatches, searchStopMatchResults: loadedStopMatches, matchesQuery, q, filteredLayers, mapFilteredLayers, routesForStop, tileFilter } = useIntervalStats(layers, {
+  const { stats, searchMatches, searchMatchResults: loadedRouteMatches, searchStopMatchResults: loadedStopMatches, matchesQuery, q, filteredLayers, mapFilteredLayers, routesForStop, tileFilter } = useIntervalStats(layers, {
     query,
     maxHeadway: mapMaxHeadway,
     agencies: drawnAgencies,
@@ -362,7 +361,6 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     livePollingOnly,
     hoveredBranch,
   });
-  const searchedRouteCount = useSearchedRouteCount({ off: showMapContext, routes: matchingRoutes, typed: q, agencies, layers, selected: drawn.agencies, bounds });
   // CIV-5794: the routes the map's filters keep, reported for Studio's pages (MapRoutes), only when they change.
   const mapRoutesNow = useMemo(() => mapRoutesOf(mapFilteredLayers), [mapFilteredLayers]);
   const mapRoutesId = mapRoutesKey(mapRoutesNow);
@@ -534,7 +532,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
       <MapFooterRow
         footerRowRef={footerRowRef} compareActive={compareActive} contextMetric={contextMetric} contextYear={contextYear} liveOverlay={liveOverlay} agencies={agencies}
         drawnAgencySlugs={drawnAgencySlugs} onInfoOpen={onInfoOpen} countsRowShown={countsRowShown} isLoading={isLoading} isTilesLoading={isTilesLoading}
-        isBasemapLoading={isBasemapLoading} onDemandFailedInFooter={!!onDemandFailedInFooter} stats={stats} searchedRouteCount={searchedRouteCount} researchCounts={researchCounts}
+        isBasemapLoading={isBasemapLoading} onDemandFailedInFooter={!!onDemandFailedInFooter} stats={stats} researchCounts={researchCounts}
         researchEmptyNotice={researchEmptyNotice} filtersEmptyShown={!!filtersEmptyNotice} failedSlugs={failedSlugs} phoneErrorsInRow={phoneErrorsInRow} loadedCount={loadedCount} requestedCount={requestedCount}
         listedMapErrors={listedMapErrors} setListedMapErrors={setListedMapErrors} phoneMapErrors={phoneMapErrors} frequentServiceView={frequentServiceView}
         frequentServiceFrequency={frequentServiceFrequency} nightServiceView={nightServiceView} nightServiceFrequency={nightServiceFrequency} countsReady={countsReady}
