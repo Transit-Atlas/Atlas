@@ -30,7 +30,10 @@ export function serviceAmountsOf(index: Pick<TimetableIndex, 'routes' | 'trips' 
     const id = index.routes[r][0];
     const a = out.get(id) ?? out.set(id, { trips: 0, tripMinutes: 0, km: 0, tripsWithoutKm: 0, sameTime: { trips: 0, tripMinutes: 0, km: 0 } }).get(id)!;
     if (again.has(i)) {
-      if (!known.has(i)) { a.sameTime.trips++; a.sameTime.tripMinutes += last - first; a.sameTime.km += km ?? 0; }
+      if (known.has(i)) continue;
+      a.sameTime.trips++;
+      a.sameTime.tripMinutes += last - first;
+      a.sameTime.km += km ?? 0;
       continue;
     }
     a.trips++;
