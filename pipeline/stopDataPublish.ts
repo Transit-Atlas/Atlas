@@ -5,7 +5,7 @@
 import type { ThreeBusHours } from '../shared/stopThreeHours.js';
 import type { UnevenStops } from '../shared/unevenStops.js';
 import { threeBusHours } from './threeBusHours.js';
-import { nightBuses, unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
+import { nightBuses, startsBelowOwnWaits, unevenPeriods, withLeavingHours, type SameSignBuses } from './unevenStops.js';
 import { branchEndOverride, type BranchEndOverride } from './branchEnds.js';
 import { projectStopsOntoShape } from './geometry.js';
 import { stopReading } from './drawnStops.js';
@@ -281,6 +281,7 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     const [every, endingHere, otherSigns, afterMidnight = [], anySignAfterMidnight = [], othersAfterMidnight] = ctx.sameSignAt?.(stopId, own) ?? [];
     const ownMarks = unevenPeriods(own, [computePeriodHeadways(own), lonePublished.periodHw[stopId], leavingHere?.periods, leavingHere?.own, rowNumbers], every, endingHere, otherSigns, afterMidnight, othersAfterMidnight), ownNight = nightBuses(own, afterMidnight), everyNight = nightBuses(every ?? [], afterMidnight) ?? every;
     const towardMarks = Object.fromEntries(Object.entries(towardNumbers ? unevenPeriods(toward, [towardNumbers], toward, [], undefined, anySignAfterMidnight) : {}).filter(([pk]) => towardNumbers![pk as PeriodKey] != null));
+    for (const pk of startsBelowOwnWaits(towardMarks, towardNumbers, ownNight ?? own)) delete towardMarks[pk];
     if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, ownNight ?? own, everyNight);
     if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, ownNight ?? own, everyNight);
     const hours = threeBusHours(own, ownNight);

@@ -11,7 +11,7 @@ import { processGtfsBuffer } from '../process-core';
 import { computePeriodHeadways } from '../headway/periods';
 import { packUneven, unevenAt } from '../../shared/unevenStops';
 import { threeBusHours } from '../threeBusHours';
-import { createSameSignDepartures, nightBuses, unevenPeriods } from '../unevenStops';
+import { createSameSignDepartures, nightBuses, startsBelowOwnWaits, unevenPeriods } from '../unevenStops';
 
 // CIV-7566: a stop card line whose buses fail the shared evenness test (CIV-4883) never says one number. Real buses, week of December 9, 2026.
 const at = (times: string) => times.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
@@ -303,6 +303,15 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
       const buses = createSameSignDepartures(new Map([['g', new Map([['evening', bus(1384)]])]]), key => (key === 'another sign' ? 'Other' : 'Own'), () => new Map(), () => night);
       expect(buses('g', 'Own', 's', [1384]).slice(3)).toEqual([[1478], [1478, 1510], new Map([['Other', [1510]]])]);
     });
+  });
+
+  it('a range read from every bus to the place never starts below the line\u2019s own waits (CDTA 85 to the Manor via Stow at 04435, Sunday 3\u20137 PM)', () => {
+    const toManor = at('15:00 16:40 17:25 18:10 18:55'), viaStow = at('15:00 16:40 18:10'), numbers = { pmPeak: 45 }, marks = unevenPeriods(toManor, [numbers], toManor);
+    expect(marks.pmPeak).toMatchObject({ low: 45, longest: 100 });
+    expect(startsBelowOwnWaits(marks, numbers, viaStow)).toEqual(['pmPeak']);
+    // One of its own waits is that short, or it has a single bus: the range stands.
+    expect(startsBelowOwnWaits(marks, numbers, at('15:00 16:40 17:25'))).toEqual([]);
+    expect(startsBelowOwnWaits(marks, numbers, at('15:00'))).toEqual([]);
   });
 
   it('two rows under one sign keep the number that counts both rows\u2019 trains (CTA Green Line to Harlem at 40030, weekday 7\u201311 PM)', () => {

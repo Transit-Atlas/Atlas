@@ -124,6 +124,19 @@ function periodMarks(departures: readonly number[], numbers: readonly PeriodNumb
 }
 
 /**
+ * The parts of the day where a range read from every bus to the line's destination would start below each wait between the line's own buses at the stop: it
+ * would promise a wait nobody has for that bus, so the line keeps its number (CDTA 85 to the Manor via Stow at 04435, Sunday 3–7 PM: "every 45–100", its own
+ * buses 100 and 90 minutes apart).
+ */
+export function startsBelowOwnWaits(marks: Partial<Record<PeriodKey, UnevenStop>>, numbers: PeriodNumbers, own: readonly number[]): PeriodKey[] {
+  const sorted = [...own].sort((a, b) => a - b);
+  return (Object.entries(marks) as [PeriodKey, UnevenStop][]).filter(([pk, { low }]) => {
+    const t = departuresInWindow(sorted, PERIODS[pk].start, PERIODS[pk].end, false), shortest = Math.min(...t.slice(1).map((minute, i) => minute - t[i]));
+    return low > 0 && t.length > 1 && Math.max(low, Math.round(numbers?.[pk] ?? 0)) < Math.floor(shortest);
+  }).map(([pk]) => pk);
+}
+
+/**
  * The marks with the hours the line's own buses leave this stop, on each part of the day where the card may give their trips: no range can be shown. The row's
  * hours are read at another stop, so NJ Transit's light rail to Branch Brook Park at 6900, weekday midday, said "4 trips from 9–10 AM" with a train at 2:59 PM.
  */
