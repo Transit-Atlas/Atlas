@@ -308,6 +308,7 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'mta-maryland::53::1|Sunday|late|CROMWELL BRIDGE': ['598'],
   'mtd-champaign::5::1|Weekday|amPeak|Parkland College': ['GRN2ND:1', 'GRN4TH:1', 'GRN6TH:1', 'GRNLCST:1'],
   'nice::n16C::0|Weekday|amPeak|Hempstead': ['3513'],
+  'njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD': ['39072'],
   'pace-bus::301::1|Weekday|amPeak|Ardmore Ave & Roosevelt Rd': ['301w0175'],
   'psta::4::1|Weekday|evening|PSTA Complex 4A via 62nd Ave S': ['2414'],
   'septa::63::1|Sunday|pmPeak|Food Center': ['24492', '24493'],
