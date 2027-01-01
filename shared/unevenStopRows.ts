@@ -8,10 +8,11 @@ import { frequencyShown } from './frequencyDisplay';
 import { tripsInHourRuns } from './keptRowWords';
 import { isLongWait } from './oneLongWait';
 import { stopRowHeadway, stopRowRangeLow, type StopBranch } from './stopRowFigures';
+import { stopsMayHoldMore, type StopReads } from './stopThreeTrips';
 import type { UnevenAtStop, UnevenFill } from './unevenStops';
 
 /** What a line's number is tested on: the stop's marks for its row, and whether the number is its destination's (every bus going there) or its own. */
-export interface UnevenMarks { marks?: UnevenAtStop; readsToward?: boolean; /** How many rows with buses here the line stands for. */ served?: number; /** Its route and direction. */ dirKey?: string }
+export interface UnevenMarks { marks?: UnevenAtStop; readsToward?: boolean; /** How many rows with buses here the line stands for. */ served?: number; /** Its route and direction. */ dirKey?: string; /** Its buses at each of the card's stops. */ stopReads?: StopReads }
 
 /**
  * Whether buses to the same last stop whose sign has no line on this card make the line come evenly for its number: then it keeps it, since a range would name
@@ -50,6 +51,8 @@ export function testStopRows(rows: Iterable<StopBranch & UnevenMarks>, period: P
     // hours some of them don't: it keeps its number (Strategy, 2027-01-01: CTA 28 at 5317, weekday 3–7 PM, 10 buses and "11 trips"; CTA Purple at 30385, 7 and "31").
     const trips = Number(row.tripsText?.match(/^(\d+) trips? from /)?.[1] ?? 0);
     if (mark.buses != null && mark.buses < trips) continue;
+    // Nor where the card's other stops can have buses those trips leave out.
+    if (trips && stopsMayHoldMore(row.stopReads, trips)) continue;
     row.uneven = 'no number';
     // Its trips keep their count and take the hours its own buses leave this stop: the row's are read at another one.
     const words = trips && mark.hours ? tripsInHourRuns(mark.hours, period, trips) : null;
@@ -63,6 +66,6 @@ export function testRoutes<R extends { branches: StopBranch[] }>(routes: readonl
     if (!route.branches.some(b => b.unevenTest)) return route;
     const rows = route.branches.map(({ unevenTest, ...b }) => ({ ...b, ...unevenTest }));
     if (period !== 'all') testStopRows(rows, period);
-    return { ...route, branches: rows.map(({ marks: _marks, readsToward: _toward, served: _served, dirKey: _dir, ...b }) => b) };
+    return { ...route, branches: rows.map(({ marks: _marks, readsToward: _toward, served: _served, dirKey: _dir, stopReads: _reads, ...b }) => b) };
   });
 }

@@ -19,6 +19,30 @@ export function joinOwnReads(a: OwnRead | undefined, b: OwnRead | undefined): Ow
   return { buses: a.buses + b.buses, figure: null };
 }
 
+/** The line's own buses at each of the card's stops. */
+export type StopReads = ReadonlyMap<string, OwnRead>;
+
+/** One more of the line's patterns added to them, each stop joined as the row's own reading is. */
+export function joinStopReads(reads: StopReads | undefined, stops: Iterable<string>, at: (stop: string) => OwnRead | undefined): StopReads {
+  const all = new Map(reads);
+  for (const stop of stops) { const both = joinOwnReads(all.get(stop), at(stop)); if (both) all.set(stop, both); }
+  return all;
+}
+
+/** A bus passes two stops of one card within this many minutes. */
+const SAME_BUS_MINUTES = 5;
+const sameTimes = (a: OwnRead, b: OwnRead): boolean => a.edge != null && b.edge != null && [0, 1].every(i => Math.abs(a.edge![i] - b.edge![i]) <= SAME_BUS_MINUTES);
+
+/**
+ * CIV-7566: whether the card's stops can hold more of the line's buses than `trips`, which are read at one of them (Miami-Dade 77 to Downtown Miami near 6505,
+ * Sunday evening: 2 buses at 130 and 4 others at 149). They can't where each stop its buses leave has just that many, the first and the last of them at the same
+ * times: one set of buses, passing each. Otherwise, or where a stop's times aren't known, a line never turns from a wait into trips: it keeps today's words.
+ */
+export function stopsMayHoldMore(reads: StopReads | undefined, trips: number): boolean {
+  const there = [...(reads?.values() ?? [])].filter(read => read.buses > 0);
+  return there.some(read => read.buses > trips) || (there.length > 1 && there.some(read => read.buses !== trips || !sameTimes(read, there[0])));
+}
+
 /**
  * The buses' count and the one span they run in at this stop, as on the route card (CIV-6775): first to last bus's hour. Null where the
  * stop has neither times of its own for exactly these buses (stopPeriodEdges in pipeline/stopDeparturesToward.ts leaves them out where they read
@@ -36,7 +60,7 @@ function ownHoursWords(own: OwnRead, period: Exclude<TimePeriod, 'all'>): string
  * destination gave the wait. A row keeps its number where it has words (a start or end time, part-period words), where its trips count
  * more buses than these, and where the hours of these buses at the stop aren't known (ownHoursWords).
  */
-export function stopRowsSayThreeTrips(rows: Array<StopBranch & { ownRead?: OwnRead }>, period: TimePeriod): void {
+export function stopRowsSayThreeTrips(rows: Array<StopBranch & { ownRead?: OwnRead; stopReads?: StopReads }>, period: TimePeriod): void {
   if (period === 'all' || period === 'overnight') return;
   for (const row of rows) {
     const own = row.ownRead;
@@ -48,6 +72,7 @@ export function stopRowsSayThreeTrips(rows: Array<StopBranch & { ownRead?: OwnRe
     // Words that count fewer missed some of its buses (CTtransit 95 at 1983, Saturday PM peak: "1 trip" for 3); more are one-off trips.
     const said = Number(row.tripsText?.match(/^(\d+) trips? from /)?.[1] ?? 0);
     if (!said || said > own.buses) continue;
+    if (stopsMayHoldMore(row.stopReads, own.buses)) continue;
     const words = ownHoursWords(own, period);
     if (!words) continue;
     // A number its own waits don't fit is left out, as without these words, so no live gap is judged against it (NJ Transit's trains to Dover at
