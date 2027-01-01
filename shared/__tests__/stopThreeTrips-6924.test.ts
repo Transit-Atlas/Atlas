@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../stopRowFigures';
+import { stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../stopRowFigures';
 import { joinOwnReads, stopRowsSayThreeTrips } from '../stopThreeTrips';
 
 type Row = Parameters<typeof stopRowsSayThreeTrips>[0][number];
@@ -83,5 +83,16 @@ describe('CIV-6924: a stop card row over an hour from 3 buses says its trips', (
     const before = stopRouteLineHeadway(rows, 'pmPeak');
     stopRowsSayThreeTrips(rows, 'pmPeak');
     expect(stopRouteLineHeadway(rows, 'pmPeak')).toBe(before);
+  });
+  it('gives live gaps no number its own waits don\'t fit: NJ Transit to Dover at stop 37, weekday evening, leaves at 7:00, 7:57 and 10:37 PM', () => {
+    const dover = (waits?: readonly [number, number]) => row(109, 3, {
+      rKey: 'njt::MNE', headsign: 'Dover', service: { value: 109, byPeriod: { evening: 109 } } as unknown as StopBranch['service'],
+      tripsText: '3 trips from 7–11 PM', ownRead: { buses: 3, figure: 109, edge: [19 * 60, 22 * 60 + 37, 3] }, ...(waits ? { paceLeftOut: waits } : {}),
+    });
+    const after = (one: Row) => { stopRowsSayThreeTrips([one], 'evening'); return { gap: stopRouteDirectionGap([one], 'evening'), leftOut: one.numberLeftOut, number: stopRowHeadway(one, 'evening'), words: one.tripsText?.replace(/\u2060/g, '').replace(/\s/g, ' ') }; };
+    expect(after(dover([160, 160]))).toEqual({ gap: null, leftOut: 109, number: null, words: '3 trips from 7–11 PM' });
+    // Waits that fit the number keep it for the live gap.
+    expect(after(dover([112, 112]))).toMatchObject({ gap: 109, number: null });
+    expect(after(dover())).toMatchObject({ gap: 109, number: null });
   });
 });

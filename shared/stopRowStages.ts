@@ -47,15 +47,17 @@ export function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
  * and the bare number left was every 15.
  */
 export function dropNumbersThatDontFit(routeMap: RouteMap, period: TimePeriod): void {
-  for (const entry of routeMap.values()) {
-    for (const b of entry.branches.values()) {
-      const every = b.paceLeftOut && !b.overnightCard ? stopRowHeadway(b, period) : null;
-      if (every == null || waitFitsEvery(b.paceLeftOut![0], every) || b.tripsText == null || b.tripsText === noNumberRowLabel({ nightView: false })) continue;
-      if (!b.slowdownWords) b.numberLeftOut = every;
-      b.rowHeadway = null;
-      b.ownTripsAtStop = true;
-    }
-  }
+  for (const entry of routeMap.values()) for (const b of entry.branches.values()) dropNumberThatDoesntFit(b, period);
+}
+
+/** dropNumbersThatDontFit for one row: whether it took the number away. */
+export function dropNumberThatDoesntFit(b: StopBranch & Pick<Branch, 'slowdownWords'>, period: TimePeriod): boolean {
+  const every = b.paceLeftOut && !b.overnightCard ? stopRowHeadway(b, period) : null;
+  if (every == null || waitFitsEvery(b.paceLeftOut![0], every) || b.tripsText == null || b.tripsText === noNumberRowLabel({ nightView: false })) return false;
+  if (!b.slowdownWords) b.numberLeftOut = every;
+  b.rowHeadway = null;
+  b.ownTripsAtStop = true;
+  return true;
 }
 
 /** A longest wait over an hour that is long beside the number shown (isLongWait): the number doesn't hold for the whole period. */

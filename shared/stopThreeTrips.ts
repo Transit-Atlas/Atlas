@@ -3,6 +3,7 @@ import { tripsInHours } from './keptRowWords';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { stopRowHeadway, stopRowRangeLow, type StopBranch } from './stopRowFigures';
+import { dropNumberThatDoesntFit } from './stopRowStages';
 
 /** A row's own buses at the stop in the period, with the wait they give (null for one or two) and their first and last times where known. */
 export type OwnRead = { buses: number; figure: number | null; edge?: readonly [number, number, number]; /** First and last hour of exactly 3 buses, where the stop has no such times (stopThreeHours.ts). */ hours?: readonly [number, number]; /** Two patterns gave the same reading. */ repeated?: true };
@@ -49,7 +50,11 @@ export function stopRowsSayThreeTrips(rows: Array<StopBranch & { ownRead?: OwnRe
     if (!said || said > own.buses) continue;
     const words = ownHoursWords(own, period);
     if (!words) continue;
+    // A number its own waits don't fit is left out, as without these words, so no live gap is judged against it (NJ Transit's trains to Dover at
+    // stop 37, weekday evening: 7:00, 7:57 and 10:37 PM read 109, a wait nobody has).
+    const leftOut = dropNumberThatDoesntFit(row, period);
     row.tripsText = words;
+    if (leftOut) continue;
     row.numberAsTrips = figure;
     row.rowHeadway = null;
   }
