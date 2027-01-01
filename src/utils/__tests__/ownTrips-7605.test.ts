@@ -161,7 +161,7 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
     const terminal = { directionId: 1, day: 'Weekday', headsign: 'Illinois Terminal' } as const, at = (...stops: string[]) => keepsCardWords('mtd-champaign', '12', terminal, stops[0], new Set(stops), 'amPeak');
     expect([at('IU:1', 'IU:2', 'GRNGWN:8'), at('IU', 'IU:1', 'IU:2', 'IU:9')]).toEqual([true, false]);
   });
-  it.each([['nyct-bus-manhattan', 'M5', 1, 'Weekday', 'amPeak', '31 ST 6 AV', '400617'], ['rtl', '8', 0, 'Weekday', 'amPeak', 'Promenades St-Bruno', '3704'], ['metro-transit', '68', 0, 'Sunday', 'pmPeak', 'Downtown St Paul / Via Southview', '9994'], ['metrobus', '10', 0, 'Weekday', 'amPeak', 'AVALON MALL - MUN CENTRE - DOWNTOWN', '1385']] as const)(
+  it.each([['rtl', '8', 0, 'Weekday', 'amPeak', 'Promenades St-Bruno', '3704'], ['metro-transit', '68', 0, 'Sunday', 'pmPeak', 'Downtown St Paul / Via Southview', '9994'], ['metrobus', '10', 0, 'Weekday', 'amPeak', 'AVALON MALL - MUN CENTRE - DOWNTOWN', '1385']] as const)(
     '%s %s keeps its words on a card with its named stop, and on no other card', (slug, route, directionId, day, period, headsign, stop) => {
       expect([['S', stop], ['S', 'T']].map(stops => keepsCardWords(slug, route, { directionId, day, headsign }, stops[0], new Set(stops), period))).toEqual([true, false]);
     });

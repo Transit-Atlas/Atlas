@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1369 config exceptions across 421 agencies (366 with reason, link and date); 312 in code.
+1369 config exceptions across 421 agencies (366 with reason, link and date); 311 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -292,7 +292,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | translink | `shared/stopRowStages.ts` | route 601 to Bridgeport Station on cards with stop 7435 or 7512 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | with trips and hours the card would leave out its 6 AM bus, which no other line has; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | mtd-champaign | `shared/stopRowStages.ts` | route 12 to Illinois Terminal on cards with stop GRNGWN:8 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | with trips and hours the card would leave out its 6:39 AM bus, which ends at Illini Union; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | yrt | `shared/stopRowStages.ts` | route blue to Finch GO Bus Terminal on cards with stop 9789 on weekdays from 7 to 11 PM keeps the trip count it had before CIV-7605 | the card's other platforms have most of its 19 buses, and its own trips at 9789 would make the count lower still; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
-| nyct-bus-manhattan | `shared/stopRowStages.ts` | route M5 to 31 ST 6 AV on cards with stop 400617 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | its first bus leaves one of the card's stops on the hour and another just before it, so with trips and hours neither part of the day would count it; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | rtl | `shared/stopRowStages.ts` | route 8 to Promenades St-Bruno on cards with stop 3704 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | its first bus leaves one of the card's stops on the hour and another just before it, so with trips and hours neither part of the day would count it; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | metro-transit | `shared/stopRowStages.ts` | route 68 to Downtown St Paul / Via Southview on cards with stop 9994 on Sundays from 3 to 7 PM keeps the words it had before CIV-7605 | with trips and hours the card would leave out two of its five buses; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
 | metrobus | `shared/stopRowStages.ts` | route 10 to AVALON MALL - MUN CENTRE - DOWNTOWN on cards with stop 1385 on weekdays from 6 to 9 AM keeps the words it had before CIV-7605 | with trips and hours the card would leave out one of its seven buses; goes when CIV-7277 step 3.1 counts each stop's own buses | CIV-7605 | 2027-01-01 |
