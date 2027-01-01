@@ -30,7 +30,9 @@ import { isHourInPeriod } from './rules/periods';
 import { rowOwnStop } from './measuringStop';
 import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
 import { dropMarkedTimes } from './stopMarkedTimes';
-import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, stopOwnTripsFigure, variantOwnTripsRow } from './stopOwnTripsRows';
+import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
+import { ownReadAt, stopOwnTripsFigure } from './stopOwnReads';
+import { joinOwnReads, stopRowsSayThreeTrips } from './stopThreeTrips';
 import { edgeHasTimes } from './periodEdge';
 import { dropWaitsOfFewBuses, stationsOfPoints, type StationOfStop } from './stopFewBuses';
 import { estimatedMinutesOfWords, isOffPace, lateStartInstead, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
@@ -38,8 +40,8 @@ import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeav
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
 import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, hidesNightBuses, keepsCardWords, keepSharedTrips, keepsSharedLine, loneBusesOnce, namesFewerTrips, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteHeads, type RouteMap } from './stopRowStages';
+import { testRoutes } from './unevenStopRows';
 
-export { stopOwnTripsFigure } from './stopOwnTripsRows';
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
 
 /**
@@ -261,10 +263,10 @@ export interface StopRoutesArgs {
 export function buildStopRoutes(args: StopRoutesArgs): StopRoute[] {
   const routes = routesAtStop(args), { layers, siblingIdsByAgency, routesByAgency, day, period } = args;
   const everyBus = layersWithEveryBus(layers, routesByAgency, siblingIdsByAgency, day);
-  if (!everyBus) return routes;
+  if (!everyBus) return testRoutes(routes, period);
   const featuresOf = (slug: string, routeKey: string) => (layers[slug]?.features ?? []).map(f => f.properties as unknown as ShapeProperties)
     .filter(p => p.day === day && (p as { stopId?: unknown }).stopId == null && `${slug}::${p.routeId}` === routeKey);
-  return keepTodaysNumbers(routes, routesAtStop({ ...args, layers: everyBus }), period, featuresOf, slug => siblingIdsByAgency[slug] ?? new Set());
+  return testRoutes(keepTodaysNumbers(routes, routesAtStop({ ...args, layers: everyBus }), period, featuresOf, slug => siblingIdsByAgency[slug] ?? new Set()), period);
 }
 
 /** The stop's routes and rows on the figures it is given. */
@@ -585,11 +587,13 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       read.add(p);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
+      // CIV-6924: every pattern's own buses here, so a row whose other patterns don't run in the period still counts as one.
+      const ownRead = joinOwnReads(existing?.ownRead, ownReadAt(p, matchingStopId, period));
       const noBus = !served && existing?.noBus !== false && noOwnTripsHere(p, period, siblingIds, stationAt);
       const elsewhere = period === 'overnight' ? [...siblingIds].flatMap(id => p.stopNightsElsewhere?.[id] ?? []) : [];
       // One of its patterns going there is enough to name it.
       const nightsElsewhere = !(period === 'overnight' && [...siblingIds].some(id => p.stopNightsElsewhere?.[id])) ? existing?.nightsElsewhere : existing?.nightsElsewhere ? elsewhere.filter(end => existing.nightsElsewhere!.includes(end)) : elsewhere;
-      if (existing) { existing.patterns = patterns; existing.served = servedPatterns; existing.listed += listed; existing.noBus = noBus; existing.nightsElsewhere = nightsElsewhere; }
+      if (existing) { existing.patterns = patterns; existing.served = servedPatterns; existing.listed += listed; existing.noBus = noBus; existing.nightsElsewhere = nightsElsewhere; existing.ownRead = ownRead; }
       // CIV-4223: two patterns to one destination with the same value: the row reads the one with more trips in the period, so its
       // words count them (rtcsnv 110 Saturday PM read "2 trips from 6-7 PM" from its short pattern, for a destination of 9).
       const moreTrips = existing != null && newHeadway != null && newHeadway === existing.service.value && period !== 'all'
@@ -642,6 +646,8 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
           dirKey,
           patterns,
           served: servedPatterns,
+          marks: p.stopUneven?.[matchingStopId],
+          ownRead,
           listed: (existing?.listed ?? 0) + (existing ? 0 : listed),
           noBus,
           ...(nightsElsewhere ? { nightsElsewhere } : {}),
@@ -674,6 +680,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       patterns: 1,
       served: 1,
       listed: 1,
+      ownRead: ownReadAt(p, stopId, period),
     };
   };
   for (const trips of lone.values()) {
@@ -702,8 +709,14 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   }
   if (period !== 'all') dropPooledRanges(routeMap, directionFeaturesByKey, siblingIdsByAgency, day, period);
   // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
-  if (period !== 'all') { dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey); addOwnTimes(routeMap, period); dropNumbersThatDontFit(routeMap, period); }
-  if (period !== 'all') dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, stationsByAgency, directionFeaturesByKey, lone, period });
+  if (period !== 'all') {
+    dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey);
+    addOwnTimes(routeMap, period);
+    // CIV-6924: after the times, so a row with one keeps its number; before the numbers that don't fit go, so its words count its own buses.
+    stopRowsSayThreeTrips([...routeMap.values()].flatMap(entry => [...entry.branches.values()]), period);
+    dropNumbersThatDontFit(routeMap, period);
+    dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, stationsByAgency, directionFeaturesByKey, lone, period });
+  }
   guardBroughtRows(routeMap, period);
   dropUnevenSharedLines(routeMap, day, period);
   keepSharedTrips(routeMap, period);
@@ -762,7 +775,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       routeType: v.routeType,
       branches: Array.from(v.branches.values())
         .sort((a, b) => a.directionId - b.directionId || (a.service.value ?? Infinity) - (b.service.value ?? Infinity))
-        .map(b => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.sharedKept ? { sharedKept: b.sharedKept } : {}), ...(b.sharedTripsText ? { sharedTripsText: b.sharedTripsText } : {}), ...(b.sharedNumberLeftOut ? { sharedNumberLeftOut: true as const } : {}), ...(b.sharesRange ? { sharesRange: true as const } : {}), ...(b.startsLate ? { startsLate: true as const } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}), ...(b.loopsHere ? { loopsHere: b.loopsHere } : {}), ...(b.lineRow ? { lineRow: b.lineRow } : {}) })),
+        .map((b, _i, all) => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.sharedKept ? { sharedKept: b.sharedKept } : {}), ...(b.sharedTripsText ? { sharedTripsText: b.sharedTripsText } : {}), ...(b.sharedNumberLeftOut ? { sharedNumberLeftOut: true as const } : {}), ...(b.sharesRange ? { sharesRange: true as const } : {}), ...(b.startsLate ? { startsLate: true as const } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(all.some(o => o.marks) ? { unevenTest: { marks: b.marks, readsToward: b.readsToward, served: b.served, dirKey: b.dirKey } } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.numberAsTrips != null ? { numberAsTrips: b.numberAsTrips } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}), ...(b.loopsHere ? { loopsHere: b.loopsHere } : {}), ...(b.lineRow ? { lineRow: b.lineRow } : {}) })),
     })), ...[...noNumber.values()].sort((a, b) => compareRouteNumber(a.shortName, b.shortName))];
 }
 

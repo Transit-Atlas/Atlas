@@ -1,3 +1,4 @@
+import type { OwnRead } from './stopThreeTrips';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildRouteStopMetric, type RouteLabel } from './routeFacts';
 import { periodEdgeText, type PeriodEdge } from './effectiveHeadway';
@@ -9,6 +10,7 @@ import { noNumberRowLabel } from './noticeCopy';
 import { ownTripsAtStop } from './stopOwnTripsRows';
 import { isLongWait } from './oneLongWait';
 import { waitFitsEvery, type SharedTrips, type StopOffPace } from './stopEdges';
+import type { UnevenMarks } from './unevenStopRows';
 import { stopPeriodFigure, stopRowHeadway, stopRowNumber, stopRowRangeLow, stopRouteLineHeadway, type StopBranch } from './stopRowFigures';
 
 /**
@@ -20,7 +22,7 @@ import { stopPeriodFigure, stopRowHeadway, stopRowNumber, stopRowRangeLow, stopR
 const TOWARD_MORE_OFTEN_BY = 0.8;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-export type Branch = { stopId?: string; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; /** `served` before a night's own buses and a branch's own stops were read. */ listed: number; /** Every pattern's buses here are counted, and none leave in the period (CIV-7626, CIV-7567). */ noBus?: boolean; /** Overnight, listed in place of one of those (CIV-7567). */ inPlace?: true; /** Where night buses go from here that its own don't (stopNightsElsewhere). */ nightsElsewhere?: readonly string[]; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; /** By name (StopBranch). */ sharedKept?: true; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true; lineRow?: StopBranch; sharesRange?: true; /** Its change of pace was left out (stampSharedEdges). */ sharedPaceLeftOut?: boolean; /** CIV-7605: the direction's trips here, only where its Shared stretch line is left out, and what that line then says (StopBranch). */ sharedTrips?: SharedTrips; sharedTripsText?: string; /** By name (StopBranch). */ sharedNumberLeftOut?: true; /** Its trips fell to its own buses (StopBranch). */ tripsFell?: true; /** CIV-7605: no number, as its buses start late here (StopBranch). */ startsLate?: true; /** CIV-7605: its number was taken off as its own buses wait longer (StopBranch). */ waitLeftOut?: true; /** CIV-7605: on the card only because its own buses leave here (dropUnservedRows). */ heldByBuses?: boolean; /** Its own buses that leave this stop in the period, where the data counts them. */ busesHere?: number };
+export type Branch = { /** The wait its trips stand in for, and the row's own buses at the stop (CIV-6924). */ numberAsTrips?: number; ownRead?: OwnRead; stopId?: string; /** CIV-7590: its ownEdge is the measuring stop's, by the build's mark (dropMarkedTimes). */ markedRow?: ShapeProperties; /** Its longest wait in the period at another platform it was brought in from (guardBroughtRows). */ broughtWait?: number; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7591: only lone trips leave this stop, where the row's other buses end. */ loneWhereRowEnds?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; /** `served` before a night's own buses and a branch's own stops were read. */ listed: number; /** Every pattern's buses here are counted, and none leave in the period (CIV-7626, CIV-7567). */ noBus?: boolean; /** Overnight, listed in place of one of those (CIV-7567). */ inPlace?: true; /** Where night buses go from here that its own don't (stopNightsElsewhere). */ nightsElsewhere?: readonly string[]; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; /** By name (StopBranch). */ sharedKept?: true; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string; loopsHere?: true; endsHere?: true; lineRow?: StopBranch; sharesRange?: true; /** Its change of pace was left out (stampSharedEdges). */ sharedPaceLeftOut?: boolean; /** CIV-7605: the direction's trips here, only where its Shared stretch line is left out, and what that line then says (StopBranch). */ sharedTrips?: SharedTrips; sharedTripsText?: string; /** By name (StopBranch). */ sharedNumberLeftOut?: true; /** Its trips fell to its own buses (StopBranch). */ tripsFell?: true; /** CIV-7605: no number, as its buses start late here (StopBranch). */ startsLate?: true; /** CIV-7605: its number was taken off as its own buses wait longer (StopBranch). */ waitLeftOut?: true; /** CIV-7605: on the card only because its own buses leave here (dropUnservedRows). */ heldByBuses?: boolean; /** Its own buses that leave this stop in the period, where the data counts them. */ busesHere?: number } & UnevenMarks;
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 export type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
 
@@ -49,16 +51,18 @@ export function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
  * and the bare number left was every 15.
  */
 export function dropNumbersThatDontFit(routeMap: RouteMap, period: TimePeriod): void {
-  for (const entry of routeMap.values()) {
-    for (const b of entry.branches.values()) {
-      const every = (b.paceLeftOut || b.heldByBuses) && !b.overnightCard ? stopRowHeadway(b, period) : null;
-      if (every == null || (!b.heldByBuses && waitFitsEvery(b.paceLeftOut![0], every)) || b.tripsText == null || b.tripsText === noNumberRowLabel({ nightView: false })) continue;
-      if (!b.slowdownWords) b.numberLeftOut = every;
-      b.waitLeftOut = true;
-      b.rowHeadway = null;
-      b.ownTripsAtStop = true;
-    }
-  }
+  for (const entry of routeMap.values()) for (const b of entry.branches.values()) dropNumberThatDoesntFit(b, period);
+}
+
+/** dropNumbersThatDontFit for one row: whether it took the number away. */
+export function dropNumberThatDoesntFit(b: StopBranch & Pick<Branch, 'slowdownWords' | 'heldByBuses' | 'waitLeftOut'>, period: TimePeriod): boolean {
+  const every = (b.paceLeftOut || b.heldByBuses) && !b.overnightCard ? stopRowHeadway(b, period) : null;
+  if (every == null || (!b.heldByBuses && waitFitsEvery(b.paceLeftOut![0], every)) || b.tripsText == null || b.tripsText === noNumberRowLabel({ nightView: false })) return false;
+  if (!b.slowdownWords) b.numberLeftOut = every;
+  b.waitLeftOut = true;
+  b.rowHeadway = null;
+  b.ownTripsAtStop = true;
+  return true;
 }
 
 /** A longest wait over an hour that is long beside the number shown (isLongWait): the number doesn't hold for the whole period. */
@@ -116,7 +120,7 @@ export function poolOneDestinationRows(routeMap: RouteMap, headsignsAtStop: Map<
       // A row whose destination's departures at the stop come at least a fifth more often than its own figure reads them (LA Metro 108
       // toward Passons / Slauson, Sunday AM peak: 9 trips every 20 at the stop, the row's own pattern value 43), where the data
       // carries them, sole destination or not; a smaller gap is only two ways of counting the same trips.
-      if (b.toward != null && !b.periodText && !b.overnightCard && b.rowHeadway != null && b.toward <= b.rowHeadway * TOWARD_MORE_OFTEN_BY) b.rowHeadway = b.toward;
+      if (b.toward != null && !b.periodText && !b.overnightCard && b.rowHeadway != null && b.toward <= b.rowHeadway * TOWARD_MORE_OFTEN_BY) { b.rowHeadway = b.toward; b.readsToward = true; }
       // CIV-4832 B: a one-pattern row reading its own buses at the stop already counts its destination's trips, so only the
       // fifth-shorter rule above (CIV-3852) changes it. A row merged from several patterns doesn't: the stop's own counts are per
       // pattern, so it read one pattern's buses (RIPTA 20 at Elmwood & Reservoir: every 30/40/30 while its trips there run every
@@ -125,6 +129,7 @@ export function poolOneDestinationRows(routeMap: RouteMap, headsignsAtStop: Map<
       if (b.patterns > 1 && !b.periodText && !b.overnightCard && only?.size === 1 && only.has(b.headsign ?? '')) {
         // #2109 (CIV-3852): only the departures that go to this destination where the data says which those are (short turns
         // before it left out); older data reads every trip at the stop.
+        b.readsToward = b.toward != null;
         b.rowHeadway = b.toward ?? (b.ownTripsAtStop ? stopPeriodFigure(b, period) : null);
       }
     }
@@ -378,6 +383,7 @@ export function dropUnevenSharedLines(routeMap: RouteMap, day: string, period: T
  * Strategy, 2026-12-31: also where there was no such line, once a destination's line loses the words that were read over every bus: NJ Transit 167 at
  * 1393, weekday evening, "14 trips from 7–11 PM", 2 of them to Dumont by Queen Anne Rd, which has no line. Or once its trips fall to its own
  * buses: VIA 28 at 12379, Saturday evening, named 3 trips to Downtown via Southcross, 2 of them to Downtown Only, which has no line.
+ * Never because a line says its 3 trips for a wait over an hour (numberAsTrips, CIV-6924).
  */
 export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
   const noNumber = noNumberRowLabel({ nightView: false });
@@ -388,7 +394,7 @@ export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
       if (!trips || trips.signs.every(sign => rows.some(b => (b.headsign ?? '') === sign && (b.served > 0 || (b.busesHere ?? 0) > 0)))) continue;
       if (rows.length > 1 && stopRouteLineHeadway(rows as StopBranch[], period) != null) continue;
       // Taken away by its number alone (SEPTA 67 at 973, weekday AM peak: a 34-minute wait beside "every 23"), only where the line had a number to lose, and never over its own words.
-      if (!rows.some(b => b.sharedPaceLeftOut || b.sharedNumberLeftOut || b.paceLeftOut || b.startsLate || (b.tripsFell && !b.periodText && stopRowHeadway(b, period) == null)) && (rows.some(b => b.sharedEdge) || stopRouteLineHeadway(rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined })) as StopBranch[], period) == null)) continue;
+      if (!rows.some(b => b.sharedPaceLeftOut || b.sharedNumberLeftOut || b.paceLeftOut || b.startsLate || (b.tripsFell && !b.periodText && b.numberAsTrips == null && stopRowHeadway(b, period) == null)) && (rows.some(b => b.sharedEdge) || stopRouteLineHeadway(rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined })) as StopBranch[], period) == null)) continue;
       const text = tripsAtStopWords(trips.at, period, noNumber);
       if (text !== noNumber) for (const b of rows) b.sharedTripsText = text;
     }

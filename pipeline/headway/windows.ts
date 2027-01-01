@@ -110,7 +110,8 @@ export function oncePerClockMinute(times: readonly number[]): number[] {
   return [...byMinute.values()];
 }
 
-export function medianHeadwayInWindow(
+/** The same reading before it is rounded, for a test that must not turn on the rounding (CIV-3057, CIV-7566). */
+export function exactMedianHeadwayInWindow(
   departureTimes: number[],
   start: number,
   end: number,
@@ -125,11 +126,16 @@ export function medianHeadwayInWindow(
   // CIV-4252 (Ryan, 2026-12-06, picked 1): "An hour's figure is the middle gap between that hour's departures, or its
   // average gap if that is longer. Departures in the same minute count as one." Two streams a minute apart (TTC 504
   // westbound Saturday night, gaps 1, 9, 1, 9) read every 5, not every 1.
-  if (orAverage) return Math.round(Math.max(medianOfSorted([...gaps].sort((a, b) => a - b)), (times[times.length - 1] - times[0]) / gaps.length));
+  if (orAverage) return Math.max(medianOfSorted([...gaps].sort((a, b) => a - b)), (times[times.length - 1] - times[0]) / gaps.length);
   // `typical` reads alternating gaps honestly (typicalOfGaps, #772): the headline and period
   // values ask for it. Pooled shared-stretch values keep the plain median, which their own
   // evenness guard expects.
-  return Math.round(typical ? typicalOfGaps(gaps) : medianOfSorted([...gaps].sort((a, b) => a - b)));
+  return typical ? typicalOfGaps(gaps) : medianOfSorted([...gaps].sort((a, b) => a - b));
+}
+
+export function medianHeadwayInWindow(...args: Parameters<typeof exactMedianHeadwayInWindow>): number | null {
+  const exact = exactMedianHeadwayInWindow(...args);
+  return exact == null ? null : Math.round(exact);
 }
 
 // GTFS lets a trip past midnight be encoded either way: extended notation (>=24:00, continuing
