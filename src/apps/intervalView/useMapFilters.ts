@@ -13,8 +13,10 @@ import { getSavedView, urlView } from '../../utils/regionView';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { HEADWAY_PREF_KEY, AGENCY_PREF_STORAGE_KEY, readSavedAgenciesOff } from './intervalParts';
 
-export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTimezone }: {
+export function useMapFilters({ searchParams, keptMapLink, agencies, onDemandAllowed, nowTimezone }: {
   searchParams: URLSearchParams;
+  /** The map's link kept over a reload in History (CIV-7210). */
+  keptMapLink: string | null;
   /** The shared Now clock's zone (nowTimezone): the open agency's, else the centre's, else the nearest in view; null with no agency there, so Now never reads the viewer's clock. */
   nowTimezone?: string | null;
   agencies: Agency[];
@@ -55,6 +57,14 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
     agencySelectionUserChangedRef.current = true;
     setSelectedAgencies(value);
   }, []);
+  // CIV-7897: a link that lists its agencies names the one its route has moved from; the one showing the route now joins them, in the address too.
+  // The viewer's own saved choice of agencies is left alone, as for any link to a route they have off.
+  const addAgencyToLink = useCallback((slug: string) => {
+    if (!agencyUrlRuleRef.current || selectedAgencies.has(slug)) return;
+    const next = new Set([...selectedAgencies, slug]);
+    setSelectedAgencies(next);
+    syncUrlParams(encodeSelectionParams(next, agencies.map(a => a.slug)));
+  }, [agencies, selectedAgencies]);
   const knownAgencySlugsRef = useRef<Set<string>>(new Set(agencies.map(a => a.slug)));
   useEffect(() => {
     const newlyLoaded = agencies.filter(a => !knownAgencySlugsRef.current.has(a.slug));
@@ -88,7 +98,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   const setPeriodNow = useCallback(() => setPeriodSetting(NOW_PERIOD), []);
   const [hideSpan, setHideSpan] = useState(() => {
     try {
-      const fromLink = readUrlParam(currentSearch(), MAP_URL.hideSpan);
+      const fromLink = readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.hideSpan);
       if (fromLink != null) return fromLink;
       const saved = localStorage.getItem('atlas_pref_hide_span');
       return saved == null ? true : saved === 'true';
@@ -100,7 +110,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   // saved preference keeps its meaning; only a visitor with neither gets the new default.
   const [hideLimitedService, setHideLimitedService] = useState(() => {
     try {
-      const fromLink = readUrlParam(currentSearch(), MAP_URL.hideLimited);
+      const fromLink = readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.hideLimited);
       if (fromLink != null) return fromLink;
       const saved = localStorage.getItem('atlas_pref_hide_limited');
       return saved == null ? true : saved === 'true';
@@ -111,7 +121,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   const [livePollingOnly, setLivePollingOnly] = useState(false);
   return {
     maxHeadway, setMaxHeadway,
-    selectedAgencies, setSelectedAgencies, setSelectedAgenciesByUser,
+    selectedAgencies, setSelectedAgencies, setSelectedAgenciesByUser, addAgencyToLink,
     agencyUrlRuleRef, agencySelectionUserChangedRef,
     selectedModes, setSelectedModes,
     period, setPeriod, periodSetting, setPeriodNow,
@@ -121,7 +131,8 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   };
 }
 
-export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef }: {
+export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef, keptMapLink }: {
+  keptMapLink: string | null;
   maxHeadway: number;
   day: DayType;
   /** The day is claimed (link, saved, or picked this visit): only then is it saved as the preference; a clock-followed day never is. */
@@ -137,7 +148,7 @@ export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hi
   // Filters a shared link set when the page opened apply to this visit only; they become the
   // saved preference once the viewer changes them (#891). Mirrors each initializer's URL read.
   const [filtersFromUrl] = useState(() => {
-    const sp = new URLSearchParams(currentSearch());
+    const sp = new URLSearchParams(keptMapLink ?? currentSearch());
     return {
       headway: urlParamPresent(sp, MAP_URL.headway),
       day: urlParamPresent(sp, MAP_URL.day),
@@ -175,17 +186,23 @@ export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hi
   }, [selectedModes]);
 }
 
-export function useFilterUrlSync({ maxHeadway, periodSetting }: { maxHeadway: number; periodSetting: PeriodSetting }) {
+export function useFilterUrlSync({ maxHeadway, periodSetting, keptMapLink }: { maxHeadway: number; periodSetting: PeriodSetting; keptMapLink: string | null }) {
   // Sync filter state (maxHeadway, period) to URL for active view persistence (refresh/share).
   // On load: URL wins (see initializers), else LS/default; effects then ensure URL reflects
   // current (like lat/lon/z). Every value is written, h=60 and p=all included, so a copied link reopens this view (#1141).
+  // CIV-7210: History uses the same h and p for its own Frequency and Time, so while the map's come from its kept link they stay out
+  // of History's address; useLinkPathRewrite writes them when the map's own view opens. Not a dependency: leaving History alone writes nothing.
   useEffect(() => {
+    if (keptMapLink !== null) return;
     syncUrlParams(urlParamUpdate(MAP_URL.headway, maxHeadway));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [maxHeadway]);
 
   useEffect(() => {
+    if (keptMapLink !== null) return;
     // CIV-4422: p=now while the map follows the clock, so a shared link opens on Now too.
     syncUrlParams(urlParamUpdate(MAP_URL.period, periodSetting));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodSetting]);
 }
 

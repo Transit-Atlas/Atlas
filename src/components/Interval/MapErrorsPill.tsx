@@ -1,3 +1,4 @@
+import Announcement from '../ui/Announcement';
 import { forwardRef } from 'react';
 import { MAP_ERRORS_PILL, MAP_ERRORS_TITLE } from '../../../shared/noticeCopy';
 import { CURSOR_ARROW, MAP_BADGE, MAP_PILL_HEIGHT, PANEL_TITLE, sidebarFrameStyle } from '../../styles';
@@ -8,8 +9,9 @@ import Panel, { PanelBody, PanelTitleBar } from '../ui/Panel';
  * Phones (CIV-1057): the map's error notices as one "Error" pill in the footer row, right of the loading pill (in its
  * spot when there is none), so they never stack. A tap opens MapErrorsPanel.
  */
-export function MapErrorsPill({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function MapErrorsPill({ open, onToggle, messages }: { open: boolean; onToggle: () => void; /** Read out to a screen reader when they appear; on screen the pill stays one word (CIV-7391). */ messages: readonly string[] }) {
   return (
+    <>
     <button
       type="button"
       aria-expanded={open}
@@ -19,6 +21,8 @@ export function MapErrorsPill({ open, onToggle }: { open: boolean; onToggle: () 
     >
       {MAP_ERRORS_PILL}
     </button>
+    <Announcement text={messages.join(' ')} />
+    </>
   );
 }
 

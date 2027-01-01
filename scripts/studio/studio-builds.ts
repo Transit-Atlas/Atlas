@@ -4,10 +4,14 @@
  * the files Studio's pages and the Studio MCP read (tmp/studio/<slug>-vehicles.json, tmp/studio/<slug>-before-after.json).
  * Runs in the cloud rebuild before the MCP files are built, so a release carries them without a run on a laptop.
  *
- *   npx tsx scripts/studio/studio-builds.ts [--dry-run] [--out tmp/studio] [--feeds <dir>] [--only ttc,mbta]
+ *   npx tsx scripts/studio/studio-builds.ts [--dry-run] [--out tmp/studio] [--feeds <dir>] [--only ttc,mbta] [--follow-map]
  *
  * An agency marked dryRunOnly is built only with --dry-run (the rebuild's dry run), so its files are reported but never
  * published until Ryan OKs its values.
+ *
+ * --follow-map (CIV-7510): the two weeks compared are picked from the city's saved timetables (comparison-pair.ts), not read from
+ * the config's fixed before and after, and a city whose map file has no ordinary week yet keeps its last comparison. The rebuild
+ * after each map update (studio-files-update.yml) passes it, and the full rebuild once STUDIO_FILES_EACH_UPDATE is 1.
  *
  * Each feed is fetched once: an archived zip from the archive bucket (gtfs/archive/<slug>/<name>.zip, read only) or a
  * MobilityDatabase dataset (public). The builds themselves are scripts/studio/vehicles-needed.ts and scripts/audit/compare-feed-dates.ts,
@@ -15,13 +19,17 @@
  * lane, the rest in the other (buildLanes), and an agency that failed is tried again alone. Writes only to --out; nothing goes
  * to R2. Exits 1 when any agency failed (the others are still written).
  */
+import '../../shared/count-reads.mjs';
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { studioMapFeedName } from '../../shared/studioFiles';
 import { studioVehiclesFileName } from '../../shared/studioVehicles';
 import { STUDIO_VEHICLES_PASS_DIR } from '../../pipeline/studioVehiclesFile';
 import { HEAVY_SHARD_SLUGS } from '../../pipeline/reprocessShards';
 import { arg } from '../lib/cliArg';
+import type { PairFile } from './comparison-pair';
+import { fetchMdb } from './mdbFeed';
 
 type FeedSource = { archive: string } | { mdb: string };
 /** No date: the side reads the week the pipeline picks for that feed, as the map does (an after side on the map's feed). */
@@ -43,12 +51,13 @@ export function vehiclesSource(slug: string, b: Pick<AgencyBuild, 'vehicles'>, a
   if (!b.vehicles.pinned && agencyConfig?.lastRawArchiveKey) return { feed: { archive: agencyConfig.lastRawArchiveKey }, anchor: null, current: true };
   return { feed: b.vehicles.feed, anchor: b.vehicles.anchor, current: false };
 }
-const agencyConfigOf = (slug: string) => (existsSync(`config/agencies/${slug}.json`) ? JSON.parse(readFileSync(`config/agencies/${slug}.json`, 'utf8')) as { lastRawArchiveKey?: string | null } : null);
+const agencyConfigOf = (slug: string) => (existsSync(`config/agencies/${slug}.json`) ? JSON.parse(readFileSync(`config/agencies/${slug}.json`, 'utf8')) as { lastRawArchiveKey?: string | null; lastFeedContentKey?: string | null } : null);
 
 const args = process.argv.slice(2);
 const out = resolve(arg('--out') ?? 'tmp/studio');
 const feedsDir = resolve(arg('--feeds') ?? join(process.env.RUNNER_TEMP ?? 'tmp', 'studio-feeds'));
-const only = arg('--only')?.split(',').filter(Boolean);
+const only = arg('--only')?.split(/[\s,]+/).filter(Boolean);
+const followMap = args.includes('--follow-map');
 const dryRun = args.includes('--dry-run');
 
 /**
@@ -63,8 +72,6 @@ export function passVehiclesFile(slug: string, b: Pick<AgencyBuild, 'vehicles'>,
 
 const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, AgencyBuild> };
 
-/** A MobilityDatabase dataset's public zip: mdb-<feed>-<stamp> lives at files.mobilitydatabase.org/mdb-<feed>/<id>/<id>.zip. */
-export const mdbUrl = (id: string): string => `https://files.mobilitydatabase.org/${id.slice(0, id.lastIndexOf('-'))}/${id}/${id}.zip`;
 const feedName = (f: FeedSource): string => ('archive' in f ? f.archive : f.mdb);
 
 async function fetchFeed(slug: string, feed: FeedSource): Promise<string> {
@@ -76,17 +83,17 @@ async function fetchFeed(slug: string, feed: FeedSource): Promise<string> {
     const { r2GetArchiveBuffer } = await import('../../pipeline/r2');
     body = await r2GetArchiveBuffer(`gtfs/archive/${slug}/${feed.archive}.zip`);
   } else {
-    const res = await fetch(mdbUrl(feed.mdb));
-    body = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+    body = await fetchMdb(feed.mdb);
   }
   if (!body) throw new Error(`${slug}: could not fetch ${feedName(feed)}`);
   writeFileSync(file, body);
   return file;
 }
 
-function run(script: string, scriptArgs: string[]): Promise<void> {
+/** `told`: its own lines are shown too. */
+function run(script: string, scriptArgs: string[], told = false): Promise<void> {
   return new Promise((done, fail) => {
-    const child = spawn('npx', ['tsx', script, ...scriptArgs], { stdio: ['ignore', 'ignore', 'inherit'] });
+    const child = spawn('npx', ['tsx', script, ...scriptArgs], { stdio: ['ignore', told ? 'inherit' : 'ignore', 'inherit'] });
     child.on('error', fail);
     child.on('close', status => (status === 0 ? done() : fail(new Error(`${script} exited ${status}`))));
   });
@@ -101,7 +108,22 @@ export function buildLanes(slugs: readonly string[], concurrency: number): strin
   return [slugs.filter(s => HEAVY_SHARD_SLUGS.includes(s)), slugs.filter(s => !HEAVY_SHARD_SLUGS.includes(s))].filter(l => l.length);
 }
 
+/**
+ * CIV-7510: the two weeks picked for a city, or null when its last comparison stays. The config's MobilityDatabase files count as
+ * saved ones: Guelph's spring and summer of 2026 are only there.
+ */
+async function pickedSides(slug: string, b: AgencyBuild): Promise<{ before: Side; after: Side; extra: string[] } | null> {
+  const file = join(feedsDir, slug, 'pair.json');
+  const also = [b.before, b.after].flatMap(s => ('mdb' in s.feed ? [s.feed.mdb] : []));
+  await run('scripts/studio/comparison-pair.ts', ['--slug', slug, '--feeds', feedsDir, '--out', file, ...(also.length ? ['--also', also.join(',')] : [])], true);
+  const { pair } = JSON.parse(readFileSync(file, 'utf8')) as PairFile;
+  const side = (s: { file: string; date: string }): Side => ({ feed: also.includes(s.file) ? { mdb: s.file } : { archive: s.file }, date: s.date });
+  return pair && { before: side(pair.before), after: side(pair.after), extra: ['--earlier-season', pair.earlierSeason ? 'yes' : 'no'] };
+}
+
 async function build(slug: string, b: AgencyBuild): Promise<boolean> {
+  const madeFor = join(out, studioMapFeedName(slug)), mapFeed = agencyConfigOf(slug)?.lastFeedContentKey;
+  rmSync(madeFor, { force: true });
   try {
     const fromPass = passVehiclesFile(slug, b);
     if (fromPass) {
@@ -114,9 +136,13 @@ async function build(slug: string, b: AgencyBuild): Promise<boolean> {
       await run('scripts/studio/vehicles-needed.ts', [vehicles, '--slug', slug, ...(source.anchor ? ['--anchor', source.anchor] : []), '--json', join(out, studioVehiclesFileName(slug))]);
       console.log(`studio-builds: ${slug} buses needed from ${feedName(source.feed)}${source.current ? ' (the map\'s current feed)' : ' (pinned)'}`);
     }
-    const before = await fetchFeed(slug, b.before.feed);
-    const after = await fetchFeed(slug, b.after.feed);
-    await run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, b.before), '--after', sideArg(after, b.after), '--json', join(out, `${slug}-before-after.json`)]);
+    const sides = followMap ? await pickedSides(slug, b) : { before: b.before, after: b.after, extra: [] };
+    if (sides) {
+      const before = await fetchFeed(slug, sides.before.feed);
+      const after = await fetchFeed(slug, sides.after.feed);
+      await run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, sides.before), '--after', sideArg(after, sides.after), '--json', join(out, `${slug}-before-after.json`), ...sides.extra]);
+    }
+    if (followMap && mapFeed) writeFileSync(madeFor, mapFeed);
     console.log(`studio-builds: ${slug} done`);
     return true;
   } catch (e) {

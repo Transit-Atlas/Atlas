@@ -72,9 +72,11 @@ describe('steady infrequent-tier rows in route lists (#821)', () => {
   // #773 (gap words): the card names a gap up to PERIOD_COVERAGE_MAX_HEADWAY ("every 10 min, with one 31 min gap"), so the
   // list reads such a row as it does a steady one; past the hour the row reads "Irregular" (#962).
   it('lists a row whose one gap the card names, and stays limited past an hour', () => {
-    expect(routeListDisplay([other, steady(31)], 'midday')).toEqual(routeListDisplay([other, steady(30)], 'midday'));
-    // CIV-2967 (Ryan 2026-12-01, "1"): an uneven every 20 with no words sets the map's tier, so the range reaches it.
-    expect(routeListDisplay([other, steady(20, false)], 'midday')).toEqual({ headway: 20, limited: false, sharedHeadway: 8, wideRange: true });
+    // CIV-7056: the card shows both unnamed directions, so the list reads the slower one, with its gap.
+    for (const gap of [30, 31]) expect(routeListDisplay([other, steady(gap)], 'midday')).toEqual({ headway: 10, limited: false, edgeText: `every 10 min, with one ${gap} min gap` });
+    // CIV-7056: this read "every 8-20 min" while the card hid the second unnamed direction; it now has the words a named one always had.
+    // The range reaching the map's wait where a row has no words (CIV-2967, Ryan 2026-12-01, "1") is tested in routeListMapWait.
+    expect(routeListDisplay([other, steady(20, false)], 'midday')).toEqual({ headway: 10, limited: false, colorHeadway: 20, edgeText: 'every 10 min, with one 20 min gap' });
     expect(routeListDisplay([other, steady(61)], 'midday')).toEqual({ headway: null, limited: true, noRegular: true });
     expect(routeListDisplay([other, steady(61, false)], 'midday')).toEqual({ headway: null, limited: true, noRegular: true });
   });

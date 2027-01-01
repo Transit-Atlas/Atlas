@@ -28,7 +28,9 @@ import { LinearClient } from '../../../shared/linearClient';
 import { deleteAnsweredEmails, NOT_A_REQUEST_SQL, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
-import { bucketText } from '../../bucketReaders';
+import { bucketGet, bucketText } from '../../bucketReaders';
+import { withStorageCounts, type StorageCountsEnv } from '../../storageCounts';
+import { boundText } from '../../../shared/storedText';
 import { countedCall, isInternalCheckFor, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, limitOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { MCP_READER_FEATURES, jsonOrNull, packAware, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
@@ -82,7 +84,7 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 let activeRelease: { id: string; checkedAt: number; stamp?: string } | null = null;
 
 /** Test deployments only (wrangler.pilot-test.jsonc): the split files ship inside the Worker as static assets, for a first test with nothing uploaded to R2. */
-type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; /** CIV-5773: the version the daily deploy gave this code (deployVersion.ts); the repo version when not set. */ MCP_VERSION?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher; /** CIV-5878: atlas-live-read's MacLiveRead entrypoint, called only for a link that opens a Mac-only Live agency. */ LIVE_READ_MAC?: Fetcher };
+type TestEnv = Env & StorageCountsEnv & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; /** CIV-5773: the version the daily deploy gave this code (deployVersion.ts); the repo version when not set. */ MCP_VERSION?: string; /** CIV-7868: the code hash that version was given to; not CODE_HASH's when a deploy couldn't read the number and kept it. */ MCP_VERSION_CODE?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher; /** CIV-5878: atlas-live-read's MacLiveRead entrypoint, called only for a link that opens a Mac-only Live agency. */ LIVE_READ_MAC?: Fetcher };
 
 /**
  * The Live tools read the private bucket (CIV-1860; mcp/releaseLivePrivate.ts writes it daily), with a short
@@ -119,33 +121,10 @@ function useLiveBucket(env: TestEnv): void {
     const hit = liveCache.get(key);
     if (hit && Date.now() - hit.at < LIVE_TTL_MS) return hit.value;
     const obj = await liveBucket!.get(key);
-    const value = obj ? await obj.json() : null;
+    const value = obj ? JSON.parse(await boundText(obj)) : null;
     liveCache.set(key, { at: Date.now(), value });
     return value;
   }));
-}
-
-/**
- * CIV-3165: the release files through the Worker's R2 binding to the public data bucket (ATLAS_DATA), read only, so the
- * site's bot protection never stands between the MCP and its data (a caller from a data centre made the public URL answer
- * 403). A URL under DATA_ORIGIN maps to the bucket key of the same path. Without the binding, the public URL is fetched.
- */
-export function bucketGet(bucket: R2Bucket): typeof fetch {
-  return (async (input: RequestInfo | URL, init?: RequestInit) => {
-    // CIV-3310 (#1999): splitUrl encodes each part of the path once more for servers that decode it (a route key's file is
-    // rows/Weekday/id%3ATL-3.json); the bucket doesn't, so the key is the path decoded once. Undecoded, every route keyed
-    // by id (TransLink's Expo Line, all of Clemson's) read nothing and route_frequency said "No route data".
-    const key = new URL(typeof input === 'string' || input instanceof URL ? input : input.url).pathname.replace(/^\/+/, '').split('/').map(decodeURIComponent).join('/');
-    // CIV-6370 fix 3: a packed file is one byte range of its pack (urlReader sends Range: bytes=a-b).
-    const range = /^bytes=(\d+)-(\d+)$/.exec(new Headers(init?.headers).get('Range') ?? '');
-    if (range) {
-      const offset = Number(range[1]), length = Number(range[2]) - offset + 1;
-      const part = await bucket.get(key, { range: { offset, length } });
-      return part ? new Response(part.body, { status: 206, headers: { 'content-type': 'application/octet-stream' } }) : new Response(null, { status: 404 });
-    }
-    const obj = await bucket.get(key);
-    return obj ? new Response(obj.body, { headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 404 });
-  }) as typeof fetch;
 }
 
 async function useCurrentRelease(env: TestEnv): Promise<string> {
@@ -509,51 +488,53 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   return json({ error: 'Not found' }, 404);
 }
 
-export default {
-  async fetch(request, env, ctx): Promise<Response> {
-    const run = callRunOf(request);
-    const url = new URL(request.url);
-    try {
-      if (url.pathname === WORKER_HEALTH_PATH) {
-        // CIV-3988: which releases this code reads, without loading one, so publish-data-release can hold a release the
-        // live code would refuse (#2163). CIV-6370: `reads` lists what it follows (a manifest's reuse), checked by releaseMcpFiles.
-        if (!url.searchParams.has('check')) return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, version: stampedVersion(null, null, env.MCP_VERSION), accepts: ACCEPTED_RELEASE_VERSIONS, reads: MCP_READER_FEATURES });
-        // CIV-3111: the deploy workflow's smoke check. The commit it deployed (BUILD_SHA, set with --var) and how many
-        // agencies the current release serves, so CI can tell the new code is live and still answering.
-        const release = await useCurrentRelease(env);
-        return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, version: stampedVersion(null, null, env.MCP_VERSION), release, agencies: (await data.availableAgencies()).length });
-      }
-      if (url.pathname.startsWith(`${MCP_ADMIN_PATH}/`)) return await handleAdmin(request, env, url);
-      const more = MCP_MORE_PATH_PATTERN.exec(url.pathname);
-      if (more) return await handleRequestMore(request, env, more[1]);
-      const token = linkToken(request, url);
-      if (token !== undefined) {
-        // The link is looked up first, so a good link is always answered. Claude's and ChatGPT's servers call for many
-        // people from shared addresses, so another person's failed attempts must never refuse it (addressLimit.ts).
-        const tester = token ? await testerFor(token, env) : null;
-        // CIV-5464: a refused link is logged with its reason and the app, never its token; an unknown link has no name.
-        // Past its address's failed-attempt limit, a refusal writes and reads nothing more.
-        const refused = async (name: string | null, reason: RefusalReason) => {
-          const addr = await addressHashOf(request, env.ADMIN_TOKEN);
-          const linkKey = addr ? `link:${addr}` : null;
-          if (linkKey && addressBlocked(linkKey)) return;
-          if (linkKey) await noteFailedAttempt(env, linkKey);
-          const init = request.method === 'POST' ? initializeInfo(await readBody(request).catch(() => null)) : null;
-          ctx.waitUntil(logRefused(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA, null, env.MCP_VERSION) }, addr));
-        };
-        if (!tester) { await refused(null, 'unknown link'); return json({ error: 'This link is not valid.' }, 401); }
-        // CIV-4992: an expired link is refused, in plain words.
-        if (mcpLinkExpired(tester.expiresAt, new Date())) { await refused(tester.name, 'expired link'); return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401); }
-        run.check = isInternalCheckFor(request.headers, tester.kind) ? 1 : 0;
-        return await handleMcp(request, env, ctx, tester, run);
-      }
-      return json({ error: 'Not found' }, 404);
-    } catch (e) {
-      // A tester's link holds their token (in the path or the query), so neither is logged.
-      console.error(JSON.stringify({ error: e instanceof Error ? e.message : String(e), path: hideMcpTesterToken(url.pathname) }));
-      return json({ error: 'Something went wrong on our side.' }, 500);
+async function answer(request: Request, env: TestEnv, ctx: ExecutionContext): Promise<Response> {
+  const run = callRunOf(request);
+  const url = new URL(request.url);
+  try {
+    if (url.pathname === WORKER_HEALTH_PATH) {
+      // CIV-3988: which releases this code reads, without loading one, so publish-data-release can hold a release the
+      // live code would refuse (#2163). CIV-6370: `reads` lists what it follows (a manifest's reuse), checked by releaseMcpFiles.
+      if (!url.searchParams.has('check')) return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, version: stampedVersion(null, null, env.MCP_VERSION), versionCode: env.MCP_VERSION_CODE ?? null, accepts: ACCEPTED_RELEASE_VERSIONS, reads: MCP_READER_FEATURES });
+      // CIV-3111: the deploy workflow's smoke check. The commit it deployed (BUILD_SHA, set with --var) and how many
+      // agencies the current release serves, so CI can tell the new code is live and still answering.
+      const release = await useCurrentRelease(env);
+      return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, version: stampedVersion(null, null, env.MCP_VERSION), versionCode: env.MCP_VERSION_CODE ?? null, release, agencies: (await data.availableAgencies()).length });
     }
-  },
+    if (url.pathname.startsWith(`${MCP_ADMIN_PATH}/`)) return await handleAdmin(request, env, url);
+    const more = MCP_MORE_PATH_PATTERN.exec(url.pathname);
+    if (more) return await handleRequestMore(request, env, more[1]);
+    const token = linkToken(request, url);
+    if (token !== undefined) {
+      // The link is looked up first, so a good link is always answered. Claude's and ChatGPT's servers call for many
+      // people from shared addresses, so another person's failed attempts must never refuse it (addressLimit.ts).
+      const tester = token ? await testerFor(token, env) : null;
+      // CIV-5464: a refused link is logged with its reason and the app, never its token; an unknown link has no name.
+      // Past its address's failed-attempt limit, a refusal writes and reads nothing more.
+      const refused = async (name: string | null, reason: RefusalReason) => {
+        const addr = await addressHashOf(request, env.ADMIN_TOKEN);
+        const linkKey = addr ? `link:${addr}` : null;
+        if (linkKey && addressBlocked(linkKey)) return;
+        if (linkKey) await noteFailedAttempt(env, linkKey);
+        const init = request.method === 'POST' ? initializeInfo(await readBody(request).catch(() => null)) : null;
+        ctx.waitUntil(logRefused(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA, null, env.MCP_VERSION) }, addr));
+      };
+      if (!tester) { await refused(null, 'unknown link'); return json({ error: 'This link is not valid.' }, 401); }
+      // CIV-4992: an expired link is refused, in plain words.
+      if (mcpLinkExpired(tester.expiresAt, new Date())) { await refused(tester.name, 'expired link'); return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401); }
+      run.check = isInternalCheckFor(request.headers, tester.kind) ? 1 : 0;
+      return await handleMcp(request, env, ctx, tester, run);
+    }
+    return json({ error: 'Not found' }, 404);
+  } catch (e) {
+    // A tester's link holds their token (in the path or the query), so neither is logged.
+    console.error(JSON.stringify({ error: e instanceof Error ? e.message : String(e), path: hideMcpTesterToken(url.pathname) }));
+    return json({ error: 'Something went wrong on our side.' }, 500);
+  }
+}
+
+export default {
+  async fetch(request, env, ctx): Promise<Response> { return withStorageCounts(env, 'atlas-studio-mcp', own => answer(request, own, ctx)); },
   // #1691: once a day, calls older than the retention period (12 months) are deleted; internal links' calls are kept (CIV-4222).
   async scheduled(_controller, env, ctx): Promise<void> {
     ctx.waitUntil(deleteOldCalls(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldCalls: n }))));

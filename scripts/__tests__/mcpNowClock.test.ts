@@ -12,7 +12,7 @@ describe('"now" for the schedule tools (#1627)', () => {
     expect([n.day, n.period, n.minutes]).toEqual(['Weekday', 'midday', 13 * 60 + 40]);
     expect(n.used).toMatch(/Weekday, Midday .*1:40 PM Tue in America\/Toronto/);
     expect(n.next.period).toBe('pmPeak');
-    expect(n.holidays).toMatch(/holiday/);
+    expect(n.date).toBe('20261117');
   });
   it("counts before 6 AM as the previous day's service, on the schedule's clock", () => {
     const sat = agencyNow(ttc, 'America/Toronto', toronto('2026-11-21T01:30:00')); // Sat 1:30 AM: Friday's late night

@@ -23,6 +23,8 @@ export type AreaBoundaries = Record<string, AreaBoundary>;
  * terminal, stop and Berth 2 lie within 200 m; Horseshoe Bay's two stops 222 m apart). A route's
  * stops inside an area cover two places when any two of them are farther apart than this, whatever
  * order the stops are listed in.
+ * CIV-7939: a route with every stop inside counts there however close together they are, once it has two
+ * stops at different points. It can't be only touching the area (Pittsburgh's inclines, about 200 m long).
  */
 export const AREA_SAME_PLACE_METERS = 250;
 
@@ -42,9 +44,10 @@ export function inAreaBoundary(lon: number, lat: number, area: AreaBoundary): bo
   return area.polygons.some(([outline, ...holes]) => inRing(lon, lat, outline) && !holes.some(h => inRing(lon, lat, h)));
 }
 
-/** The areas where two of these stops inside are more than AREA_SAME_PLACE_METERS apart, sorted. */
+/** The areas where two of these stops inside are more than AREA_SAME_PLACE_METERS apart, or that hold them all (two or more), sorted. */
 export function areasForStops(stops: ReadonlyArray<[number, number]>, boundaries: AreaBoundaries): string[] {
   const out: string[] = [];
+  const twoStops = stops.some(s => s[0] !== stops[0][0] || s[1] !== stops[0][1]);
   for (const [slug, area] of Object.entries(boundaries)) {
     const inside: Array<[number, number]> = [];
     let twoPlaces = false;
@@ -53,7 +56,7 @@ export function areasForStops(stops: ReadonlyArray<[number, number]>, boundaries
       if (inside.some(other => metresBetween(lonLatPoint(other), lonLatPoint(stop)) > AREA_SAME_PLACE_METERS)) { twoPlaces = true; break; }
       inside.push(stop);
     }
-    if (twoPlaces) out.push(slug);
+    if (twoPlaces || (twoStops && inside.length === stops.length)) out.push(slug);
   }
   return out.sort();
 }

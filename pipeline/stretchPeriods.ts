@@ -213,9 +213,9 @@ export function encodeStopRuns(values: ReadonlyArray<number | null>): string {
 
 /**
  * CIV-321 S2: a stretch's own value per period for its card row once one drawn feature covers several
- * stretches (S4), read at its reference stop by the same rules as a whole route (Ryan, 2026-10-18: a
- * section needs the usual three departures for a value, then the same filter and limited-service
- * handling; no thresholds of its own).
+ * stretches (S4), read at its reference stop by the same rules as a whole route: a section needs 3
+ * departures for a frequency, and with 1 or 2 takes its longest wait there (CIV-7389); then the same
+ * filter and limited-service handling, with no thresholds of its own.
  */
 /**
  * CIV-995 step (a): a stretch's own per-period values for its card row, read over every trip at its reference
@@ -436,10 +436,10 @@ export function runsThroughPeriod(times: readonly number[], start: number, end: 
 
 /**
  * CIV-1204 (Ryan, 2026-10-31): the rider wait (CIV-1161) stands for the headline only where the direction runs through
- * the window it read, by the settled verdicts, at every boarding stop that has a reading: at midday, runsThroughPeriod
+ * the window it read, by the settled verdicts, at the main stop (CIV-7416): at midday, runsThroughPeriod
  * there and the #899 midday test (rule 7); at the PM peak, runsThroughPeriod there; on the all-day fallback, a direction
  * that is not limited (#720) at a stop whose departures span the all-day share of the grading window (#720's coverage). A peak route's few trips reaching into midday (TTC 945: 9:28, then 14:40) are not a
- * 312-minute wait. Null when no boarding stop has a reading.
+ * 312-minute wait. Null when the main stop has no reading.
  */
 export function gatedRiderWait(
   stops: readonly string[],

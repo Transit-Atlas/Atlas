@@ -6,6 +6,7 @@
  * (applyAgencySections). Features are matched by route, direction, day, headsign, branch and variant,
  * numbered in file order where those repeat.
  */
+import { DAY_TYPES, type DayType } from './rules/days.js';
 import { branchStretches, mainStretch, setStretches, type WithStretches } from './routeReadingFields.js';
 
 export const SECTION_FIELDS = ['stretchStopPeriodValues', 'fullLine', 'fullStopOrder', 'fullStopPositions'] as const;
@@ -30,6 +31,9 @@ export interface AgencySections {
   /** Fingerprint of the route file's feature keys: entries are matched by position among repeats, so a
    * sections file from another processing run must never be applied (applyAgencySections skips it). */
   routeKeys: string;
+  /** CIV-7673: the same fingerprint for each day type's routes alone, so the app can put the fields back on a day file
+   * (agencyDayFiles.ts) read without the others. Written when a release is built (withDayKeys). */
+  dayKeys?: Partial<Record<DayType, string>>;
   sections: Record<string, AgencySectionEntry>;
 }
 
@@ -67,6 +71,25 @@ export function sectionKeys(features: ReadonlyArray<{ geometry?: { type?: string
   });
 }
 
+type RouteFeature = { geometry?: { type?: string } | null; properties?: Props | null };
+
+/** Each day type's routes: where they sit in `features`, and the fingerprint of their keys. A key names its day, so a day's
+ * routes get the same keys read alone as they do in the whole file. */
+function dayRoutes(features: readonly RouteFeature[], keys: ReadonlyArray<string | null>): Array<{ day: DayType; at: number[]; fingerprint: string }> {
+  return DAY_TYPES.map(day => {
+    const at = keys.flatMap((key, i) => (key != null && features[i].properties?.day === day ? [i] : []));
+    return { day, at, fingerprint: routeKeysFingerprint(at.map(i => keys[i])) };
+  });
+}
+
+/** The sections file with its day fingerprints, from the route file it belongs to. One that doesn't match that route file
+ * is returned as it is, so no day of it is ever applied either. */
+export function withDayKeys(file: AgencySections, features: readonly RouteFeature[]): AgencySections {
+  const keys = sectionKeys(features);
+  if (file.routeKeys !== routeKeysFingerprint(keys)) return file;
+  return { ...file, dayKeys: Object.fromEntries(dayRoutes(features, keys).filter(d => d.at.length > 0).map(d => [d.day, d.fingerprint])) };
+}
+
 /** Moves the section fields off the features (in place) and returns the sections file. */
 export function extractAgencySections(features: ReadonlyArray<{ geometry?: { type?: string } | null; properties?: Props | null }>): AgencySections {
   const keys = sectionKeys(features);
@@ -100,13 +123,15 @@ export function extractAgencySections(features: ReadonlyArray<{ geometry?: { typ
 }
 
 /** Puts the section fields back on matching features (new property objects; the input is not mutated).
- * A file whose fingerprint does not match these features is ignored. */
+ * The whole file is used when its fingerprint matches these features, otherwise only the days whose own fingerprint does
+ * (a day file read alone, CIV-7673); routes matching neither are left as they are. */
 export function applyAgencySections<F extends { geometry?: { type?: string } | null; properties?: Props | null }>(features: readonly F[], file: AgencySections | null | undefined): F[] {
   if (!file?.sections || file.version !== 1) return [...features];
   const keys = sectionKeys(features);
-  if (file.routeKeys !== routeKeysFingerprint(keys)) return [...features];
+  const whole = file.routeKeys === routeKeysFingerprint(keys);
+  const matched = new Set(whole ? [] : dayRoutes(features, keys).filter(d => file.dayKeys?.[d.day] === d.fingerprint).flatMap(d => d.at));
   return features.map((f, i) => {
-    const entry = keys[i] ? file.sections[keys[i]!] : undefined;
+    const entry = keys[i] && (whole || matched.has(i)) ? file.sections[keys[i]!] : undefined;
     if (!entry || !f.properties) return f;
     const props: Props = { ...f.properties };
     for (const field of SECTION_FIELDS) if (entry[field] !== undefined) props[field] = entry[field];

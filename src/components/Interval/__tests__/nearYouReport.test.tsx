@@ -16,7 +16,7 @@ describe('Near You report details', () => {
     expect(text).toContain('**Day:** Weekday');
     expect(text).toContain('**Period:** midday');
     expect(text).toContain('- TTC 505 Dundas (ttc:505::0): every 10 min, nearest stop Dundas St West at Bathurst St, 120 m');
-    expect(text).toContain('- TTC 511 Bathurst (ttc:511::0): limited, nearest stop Dundas St West at Bathurst St, 42 m');
+    expect(text).toContain('- TTC 511 Bathurst (ttc:511::0): Irregular, nearest stop Dundas St West at Bathurst St, 42 m');
     expect(text.trim().split('\n').at(-1)).toMatch(/^\*\*Atlas URL:\*\* /);
   });
 

@@ -7,7 +7,10 @@ import { isOneGapRow } from './routeContract';
 import { rowStretchReading, SHARED_STRETCH_RATIO, type StretchRowReading } from './stretchCard';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
 import { periodKeyForHour } from './config';
-import { isHourInPeriod } from './rules/periods';
+import { rowHasNoOwnTrips, rowStopCounts } from './ownDepartures';
+import { COUNTS_BY_ARRIVAL_ROWS } from './arrivalHourCards';
+import { countsDropOffOnlyBus } from './dropOffOnlyRows';
+import { mayMissUntimedBus } from './untimedStopRows';
 import { copyPeriodEdge, type PeriodEdge, edgeHasTimes } from './periodEdge';
 
 type PeriodKey = Exclude<TimePeriod, 'all'>;
@@ -54,7 +57,8 @@ function stretchSlot(d: ShapeProperties) {
 
 import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { pooledListIsEven, totalDepartures } from './combinedService';
-import { directionStretch, rowCardPeriodEdge, rowStretch, tailStretches } from './measuringStop';
+import { directionStretch, rowCardPeriodEdge, rowOwnStop, rowStretch, tailStretches } from './measuringStop';
+import { ownTripsInPeriod, tripsInPeriod } from './routeRuns';
 import { isLongWait, namesTwoLongWaits } from './oneLongWait';
 
 /**
@@ -253,9 +257,24 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
   // CIV-4873 (Ryan, 2026-12-09, "1": "a row whose schedule starts or ends in the period keeps its figure with the time, even with
   // under 4 trips"): the start or end time decides (the row's own, rowStartsOrEndsIn, which rowOwnTreatment shares, or the edge its
   // words were read from), not the words; a row that has the time but no words yet says it ("every 25 min until 7:55 PM").
-  const longWait = (d.periodCoverageHeadway?.[key] ?? 0) > PERIOD_COVERAGE_MAX_HEADWAY;
-  if (longWait && !filterReading && !opts.ownTrips && (value != null || partPeriod != null)) {
-    const own = ownDeparturesIn(d, key);
+  // CIV-6775: a row read at the map's stop (CIV-3676) counts its own buses there, never another branch's (NJ Transit 410 to Mantua,
+  // Saturday midday), and a row reading the filter's value is held to the rule too (TARTA 10, Saturday PM peak: 3 buses, "every 90").
+  // Both only where the wait at that stop is over an hour, so a row on a busier shared stretch keeps the stretch's number.
+  // CIV-6775: or the number it would show is (NJ Transit 508 to Atlantic City, weekday late: 3 buses, "every 61").
+  const countKnown = !d.withoutTripWords && ownTripsKnown(d, key);
+  const longWait = Math.max(d.periodCoverageHeadway?.[key] ?? 0, countKnown ? value ?? 0 : 0) > PERIOD_COVERAGE_MAX_HEADWAY;
+  // Never the Night card's rows, whose word is the Night Service verdict, words that name a gap of an hour or less, nor a figure of an
+  // hour or less whose stretch waits no longer there (Space Coast 25, weekday AM peak: every 60; its 120 min gap is at its last stop).
+  const spread = d.periodGapSpread?.[key];
+  const waitsWithinHour = (value != null && Math.max(value, d.stretchPeriodCoverage?.[key] ?? Infinity) <= PERIOD_COVERAGE_MAX_HEADWAY)
+    || (partPeriodGap != null && partPeriodGap <= PERIOD_COVERAGE_MAX_HEADWAY)
+    || ((value ?? 0) <= PERIOD_COVERAGE_MAX_HEADWAY && spread != null && spread.buses >= MIN_CARD_ROW_DEPARTURES && spread.high <= PERIOD_COVERAGE_MAX_HEADWAY);
+  const longWaitAtStop = countKnown && period !== 'overnight' && !waitsWithinHour && Math.max(value ?? 0, d.maxGapByPeriod?.[key] ?? 0) > PERIOD_COVERAGE_MAX_HEADWAY;
+  const atMapStop = longWaitAtStop ? ownDeparturesAtMapStop(d, key) : null;
+  // A row whose few buses there have no wait of their own already says their trips and hours ("3 trips from 3–5 PM", ownBusesReading).
+  const saysOwnTrips = filterReading != null && atMapStop != null && atMapStop.wait == null && atMapStop.count < ownDeparturesIn(d, key);
+  if (longWait && (longWaitAtStop || !filterReading) && !saysOwnTrips && !opts.ownTrips && (value != null || partPeriod != null)) {
+    const own = longWaitAtStop ? ownDeparturesForNumber(d, key) : ownDeparturesIn(d, key);
     // The words' own edge counts too (a tail whose stretch ends in the period, #1277): the time, wherever the card reads it.
     const edge = rowStartsOrEndsIn(d, key) ?? (edgeHasTimes(edgeSource) ? edgeSource : null);
     if (own > 0 && own < MIN_CARD_ROW_DEPARTURES && !edge) { value = null; waitNotCadence = true; partPeriod = undefined; partPeriodEvery = undefined; partPeriodThen = undefined; range = undefined; irregularPastHour = true; }
@@ -341,7 +360,117 @@ export function unsteadyDirectionFallback(d: ShapeProperties, period: TimePeriod
  */
 /** A row's own departures in a period (departuresByHour), the count rule D and MIN_CARD_ROW_DEPARTURES read. */
 function ownDeparturesIn(d: ShapeProperties, period: Exclude<TimePeriod, 'all'>): number {
-  return totalDepartures(Object.entries(d.departuresByHour ?? {}).filter(([h]) => isHourInPeriod(Number(h), period)).map(([, n]) => n));
+  return tripsInPeriod(d.departuresByHour, period);
+}
+
+/**
+ * CIV-6775: the row's own buses at the map's stop in a period, and their wait there where they have one; null on a row not read
+ * there, or on data without its count (or a count of 0: BART's platforms).
+ */
+export function ownDeparturesAtMapStop(d: ShapeProperties, period: PeriodKey): { count: number; wait: number | null } | null {
+  const ref = d.ownDeparturesByHour ? rowOwnStop(d) : null;
+  const count = ref != null ? d.stopOwnDepartures?.[ref]?.[period] ?? 0 : 0;
+  return ref != null && count > 0 ? { count, wait: d.stopOwnPeriodHeadways?.[ref]?.[period] ?? null } : null;
+}
+
+const tripsInDay = (byHour: Record<string, number>): number => totalDepartures(Object.values(byHour).map(n => Number(n) || 0));
+
+/** CIV-6775: whether the stretch runs as many trips in the day as the row, so its buses are the row's alone. */
+export function rowRunsAllItsStretch(d: ShapeProperties): boolean {
+  const stop = d.ownDeparturesByHour ? rowStretch(d)?.departuresByHour : undefined;
+  return stop != null && tripsInDay(stop) === tripsInDay(d.ownDeparturesByHour!);
+}
+
+/**
+ * CIV-6775: whether the row's buses are at most half its stretch's over the day, so the stretch's buses are mostly other rows' whatever the
+ * row's own count in a period (RIPTA 6 to Kennedy Plaza via Colony House, weekday).
+ */
+export function rowRunsUnderHalfItsStretch(d: ShapeProperties): boolean {
+  const stop = d.ownDeparturesByHour ? rowStretch(d)?.departuresByHour : undefined;
+  return stop != null && tripsInDay(d.ownDeparturesByHour!) > 0 && tripsInDay(d.ownDeparturesByHour!) * 2 <= tripsInDay(stop);
+}
+
+/**
+ * CIV-6775 (Strategy, 2026-12-23): no row says more trips than its busiest stop before the last has, counting only buses people can board.
+ * Nor fewer than every stop it leaves from has (BC Ferries 12394 to Langdale, weekday midday: 3 leave, 2 of them arrive in the period).
+ * True where a row of 1 to 3 buses would: one of them only arrives in the period (Bee-Line 6 to White Plains, Sunday evening: 1 bus at
+ * the last stop, none at any other; BC Ferries to Duke Point, Saturday midday: 3 at its two berths, 2 at every stop it leaves from).
+ * Drop-off-only stops are left out too (NJ Transit 194 to New York, weekday late: its 1 bus only lets people off in the period).
+ * Also true where no such stop has a count, whatever its own hours hold (LeeTran 10 to Edison Mall, weekday PM peak: 4 at one stop, 3 at the map's), so its buses can't be told. A row with no stops in the data at all (a school trip run
+ * once a day) counts its buses by the hour they leave, so none of them only arrives: Omaha 120, weekday PM peak, "1 trip".
+ */
+function mayCountAnArrival(d: ShapeProperties, period: PeriodKey): boolean {
+  if (countsDropOffOnlyBus(d, period) || COUNTS_BY_ARRIVAL_ROWS.has(`${d.agencySlug}::${d.routeId}::${d.directionId}|${d.day}|${period}`)) return true;
+  if (!d.stopOrder && !d.stopOwnDepartures) return false;
+  const { leaving, at } = rowStopCounts(d);
+  if (leaving === 0) return true;
+  const buses = ownDeparturesAtMapStop(d, period)?.count ?? ownTripsInPeriod(d, period);
+  const there = at[period].leaves;
+  return buses < MIN_CARD_ROW_DEPARTURES && (there.most < buses || there.fewest > buses);
+}
+
+/**
+ * CIV-6775 (Strategy, 2026-12-24): one bus of the row's at the map's stop where 3 or more reach its last stop in the period. In two of three such
+ * rows another bus goes round the map's stop or starts after it (AC Transit 65 to Downtown Berkeley, weekday evening: 1 there, 3 run). A row
+ * of 2 or 3 there is right far more often, so it keeps its count (CIV-7068).
+ */
+const oneOfSeveral = (d: ShapeProperties, period: PeriodKey): boolean => ownDeparturesAtMapStop(d, period)?.count === 1
+  && tripsInPeriod(d.ownDeparturesByHour, period) >= MIN_SCHEDULE_DEPARTURES;
+
+/**
+ * CIV-6775 (Strategy, 2026-12-23): whether the row's own buses in a period can be told where the card reads it. Not where the map's stop
+ * has no count of them and its other stops don't agree with its last stop (LeeTran 140 northbound, Sunday AM peak: 1 bus at the last stop
+ * in the period, 2 at the map's), nor where 4 or more reach its last stop and that is at least 2 more than the card would say (RTL 99 to St-Bruno,
+ * weekday PM peak: 2 there, 7 at the last stop), or, of 4 or more there, half or more never pass it. Such a row reads as it did before the 4-trip rule counted buses at the map's stop.
+ */
+export function ownTripsKnown(d: ShapeProperties, period: PeriodKey): boolean {
+  // None of its buses leaves any of its stops in the period, so the stretch's buses then are other rows' even where both run as many in the
+  // day (Cape Cod 14475 to Patriot Square, Saturday AM peak: 2 buses, both to Buzzards Bay).
+  if (rowHasNoOwnTrips(d, period) || mayMissUntimedBus(d, period) || mayCountAnArrival(d, period)) return false;
+  // Buses the data keeps no row for, and none of the row's own counted at the map's stop: its count may leave some out (tripsLeftOut.ts).
+  if (d.tripsLeftOut?.includes(period) && !ownDeparturesAtMapStop(d, period)) return false;
+  if (oneOfSeveral(d, period)) return false;
+  const stop = d.ownDeparturesByHour ? rowStretch(d)?.departuresByHour : undefined;
+  const mostAtAStop = rowStopCounts(d).at[period].most;
+  // A row not read at the map's stop counts its own hours: fewer than one of its stops counts, they leave its buses out (SEPTA 98 to
+  // Norristown, weekday evening: 1 in its hours, 3 or 4 at every stop).
+  if (!stop) return ownDeparturesIn(d, period) >= mostAtAStop;
+  if (rowRunsAllItsStretch(d)) return true;
+  const atLastStop = tripsInPeriod(d.ownDeparturesByHour, period);
+  const atMapStop = ownDeparturesAtMapStop(d, period);
+  if (atMapStop) {
+    const missed = atLastStop - atMapStop.count;
+    return atLastStop < MIN_CARD_ROW_DEPARTURES || (atMapStop.count < MIN_CARD_ROW_DEPARTURES ? missed < 2 : missed < atMapStop.count);
+  }
+  return mostAtAStop === atLastStop;
+}
+
+/**
+ * CIV-6775: the same rule for a row with no number of its own, which would borrow its direction's (TARTA 10 to Amazon Rossford, weekday
+ * evening: 3 buses, "every 90"): over an hour, from 1 to 3 buses of its own, with no start or end time to say. `swapped` false: a figure
+ * ownBusesReading never replaces (an uneven period's range, a stamped steady number), so its few buses are counted here.
+ * `evenWithTime`: also true for a row with a start or end time, for a reader that settles what such a row says itself.
+ */
+export function tooFewForDirectionNumber(d: ShapeProperties, period: TimePeriod, number: number, swapped = true, evenWithTime = false): boolean {
+  if (d.withoutTripWords || period === 'all' || period === 'overnight' || number <= PERIOD_COVERAGE_MAX_HEADWAY || !ownTripsKnown(d, period)) return false;
+  const atMapStop = ownDeparturesAtMapStop(d, period);
+  if (swapped && atMapStop && atMapStop.wait == null && atMapStop.count < ownDeparturesIn(d, period)) return false; // ownBusesReading says its trips
+  const own = swapped ? ownDeparturesForNumber(d, period) : atMapStop?.count ?? ownDeparturesIn(d, period);
+  return own > 0 && own < MIN_CARD_ROW_DEPARTURES && (evenWithTime || !rowStartsOrEndsIn(d, period));
+}
+
+/** CIV-6775: the trips MIN_CARD_ROW_DEPARTURES counts: the row's own at the map's stop where it has a wait of its own there, else ownDeparturesIn. */
+function ownDeparturesForNumber(d: ShapeProperties, period: PeriodKey): number {
+  const atMapStop = d.withoutTripWords ? null : ownDeparturesAtMapStop(d, period);
+  // Only where that count can be told (NJ Transit 403 to Camden County College, weekday PM peak: 3 there, 5 at its last stop).
+  if (atMapStop?.wait != null && ownTripsKnown(d, period)) return atMapStop.count;
+  const atStop = ownDeparturesIn(d, period);
+  if (atMapStop != null || d.withoutTripWords || !d.ownDeparturesByHour || !d.stopOwnDepartures) return atStop;
+  // None of its own counted at the map's stop in the period: the stop's buses are other branches', so its own day's count holds
+  // (NJ Transit 13 to Industrial Way West, Saturday evening: 3 buses, where the shared stretch's stop has 4). With none in its day's
+  // count either, the stop's few buses still give no number (NJ Transit 834 to Highlands, weekday AM peak).
+  const own = tripsInPeriod(d.ownDeparturesByHour, period);
+  return own > 0 ? Math.min(atStop, own) : atStop;
 }
 
 /**
@@ -351,8 +480,7 @@ function ownDeparturesIn(d: ShapeProperties, period: Exclude<TimePeriod, 'all'>)
 export function rowOwnPeriodNumber(d: ShapeProperties, period: TimePeriod): number | null {
   if (period === 'all' || period === 'overnight' || d.noOwnServiceByPeriod?.includes(period)) return null;
   // CIV-4411: on the route card the row reads at its map stop (readCardAtMapStop); its own figures are kept on the own* fields.
-  const own = { departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour } as ShapeProperties;
-  if (ownDeparturesIn(own, period) < MIN_SCHEDULE_DEPARTURES) return null;
+  if (ownTripsInPeriod(d, period) < MIN_SCHEDULE_DEPARTURES) return null;
   const hw = (d.ownHeadwayByPeriod ?? d.headwayByPeriod)?.[period];
   return typeof hw === 'number' ? hw : null;
 }
@@ -394,7 +522,7 @@ export function rowOwnTreatment(d: ShapeProperties, period: TimePeriod): { t: 'r
   // #1827: CIV-2232's 4-trip minimum (Ryan, 2026-11-24), as rowTrips has it: a row whose period wait is over an hour, with fewer than
   // MIN_CARD_ROW_DEPARTURES of its own trips and no start or end time in the period (rowStartsOrEndsIn), gets no number (SEPTA 20 Sunday evening to Frankford
   // Transit Center: 3 trips read "every 171 min").
-  if (!edge && (cov ?? 0) > PERIOD_COVERAGE_MAX_HEADWAY && ownDeparturesIn(d, period) < MIN_CARD_ROW_DEPARTURES) return null;
+  if (!edge && (cov ?? 0) > PERIOD_COVERAGE_MAX_HEADWAY && ownDeparturesForNumber(d, period) < MIN_CARD_ROW_DEPARTURES) return null;
   if (edge) return { t: 'tail', v, ...copyPeriodEdge(edge) };
   return { t: 'reading', v };
 }

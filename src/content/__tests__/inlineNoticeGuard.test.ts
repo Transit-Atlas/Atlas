@@ -33,7 +33,6 @@ const BASELINE: Record<string, number> = {
   'pages/AboutPage.tsx': 1,
   'pages/AgencyPage.tsx': 1,
   'pages/ChangelogPage.tsx': 1,
-  'apps/ResearchPage.tsx': 1,
   // Live's route-page sections: method lines and chart captions, in Live's lane (shared/noticeCopy.ts header).
   'apps/live/components/sections/LateByHourSection.tsx': 2,
   'apps/live/components/sections/MethodSection.tsx': 1,

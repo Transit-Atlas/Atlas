@@ -140,6 +140,12 @@ describe('unnumbered routes named by their two ends in opposite order (CIV-5284,
     expect(out.synthesizedDirectionRouteIds).toEqual(new Set());
   });
 
+  it('keeps the same id, name and direction 0 when a new file lists the pair the other way round (CIV-7806)', () => {
+    const routes = [ferry('37', 'Bainbridge Island - Seattle'), ferry('73', 'Seattle - Bainbridge Island')];
+    const run = (order: typeof routes) => mergeDirectionSplitRoutes(ferryFeed(order, [sail('37', 23, 'bain', 'sea'), sail('73', 23, 'sea', 'bain')], ['37', '73']));
+    expect(run([...routes].reverse())).toEqual(run(routes));
+  });
+
   it('keeps numbered reversed-name pairs apart: two route numbers are two routes (NYCT B43/B48)', () => {
     const gtfs = ferryFeed([ferry('37', 'Bainbridge Island - Seattle', 'B43'), ferry('73', 'Seattle - Bainbridge Island', 'B48')],
       [sail('37', 5, 'bain', 'sea'), sail('73', 5, 'sea', 'bain')]);

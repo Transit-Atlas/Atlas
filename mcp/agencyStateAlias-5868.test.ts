@@ -4,6 +4,7 @@
  * Ferries"} refused it, its closest list headed by BC Ferries, Pierce County Ferries and C-TRAN). Exact names still
  * win, a bogus name still refuses with the closest names, and short forms like TTC are untouched.
  */
+import '../src/test/savedReads';
 import { describe, expect, it } from 'vitest';
 import * as data from './atlasData';
 import { needAgency, needPublicAgency } from './toolHelpers';

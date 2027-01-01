@@ -1,4 +1,4 @@
-import type { MapboxOverlay } from '@deck.gl/mapbox';
+import type { MapLibreOverlay } from '@deck.gl/maplibre';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 
 /** Click hit area around a Live vehicle dot, in screen pixels, whatever the zoom. */
@@ -31,7 +31,7 @@ export function uniqueVehicles(objects: readonly unknown[]): LiveVehicle[] {
  * Every Live vehicle dot under a map click. Shared by the Live click handler and the main map's
  * click handler, so a click on a dot opens the vehicle and never the main map's route picker.
  */
-export function pickLiveVehicles(overlay: MapboxOverlay | null | undefined, point: { x: number; y: number }): LiveVehicle[] {
+export function pickLiveVehicles(overlay: MapLibreOverlay | null | undefined, point: { x: number; y: number }): LiveVehicle[] {
   if (!overlay) return [];
   try {
     const infos = overlay.pickMultipleObjects({ x: point.x, y: point.y, radius: LIVE_VEHICLE_PICK_RADIUS_PX, layerIds: LIVE_VEHICLE_LAYER_IDS });

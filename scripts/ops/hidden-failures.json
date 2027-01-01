@@ -21,14 +21,15 @@
     "Roll up last week": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." }
   },
   "cloudflare-site-test.yml": {
-    "Deploy to the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
-    "Check the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
-    "Check every address against vercel.json": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." }
+    "job deploy": { "hides": 1, "why": "Only for the test and beta copies in the daily deploy (report_only), which must not hold a data release. The deploy's cloudflare-report job files an issue naming the copy; the live copy and a hand run fail." },
+    "Take the History list from the daily deploy": { "hides": 1, "why": "Without it the build uses the saved list of agencies with History. The daily health check raises that list when it is out of date and the deploy couldn't fetch the published one." }
   },
   "daily-feed-check.yml": {
     "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
     "List held agencies ending soon or held over 14 days": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
-    "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
+    "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
+    "Compare listed direction names with the buses' signs": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
+    "Compare the files agencies' pages link with ours": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
   },
   "data-landed-check.yml": {
     "Read the live data pointer through the R2 API": { "hides": 1, "why": "The check that follows says when it could not read the pointer." }
@@ -73,11 +74,13 @@
   },
   "live-report-refresh.yml": {
     "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
-    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." },
     "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." },
     "Encrypt the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. Nothing is handed on, so the trip-record job fails and shows it." },
     "Download the trip record files (none when a route was not analysed)": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." },
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue, and the last step fails the job." }
+  },
+  "live-day-files.yml": {
+    "Make the day files": { "hides": 1, "why": "\"Say when the day files were not made\" opens an issue after a daily run, and the last step fails the run." }
   },
   "live-trip-record.yml": {
     "Record the trips": { "hides": 1, "why": "\"Say when the trips were not recorded\" opens an issue after a daily run, and the last step fails the run." }
@@ -86,7 +89,11 @@
     "Check the key": { "hides": 1, "why": "A condition, not a failure: there is nothing to mask when the link is not set." },
     "Record API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
   },
+  "merge-check-tag.yml": {
+    "Make the merges ready": { "hides": 1, "why": "Only a shortcut for a run where every check passed (CIV-7655). Without it, the merge script waits for the run's last job, which makes the same merges." }
+  },
   "publish-built-release.yml": {
+    "Copy a rebuild's agency files to top-level": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails, and says how to do the copy again." },
     "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
     "Move the agency page files onto main": { "hides": 1, "why": "Tidies leftover files before the switch to main; the switch itself can still fail the step." },
     "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
@@ -99,12 +106,19 @@
     "Auto-merge agency pages pull request once checks pass": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." }
   },
   "rebuild-release.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The release is already out. The next morning's daily job makes the table again and opens an issue when it fails." },
     "Download the new feed of each agency whose feedUrl changed": { "hides": 2, "why": "Dry run only: the report names each feed that could not be downloaded." },
     "Reprocess each feed switch on its new feed (dry run)": { "hides": 1, "why": "Dry run only: the step writes an error naming each switch it could not build, and the full reprocess still runs." },
     "Summarize the period figures": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Summarize the trips files": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Record the build settings": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
     "Build Atlas Studio's buses-needed and schedule-change files (dry run)": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
+    "Serve the release files earlier dry runs kept": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Say how many storage reads the kept release files left": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Pack the release files it had to read": { "hides": 3, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share them with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share every folder's list with later dry runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
+    "Share the list of them with later runs": { "hides": 1, "why": "Dry run only: it saves reads of the live release's files. Without it they are read from storage, as every dry run did before (CIV-7773)." },
     "Build the Atlas Studio MCP files (dry run)": { "hides": 1, "why": "Dry run only: the run page shows a warning." },
     "Warn while the refresh safety stop is on": { "hides": 1, "why": "Only a warning: whoever starts the rebuild decides." },
     "Move the stamps onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
@@ -112,7 +126,9 @@
     "Auto-merge reprocess metadata pull request once checks pass": { "hides": 1, "why": "The data is already out. The data-landed check reports a pull request that stays open." },
     "Build Atlas Studio's buses-needed and schedule-change files": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
     "Upload Atlas Studio's buses-needed and schedule-change files": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
-    "Build and upload the Atlas Studio MCP files": { "hides": 1, "why": "The step stays soft so the summary still runs. The publish step refuses a release with no MCP files." },
+    "Upload the PMTiles release (not public yet)": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
+    "Upload the Atlas Studio MCP files": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
+    "Upload the run's agency files": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
     "Move the agency pages files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
     "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
@@ -121,9 +137,18 @@
   "record-api-spend/action.yml": {
     "Commit the spend lines to Atlas-Internal": { "hides": 1, "why": "After three pushes that lose a race with another run it warns instead of failing the calling job; the spend file is kept until a push succeeds." }
   },
+  "studio-files-update.yml": {
+    "Find the cities behind the map": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
+    "Rebuild Studio's files": { "hides": 1, "why": "It only passes the other job's failure on to \"Say when Studio's files were not rebuilt\", which opens an issue." },
+    "Take the timetable records of the map update": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
+    "Build the files": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
+    "Store the files": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." }
+  },
   "refresh-feeds.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The release is already out. The next morning's daily job makes the table again and opens an issue when it fails." },
     "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
     "File publisher emails for feeds the gate held": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Report agency ids a config leaves out": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Feed watch (explain dropped routes)": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Fill missing agency city lists": { "hides": 1, "why": "It must not stop the data release. An agency it misses keeps no city list until the next refresh, and the run page shows a warning." },
     "Regenerate the agency index and catalogs": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old index." },
@@ -134,7 +159,11 @@
     "Auto-merge refresh pull request once checks pass": { "hides": 1, "why": "The data is already out. The data-landed check reports a pull request that stays open." },
     "Report agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Suggest newer links for agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
-    "Build and upload the Atlas Studio MCP files": { "hides": 1, "why": "The step stays soft so the summary still runs. The publish step refuses a release with no MCP files." },
+    "Keep the timetable records for Studio's files": { "hides": 1, "why": "The release is already out, and Studio keeps its old files. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Upload the timetable records for Studio's files": { "hides": 1, "why": "The release is already out, and Studio keeps its old files. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Start the rebuild of Studio's files": { "hides": 1, "why": "The release is already out, and Studio keeps its old files. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Upload the release (not public yet)": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
+    "Upload the Atlas Studio MCP files": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
     "Move the agency pages files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
     "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
@@ -158,17 +187,27 @@
     "Report stale builds and thin recorder days": { "hides": 1, "why": "The Live files are already out. \"Say when the stale build report failed\" opens an issue." }
   },
   "vercel-daily-deploy.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The next step opens an issue when it fails." },
     "Call the atlas-beta Deploy Hook (production, main; never fails the run)": { "hides": 1, "why": "The beta site must not stop the main deploy. The failed-deploy issue names it." },
     "Report the MCP answer gate": { "hides": 1, "why": "Only files the issue: the gate itself fails the run." },
     "Smoke check the live MCP": { "hides": 1, "why": "Tries again for two minutes, then fails the step." },
     "Publish the on-demand zones' beta release": { "hides": 1, "why": "The beta zones must not stop the main deploy. The failed-deploy issue names it." },
-    "Check the hosted MCP, atlas-live-read and the site run the same commit": { "hides": 2, "why": "Shows a warning for a part on another commit; each part's own deploy step fails the run." },
+    "job history-list": { "hides": 1, "why": "Without it the site builds use the saved list. The daily health check raises that list when it is out of date." },
+    "job what-runs": { "hides": 1, "why": "Only writes the log line for each address. Each part's own deploy step fails the run, and going red here would stop a waiting data release." },
+    "Fetch this run's list of where each address leads": { "hides": 1, "why": "Without the list, the next step says that where an address leads isn't known." },
     "Report a failed daily deploy": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." },
     "Rebuild and upload the live release's Atlas Studio MCP files": { "hides": 1, "why": "The next step opens an issue when it fails." },
     "Report a failed MCP files rebuild": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." }
   },
   "worker-check-tag.yml": {
-    "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." }
+    "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." },
+    "Keep the release files it read": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." },
+    "Share them with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." },
+    "Find the list it made": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7745)." },
+    "Share the list with later jobs": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7745)." },
+    "Pack the timetables it had to read": { "hides": 1, "why": "Only saves later jobs from reading the same timetables again. Without it they read them from storage, as every job did before (CIV-7761)." },
+    "Share the timetables with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same timetables again. Without it they read them from storage, as every job did before (CIV-7761)." },
+    "Share the second list with later jobs": { "hides": 1, "why": "Only saves later jobs from listing the release's folder again. Without it they list it themselves, as every job did before (CIV-7761)." }
   },
   "worker-routes.yml": {
     "job read": { "hides": 1, "why": "Soft only in the daily deploy (report_only). The uptime check alerts when the saved list is missing or over 26 hours old. A hand run fails." }

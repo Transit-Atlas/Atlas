@@ -4,7 +4,7 @@
  * in new code would silently lose the trim and header handling, so it is forbidden outside that one file.
  *
  * One exception: pipeline/historyRouteSplits.ts imports papaparse only to write CSV (Papa.unparse). The .mjs tools load
- * the helper through tsx (package.json runs them with tsx; coverage-grid's population.mjs uses tsImport), so none of
+ * the helper through tsx (package.json runs them with tsx), so none of
  * them parses with Papa directly.
  */
 import { describe, expect, it } from 'vitest';

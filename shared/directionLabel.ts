@@ -1,3 +1,5 @@
+import { signedDirections } from './signDirection';
+
 /** Bearing in degrees (0 = north, 90 = east) from point A to B. */
 export function bearingDegrees(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const φ1 = (lat1 * Math.PI) / 180;
@@ -78,7 +80,8 @@ export function directionGroupBearing(features: GeoJSON.Feature[], dirId: number
 }
 
 /**
- * Bound labels for direction groups. Two groups use relative mean-end position
+ * Bound labels for direction groups: the agency's listed names, then its buses' signs where its rows carry them (CIV-7708), then the
+ * line's shape. By shape, two groups use relative mean-end position
  * (dominant axis); single or 3+ groups fall back to start→end bearing.
  */
 export function labelDirectionGroups(
@@ -91,6 +94,7 @@ export function labelDirectionGroups(
     const label = overrides?.[String(dirId)]?.trim();
     if (label) labels.set(dirId, label);
   }
+  if (labels.size === 0) for (const [dirId, word] of signedDirections(features, dirIds)) labels.set(dirId, word);
   const remainingDirIds = dirIds.filter(dirId => !labels.has(dirId));
   if (remainingDirIds.length === 0) return labels;
   const ends = remainingDirIds

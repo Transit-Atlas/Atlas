@@ -59,6 +59,28 @@ export function archiveLister(
   return { list: async prefix => pinnedArchiveObjects(file, prefix), pinnedAt: file.listedAt };
 }
 
+/** Folders of the archive a process lists one by one before it takes the whole listing instead: that is about 5 requests of 1,000 files each. */
+export const ARCHIVE_FOLDERS_LISTED_ALONE = 5;
+
+/**
+ * CIV-7818: a lister for a job that only reads. A count over every agency listed the archive once for each, and a listing is billed like a write:
+ * after ARCHIVE_FOLDERS_LISTED_ALONE folders the whole archive is listed once and answers the rest. Asked for the same folder again, it doesn't ask
+ * storage again. A listing that fails is not kept.
+ */
+export function listArchiveOnce(live: (prefix: string) => Promise<R2ObjectInfo[]>): (prefix: string) => Promise<R2ObjectInfo[]> {
+  const listed = new Map<string, Promise<R2ObjectInfo[]>>();
+  const ask = (prefix: string) => {
+    let p = listed.get(prefix);
+    if (!p) { listed.set(prefix, p = live(prefix)); p.catch(() => listed.delete(prefix)); }
+    return p;
+  };
+  return async prefix => {
+    if (!prefix.startsWith(ARCHIVE_LISTING_PREFIX)) return live(prefix);
+    if (!listed.has(prefix) && (listed.has(ARCHIVE_LISTING_PREFIX) || listed.size >= ARCHIVE_FOLDERS_LISTED_ALONE)) return (await ask(ARCHIVE_LISTING_PREFIX)).filter(o => o.key.startsWith(prefix));
+    return [...await ask(prefix)];
+  };
+}
+
 /** CIV-6370: the listing ATLAS_ARCHIVE_LISTING names, read once per process; null when none is named. A named file that
  * can't be read stops the run, as archiveLister does. */
 let pinnedCache: { path: string; file: ArchiveListingFile } | null = null;

@@ -5,7 +5,7 @@
 #   CHECK_ONLY=1 CHECK_GROUPS=types scripts/ops/merge-check-cloud.sh <tag-message-file> <result-file>
 #
 # CIV-4856 speed-up: the workflow first runs each check group (merge-batch-lib.sh: types, static, tests, build) as its
-# own parallel job with CHECK_ONLY=1: the whole batch, no bisect; the result file gets "ok" or "fail <check>". Only when a
+# own parallel job with CHECK_ONLY=1: the whole batch, no bisect; the result file gets "ok" and "tree <sha>", or "fail <check>". Only when a
 # group fails does a second job bisect: each branch alone on the failing groups, then the rest together on all of them
 # (CIV-7390). CHECK_GROUPS=none checks nothing
 # (all passed: it only merges, for the tree line). node_modules restored from the workflow's cache for this lockfile
@@ -16,10 +16,14 @@
 #   merge=<sha> <branch> <CIV-ID>
 # It merges the tips onto the base and runs the MANAGER.md §5 checks plus the .vercelignore build, bisecting on a
 # failure, all through merge-batch-lib.sh, the same code merge-ready.sh runs on the Mac. The result file gets one line
-# per branch ("pass <index>" or "fail <index> <check>", with "log <index> <line>" lines saying why), then "tree <sha>" for the files that passed, or one
-# "stop <reason>" line when the batch could not be merged. With message= and ident= lines in the tag (CIV-5842) it
+# per branch ("pass <index>" or "fail <index> <check>", with "log <index> <line>" lines saying why), then "tree <sha>"
+# for the files that passed, and an "internal <test>: <what>" line for each fault in Atlas-Internal that no branch
+# caused (CIV-7623); or only one "stop <reason>" line when the batch could not be merged. With message= and ident= lines in the tag (CIV-5842) it
 # also makes main's merges: "final <sha>" and merged.bundle beside the result. merge-ready.sh reads it and moves main.
 set -uo pipefail
+# CIV-7622: these are this check's own settings, kept here and hidden from the checks it runs. Some of the tests run the
+# merge scripts on a made-up batch, and a leaked MERGE_ONLY=1 made them look for a second branch that batch doesn't have.
+export -n CHECK_ONLY CHECK_GROUPS MERGE_ONLY MERGE_CHECK_INSTALLED CHECK_INTERNAL_FAULTS
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 msg_file="${1:?tag message file}" result="${2:?result file}"
@@ -38,6 +42,8 @@ done < <(sed -n 's/^merge=\([0-9a-f]\{40\} .*\)$/\1/p' "$msg_file")
 # MERGE_CHECK_HEAVY / MERGE_CHECK_RUNNER / MERGE_CHECK_INSTALL stand in for the real commands in tests.
 heavy="${MERGE_CHECK_HEAVY:-env}" checks="${MERGE_CHECK_RUNNER:-npx}" VERCEL_BUILD=1
 detached=0
+# CIV-7623: a fault already in Atlas-Internal doesn't turn a branch back (merge-batch-lib.sh internal_fault).
+CHECK_INTERNAL_FAULTS=1
 msg_of() { printf 'Merge %s (%s)' "${NAMES[$1]}" "${C[$1]}"; }
 back_to_main() { git switch --quiet --detach "$before" && detached=0; }
 # The checking merges run without hooks; final_merges (CIV-5842) turns them on for the merges main gets.
@@ -61,9 +67,12 @@ git switch --quiet --detach "$before" || { echo "stop the base $before is not in
 if [ "${CHECK_ONLY:-0}" = 1 ]; then
   # One group on the whole batch, no bisect.
   # shellcheck disable=SC2086
-  build ${MERGE_ONLY:-${!B[@]}} || { echo "stop merging failed: see the run log" > "$result"; exit 1; }
+  build ${MERGE_ONLY:-${!B[@]}} || { echo "stop merging failed${STOP_WHY:+: $STOP_WHY}: see the run log" > "$result"; exit 1; }
   after_build || { echo "stop setup failed (install or agency data): see the run log" > "$result"; echo "::error::Setup failed: install or agency data" >&2; exit 1; }
-  if check_head; then echo "ok" > "$result"; else { echo "fail $FAILED"; log_lines - "$FAILED_LOG"; } > "$result"; fi
+  # CIV-7655: the files this group checked, so four passes count as one only when they are of the same files.
+  checked_tree="$(git rev-parse 'HEAD^{tree}')"
+  if check_head; then printf 'ok\ntree %s\n' "$checked_tree" > "$result"; else { echo "fail $FAILED"; log_lines - "$FAILED_LOG"; } > "$result"; fi
+  internal_lines >> "$result"
   echo "${CHECK_GROUPS:-all}: $(head -1 "$result")" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
   exit 0
 fi
@@ -78,6 +87,7 @@ fi
 : > "$result"
 for i in ${todo[@]+"${todo[@]}"}; do echo "pass $i" >> "$result"; done
 for i in ${bad[@]+"${bad[@]}"}; do { echo "fail $i ${WHY[$i]:-a check}"; log_lines "$i" "${WHY_LOG[$i]:-}"; } >> "$result"; done
+internal_lines >> "$result"
 [ ${#todo[@]} -gt 0 ] && echo "tree $(git rev-parse 'HEAD^{tree}')" >> "$result"
 
 # CIV-5842: main's merges, made here so the Mac runs no merge, hook or rebuild. When the tag sends each merge's message

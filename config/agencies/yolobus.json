@@ -33,7 +33,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270630-f35116593c5a55cf",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -56,7 +56,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -71,5 +72,23 @@
   "lastTimetableKey": "0d196ca034e6640c",
   "timetableChangedAt": "20261208",
   "lastProcessConfigKey": "ae3bd92ac5b930fd",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "excludeRouteShortNames": [
+    "138"
+  ],
+  "shownUnder": {
+    "138": "sacrt"
+  },
+  "exceptionNotes": {
+    "excludeRouteShortNames": {
+      "reason": "Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of them.",
+      "issue": "CIV-7517",
+      "date": "2026-12-26"
+    },
+    "shownUnder": {
+      "reason": "Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of them. If Sacramento's file ends or loses a trip, the 138 comes back here by itself.",
+      "issue": "CIV-7517",
+      "date": "2026-12-26"
+    }
+  }
 }

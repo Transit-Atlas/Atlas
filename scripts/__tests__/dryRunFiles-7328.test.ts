@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { clearUnread, fetchGroups, fetchThenClear, filesOf, keepRun, markUsed, notFound, saveFiles, sharedRuns, zipListing, type ReadRange } from '../ops/dryRunFiles';
+import { clearUnread, fetchGroups, fetchThenClear, filesOf, keepRun, markUsed, newestOfEach, notFound, saveFiles, sharedRuns, zipListing, type ReadRange } from '../ops/dryRunFiles';
 
 const NAMES = ['ttc.json', 'ttc-north.json', 'cta.json', 'stops-meta/ttc-stops-meta.json', 'build/ttc-day-sunday.json', 'build/ttc-north-day-sunday.json'];
-async function zipped(streamFiles: boolean) {
+async function zipped(streamFiles: boolean, letter = 'x') {
   const zip = new JSZip();
-  for (const n of NAMES) zip.file(n, JSON.stringify({ name: n, pad: 'x'.repeat(5000) }), { createFolders: false }); // as GitHub's zips: no folder entries
+  for (const n of NAMES) zip.file(n, JSON.stringify({ name: n, pad: letter.repeat(5000) }), { createFolders: false }); // as GitHub's zips: no folder entries
   const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', streamFiles });
   const asked: Array<[number, number]> = [];
   const read: ReadRange = async (a, b) => { asked.push([a, b]); return bytes.subarray(a, b); };
@@ -43,6 +43,22 @@ describe('one shared copy of a test rebuild (CIV-7328)', () => {
       expect(await saveFiles(root, '1', 'agencies-base', files, read)).toBe(0);
       expect(asked.length).toBe(before);
     }
+  });
+
+  it("brings a second try's files in place of the first's, though their names and sizes are the same (CIV-7801)", async () => {
+    const root = folder();
+    markUsed(root, '1');
+    const save = async (letter: string, slugs: string[]) => {
+      const { read, bytes } = await zipped(true, letter);
+      return saveFiles(root, '1', 'agencies-base', filesOf(await zipListing(read, bytes.length), slugs), read);
+    };
+    expect(await save('x', ['cta', 'ttc'])).toBe(4);
+    expect(await save('y', ['cta'])).toBe(1);
+    const padOf = (name: string) => JSON.parse(readFileSync(join(root, '1/agencies-base', name), 'utf8')).pad[0];
+    expect([padOf('cta.json'), padOf('ttc.json')]).toEqual(['y', 'x']);
+    expect(await save('y', ['cta'])).toBe(0);
+    const [first, second, other] = [{ id: 5, name: 'a-base' }, { id: 9, name: 'a-base' }, { id: 6, name: 'a-change' }];
+    expect(newestOfEach([first, second, other])).toEqual([second, other]);
   });
 
   it('fetches neighbouring files together, and stops on a damaged or unsafe one', async () => {
@@ -105,6 +121,9 @@ describe('one shared copy of a test rebuild (CIV-7328)', () => {
     const root = folder();
     const [asked, other] = [await sharedRun(root, '1', 3), await sharedRun(root, '2', 1)];
     for (const f of [asked, join(root, '1/.used')]) utimesSync(f, new Date(0), new Date(0)); // unread for years, by today's clock
+    // The script below goes by today's clock, so the other run's last use does too (CIV-7917).
+    const yesterday = new Date(Date.now() - 86_400_000);
+    for (const f of [other, join(root, '2/.used')]) utimesSync(f, yesterday, yesterday);
     const bin = folder();
     writeFileSync(join(bin, 'gh'), "#!/bin/sh\nprintf '9\\trebuild-all-agency-json-1-base\\t100\\ttrue\\n'\n", { mode: 0o755 });
     const r = spawnSync(resolve('node_modules/.bin/tsx'), ['scripts/ops/dry-run-files.ts', '1', '--only=cta'], {

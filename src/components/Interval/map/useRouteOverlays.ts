@@ -1,3 +1,5 @@
+import type { Agency } from '../../../App';
+import { useSearchedPieces } from './searchedLines';
 import { useMemo, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats';
@@ -20,7 +22,7 @@ export function useRouteOverlays(
   {
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
-    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
+    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug, q, agencies,
   }: ServiceViewChoices & {
     layers?: Layers;
     filteredLayers?: Layers;
@@ -35,6 +37,9 @@ export function useRouteOverlays(
     onDemandServiceAreaData: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
     onDemandStopData: GeoJSON.FeatureCollection<GeoJSON.Point>;
     selectedAgencySlug?: string | null;
+    /** The text typed in the search. */
+    q: string;
+    agencies: Agency[];
   },
 ) {
   // Frequency filter partial-match segments (#317): when a route only qualifies for the active
@@ -72,8 +77,8 @@ export function useRouteOverlays(
   );
 
   // Push the qualifying-segment overlay geometry to its GeoJSON source whenever it changes.
-  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'frequency-qualifying-segments', frequencySegmentOverlay.segments);
-  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'route-segments', routeSegmentFeatures);
+  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'frequency-qualifying-segments', useSearchedPieces(frequencySegmentOverlay.segments, q, agencies, layers ?? filteredLayers));
+  useGeoJsonFeaturesSource(mapRef, mapLoaded, 'route-segments', useSearchedPieces(routeSegmentFeatures, q, agencies, layers ?? filteredLayers));
   useOnDemandSources(mapRef, mapLoaded, { onDemandServiceAreaData, onDemandStopData, selectedAgencySlug });
   // A combined-row hover is a clipped local overlay, not a full-route branch match.
   useGeoJsonFeaturesSource(mapRef, mapLoaded, 'shared-hover-segments', sharedHoverSegments);

@@ -8,6 +8,11 @@ export type DayType = 'Weekday' | 'Saturday' | 'Sunday';
 
 export const DAY_TYPES = ['Weekday', 'Saturday', 'Sunday'] as const satisfies readonly DayType[];
 
+/** The day whose night holds a day's own early buses (CIV-7522): Saturday's 4 AM bus is in Friday's night. */
+export const NIGHT_BEFORE: Record<DayType, DayType> = { Weekday: 'Weekday', Saturday: 'Weekday', Sunday: 'Saturday' };
+/** The day after it, whose own early buses run in its night: Sunday's 4 AM bus is in Saturday's night. */
+export const NIGHT_AFTER: Record<DayType, DayType> = { Weekday: 'Weekday', Saturday: 'Sunday', Sunday: 'Weekday' };
+
 /** The day type of a day of the week numbered as Date.getDay() numbers it (0 Sunday to 6 Saturday). */
 export function dayTypeOfDow(dow: number): DayType {
   if (dow === 0) return 'Sunday';
@@ -16,6 +21,12 @@ export function dayTypeOfDow(dow: number): DayType {
 }
 /** The day type of a service date (YYYY-MM-DD), read at noon UTC so no time zone moves it to another day. */
 export const dayTypeOfDate = (ymd: string): DayType => dayTypeOfDow(new Date(`${ymd}T12:00:00Z`).getUTCDay());
+
+/** The Monday of the calendar week a date is in (Monday to Sunday), both YYYY-MM-DD (YYYYMMDD: mondayOf, pipeline/ordinaryService.ts). */
+export const weekMonday = (ymd: string): string => {
+  const noon = Date.parse(`${ymd}T12:00:00Z`);
+  return new Date(noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+};
 
 export const ALL_DAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const WEEKDAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];

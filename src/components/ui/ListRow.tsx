@@ -10,6 +10,9 @@ const VARIANTS = {
   agency: AGENCY_LIST_ROW,
 } as const;
 
+/** A row fills its panel, which cuts off anything outside it: the keyboard's focus ring is drawn inside the row (index.css draws it). */
+const RING_INSIDE = 'focus-visible:-outline-offset-2!';
+
 interface ListRowProps extends HTMLAttributes<HTMLElement> {
   /** Only meaningful when rendered as a button. */
   disabled?: boolean;
@@ -27,7 +30,7 @@ export default function ListRow({ variant = 'divided', selected = false, as = 'b
     <Tag
       {...(as === 'button' ? { type: 'button' } : {})}
       aria-current={selected ? 'true' : undefined}
-      className={`${VARIANTS[variant]} ${selected ? SELECTION_ACTIVE : ''} ${className}`.trim()}
+      className={`${VARIANTS[variant]} ${RING_INSIDE} ${selected ? SELECTION_ACTIVE : ''} ${className}`.trim()}
       {...rest}
     />
   );

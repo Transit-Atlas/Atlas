@@ -12,8 +12,8 @@ import { directionPieceTreatments } from './branchReadings';
 import type { PeriodKey } from './config';
 import { firstMainStretch } from './routeReadingFields';
 import { directionStretch } from './measuringStop';
-import { departuresInPeriodClockHours } from './routeRuns';
-import { rowHasNoOwnTrips } from './ownDepartures';
+import { ownTripsInPeriod } from './routeRuns';
+import { ownDeparturesInPeriod, rowHasNoOwnTrips } from './ownDepartures';
 
 export interface RouteCardDirectionGroup {
   dirId: number;
@@ -27,6 +27,8 @@ export interface RouteCardDirectionGroup {
   idleStretchFeatures?: ShapeProperties[];
   /** #1185: the one row of a main stretch several patterns to one destination share, and the pooled value it reads. */
   pooledMain?: { feature: ShapeProperties; headway: number };
+  /** CIV-7057: a direction on a card read from start and end times, whose one row can leave out buses that share its stretch: its hour bars count them too. */
+  wholeStretchBars?: true;
   /** CIV-6844: read for the route lists or the hide setting, which pick a row's destination without the card's own-number rule. */
   forList?: true;
 }
@@ -76,7 +78,7 @@ export function buildDirectionGroups(
     // pipeline marks that pattern as limited service; do not promote it to
     // a normal route-card row just because the gap is numerically defined.
     if (d.tier === 'span') {
-      g.span.push(d);
+      if (!spanRowIdle(d, period)) g.span.push(d);
     } else if (
       metricValueForPeriod(buildRouteServiceSummary(d).branch, period) != null
       || hasDirectionPeriodService(d, period)
@@ -203,6 +205,19 @@ function missingDirectionRow(directionFeatures: ShapeProperties[], period: TimeP
 }
 
 /**
+ * CIV-6822 (Atlas-Internal#2046): a one-off row that runs only some weekdays (partialWeekdayServiceByPeriod) and by the data has
+ * no trips in the period: none starts then, none leaves a stop then (one from the period before, or on a path no row shows), and none is counted by hour or
+ * at a stop. It is no "Irregular" row there (Vernon 41 ran 8 AM-3 PM and read "Irregular" at night). A row without the flag stays: its
+ * trips by hour can miss some of its trips.
+ */
+export function spanRowIdle(d: ShapeProperties, period: TimePeriod): boolean {
+  if (period === 'all' || d.partialWeekdayServiceByPeriod?.[period] !== false) return false;
+  if (d.partialWeekdayLeavesInPeriods?.includes(period)) return false;
+  if (Object.values(d.stopOwnDepartures ?? {}).some(stop => (stop[period] ?? 0) > 0)) return false;
+  return ownDeparturesInPeriod((d.departuresByHour ?? {}) as Record<string, number>, period) === 0;
+}
+
+/**
  * CIV-3964 (agency setting originOwnTripRows only): an origin row the pipeline marked (originRowStays) keeps its row in every
  * period of a day it runs, so a period its own trips do not run reads "No trips" on that row (noTripsInPeriodGroups) instead of
  * the row dropping out and its sibling losing its "from" label (SFMTA 38 inbound from V.A. Hospital, Late and Overnight).
@@ -246,18 +261,17 @@ function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod
  */
 export function runningRowsOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties[] {
   if (period === 'all') return [];
-  const trips = (d: ShapeProperties) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
-  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && trips(d) > 0 && !rowHasNoOwnTrips(d, period));
+  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && ownTripsInPeriod(d, period) > 0 && !rowHasNoOwnTrips(d, period));
   const listed = group.realTier.filter(d => own.includes(d));
   if (listed.length > 0) return listed;
   const stretches = stretchRowFeatures(own, period, group.forList);
   if (stretches.length > 0) return stretches;
-  if (own.length > 0) return [own.reduce((a, b) => (trips(b) > trips(a) ? b : a))];
+  if (own.length > 0) return [own.reduce((a, b) => (ownTripsInPeriod(b, period) > ownTripsInPeriod(a, period) ? b : a))];
   // Every trip runs under another sign (OC Transpo 24 Saturday late: 2 trips to Blair, none to St-Laurent): the direction's main row, or its
   // busiest branch where it has none (SEPTA 63 Sunday overnight), stands for them, and the card leaves its destination out. A short trip's
   // row doesn't (Yakima 2 "to City Hall" counts the whole route's trips).
-  const other = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && trips(d) > 0 && d.stretchRole !== 'variant');
-  return other.sort((a, b) => Number(b.stretchRole === 'main') - Number(a.stretchRole === 'main') || trips(b) - trips(a)).slice(0, 1);
+  const other = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && ownTripsInPeriod(d, period) > 0 && d.stretchRole !== 'variant');
+  return other.sort((a, b) => Number(b.stretchRole === 'main') - Number(a.stretchRole === 'main') || ownTripsInPeriod(b, period) - ownTripsInPeriod(a, period)).slice(0, 1);
 }
 
 /**

@@ -14,6 +14,7 @@
  */
 import { pointsExtent } from '../shared/agencyBbox.js';
 import { nearestPointKm, type LatLon } from '../shared/agencyPlace.js';
+import { stopPlace } from '../shared/stopPlace.js';
 import { agencyShowsPublicly, type ShowsSetting } from '../shared/agencyShows.js';
 
 /**
@@ -65,9 +66,8 @@ export function stopsJsonPoints(stopsJson: string | null): LatLon[] {
   const parsed = JSON.parse(stopsJson) as Record<string, { lat?: unknown; lon?: unknown } | null>;
   const points: LatLon[] = [];
   for (const stop of Object.values(parsed)) {
-    const lat = Number(stop?.lat);
-    const lon = Number(stop?.lon);
-    if (Number.isFinite(lat) && Number.isFinite(lon)) points.push([lat, lon]);
+    const at = stopPlace(stop);
+    if (at) points.push([at.lat, at.lon]);
   }
   return points;
 }

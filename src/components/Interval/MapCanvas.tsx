@@ -4,7 +4,7 @@ import { useMapHold } from '../ModeTransition';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useFocusAgencyInView } from './map/useFocusAgencyInView';
 import { cardFramePadding, cardInFramingPlace } from './map/routeFraming';
-import type { MapboxOverlay } from '@deck.gl/mapbox';
+import type { MapLibreOverlay } from '@deck.gl/maplibre';
 import { getRegionalView } from '../../utils/regionView';
 import { useViewport } from '../../context/ViewportContext';
 import { useSideHistoryOverlay } from '../../context/HistoryMapOverlay';
@@ -37,6 +37,8 @@ import { useMapContext, useMapContextPanel } from './map/useMapContext';
 import { useBasemapLoading, useBasemapTheme, useRouteTileLoading } from './map/useMapLoadingEvents';
 import { useRouteTileStatus } from './map/useRouteTileStatus';
 import { useMapClickEvents, useMapClickHandler } from './map/useMapClick';
+import type { ViewportBounds } from '../../hooks/useIntervalStats';
+import { mapSearchText } from './map/searchedLines';
 import { useRouteOverlays } from './map/useRouteOverlays';
 import { useMapInit } from './map/useMapInit';
 import { useMapContextMenu } from './map/useMapContextMenu';
@@ -168,6 +170,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   };
 
   const { setBoundsAndZoom } = useViewport();
+  // This map's own view: the shared one is of whichever map in Compare moved last.
+  const [viewBounds, setViewBounds] = useState<ViewportBounds | null>(null);
+  const lineText = useMemo(() => mapSearchText(q, agencies, layers, selectedAgencies, viewBounds), [q, agencies, layers, selectedAgencies, viewBounds]);
   const onDemandStatus = useOnDemandStatus();
   const historyOverlay = useSideHistoryOverlay(secondary);
   const { overlay: liveOverlay } = useLiveVehiclesMapOverlay();
@@ -196,7 +201,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   });
 
   // Deck.gl overlay for GPU-rendered vehicle markers
-  const deckOverlayRef = useRef<MapboxOverlay | null>(null);
+  const deckOverlayRef = useRef<MapLibreOverlay | null>(null);
 
   // Refs keep event-handler closures (registered once on map load) from going stale.
   const setSelectedRouteRef = useRef(setSelectedRoute);
@@ -208,7 +213,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const selectedAgencySlugRef = useRef(selectedAgencySlug);
   const onOnDemandStopClickRef = useRef(onOnDemandStopClick);
   const onOnDemandZoneClickRef = useRef(onOnDemandZoneClick);
-  const onBoundsChangeRef = useRef(onBoundsChange);
+  const onBoundsChangeRef = useRef<MapCanvasProps['onBoundsChange']>((b, z) => { setViewBounds(b); onBoundsChange(b, z); });
   const onUserMoveRef = useRef(onUserMove);
   onUserMoveRef.current = onUserMove;
   const onMapReadyRef = useRef(onMapReady);
@@ -225,7 +230,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
   useBasemapLoading(mapRef, mapLoaded, lightMode, onBasemapLoadingChangeRef);
   const { pmtilesRoutesAvailable, localRouteData } = useRouteTileStatus(mapRef, mapLoaded, {
-    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, onTileLoadingChangeRef,
+    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, q: lineText, onTileLoadingChangeRef,
   });
   const mapContextPanelRef = useMapContextPanel({
     mapContextAgencies, mapContextMeasured, onMapContextAgencyCountChange, onMapContextRouteCountChange,
@@ -265,7 +270,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     onOnDemandStopClickRef.current = onOnDemandStopClick;
     onOnDemandZoneClickRef.current = onOnDemandZoneClick;
     selectedAgencySlugRef.current = selectedAgencySlug;
-    onBoundsChangeRef.current = onBoundsChange;
+    onBoundsChangeRef.current = (b, z) => { setViewBounds(b); onBoundsChange(b, z); };
     onTileLoadingChangeRef.current = onTileLoadingChange;
     onBasemapLoadingChangeRef.current = onBasemapLoadingChange;
     onClearSelectionRef.current = onClearSelection;
@@ -276,7 +281,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const frequencySegmentOverlay = useRouteOverlays(mapRef, mapLoaded, {
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
-    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
+    frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug, q: lineText, agencies,
   });
 
   useMapInit(mapRef, mapContainerRef, mapLoaded, {
@@ -329,7 +334,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   // CIV-4919: Studio's remembered agency dims the rest only while that agency is in view.
   const focusAgencySlugsInView = useFocusAgencyInView(mapRef, mapLoaded, focusAgencySlugs, agencies);
   useRouteStyling(mapRef, mapLoaded, {
-    agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
+    agencies, layers, q: lineText, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
     selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
     colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,

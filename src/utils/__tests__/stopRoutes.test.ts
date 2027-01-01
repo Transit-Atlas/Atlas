@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { noNumberRowLabel } from '../../../shared/noticeCopy';
-import { buildStopRoutes, headlineStandIn, stopCardAgencies, stopRouteBestHeadway, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
+import { stopCardAgencies } from '../../../shared/stopCardAgencies';
+import { buildStopRoutes, headlineStandIn, stopRouteBestHeadway, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 import ttc102json from './fixtures/ttc-102-weekday-dir1.json';
 import bartYellowJson from './fixtures/bart-yellow-weekday.json';
@@ -85,6 +86,22 @@ describe('stopRouteLineHeadway', () => {
     const billings = branch(20, 20, { headsign: 'Billings Bridge', periodText: 'every 20 min from 4:46 PM' });
     const greenboro = branch(14, 15, { headsign: 'Greenboro', periodText: 'every 38 min, then every 17 min from 4:46 PM', poolsWithWords: true });
     expect(stopRouteLineHeadway([billings, greenboro], 'midday')).toBe(14);
+  });
+  it('gives no number the direction\'s longest wait breaks, once its slowdown is left off (CIV-7588: NJ Transit 1 at 2178, a 34-minute wait)', () => {
+    const rows = (sharedOffPace: number) => [branch(21, 48, { sharedOffPace }), branch(21, 60, { headsign: 'Exchange Place', sharedOffPace })];
+    expect(stopRouteLineHeadway(rows(34), 'midday')).toBeNull();
+    expect(stopRouteLineHeadway(rows(25), 'midday')).toBe(21);
+    // A row's own slowdown left out: the direction's longest wait counts, never the row's (Metro Transit 68 at 18095).
+    const own = (all: number) => [branch(21, 48, { paceLeftOut: [90, all] }), branch(21, 60, { headsign: 'Exchange Place' })];
+    expect(stopRouteLineHeadway(own(34), 'midday')).toBeNull();
+    expect(stopRouteLineHeadway(own(25), 'midday')).toBe(21);
+  });
+  it('keeps its number where every destination lost its own to longer waits, and the direction\'s buses run it (CIV-7588: LA Metro 81 at 4983)', () => {
+    const lost = (all: number, numberLeftOut = 33) => branch(17, 0, { rowHeadway: null, ownTripsAtStop: true, paceLeftOut: [46, all], numberLeftOut });
+    expect(stopRouteLineHeadway([lost(20), lost(20)], 'midday')).toBe(17);
+    expect(stopRouteLineHeadway([lost(34), lost(34)], 'midday')).toBeNull();
+    // Never where a destination's own number was as good: the line showed nothing then either.
+    expect(stopRouteLineHeadway([lost(20), lost(20, 17)], 'midday')).toBeNull();
   });
 });
 
@@ -425,5 +442,107 @@ describe('buildStopRoutes: the same station card from every platform (CIV-3734)'
     const southbound = card(['Y10-1', 'Y10-2'])[0].branches.filter(b => b.directionId === 0);
     expect(southbound.length).toBeGreaterThan(1);
     expect(stopRouteLineHeadway(southbound, 'evening')).toBe(15);
+  });
+});
+
+describe('a station whose trains change platform during the day (CIV-7668)', () => {
+  // WMATA Blue to Foggy Bottom at Rosslyn on a Saturday: track 2 by day, track 1 in the evening. The features carry the published values.
+  const blue = {
+    type: 'Feature', geometry: null, properties: {
+      routeId: 'BLUE', routeShortName: 'B', routeLongName: 'BLUE', routeType: 1, agencySlug: 'wmata', day: 'Saturday', directionId: 0, headsign: 'Foggy Bottom-GWU',
+      stopOrder: ['PF_C05_1', 'PF_C05_2', 'STN_C04'], headway: 20, headwayByPeriod: { midday: 20, evening: 20 }, departuresByHour: { 10: 3, 11: 3, 12: 3, 20: 3, 21: 3 },
+      stopHeadways: { PF_C05_1: 20, PF_C05_2: 20 },
+      stopPeriodHeadways: { PF_C05_1: { evening: 20 }, PF_C05_2: { midday: 20 } },
+      stopPeriodCoverageHeadways: { PF_C05_1: { midday: null, evening: 20 }, PF_C05_2: { midday: 20, evening: null } },
+      stopOwnDepartures: { PF_C05_1: { evening: 12 }, PF_C05_2: { midday: 18 } },
+      stopOwnPeriodHeadways: { PF_C05_1: { evening: 20 }, PF_C05_2: { midday: 20 } },
+    },
+  };
+  const figures = (ids: string[], period: 'midday' | 'evening', feature: unknown = blue) => buildStopRoutes({
+    siblingIdsByAgency: { wmata: new Set(ids) }, routesByAgency: { wmata: new Set(['BLUE']) },
+    layers: { wmata: { type: 'FeatureCollection', features: [feature] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period,
+  }).flatMap(r => r.branches.map(b => [b.headsign, stopRowHeadway(b, period)]));
+
+  it('reads the platform the trains use in the period, never the idle one', () => {
+    expect(figures(['PF_C05_1', 'PF_C05_2'], 'midday')).toEqual([['Foggy Bottom-GWU', 20]]);
+    expect(figures(['PF_C05_1', 'PF_C05_2'], 'evening')).toEqual([['Foggy Bottom-GWU', 20]]);
+  });
+
+  it("with equal waits, reads the platform more of the row's trains leave from (Valley Metro B at Baseline/Central Ave: 10 and 2)", () => {
+    const both = structuredClone(blue) as unknown as { properties: Record<string, unknown> };
+    both.properties.stopPeriodHeadways = { PF_C05_1: { evening: 20 }, PF_C05_2: { evening: 20 } };
+    both.properties.stopPeriodCoverageHeadways = both.properties.stopPeriodHeadways;
+    both.properties.stopOwnDepartures = { PF_C05_1: { evening: 2 }, PF_C05_2: { evening: 10 } };
+    both.properties.stopOwnPeriodHeadways = { PF_C05_2: { evening: 20 } };
+    expect(figures(['PF_C05_1', 'PF_C05_2'], 'evening', both)).toEqual([['Foggy Bottom-GWU', 20]]);
+  });
+
+  it('keeps the emptier platform with equal waits where the busier one has a wait of over an hour (Walla Walla 300, weekday evening)', () => {
+    const both = structuredClone(blue) as unknown as { properties: Record<string, any> };
+    both.properties.stopPeriodHeadways = { PF_C05_1: { evening: 20 }, PF_C05_2: { evening: 20 } };
+    both.properties.stopPeriodCoverageHeadways = { PF_C05_1: { evening: 20 }, PF_C05_2: { evening: 150 } };
+    both.properties.stopOwnDepartures = { PF_C05_1: { evening: 2 }, PF_C05_2: { evening: 10 } };
+    both.properties.stopOwnPeriodHeadways = { PF_C05_2: { evening: 20 } };
+    const [row] = buildStopRoutes({
+      siblingIdsByAgency: { wmata: new Set(['PF_C05_1', 'PF_C05_2']) }, routesByAgency: { wmata: new Set(['BLUE']) },
+      layers: { wmata: { type: 'FeatureCollection', features: [both] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period: 'evening',
+    }).flatMap(r => r.branches);
+    // The 2 trips at the emptier platform have no number, and the row says so in its own words, not "Irregular" for a number.
+    expect([stopRowHeadway(row, 'evening'), row.periodText]).toEqual([null, undefined]);
+  });
+
+  it('reads "Irregular" for a line brought in from another platform whose longest wait there is over an hour (CTA Purple at Wilson)', () => {
+    const purple = structuredClone(blue) as unknown as { properties: Record<string, any> };
+    purple.properties.stopPeriodCoverageHeadways.PF_C05_1.evening = 197;
+    const read = (stopId: string, ownIds: string[], feature: unknown = purple) => buildStopRoutes({
+      siblingIdsByAgency: { wmata: new Set(['PF_C05_1', 'PF_C05_2']) }, routesByAgency: { wmata: new Set(['BLUE']) },
+      layers: { wmata: { type: 'FeatureCollection', features: [feature] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period: 'evening',
+      clicked: { slug: 'wmata', stopId, ownIds: new Set(ownIds) },
+    }).flatMap(r => r.branches.map(b => [stopRowHeadway(b, 'evening'), b.periodText]));
+    expect(read('PF_C05_2', ['PF_C05_2'])).toEqual([[null, 'Irregular']]);
+    // The clicked platform's own line, and one that keeps its pace, stay as they are.
+    expect(read('PF_C05_1', ['PF_C05_1'])).toEqual([[20, undefined]]);
+    expect(read('PF_C05_2', ['PF_C05_2'], blue)).toEqual([[20, undefined]]);
+  });
+
+  it("reads \"Irregular\" on the clicked platform too, where its line is there only since the idle platform isn't read (CTA Purple at Wilson 30386, weekday evening)", () => {
+    // Published values: the last of the trains here leaves at 7:43 PM, and none stop at 30385 in the evening.
+    const purple = {
+      type: 'Feature', geometry: null, properties: {
+        routeId: 'P', routeShortName: '', routeLongName: 'Purple Line', routeType: 1, agencySlug: 'cta', day: 'Weekday', directionId: 1, headsign: 'Linden',
+        stopOrder: ['30385', '30386', '30203'], headway: 10, headwayByPeriod: { evening: 10 }, stopHeadways: { 30385: 10, 30386: 10 },
+        stopPeriodHeadways: { 30385: { amPeak: 8, midday: 10, pmPeak: 10 }, 30386: { amPeak: 9, midday: 10, pmPeak: 10, evening: 12 } },
+        stopPeriodCoverageHeadways: { 30385: { evening: null }, 30386: { evening: 197 } },
+      },
+    };
+    const platforms = ['30105', '30106', '30385', '30386'];
+    const rows = buildStopRoutes({
+      siblingIdsByAgency: { cta: new Set(platforms) }, routesByAgency: { cta: new Set(['P']) },
+      layers: { cta: { type: 'FeatureCollection', features: [purple] } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period: 'evening',
+      clicked: { slug: 'cta', stopId: '30386', ownIds: new Set(platforms) },
+    }).flatMap(r => r.branches.map(b => [b.headsign, stopRowHeadway(b, 'evening'), b.periodText]));
+    expect(rows).toEqual([['Linden', null, 'Irregular']]);
+  });
+
+  it('counts 2 trips for RTD GS at Downtown Boulder Station, weekday AM peak, as before (6:52 and 8:21 AM; the 8:21 is saved at two gates)', () => {
+    const gs = {
+      type: 'Feature', geometry: null, properties: {
+        routeId: 'GS', routeShortName: 'GS', routeLongName: '', routeType: 3, agencySlug: 'rtd-denver', day: 'Weekday', directionId: 1, headsign: 'Federal Center Station',
+        stopOrder: ['33700', '26100', '99999'], headway: 315, headwayByPeriod: {}, departuresByHour: { 8: 1, 9: 1, 17: 1, 18: 1 }, stopHeadways: { 26100: 315, 33700: 315 },
+        stopOwnDepartures: { 26100: { amPeak: 1, pmPeak: 2 }, 33700: { amPeak: 2, pmPeak: 2 } }, stopLoneDepartures: { 18977: [501] },
+        stopPeriodCoverageHeadways: { 26100: { amPeak: 128, pmPeak: 98 }, 33700: { amPeak: 89, pmPeak: 98 } },
+      },
+    };
+    const gates = ['10097', '18977', '26100', '33700'];
+    const words = buildStopRoutes({
+      siblingIdsByAgency: { 'rtd-denver': new Set(gates) }, routesByAgency: { 'rtd-denver': new Set(['GS']) },
+      layers: { 'rtd-denver': { type: 'FeatureCollection', features: [gs] } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period: 'amPeak',
+    }).flatMap(r => r.branches.map(b => b.tripsText));
+    expect(words).toHaveLength(1);
+    expect(words[0]).toMatch(/^2 trips /);
+  });
+
+  it('leaves the line off a platform read alone while it is idle', () => {
+    expect(figures(['PF_C05_1'], 'midday')).toEqual([]);
   });
 });

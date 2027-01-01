@@ -31,6 +31,10 @@ import { readCardAtMapStop } from '../shared/routeCardMapStop.js';
 import { routeCardHourSeries } from '../src/utils/routeCardHourSeries.js';
 import type { ShapeProperties } from '../src/hooks/useIntervalStats.js';
 import { readStopTimes } from './stopTimesView.js';
+import { countOnComparedWeekday, type CountedWeek } from './comparedWeekday.js';
+import { countedOnDifferentDays, type CountedOn } from '../shared/comparedWeekday.js';
+import { pairChanges } from '../shared/scheduleChangePairing.js';
+import { isHolidayWeekday } from '../shared/publicHolidays.js';
 
 export type PeriodFigures = Partial<Record<PeriodKey, number | null>>;
 /** A drawn line as [lng, lat] pairs, rounded to ROUTE_LINE_DECIMALS. */
@@ -78,11 +82,13 @@ export function periodLongest(groups: Iterable<readonly Props[]>, figures: Perio
 }
 
 /** One route on one day type, on one side. */
-export interface RouteDay {
+export interface RouteDay extends CountedOn {
   /** The map's route figure per period (routeFilterHeadwayByPeriod); null where the route has none. */
   headway: PeriodFigures;
-  /** Trips scheduled on the day counted (`countedDay` of the side). */
+  /** Trips scheduled on the day counted (`countedDay` of the side, or `countedOn` where the comparison picks another weekday, CIV-6866). */
   trips: number;
+  /** Weekday rows only: trips on each weekday of the week read that has any (CIV-6866). */
+  tripsByWeekday?: Partial<Record<DayName, number>>;
   /** First and last departure across the route's directions, minutes after midnight (past 1440 runs into the night). */
   first: number | null;
   last: number | null;
@@ -138,6 +144,8 @@ export interface FeedSide {
    * would describe a calendar rebuild, not the schedule. Keyed by day type, the reason as text.
    */
   notRead: Partial<Record<DayType, string>>;
+  /** Weekdays of the week read that are a public holiday, or that the pipeline doesn't read as the feed lists them (CIV-6866). */
+  weekdaysLeftOut?: DayName[];
 }
 
 /** A counted day whose read services cover less than this share of the listed trips (or add this share unlisted) is not compared. */
@@ -331,14 +339,21 @@ export async function readFeedSide(buf: Buffer, date: string | null, options: Pr
       notRead[dayType] = `${fmtDate(date)} lists ${c.listedTrips} trips; the pipeline's ${countedDay[dayType]} services hold ${c.readListedTrips} of them plus ${c.unlistedTrips} not listed that day`;
     }
   }
-  // Trips per route id on each counted day.
-  const tripsOn = new Map<DayType, Map<string, number>>();
-  for (const dayType of DAY_TYPES) {
-    const ids = active.get(countedDay[dayType]) ?? new Set<string>();
+  // Trips per route id on each day of the week read.
+  const tripsOn = new Map<DayName, Map<string, number>>();
+  for (const day of ALL_DAYS) {
+    const ids = active.get(day) ?? new Set<string>();
     const counts = new Map<string, number>();
     for (const t of gtfs.trips ?? []) if (ids.has(t.service_id)) counts.set(t.route_id, (counts.get(t.route_id) ?? 0) + 1);
-    tripsOn.set(dayType, counts);
+    tripsOn.set(day, counts);
   }
+  // CIV-6866: a weekday the pipeline doesn't read as listed gives no count, and neither it nor a public holiday says which days a route runs.
+  const misread = WEEKDAYS.filter(day => {
+    if (day === countedDay.Weekday) return false;
+    const c = dayCoverage(servicesListedOn(listed, dateInWeek(ref, day)), active.get(day) ?? new Set<string>(), tripsByService);
+    return c.readListedTrips < NOT_READ_SHARE * c.listedTrips || c.unlistedTrips > (1 - NOT_READ_SHARE) * Math.max(c.listedTrips, 1);
+  });
+  const weekdaysLeftOut = WEEKDAYS.filter(day => misread.includes(day) || isHolidayWeekday(dateInWeek(ref, day), options.region));
 
   const stopName = new Map((gtfs.stops ?? []).map(s => [String(s.stop_id), String(s.stop_name ?? '')]));
   /** Each route day's patterns, for its length (CIV-1827): stop count, direction, card role and end stops. */
@@ -356,7 +371,10 @@ export async function readFeedSide(buf: Buffer, date: string | null, options: Pr
   // last one, starts the day; a night route's hourly 4:28 AM trip ends the night (Kingston N1), and a route that runs all
   // night has no first trip here.
   const earliestStart = (routeId: string, dir: string, dayType: DayType): number | null => {
-    const ids = active.get(countedDay[dayType]) ?? new Set<string>();
+    // CIV-6866: a route with no trip on the usual weekday opens its day on one it runs.
+    const runsThen = (day: DayName) => (tripsOn.get(day)!.get(routeId) ?? 0) > 0;
+    const counted = dayType !== 'Weekday' || runsThen(countedDay.Weekday) ? countedDay[dayType] : WEEKDAYS.find(day => !misread.includes(day) && runsThen(day)) ?? countedDay.Weekday;
+    const ids = active.get(counted) ?? new Set<string>();
     const all: Array<{ t: number; own: boolean }> = [];
     for (const t of gtfs.trips ?? []) {
       if (t.route_id !== routeId || !ids.has(t.service_id)) continue;
@@ -449,10 +467,13 @@ export async function readFeedSide(buf: Buffer, date: string | null, options: Pr
   for (const side of Object.values(routes)) {
     for (const dayType of DAY_TYPES) {
       const day = side.days[dayType];
-      if (day) day.trips = totalDepartures(side.routeIds.map(id => tripsOn.get(dayType)!.get(id)));
+      if (!day) continue;
+      const tripsOf = (name: DayName) => totalDepartures(side.routeIds.map(id => tripsOn.get(name)!.get(id)));
+      day.trips = tripsOf(countedDay[dayType]);
+      if (dayType === 'Weekday') day.tripsByWeekday = Object.fromEntries(WEEKDAYS.filter(name => !misread.includes(name)).map(name => [name, tripsOf(name)] as const).filter(([, n]) => n > 0));
     }
   }
-  return { date: ymd, dayName, countedDay, routes, listedTrips, readListedTrips, notRead };
+  return { date: ymd, dayName, countedDay, routes, listedTrips, readListedTrips, notRead, ...(weekdaysLeftOut.length ? { weekdaysLeftOut } : {}) };
 }
 
 export interface RouteChange {
@@ -473,6 +494,8 @@ export interface FeedComparison {
   removed: RouteSide[];
   changed: RouteChange[];
   unchanged: string[];
+  /** CIV-6866: of the unchanged routes, those whose weekdays differ between the two weeks, with both sides' days. */
+  otherWeekdays: RouteChange[];
 }
 
 const byRoute = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
@@ -483,6 +506,8 @@ export function dayDifferences(before: RouteDay | null, after: RouteDay | null):
   if (!before && !after) return [];
   if (!before) return ['service starts'];
   if (!after) return ['service ends'];
+  // CIV-6866: two weeks with no weekday in common are never compared, in trips, frequency or times.
+  if (countedOnDifferentDays(before, after)) return [];
   const what: string[] = [];
   if (PERIOD_KEYS.some(k => (before.headway[k] ?? null) !== (after.headway[k] ?? null))) what.push('headway');
   if (before.trips !== after.trips) what.push('trips');
@@ -491,7 +516,25 @@ export function dayDifferences(before: RouteDay | null, after: RouteDay | null):
   return what;
 }
 
+/** Both sides' routes with their weekday trips counted on the day CIV-6866's rule picks. A route renamed only in case or spacing is one route. */
+function countedRoutes(before: FeedSide, after: FeedSide): { before: FeedSide['routes']; after: FeedSide['routes'] } {
+  const out = { before: { ...before.routes }, after: { ...after.routes } };
+  const week = (side: FeedSide): CountedWeek => ({ counted: side.countedDay.Weekday, leftOut: side.weekdaysLeftOut ?? [] });
+  const weeks = { before: week(before), after: week(after) };
+  const names = [...new Set([...Object.keys(before.routes), ...Object.keys(after.routes)])];
+  const both = names.map(route => ({ route, name: (after.routes[route] ?? before.routes[route]).longName, before: before.routes[route] ?? null, after: after.routes[route] ?? null }));
+  for (const pair of pairChanges<RouteSide, (typeof both)[number]>(both)) {
+    const counted = countOnComparedWeekday(pair.before?.days.Weekday ?? null, pair.after?.days.Weekday ?? null, weeks);
+    for (const side of ['before', 'after'] as const) {
+      const route = pair[side], day = counted[side];
+      if (route && day) out[side][route.route] = { ...route, days: { ...route.days, Weekday: day } };
+    }
+  }
+  return out;
+}
+
 export function compareFeedSides(slug: string, before: FeedSide & { file: string }, after: FeedSide & { file: string }): FeedComparison {
+  const routes = countedRoutes(before, after);
   const names = [...new Set([...Object.keys(before.routes), ...Object.keys(after.routes)])].sort(byRoute);
   const notRead: Partial<Record<DayType, string[]>> = {};
   for (const [label, side] of [['before', before], ['after', after]] as const) {
@@ -503,10 +546,10 @@ export function compareFeedSides(slug: string, before: FeedSide & { file: string
     slug,
     before: { file: before.file, date: before.date, countedDay: before.countedDay },
     after: { file: after.file, date: after.date, countedDay: after.countedDay },
-    added: [], removed: [], changed: [], unchanged: [],
+    added: [], removed: [], changed: [], unchanged: [], otherWeekdays: [],
   };
   for (const name of names) {
-    const b = before.routes[name], a = after.routes[name];
+    const b = routes.before[name], a = routes.after[name];
     // A route counts as on a side when it runs on a compared day type there.
     const inBefore = !!b && comparedDays.some(d => b.days[d]);
     const inAfter = !!a && comparedDays.some(d => a.days[d]);
@@ -519,8 +562,10 @@ export function compareFeedSides(slug: string, before: FeedSide & { file: string
       const what = dayDifferences(bd, ad);
       if (what.length) change.days[dayType] = { before: bd, after: ad, what };
     }
-    if (Object.keys(change.days).length) out.changed.push(change);
-    else out.unchanged.push(name);
+    if (Object.keys(change.days).length) { out.changed.push(change); continue; }
+    out.unchanged.push(name);
+    const bd = b.days.Weekday, ad = a.days.Weekday;
+    if (comparedDays.includes('Weekday') && bd && ad && (countedOnDifferentDays(bd, ad) || (bd.runsOn && ad.runsOn))) out.otherWeekdays.push({ ...change, days: { Weekday: { before: bd, after: ad, what: [] } } });
   }
   return out;
 }
@@ -549,7 +594,7 @@ function runText(d: RouteDay | null): string {
 function dayRows(day: RouteDay | null): [string, string, string, string] {
   if (!day) return ['no service', '0', dash, dash];
   const span = day.first == null && day.last == null ? dash : `${day.first == null ? '?' : clockOrDash(day.first)}–${day.last == null ? '?' : clockOrDash(day.last)}`;
-  return [headwayText(day.headway), String(day.trips), span, runText(day)];
+  return [headwayText(day.headway), `${day.trips}${day.countedOn ? ` on ${day.countedOn}` : ''}`, span, runText(day)];
 }
 
 function sideLines(side: RouteSide, days: readonly DayType[]): string[] {
@@ -580,7 +625,7 @@ export function comparisonMarkdown(cmp: FeedComparison): string {
       const entry = c.days[d];
       if (!entry) continue;
       const b = dayRows(entry.before), a = dayRows(entry.after);
-      lines.push(`| ${d} | ${entry.what.join(', ')} | ${b[0]} → ${a[0]} | ${b[1]} → ${a[1]} | ${b[2]} → ${a[2]} | ${b[3]} → ${a[3]} |`);
+      lines.push(`| ${d} | ${entry.what.join(', ')} | ${b[0]} → ${a[0]} | ${b[1]}${countedOnDifferentDays(entry.before, entry.after) ? '; ' : ' → '}${a[1]} | ${b[2]} → ${a[2]} | ${b[3]} → ${a[3]} |`);
     }
     return [...lines, ''];
   })] : [];

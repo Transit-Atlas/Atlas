@@ -17,7 +17,7 @@ describe('one reader for a route\'s first and last trips (#1720)', () => {
     }
   });
   it('routes_near and route_frequency\'s same-name routes pass routeServiceSpan in', () => {
-    const tools = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
+    const tools = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8') + readFileSync(join(import.meta.dirname, 'nearTools.ts'), 'utf8');
     expect(tools).toMatch(/data\.routesNear\([^;]*routeServiceSpan\(a\.slug, w, spanDay\), spanDay\)/);
     expect(tools).toMatch(/data\.sameNameRoutes\(a, dayType, r, o => routeServiceSpan\(a\.slug, o, dayType\)\)/);
   });

@@ -299,7 +299,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     // and a note asks for the others too (West Glanbrook was listed third and the answer gave it alone).
     const allFor = (fallback: string) => {
       // CIV-5488: a place that matched nothing gets every zone, said to be every zone and not the place's.
-      if (!named.length) return { ...all(), note: `${fallback} ${MCP_ANSWER_NOTES.zonesNotAtPlace(name, place)}` };
+      if (!named.length) return { ...all(), note: [fallback, MCP_ANSWER_NOTES.zonesNotAtPlace(name, place)].join(' ') };
       const first = zones.filter(f => named.includes(f)), rest = zones.filter(f => !named.includes(f));
       return { ...groupedZones(once([...first, ...rest].map(f => ({ f }))).map(({ f }) => zoneText(service, areaName(f)))), note: MCP_ANSWER_NOTES.namedZoneFirst(fallback, place) };
     };

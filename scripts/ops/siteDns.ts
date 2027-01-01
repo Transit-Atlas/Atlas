@@ -4,18 +4,26 @@
  * check. Right answers are the two hosts of the move (scripts/ops/site-switch.sh): a CNAME to Vercel (DNS only) or
  * addresses in Cloudflare's published ranges (proxied). Both are right at any time, so a switch raises nothing.
  *
+ * CIV-7421: the bare address (transitatlas.fyi) too. A bare name can't hold a CNAME, so on Vercel its record is Vercel's address.
+ *
  * It alerts only on an answer it was given. A resolver or a list that fails or is slow reads as "not read".
  *
  * It can't see: a Worker route removed or moved while the record stays proxied, another Vercel or Cloudflare site behind
  * the same kind of record, or a fault only some resolvers or places get.
  */
 import { BlockList } from 'node:net';
+import { APEX_SITE_URL, SITE_URL } from '../../shared/rules/paths.ts';
 
 /** Asked in turn: the second only when the first gives no usable answer. Both give the same JSON. */
 export const DOH_RESOLVERS = ['https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve'] as const;
 /** Cloudflare's own list of the addresses its proxy answers on. */
 export const CLOUDFLARE_IPS_URL = 'https://api.cloudflare.com/client/v4/ips';
-export const SITE_DNS_CHECK_NAME = 'www DNS record';
+export const SITE_DNS_CHECKS = [
+  { name: 'www DNS record', host: new URL(SITE_URL).host },
+  { name: 'Bare address DNS record', host: new URL(APEX_SITE_URL).host },
+] as const;
+/** The A record Vercel gave the bare address, which a move back to Vercel puts in place again (CIV-6012). */
+export const VERCEL_APEX_ADDRESS = '216.198.79.1';
 
 const TIMEOUT_MS = 10_000;
 const A = 1;
@@ -74,8 +82,10 @@ export async function siteDnsCheck(host: string): Promise<SiteDnsResult> {
   if (target) return { reason: VERCEL_TARGET.test(target) ? null : `${host} is a CNAME to ${bare(target)}, which isn't Vercel's` };
   const addresses = records.filter(r => r.type === A).map(r => r.data);
   if (!addresses.length) return { reason: `${host} has no address in public DNS` };
+  const apex = bare(host) === new URL(APEX_SITE_URL).host;
+  if (apex && addresses.every(ip => ip === VERCEL_APEX_ADDRESS)) return { reason: null };
   const ranges = await cloudflareRanges();
   if (!ranges) return { reason: null, unread: "Cloudflare's list of its addresses couldn't be read" };
   const outside = addresses.filter(ip => !ranges.check(ip));
-  return { reason: outside.length ? `${host} points to ${outside.join(', ')}, outside Cloudflare's ranges, with no CNAME to Vercel` : null };
+  return { reason: outside.length ? `${host} points to ${outside.join(', ')}, outside Cloudflare's ranges, ${apex ? "and that isn't Vercel's address" : 'with no CNAME to Vercel'}` : null };
 }

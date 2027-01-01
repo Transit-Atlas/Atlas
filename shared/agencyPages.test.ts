@@ -146,6 +146,16 @@ describe('dates', () => {
       .toBe("Based on the agency’s published schedule. This schedule ended on Sep 1, 2026; the agency hasn’t published a newer one yet. This page was last updated Oct 13, 2026.");
   });
 
+  it('doesn’t say the agency has published nothing newer once our check has seen a newer file (CIV-7925)', () => {
+    const kansasCity = { lastRefreshedAt: '2026-12-28', validThrough: '20270102' };
+    const text = (seen?: boolean) => agencyDatesText({ ...kansasCity, ...(seen ? { mayHaveNewerFile: true } : {}) }, '2026-12-28T00:00:00Z', '20270103');
+    expect(text(true)).toBe('Based on the agency’s published schedule. This schedule ended on Jan 2, 2027. This page was last updated Dec 28, 2026.');
+    // None seen, and an agency the check has never run for (no field either way): today's words.
+    expect(text()).toContain('This schedule ended on Jan 2, 2027; the agency hasn’t published a newer one yet.');
+    // Before it ends the sentence is the same with or without a newer file.
+    expect(agencyDatesText({ ...kansasCity, mayHaveNewerFile: true }, '2026-12-28T00:00:00Z', '20270102')).toBe(agencyDatesText(kansasCity, '2026-12-28T00:00:00Z', '20270102'));
+  });
+
   it('ends on the map’s date: the day after the last day, in the agency’s own time zone (#1229)', () => {
     // LA Metro: the rail feed's Oct 31 ends the page's schedule, as on the map.
     const lacmta = { lastRefreshedAt: '2026-10-19', validThrough: '20261031', timezone: 'America/Los_Angeles' };
@@ -367,6 +377,8 @@ describe('rushHourOnlyAgency', () => {
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, midday: 60, pm: 30 })] })).toBe(false);
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, pm: 30, limited: ['evening'] })] })).toBe(false);
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, noRegular: ['midday'] })] })).toBe(false);
+    // CIV-7749: VRE's two lines have a train or two at midday, ACE one still finishing its morning run.
+    expect(rushHourOnlyAgency({ routes: [route({ am: 20, pm: 50, noRegular: ['midday'], fewTrips: ['midday'] })] })).toBe(true);
     expect(rushHourOnlyAgency({ routes: [] })).toBe(false);
   });
 

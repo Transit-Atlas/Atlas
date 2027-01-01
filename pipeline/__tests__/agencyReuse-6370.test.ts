@@ -5,7 +5,7 @@ import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../shared/
 import { dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, type DataRelease } from '../../src/lib/dataRelease';
 import { releasePublishError, type ReleaseManifest } from '../releaseGuard';
 import { rollbackFileKeys } from '../releaseRollback';
-import { liveBaselinePrefixesBySlug, releaseBaselineReader } from '../releaseDiff';
+import { liveBaselinePointer, livePrefixesOf, releaseBaselineReader } from '../releaseDiff';
 
 // CIV-6370 phase 1: every reader of a release's agency files follows the pointer's agencyReuse (slug -> the earlier
 // release holding that agency's files). Releases still name none; these pin what readers do once one does.
@@ -89,7 +89,7 @@ describe('readers follow agencyReuse', () => {
       'atlas/releases/release-a/agencies/ttc.json': JSON.stringify({ type: 'FeatureCollection', features: [] }),
     };
     const get = async (key: string) => files[key] ?? null;
-    const prefixesFor = await liveBaselinePrefixesBySlug(get);
+    const prefixesFor = livePrefixesOf(await liveBaselinePointer(get));
     expect(prefixesFor('ttc')).toEqual(['atlas/releases/release-a/agencies', 'atlas']);
     expect(prefixesFor('yrt')).toEqual(['atlas/releases/release-b/agencies', 'atlas']);
     expect(await releaseBaselineReader(get)('ttc')).not.toBeNull();

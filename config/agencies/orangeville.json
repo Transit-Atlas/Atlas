@@ -30,12 +30,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedVersion": "1/20261223 22:00:00/20261224 00:00:00",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -47,42 +47,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-orangeville.zip",
   "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "6bcf2c77c1cc792b",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261218",
-  "lastRawArchiveKey": "20261231-5baeac2253df5e1f",
-  "lastFeedContentKey": "0eb8e27dc4e81a1e",
-  "lastTimetableKey": "f9391c1f998d7dab",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "077bbe7ecb564e01",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261223",
+  "lastRawArchiveKey": "20261231-896aeb574e714099",
+  "lastFeedContentKey": "271b60dcc4570daa",
+  "lastTimetableKey": "1c3ce14dfc8ecd4f",
+  "timetableChangedAt": "20261228",
   "lastProcessConfigKey": "3c0e6bfd938e5e25",
-  "sameWeekDrop": {
-    "feed": "gtfs/archive/orangeville/20261231-10152719d565bfd5.zip",
-    "weekStart": "20261221",
-    "counts": {
-      "stops": 72,
-      "stopPoints": 72,
-      "routes": 2,
-      "lines": 2,
-      "stopsServed": {
-        "Weekday": 72
-      },
-      "departures": {
-        "Weekday": 38
-      }
-    },
-    "forCounts": {
-      "stops": 72,
-      "stopPoints": 72,
-      "routes": 2,
-      "lines": 2,
-      "stopsServed": {
-        "Weekday": 72
-      },
-      "departures": {
-        "Weekday": 38
-      }
-    }
-  },
-  "lastServiceStart": "20261218",
+  "lastServiceStart": "20261223",
   "historyWaiting": "holiday"
 }

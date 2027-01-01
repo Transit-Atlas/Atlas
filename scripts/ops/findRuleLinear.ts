@@ -23,23 +23,23 @@ export interface LinearComment { id: string; body: string; createdAt: string; is
 
 /** The key from the keychain, or null where there is none (another Mac, a test). Its value is never printed. */
 export function keychainKey(): string | null {
-  // CIV-5841: the hourly cloud check passes its own key (GitHub secret LINEAR_API_KEY_DECISION_CHECK) in the environment.
-  if (process.env.DECISION_CHECK_LINEAR_KEY) return process.env.DECISION_CHECK_LINEAR_KEY;
   try { return execFileSync('security', ['find-generic-password', '-s', KEYCHAIN_SERVICE, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 }
 
-const QUERY = `query Answers($after: String, $since: DateTimeOrDuration!) { comments(first: 250, after: $after, orderBy: updatedAt, filter: { updatedAt: { gte: $since }, body: { containsIgnoreCase: "Ryan" } }) {
+const QUERY = `query Comments($after: String, $filter: CommentFilter!) { comments(first: 250, after: $after, orderBy: updatedAt, filter: $filter) {
   nodes { id body createdAt issue { identifier title } } pageInfo { hasNextPage endCursor } } }`;
 
-/** Every comment naming Ryan that changed since a time. Throws rather than return part of the list. */
-async function fetchComments(key: string, since: string, fetchImpl: typeof fetch): Promise<LinearComment[]> {
+/** Every comment the filter matches. Throws rather than return part of the list. */
+export async function fetchComments(key: string, filter: Record<string, unknown>, fetchImpl: typeof fetch = fetch): Promise<LinearComment[]> {
   const out: LinearComment[] = [];
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   let after: string | null = null;
   for (let page = 0; page < PAGES; page++) {
-    const res = await fetchImpl(LINEAR_API, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: QUERY, variables: { after, since } }) });
+    const res = await fetchImpl(LINEAR_API, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: QUERY, variables: { after, filter } }) });
     if (!res.ok) throw new Error(`Linear answered ${res.status}`);
-    const json = await res.json() as { data?: { comments: { nodes: LinearComment[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } };
+    const json = await res.json() as { errors?: { message: string }[]; data?: { comments: { nodes: LinearComment[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } };
+    // A partly answered query would drop the answers it left out from the copy.
+    if (json.errors?.length) throw new Error(`Linear answered in part: ${json.errors[0].message}`);
     const c = json.data?.comments;
     if (!c) throw new Error('Linear gave no comments');
     out.push(...c.nodes);
@@ -70,7 +70,7 @@ export function refreshLinearAnswers({ home, key = keychainKey, fetchImpl = fetc
     try { kept = old == null ? null : JSON.parse(old) as LinearAnswer[]; } catch { /* a damaged copy is fetched whole */ }
     const from = kept && since ? since : '2000-01-01T00:00:00Z';
     if (!kept) console.error("find-rule: fetching every one of Ryan's Linear answers. This happens once and takes about a minute.");
-    const answers = mergeAnswers(kept ?? [], await fetchComments(k, from, fetchImpl));
+    const answers = mergeAnswers(kept ?? [], await fetchComments(k, { updatedAt: { gte: from }, body: { containsIgnoreCase: 'Ryan' } }, fetchImpl));
     // One answer a line, so a result's file:line leads to it.
     return `[${answers.map(a => JSON.stringify(a)).join(',\n')}]`;
   }, options);

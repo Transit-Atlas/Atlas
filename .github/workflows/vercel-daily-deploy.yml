@@ -52,8 +52,6 @@ concurrency:
 env:
   # shared/mcpTesters.ts MCP_PILOT_ORIGIN, the address every tester link is built on (a guard test keeps the two equal, CIV-4245).
   MCP_URL: https://mcp.transitatlas.fyi
-  # atlas-live-read's address, as shared/liveCloud.ts LIVE_CLOUD_ORIGIN has it (a guard test keeps the two equal, CIV-3658).
-  LIVE_READ_URL: https://atlas-live-read.rhanna-334.workers.dev
   # CIV-4335: the same MCP Worker on workers.dev (shared/rules/paths.ts MCP_WORKERS_DEV_ORIGIN, kept equal by originsGuard).
   # Cloudflare's Bot Fight Mode challenges some GitHub runner addresses on the custom domain (403), and on the Free plan no
   # rule can skip it, so the checks below fall back to this address, which the zone's bot protection doesn't cover.
@@ -67,14 +65,20 @@ jobs:
     timeout-minutes: 45
     outputs:
       sha: ${{ steps.site.outputs.sha }}
+      vercel_called: ${{ steps.hook.outputs.called }}
       mcpgate: ${{ steps.mcpgate.outcome }}
+      beta: ${{ steps.beta.outcome }}
+      ondemand: ${{ steps.ondemand.outcome }}
+      version_unread: ${{ steps.mcpdeploy.outcome == 'success' && steps.mcpdeploy.outputs.version_unread }}
     steps:
       - name: Call the atlas Deploy Hook (production, main)
+        id: hook
         if: ${{ !inputs.check_only }}
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
           set -euo pipefail
+          echo "called=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           [ -n "$HOOK" ] || { echo "VERCEL_DEPLOY_HOOK_URL is not set: create the Deploy Hook (atlas project, branch main) and add it as a repository secret."; exit 1; }
           curl -fsS -X POST "$HOOK" | head -c 500; echo
       # Read straight after the hook call: the hook builds main's head as it is now, so this is the site's commit (a push
@@ -109,7 +113,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ steps.site.outputs.sha }}
-          # Full history, so the recorder check below can see which commits it hasn't deployed (CIV-3658).
+          # Full history, as the live-recorder job below also has.
           fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -164,6 +168,7 @@ jobs:
         working-directory: workers/atlas-mcp
         run: npx --yes wrangler@4.164.0 d1 migrations apply atlas-studio-mcp --remote -c wrangler.jsonc
       - name: Deploy the MCP Worker
+        id: mcpdeploy
         if: ${{ !inputs.check_only }}
         working-directory: workers/atlas-mcp
         env:
@@ -173,8 +178,15 @@ jobs:
         run: |
           code_hash="$(cd ../.. && npx tsx mcp/code-hash.ts)"
           mcp_version="$(cd ../.. && npx tsx mcp/deploy-version.ts)"
-          echo "MCP version: $mcp_version"
-          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash" --var "MCP_VERSION:$mcp_version"
+          echo "MCP version: ${mcp_version:-the one it has}"
+          # CIV-7862: nothing printed means the live number couldn't be read, so the Worker keeps the one it has: the repo's could be lower.
+          # CIV-7868: with its number goes the code it was given to, so code that went out under a kept number gets its own next time.
+          version=(--var "MCP_VERSION:$mcp_version" --var "MCP_VERSION_CODE:$code_hash")
+          if [ -z "$mcp_version" ]; then
+            version=(--keep-vars)
+            echo "version_unread=true" >> "$GITHUB_OUTPUT"
+          fi
+          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash" "${version[@]}"
       # The new code is live (its BUILD_SHA answers) and the release still serves at least MIN_AGENCIES agencies.
       - name: Smoke check the live MCP
         if: ${{ !inputs.check_only }}
@@ -219,20 +231,6 @@ jobs:
         working-directory: workers/daily-deploy-cron
         run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc
 
-      # CIV-5746 (the one-week bar, CIV-3490): the cloud Live recorder (atlas-live-recorder, wrangler.recorder.toml) deploys here
-      # at the site's commit, so a change to which feeds it reads (shared/liveArchiveFeeds.ts) or how (v2.ts) goes live
-      # without a hand deploy. Runs even after an MCP failure, as the other Workers do. Its secrets live in Cloudflare and
-      # survive a deploy.
-      - name: Type Check the Live recorder Worker
-        id: recorder_types
-        if: ${{ !cancelled() && !inputs.check_only && steps.cloudflare.outcome == 'success' }}
-        run: npx tsc --noEmit -p tsconfig.workers.json
-      - name: Deploy the Live recorder Worker
-        # Between mornings the changed-files step below is enough: this one replaces the recorder every time.
-        if: ${{ !cancelled() && !inputs.between && steps.recorder_types.outcome == 'success' }}
-        working-directory: workers/gtfs-rt-archiver
-        run: npx --yes wrangler@4.164.0 deploy -c wrangler.recorder.toml
-
       # CIV-4640 (Ryan picked 1 on CIV-4639, "add the step to the daily automatic update"; the one-week bar, CIV-3490): the
       # on-demand zones' beta release goes live here, so a new zone needs no hand publish. The beta release lives in the
       # staging bucket, which only a .env.staging can name (pipeline/loadEnv.ts refuses a staging run without one), so the
@@ -260,55 +258,105 @@ jobs:
           npm run -s publish-on-demand -- --write || { echo "::error::The on-demand beta publish failed; new zones won't show on beta until it runs."; rm -f .env.staging; exit 1; }
           rm -f .env.staging
 
-      - name: Stay running while Vercel starts the build (the ignored build step checks for this run)
-        if: ${{ always() && !inputs.check_only }}
-        run: sleep 600
-
-      # After the run: the hosted MCP and atlas-live-read still answer with the site's commit (a hand deploy or a failed
-      # deploy would show here, CIV-3658). The site's own commit can't be read from here (its /api/version is behind
-      # Vercel's bot checkpoint), so the commit read straight after the hook call stands in for it.
-      - name: Check the hosted MCP, atlas-live-read and the site run the same commit
-        if: always() && steps.site.outputs.sha != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SITE_SHA: ${{ steps.site.outputs.sha }}
-        run: |
-          build_one() { curl -fsS "$1/health?check=1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).build??""))}catch{}})' || true; }
-          # The MCP falls back to its workers.dev address when Bot Fight Mode challenges the runner (CIV-4335).
-          build_of() { b=$(build_one "$1"); if [ -z "$b" ] && [ "$1" = "$MCP_URL" ]; then b=$(build_one "$MCP_WORKER_URL"); fi; printf '%s' "$b"; }
-          drift=0
-          for piece in "hosted MCP|$MCP_URL" "atlas-live-read|$LIVE_READ_URL"; do
-            name="${piece%%|*}"; built=$(build_of "${piece#*|}")
-            if [ "$built" != "$SITE_SHA" ]; then echo "::warning::The $name runs ${built:-an unknown build}, not the site's $SITE_SHA."; drift=1; fi
-          done
-          [ "$drift" = 0 ] || exit 0
-          dated=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SITE_SHA" --jq .commit.committer.date)
-          echo "The hosted MCP, atlas-live-read and the site all run $SITE_SHA (committed $dated)."
-
-      # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here when the files it bundles
-      # (scripts/live/recorder-sources.mjs) changed since its stamped build, after a dry run, outside the hourly pack minutes
+  # CIV-7852: the Live recorder's deploy, and the wait for Vercel below it, in jobs of their own, so the site's builds start beside
+  # them instead of after them: 10 minutes sooner on every deploy, and up to 25 when the recorder's files changed.
+  live-recorder:
+    needs: deploy
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout the site's commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.deploy.outputs.sha }}
+          # Full history, so the recorder check below can see which commits it hasn't deployed (CIV-3658).
+          fetch-depth: 0
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Install dependencies
+        id: install
+        run: npm ci
+      - name: Check the Cloudflare token
+        id: cloudflare
+        uses: ./.github/actions/cloudflare-token
+        with:
+          token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          missing-note: the Live recorder was not deployed.
+      - name: Type Check the Live recorder Worker
+        id: recorder_types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc --noEmit -p tsconfig.workers.json
+      # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here, and nowhere else (CIV-7774: a second
+      # step replaced it every morning with no check, so a rollback went back to the same code), when what it bundles or is
+      # built with (scripts/live/recorder-daily-deploy.ts, rule 1) changed since its stamped build, after a dry run, outside the hourly pack minutes
       # (it waits them out: this run starts at 10:05 UTC), then checks a snapshot lands and rolls back if none does. A redeploy
       # loses no minute (a stateless cron Worker). Runs whenever the token check passed, like atlas-live-read.
       - name: Deploy the Live recorder when its files changed
-        if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.install.outcome == 'success' }}
+        # Without the site's commit (the call to Vercel failed), the checkout above is another one, so nothing deploys from it.
+        if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.recorder_types.outcome == 'success' && (inputs.check_only || needs.deploy.outputs.sha != '') }}
         env:
           CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
 
+  # Vercel's ignored-build step lets a build through only while this run is in progress. This starts with the run, so there is no
+  # moment between two jobs when nothing runs; vercel-answers below then keeps the run going for as long as Vercel needs.
+  vercel-wait:
+    if: ${{ !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Stay running while Vercel starts the build (the ignored build step checks for this run)
+        run: sleep 600
+
+  # Vercel usually answers within 3 minutes, but on December 28 beta's answer took 17 (run 52339268534), and a build that starts
+  # after this run has ended is skipped. So the run stays open until Vercel has answered for both sites, 20 minutes at most.
+  # Its answers are the marks it leaves on the commit; one from before this run's call was for a push. It fails nothing: Vercel's
+  # copy is the way back, not the site.
+  vercel-answers:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Stay running until Vercel has answered for both sites
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.deploy.outputs.sha }}
+          CALLED: ${{ needs.deploy.outputs.vercel_called }}
+        run: |
+          for try in $(seq 1 40); do
+            [ "$try" = 1 ] || sleep "${WAIT_SECONDS:-30}"
+            if ! answers=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses?per_page=100" --jq '[.[] | select((.context | startswith("Vercel")) and .created_at >= env.CALLED)] | group_by(.context)[] | max_by(.created_at) | select(.state != "pending") | "\(.context): \(.description)"'); then continue; fi
+            if [ "$(printf '%s' "$answers" | grep -c .)" -ge 2 ]; then echo "$answers"; exit 0; fi
+          done
+          echo "::warning::Vercel hasn't answered for both sites in 20 minutes, so its copy may be older than $SHA. It answered: ${answers:-nothing}"
+
+  deploy-report:
+    needs: [deploy, live-recorder, vercel-wait]
+    if: ${{ !cancelled() && !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
       # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.
-      # The MCP answer gate has its own issue above. No AI. The beta hook and the on-demand publish are allowed to fail
+      # The MCP answer gate has its own issue above. No AI. The beta hook, the on-demand publish and the MCP's version read are allowed to fail
       # without failing the deploy (continue-on-error), so their own outcomes are judged here, as the MCP files reporter
-      # judges its step: a job status of success alone would close the issue over their failure.
+      # judges its step: a job status of success alone would close the issue over their failure. The Cloudflare copies have their own.
       - name: Report a failed daily deploy
-        if: ${{ !cancelled() && !inputs.check_only }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
-          JOB_STATUS: ${{ job.status }}
-          BETA_OUTCOME: ${{ steps.beta.outcome }}
-          ONDEMAND_OUTCOME: ${{ steps.ondemand.outcome }}
+          JOB_STATUS: ${{ needs.deploy.result == 'success' && needs.live-recorder.result == 'success' && needs.vercel-wait.result == 'success' && 'success' || 'failure' }}
+          BETA_OUTCOME: ${{ needs.deploy.outputs.beta }}
+          ONDEMAND_OUTCOME: ${{ needs.deploy.outputs.ondemand }}
+          # CIV-7868: opens the issue but leaves the run green, so a waiting map release still goes out after it.
+          VERSION_UNREAD: ${{ needs.deploy.outputs.version_unread }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUNS_TOKEN: ${{ github.token }}
         run: |
@@ -319,29 +367,65 @@ jobs:
           "; fi
           if [ "$ONDEMAND_OUTCOME" = "failure" ]; then soft_failed="${soft_failed}- Publish the on-demand zones' beta release
           "; fi
+          if [ "$VERSION_UNREAD" = "true" ]; then soft_failed="${soft_failed}- Read the live MCP's version: it deployed under the number it had, and the next deploy that reads it gives the code its own
+          "; fi
           if [ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "The daily deploy passed: $RUN_URL"
             exit 0
           fi
-          failed=$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | .steps[] | select(.conclusion == "failure") | "- " + .name' 2>/dev/null)
+          failed=$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.name == "deploy" or .name == "live-recorder" or .name == "vercel-wait") | .steps[] | select(.conclusion == "failure") | "- " + .name' 2>/dev/null)
           if [ -n "$failed" ] && [ -n "$soft_failed" ]; then
             failed="$failed
           $soft_failed"
           elif [ -n "$soft_failed" ]; then
             failed="$soft_failed"
           fi
-          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%Y-%m-%d %H:%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
+          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%Y-%m-%d %H:%M')" "${failed:-(the step list was not read; see the run)}" "$RUN_URL")
           if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
 
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
   # the refresh runs' MCP files step), so inside the deploy job it hit that job's 45-minute limit three nights running and
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
 
+  # CIV-7839: the list of agencies with History, fetched here with keys that can only read and handed to the three builds below as a
+  # file, because the public address refuses GitHub's machines and a build gets no keys. A failure leaves the run green: the builds
+  # then use the saved list, and the daily health check says so when that list is out of date.
+  history-list:
+    if: ${{ !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      # A step that runs out of time fails, which continue-on-error lets by; the job's own limit is never reached.
+      - run: npm ci
+        timeout-minutes: 5
+      - name: Make the list from the published History file
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        timeout-minutes: 3
+        run: npx tsx scripts/ops/history-list.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: history-agencies
+          path: shared/data/history-agencies.json
+          if-no-files-found: error
+          retention-days: 7
+
   # CIV-6010 (the move off Vercel, CIV-6004): the Cloudflare copy of the site, built and deployed at the site's commit beside
-  # Vercel and compared with the live site, in parallel with the MCP files. Test address only (workers.dev); a failure
-  # warns and never fails the daily deploy.
+  # Vercel, in parallel with the MCP files. Test address only (workers.dev). CIV-7305: a build that fails its check is never
+  # public; cloudflare-report below files the issue. For this copy and beta the run stays green, so data releases still go out.
   cloudflare-site:
-    needs: deploy
+    needs: [deploy, history-list]
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
     uses: ./.github/workflows/cloudflare-site-test.yml
     with:
@@ -350,9 +434,9 @@ jobs:
     secrets: inherit
 
   # CIV-6011: the beta site's Cloudflare Worker (atlas-site-beta), built in beta mode at the site's commit, beside the
-  # atlas-beta Vercel project's Deploy Hook above. Never fails the run, as the beta hook doesn't.
+  # atlas-beta Vercel project's Deploy Hook above. Leaves the run green, as the beta hook does; cloudflare-report files the issue.
   cloudflare-beta:
-    needs: deploy
+    needs: [deploy, history-list]
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
     uses: ./.github/workflows/cloudflare-site-test.yml
     with:
@@ -362,17 +446,50 @@ jobs:
     secrets: inherit
 
   # CIV-6012: the live site's Cloudflare Worker (atlas-site-live), built as the public site at the site's commit. It
-  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh); until then a
-  # failure warns and never fails the run.
+  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh). CIV-7305: a build that
+  # fails its check never replaces the one serving, and fails this run, which also holds that day's waiting data release.
   cloudflare-live:
-    needs: deploy
+    needs: [deploy, history-list]
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
     uses: ./.github/workflows/cloudflare-site-test.yml
     with:
       site: live
       ref: ${{ needs.deploy.outputs.sha }}
-      report_only: true
     secrets: inherit
+
+  # CIV-7305: one open issue in Atlas-Internal while a Cloudflare copy can't be updated, naming which (a comment for each further
+  # failed run), closed when all three pass. Read from what each copy says it published: the test and beta copies' jobs look
+  # passed here even when they failed.
+  cloudflare-report:
+    needs: [deploy, cloudflare-site, cloudflare-beta, cloudflare-live]
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report the Cloudflare copies that were not updated
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          LIVE: ${{ needs.cloudflare-live.outputs.published }}
+          BETA: ${{ needs.cloudflare-beta.outputs.published }}
+          TEST: ${{ needs.cloudflare-site.outputs.published }}
+          SHA: ${{ needs.deploy.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          failed=""
+          if [ "$LIVE" != yes ]; then failed="$failed- the live site (atlas-site-live)"$'\n'; fi
+          if [ "$BETA" != yes ]; then failed="$failed- the beta site (atlas-site-beta)"$'\n'; fi
+          if [ "$TEST" != yes ]; then failed="$failed- the test copy (atlas-site-test)"$'\n'; fi
+          title="Cloudflare site not updated"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+          if [ -z "$failed" ]; then
+            [ -z "$num" ] || gh issue close "$num" --comment "All three Cloudflare copies were checked and updated: $RUN_URL"
+            exit 0
+          fi
+          printf 'Not updated:\n%s' "$failed"
+          body=$(printf 'The daily deploy could not put the new build (%s) on:\n%s\nEach keeps the build it had, unless the run says putting it back failed. The run names what was wrong.\n\nRun: %s' "$SHA" "$failed" "$RUN_URL")
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
   # CIV-7252: which Worker each address leads to, for the uptime check. Doesn't wait for the deploy: a failed one mustn't age the list.
   worker-routes:
     if: ${{ !inputs.check_only }}
@@ -380,12 +497,40 @@ jobs:
     with:
       report_only: true
     secrets: inherit
+  # CIV-7579: once everything is out, one log line for each address, saying only what was read there. Replaces a line that said
+  # the site ran the new commit without asking it. It warns on another commit and fails nothing: each deploy fails by itself.
+  what-runs:
+    needs: [deploy, cloudflare-live, cloudflare-beta, worker-routes]
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      # CIV-7700: this run's own commit, with no ref. The script is told the site's commit and only asks each address, and GitHub
+      # can't tell that a ref from another job is always main's, so it warns that outside code could fill the shared cache.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Without the list, the lines say that where an address leads isn't known.
+      - name: Fetch this run's list of where each address leads
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n worker-routes -D "$RUNNER_TEMP"
+      - name: Say which commit each address runs
+        env:
+          SITE_SHA: ${{ needs.deploy.outputs.sha }}
+          WORKER_ROUTES_FILE: ${{ runner.temp }}/worker-routes.json
+        run: npx tsx scripts/ops/deployed-commits.ts --sha "$SITE_SHA"
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
     if: ${{ !cancelled() && !inputs.check_only && !inputs.between && needs.deploy.outputs.mcpgate == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 125
     steps:
       - name: Checkout the site's commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -410,12 +555,30 @@ jobs:
         timeout-minutes: 80
         run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --live-release
         env:
+          # CIV-6257: a second safety; the files are packed one agency at a time, which needs far less.
+          NODE_OPTIONS: --max-old-space-size=8192
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MCP_LIVE_BUCKET: atlas-mcp-live
+      # CIV-7507: what each agency runs on each of the next weeks' dates, one file in the live release's mcp/ folder, made from the saved
+      # timetables (the archive is only read). Its own step and limit, after the files are up.
+      # Running out of time or failing means no new table this time, said in the log; answers about "now" then say Atlas can't tell.
+      - name: Make the table of what each date runs
+        id: datetable
+        if: ${{ !cancelled() && steps.mcpfiles.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: nice -n 10 npx tsx mcp/releaseServiceDates.ts --minutes 20
+        env:
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       # One open issue in Atlas-Internal while the rebuild fails (a comment for each further failed day), closed when it passes.
       - name: Report a failed MCP files rebuild
         if: ${{ !cancelled() && steps.mcpfiles.outcome != 'skipped' }}
@@ -424,13 +587,18 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           OUTCOME: ${{ steps.mcpfiles.outcome }}
+          TABLE: ${{ steps.datetable.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Daily MCP files rebuild failed"
           num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ "$OUTCOME" = "success" ]; then
+          if [ "$OUTCOME" = "success" ] && [ "$TABLE" = "success" ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "The daily rebuild of the live release's MCP files passed: $RUN_URL"
           else
-            body=$(printf "The daily deploy could not rebuild and upload the live release's Atlas Studio MCP files (CIV-4852). The hosted MCP keeps the files it has.\n\nRun: %s" "$RUN_URL")
+            if [ "$OUTCOME" = "success" ]; then
+              body=$(printf "The MCP files were rebuilt, but the table of what each date runs could not be made, or not for every agency (CIV-7507; the run's log names them). Agencies not made keep the dates they had, and once those run out, answers about now say Atlas can't tell.\n\nRun: %s" "$RUN_URL")
+            else
+              body=$(printf "The daily deploy could not rebuild and upload the live release's Atlas Studio MCP files (CIV-4852). The hosted MCP keeps the files it has.\n\nRun: %s" "$RUN_URL")
+            fi
             if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           fi

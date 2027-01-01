@@ -1,6 +1,6 @@
 /**
  * CIV-5510 (Atlas-Internal#1712): MCP answers say only what their own figures show. F1/F2 schedule_changes steps and day type,
- * F4 all-night routes under starts_after, F5 which bunching fields keep the standard cut-offs, F6 night routes with some trips.
+ * F4 all-night routes under starts_after, F5 which bunching fields keep the standard cutoffs, F6 night routes with some trips.
  * F3 (weekdays definition with no block) was already fixed by CIV-5492, tested in liveWeekdaysDays-5492.test.ts.
  */
 import { readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const file = { day: 'Weekday', before: { date: '20261021' }, after: { date: '202
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needPublicAgency: async () => agency, needAgency: async () => agency, validThrough: () => '2027-04-17' }));
 vi.mock('./atlasData', async orig => ({
   ...(await orig<typeof import('./atlasData')>()),
-  routeList: async () => [], scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [],
+  routeList: async () => [], scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [], comparedDaysOf: () => undefined,
   comparisonRoutes: (_f: unknown, q: string) => [{ route: q, name: null, kind: 'changed' }],
 }));
 
@@ -72,16 +72,16 @@ describe('routes_by_hours leaves all-night routes out of starts_after (F4)', () 
     expect(await data.allNightRoutesByHours(a, 'Weekday', null)).toEqual([]);
     expect(await data.allNightRoutesByHours(a, 'Weekday', 420)).toEqual([]);
     expect((await data.routesByHours(a, 'Weekday', null, 285)).map(r => r.route)).toContain('29');
-    expect(src('atlasData/routes.ts')).toMatch(/startsAfter != null && runsThroughNight\(r\.night\)\) continue/);
+    expect(src('atlasData/routesByHours.ts')).toMatch(/startsAfter != null && runsThroughNight\(r\.night\)\) continue/);
     expect(src('routeSpanTools.ts')).toMatch(/allNightRoutes: allNight, allNightNote: MCP_ANSWER_NOTES\.startsAfterAllNight/);
     expect(MCP_ANSWER_NOTES.startsAfterAllNight).toMatch(/left out of routes/);
   });
 });
 
-describe('route_bunching names which fields keep the standard cut-offs (F5)', () => {
+describe('route_bunching names which fields keep the standard cutoffs (F5)', () => {
   it('the cutoffs line splits standard fields from atYourCutoffs', () => {
     const live = src('liveTools.ts');
-    expect(live).toMatch(/Only atYourCutoffs uses the cut-offs asked for\. badShare, bunchedShare and byDirection \(pattern, formsAt, worstStops\) keep the standard cut-offs/);
+    expect(live).toMatch(/Only atYourCutoffs uses the cutoffs asked for\. badShare, bunchedShare and byDirection \(pattern, formsAt, worstStops\) keep the standard cutoffs/);
   });
 });
 

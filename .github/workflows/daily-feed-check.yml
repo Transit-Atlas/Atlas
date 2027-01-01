@@ -62,7 +62,6 @@ jobs:
         run: npx tsx scripts/audit/check-expiring-feeds.ts --days 7 --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
         env:
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
 
       # CIV-5460 (Strategy's CIV-5454 review): an agency the release gate holds on its last good timetable was never raised
@@ -107,8 +106,20 @@ jobs:
         id: resume
         run: npx tsx scripts/audit/check-resuming-agencies.ts --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
 
+      # CIV-7610: one release a day. When today's is out, or failed after sending its files, these wait for tomorrow's check, which finds them again.
+      # CIV-7793: so do they while a rebuild is built but not live, 3 days at most: a refresh going live first would lose it.
+      - name: Check no release went out today
+        id: limit
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run release-day-limit -- --report --unfinished-rebuild
+
       - name: Refresh only the newer agencies
-        if: steps.peek.outputs.paused != 'true' && (steps.peek.outputs.slugs != '' || steps.resume.outputs.slugs != '') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        if: steps.peek.outputs.paused != 'true' && (steps.peek.outputs.slugs != '' || steps.resume.outputs.slugs != '') && steps.limit.outputs.held != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PEEK: ${{ steps.peek.outputs.slugs }}
@@ -128,7 +139,60 @@ jobs:
           # 2026-12-05 its refreshes published nothing (MARTA's new timetable sat unpublished on its start date).
           gh workflow run refresh-feeds.yml -f agencies="$SLUGS" -f mode=write
 
-      # CIV-6236: the two held-agencies steps may fail without stopping the refresh above, and nobody was told. If they
+      # CIV-7793: up to 3 days without these refreshes is right only if somebody hears about it, on the first day.
+      - name: Say when a rebuild holds these refreshes
+        if: ${{ !cancelled() && steps.limit.outcome == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REBUILD_WAIT: ${{ steps.limit.outputs.rebuild_wait }}
+          REBUILD_CHECKED: ${{ steps.limit.outputs.rebuild_checked }}
+        run: npx tsx scripts/ops/tell-rebuild-wait.ts
+
+      # CIV-7708: MiWay's listed direction names must stay the same as its buses' signs. A new timetable changes the signs without
+      # any code changing, so no test would run. Reads only; a difference fails this step, and the last step files it.
+      - name: Compare listed direction names with the buses' signs
+        id: signs
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npx tsx scripts/audit/check-sign-directions.ts
+
+      # CIV-8131: an agency's own page can link a newer file at a new address while ours still says it runs for years (Saginaw's
+      # to 2035), so no end date shows it. It reads each site's robots.txt first, only flags, and switches nothing. The day's
+      # mark keeps a second run the same day from reading the pages again.
+      - name: Name today for the agency pages' once-a-day mark
+        id: page-day
+        if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+          date +%F > feed-pages-read.txt
+
+      - name: Look for today's mark
+        id: page-mark
+        if: ${{ !cancelled() && steps.page-day.outputs.day != '' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: feed-pages-read.txt
+          key: feed-pages-read-${{ steps.page-day.outputs.day }}
+          lookup-only: true
+
+      - name: Mark the agency pages as read today
+        if: ${{ !cancelled() && steps.page-day.outputs.day != '' && steps.page-mark.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: feed-pages-read.txt
+          key: feed-pages-read-${{ steps.page-day.outputs.day }}
+
+      - name: Compare the files agencies' pages link with ours
+        id: pages
+        if: ${{ !cancelled() && steps.page-day.outputs.day != '' && steps.page-mark.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: npx tsx scripts/audit/check-feed-page-links.ts
+
+      # CIV-6236: the steps named below may fail without stopping the refresh above, and nobody was told. If the held ones
       # break, an agency's timetable could run out unseen. One issue, which closes itself. This step may not fail quietly.
       - name: Say when the held agencies check failed
         if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
@@ -138,4 +202,6 @@ jobs:
           STEPS: |
             ${{ steps.held.outcome }} List held agencies ending soon or held over 14 days
             ${{ steps.held-issue.outcome }} File or update the held agencies issue
+            ${{ steps.signs.outcome }} Compare listed direction names with the buses' signs
+            ${{ steps.pages.outcome }} Compare the files agencies' pages link with ours
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Daily feed check"

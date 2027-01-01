@@ -1,5 +1,8 @@
 {
   "slug": "translink",
+  "searchAliases": [
+    "SkyTrain"
+  ],
   "officialName": "TransLink",
   "displayArea": "Metro Vancouver",
   "nameQualifier": "Vancouver",

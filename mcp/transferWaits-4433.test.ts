@@ -38,5 +38,7 @@ describe('arrivalsAt (shared/timetable)', () => {
     expect(arrivalsAt(index, visitsAt, ['B'], 'Weekday')).toEqual([{ arrive: 479, headsign: 'C' }]);
     expect(arrivalsAt(index, visitsAt, ['B'], 'Weekday', new Set(['r1']))).toEqual([]);
     expect(arrivalsAt(index, visitsAt, ['B'], 'Saturday')).toEqual([{ arrive: 510, headsign: 'C' }]);
+    // CIV-7481: nobody can get off trip 0 at B, so it brings no one there.
+    expect(arrivalsAt({ ...index, noDropOff: [0, 1] }, visitsAt, ['B'], 'Weekday')).toEqual([]);
   });
 });

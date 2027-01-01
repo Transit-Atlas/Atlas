@@ -17,6 +17,8 @@ const STAGES = [
   'verifyLocalCoverage(',
   'planSearchIndex(',
   'writeDryRunRelease(',
+  'releasePreflight(', // CIV-7610: nothing goes up before every check that can refuse the release
+  'saveBuiltRelease(',
   'uploadRelease(',
 ];
 

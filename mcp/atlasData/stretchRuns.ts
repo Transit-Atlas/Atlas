@@ -1,6 +1,6 @@
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { dirIdNum } from '../../shared/routeBranchGeometry';
-import { directionStretch, rowStretch } from '../../shared/measuringStop';
+import { directionStretch, rowOwnStop } from '../../shared/measuringStop';
 import { decodeStopRuns } from '../../shared/stopRuns';
 
 /** The route's trips at a stop in one direction: each trip's place in its stop order and its departure minute. */
@@ -50,7 +50,7 @@ async function rowTrips(row: ShapeProperties, dirId: number, visitsAt: VisitsAt)
     const both = new Map([...first].filter(([trip, [position]]) => { const end = last.get(trip); return end && (loop || position < end[0]); }));
     if (both.size) return both;
   }
-  const ref = row.stretchRole === 'tail' ? rowStretch(row)?.refStop : null;
+  const ref = row.stretchRole === 'tail' ? rowOwnStop(row) : null;
   return (ref ? await visitsAt(ref, dirId) : null) ?? none;
 }
 

@@ -61,5 +61,25 @@
   "lastTimetableKey": "5c4b5f7443a7540b",
   "timetableChangedAt": "20261208",
   "lastProcessConfigKey": "e2465a0503607a4c",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Manhattan, New York",
+    "Bethlehem, Pennsylvania",
+    "Allentown, Pennsylvania",
+    "Annandale, New Jersey",
+    "Doylestown, Pennsylvania",
+    "Easton, Pennsylvania",
+    "Flemington, New Jersey",
+    "Lambertville, New Jersey",
+    "Newark, New Jersey",
+    "Quakertown, Pennsylvania",
+    "Wescosville, Pennsylvania",
+    "Trenton, New Jersey",
+    "Financial District, New York",
+    "New York City, New York",
+    "Abington, Pennsylvania",
+    "East Village, New York",
+    "Elizabeth, New Jersey",
+    "New Brunswick, New Jersey"
+  ]
 }
