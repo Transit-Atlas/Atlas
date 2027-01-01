@@ -14,7 +14,7 @@ import '../../shared/count-reads.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { agencyProcessOptions, type AgencyFeedConfig } from '../../pipeline/agencyFeeds';
-import { comparedDate, findComparison, holdsSeasonBefore, NotFetchedError, savedWeeks, type SavedFile } from '../../pipeline/comparisonWeeks';
+import { comparedDate, findComparison, holdsSeasonBefore, newestFirst, NotFetchedError, savedWeeks, type SavedFile } from '../../pipeline/comparisonWeeks';
 import { peekFeedDates } from '../../pipeline/feedDates';
 import { mondayOf } from '../../pipeline/ordinaryService';
 import { readPreparedFeed } from '../../pipeline/preparedFeed';
@@ -37,12 +37,12 @@ async function main(): Promise<void> {
 
   const prefix = `gtfs/archive/${slug}/`;
   const also = arg('--also')?.split(',').filter(Boolean) ?? [];
-  const files: SavedFile[] = [
+  const files = newestFirst<SavedFile & { at: number }>([
     ...(await r2ListArchiveObjects(prefix))
       .filter(o => o.key.endsWith('.zip') && !o.key.slice(prefix.length).includes('/'))
       .map(o => ({ at: o.lastModified?.getTime() ?? 0, name: basename(o.key, '.zip'), end: archiveKeyEndDate(o.key) })),
     ...also.map(id => ({ at: mdbSavedAt(id), name: id, end: null })),
-  ].sort((a, b) => b.at - a.at).map(({ name, end }) => ({ name, end }));
+  ]);
   const zip = async (file: SavedFile): Promise<Buffer> => {
     const path = join(feeds, slug, `${file.name}.zip`);
     if (existsSync(path)) return readFileSync(path);
@@ -55,6 +55,7 @@ async function main(): Promise<void> {
 
   const mapMonday = mondayOf(mapAnchor());
   const say = (line: string) => console.log(`comparison-pair: ${slug}: ${line}`);
+  say(`saved files, newest first: ${files.map(f => `${f.name} (${new Date(f.at).toISOString().slice(0, 10)})`).join(', ')}`);
   const { pair, weeks, unread } = await findComparison(files, {
     mapFile: agency.lastRawArchiveKey, mapMonday, say,
     read: async file => savedWeeks((await readPreparedFeed(await zip(file), undefined, options)).gtfs, file.name, { region: options.region, last: mapMonday }),

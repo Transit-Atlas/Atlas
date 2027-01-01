@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
-import { comparedDate, findComparison, holdsSeasonBefore, NotFetchedError, pickComparison, routesThatDiffer, savedWeeks, type SavedFile, type SavedWeek } from '../comparisonWeeks';
+import { comparedDate, findComparison, holdsSeasonBefore, newestFirst, NotFetchedError, pickComparison, routesThatDiffer, savedWeeks, type SavedFile, type SavedWeek } from '../comparisonWeeks';
 
 /** CIV-7510: the two weeks a schedule comparison sets side by side follow the map by themselves. */
 type Period = { from: string; to: string; starts: Record<string, string[]>; days?: string };
@@ -70,6 +70,26 @@ describe('how many routes differ', () => {
     const part = (times: string[]) => savedWeeks(feed([{ from: '20261102', to: '20261129', starts: every(FULL) }, { from: '20261102', to: '20261129', starts: { F: times }, days: '0000100' }]), 'f', { region: 'Ontario', last: '20261102' })[0];
     expect(routesThatDiffer(part(FULL), part(FULL))).toEqual({ changed: 0, of: 21 });
     expect(routesThatDiffer(part(FULL), part(LATER))).toEqual({ changed: 1, of: 21 });
+  });
+});
+
+describe('weekends, which the comparison reads too', () => {
+  const week = (...periods: Period[]) => savedWeeks(feed(periods), 'f', { region: 'Ontario', last: '20261102' })[0];
+  const on = (days: string, starts: Record<string, string[]>, to = '20261129'): Period => ({ from: '20261102', to, starts, days });
+  const weekdays = on('1111100', every(FULL));
+  it('counts a route whose Saturday or Sunday times alone changed', () => {
+    expect(routesThatDiffer(week(weekdays, on('0000010', every(FULL))), week(weekdays, on('0000010', every(FULL, some(4, LATER)))))).toEqual({ changed: 4, of: 20 });
+    expect(routesThatDiffer(week(weekdays, on('0000001', every(FULL))), week(weekdays, on('0000001', every(FULL, some(5, LATER)))))).toEqual({ changed: 5, of: 20 });
+  });
+  it('counts a weekend-only route that is gone, and Saturday service that ended', () => {
+    const extra = on('0000011', { W: FULL });
+    expect(routesThatDiffer(week(weekdays, extra, on('0000011', every(FULL))), week(weekdays, on('0000011', every(FULL))))).toEqual({ changed: 1, of: 21 });
+    expect(routesThatDiffer(week(weekdays, on('0000011', every(FULL))), week(weekdays, on('0000001', every(FULL))))).toEqual({ changed: 20, of: 20 });
+  });
+  it('says nothing about a weekend past the end of a file', () => {
+    const endsFriday = week(on('1111100', every(FULL), '20261106'), on('0000011', every(FULL), '20261106'));
+    expect(endsFriday.weekend).toEqual([]);
+    expect(routesThatDiffer(endsFriday, week(weekdays, on('0000011', every(FULL))))).toEqual({ changed: 0, of: 20 });
   });
 });
 
@@ -156,6 +176,18 @@ describe('reading the saved files', () => {
       mapFile: '20270228-map', mapMonday: '20270118',
       read: async f => { if (f.name === '20261220-b') throw new NotFetchedError('down'); return savedWeeks(feed(files[f.name]), f.name, { region: 'Ontario', last: '20270118' }); },
     })).rejects.toThrow('down');
+  });
+
+  it('puts an old file added to the archive late behind the ones that followed it', () => {
+    const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
+    const order = newestFirst([
+      { name: 'spring, added late', end: '20260620', at: at('2026-12-30') },
+      { name: 'map', end: '20270228', at: at('2026-12-20') },
+      { name: 'held', end: '20270331', at: at('2026-12-28') },
+      { name: 'summer', end: '20260906', at: at('2026-06-25') },
+      { name: 'undated', end: null, at: at('2026-10-01') },
+    ]).map(f => f.name);
+    expect(order).toEqual(['held', 'map', 'undated', 'summer', 'spring, added late']);
   });
 
   it("stops when the map's file isn't saved", async () => {

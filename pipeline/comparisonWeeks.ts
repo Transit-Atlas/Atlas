@@ -8,7 +8,7 @@ import type { GtfsData } from '../types/gtfs.js';
 import { countedOnDifferentDays, isOneWeekOnly } from '../shared/comparedWeekday.js';
 import { gtfsTimeToMinutes } from '../shared/connections.js';
 import { ymdOf, dayNumber } from '../shared/dayNumbers.js';
-import { WEEKDAYS, type DayName } from '../shared/rules/days.js';
+import { ALL_DAYS, WEEKDAYS, type DayName } from '../shared/rules/days.js';
 import { pairChanges } from '../shared/scheduleChangePairing.js';
 import { studioSeason } from '../shared/studioBeforeAfter.js';
 import { countOnComparedWeekday, type CountedWeekday } from './comparedWeekday.js';
@@ -21,14 +21,17 @@ export const OTHER_SCHEDULE_SHARE = 0.1;
 /** The weekday a comparison counts trips on, where a route runs then (pipeline/comparedWeekday.ts). */
 const COUNTED: DayName = 'Wednesday';
 const WEEK = { counted: COUNTED, leftOut: [] as DayName[] };
+const WEEKEND = ALL_DAYS.filter(day => !WEEKDAYS.includes(day));
 
 interface RouteStarts extends CountedWeekday { starts: Partial<Record<DayName, string>> }
 export interface SavedWeek {
   /** YYYYMMDD. */
   monday: string;
   file: string;
-  /** Each route's start times on each weekday, or null for a holiday or break week. */
+  /** Each route's start times on each day, or null for a holiday or break week. */
   routes: ReadonlyMap<string, { longName: string | null; week: RouteStarts }> | null;
+  /** The weekend days the file itself covers: a file that ends on a Friday says nothing about Saturday's service. */
+  weekend: readonly DayName[];
 }
 
 /** The Wednesday a side of the comparison is read on. */
@@ -40,6 +43,8 @@ export function savedWeeks(gtfs: GtfsData, file: string, { region, last }: { reg
   const calendar = gtfs.calendarSynthesized ? [] : gtfs.calendar;
   const starts = [...gtfs.calendar.map(c => c.start_date), ...gtfs.calendarDates.filter(c => String(c.exception_type) === '1').map(c => c.date)].filter(d => /^\d{8}$/.test(d));
   if (!starts.length) return [];
+  const ends = [...gtfs.calendar.map(c => c.end_date), ...gtfs.calendarDates.filter(c => String(c.exception_type) === '1').map(c => c.date)].filter(d => /^\d{8}$/.test(d));
+  const lastDay = ends.reduce((a, b) => (b > a ? b : a));
   const first = new Map<string, { seq: number; at: number }>();
   for (const st of readStopTimes(gtfs)) {
     const seq = Number(st.stop_sequence), at = gtfsTimeToMinutes(st.departure_time) ?? gtfsTimeToMinutes(st.arrival_time);
@@ -60,10 +65,11 @@ export function savedWeeks(gtfs: GtfsData, file: string, { region, last }: { reg
     const { week, unusual } = pickRiderWeek({ ...input, anchor: monday, runningWeek: true, region });
     // Another week was read, or a weekday stands in from one: the file doesn't cover this week.
     if (week.weekStart !== monday || WEEKDAYS.some(day => week.substituted.includes(day))) continue;
-    if (unusual) { out.push({ monday, file, routes: null }); continue; }
+    if (unusual) { out.push({ monday, file, routes: null, weekend: [] }); continue; }
     if (WEEKDAYS.some(day => !week.services[day].length)) continue;
     const routes = new Map<string, { longName: string | null; week: RouteStarts }>();
-    for (const day of WEEKDAYS) {
+    const weekend = WEEKEND.filter(day => !week.substituted.includes(day) && ymdOf(dayNumber(monday) + ALL_DAYS.indexOf(day)) <= lastDay);
+    for (const day of [...WEEKDAYS, ...weekend]) {
       const times = new Map<string, string[]>();
       for (const id of week.services[day]) for (const t of byService.get(id) ?? []) {
         const { label, longName } = route.get(t.route) ?? { label: t.route, longName: null };
@@ -72,22 +78,24 @@ export function savedWeeks(gtfs: GtfsData, file: string, { region, last }: { reg
       }
       for (const [label, list] of times) {
         const own = routes.get(label)!.week;
-        own.tripsByWeekday![day] = list.length;
+        if (WEEKDAYS.includes(day)) own.tripsByWeekday![day] = list.length;
         own.starts[day] = list.sort().join(' ');
         if (day === COUNTED) own.trips = list.length;
       }
     }
-    out.push({ monday, file, routes });
+    out.push({ monday, file, routes, weekend });
   }
   return out;
 }
 
-/** How many of the two weeks' routes ran different start times, on the weekdays the comparison itself reads; a renamed route is one. */
+/** How many of the two weeks' routes ran different start times on the days the comparison itself reads: one weekday, Saturday and Sunday. A renamed route is one. */
 export function routesThatDiffer(before: SavedWeek, after: SavedWeek): { changed: number; of: number } {
   const b = before.routes!, a = after.routes!;
   const all = [...new Set([...b.keys(), ...a.keys()])].map(route => ({ route, name: a.get(route)?.longName ?? b.get(route)?.longName ?? null, before: b.get(route)?.week ?? null, after: a.get(route)?.week ?? null }));
   const paired = pairChanges<RouteStarts, (typeof all)[number]>(all);
+  const weekend = before.weekend.filter(day => after.weekend.includes(day));
   const changed = paired.filter(r => {
+    if (weekend.some(day => r.before?.starts[day] !== r.after?.starts[day])) return true;
     const on = countOnComparedWeekday(r.before, r.after, { before: WEEK, after: WEEK });
     // As on the page: a part-week route in one week alone, or with no weekday in common, says nothing about a change.
     if (isOneWeekOnly(on) || countedOnDifferentDays(on.before, on.after)) return false;
@@ -122,6 +130,15 @@ export interface SavedFile {
   name: string;
   /** The last date it can cover, where its name says (archiveKeyEndDate). */
   end: string | null;
+}
+
+/**
+ * Saved files, newest first. An old timetable added to the archive later (archiveSelection.ts, rule 1) was saved after it had ended, so
+ * it counts as no newer than its last date: it never outranks the files that followed it, nor the map's own.
+ */
+export function newestFirst<T extends SavedFile & { at: number }>(files: readonly T[]): T[] {
+  const age = (f: T): number => Math.min(f.at, f.end === null ? Infinity : Date.UTC(Number(f.end.slice(0, 4)), Number(f.end.slice(4, 6)) - 1, Number(f.end.slice(6, 8)) + 1));
+  return [...files].sort((a, b) => age(b) - age(a) || b.at - a.at);
 }
 
 /** A saved file that couldn't be fetched. It may hold the right week, so nothing is picked without it. */

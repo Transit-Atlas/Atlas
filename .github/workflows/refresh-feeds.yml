@@ -938,8 +938,10 @@ jobs:
         if: ${{ !cancelled() && env.MODE == 'write' && steps.publish.outcome == 'success' && vars.STUDIO_FILES_EACH_UPDATE == '1' }}
         continue-on-error: true
         timeout-minutes: 50
+        # The pull request steps above put config/agencies back to the run's start, so the timetables just published are restored first.
         # An update of some agencies rebuilds only the cities among them. A folder of its own: tmp/studio holds the files the MCP step above read, and those must not be sent again.
         run: |
+          git checkout "$SNAPSHOT_TREE" -- config/agencies
           built=0
           timeout -k 30s 40m nice -n 10 npx tsx scripts/studio/studio-builds.ts --follow-map --out tmp/studio-update ${AGENCIES_INPUT:+--only "$AGENCIES_INPUT"} || built=$?
           npx tsx scripts/studio/studio-files-upload.ts --from tmp/studio-update
@@ -949,6 +951,7 @@ jobs:
           STUDIO_BUILDS_CONCURRENCY: '2'
           NODE_OPTIONS: --max-old-space-size=8192
           AGENCIES_INPUT: ${{ inputs.agencies }}
+          SNAPSHOT_TREE: ${{ steps.snapshot.outputs.tree }}
           ATLAS_PUBLISH_FLAGS: none
           ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
           ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}

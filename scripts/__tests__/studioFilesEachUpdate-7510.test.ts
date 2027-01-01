@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
@@ -11,16 +11,37 @@ const { steps, 'timeout-minutes': jobLimit } = (load(readFileSync('.github/workf
 const at = (id: string) => steps.findIndex(s => s.id === id);
 const step = steps[at('studio-files')];
 
-/** Runs the step's script as GitHub does, with stand-ins for its two scripts. */
-function run(build: number, upload: number, agencies = '') {
+const KEEP_ONLY = join(process.cwd(), '.github/scripts/keep-only-paths.sh');
+
+/**
+ * Runs the step's script as GitHub does, in a repo of its own where the agency pages step has put the configs back, with stand-ins for
+ * its two scripts. `config` is the agency config the build found.
+ */
+function run(build: number, upload: number, agencies = '', { snapshot = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'studio-step-'));
   try {
+    const repo = join(dir, 'repo'), config = join(repo, 'config/agencies/hamilton.json');
+    const must = (cmd: string, ...args: string[]) => {
+      const r = spawnSync(cmd, args, { cwd: repo, encoding: 'utf8' });
+      if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.stderr}`);
+      return r.stdout.trim();
+    };
+    mkdirSync(join(repo, 'config/agencies'), { recursive: true });
+    must('git', 'init', '-q');
+    writeFileSync(config, 'old timetable');
+    must('git', 'add', 'config');
+    must('git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'start');
+    writeFileSync(config, 'new timetable');
+    must('git', 'add', 'config');
+    const tree = must('git', 'write-tree');
+    must('bash', KEEP_ONLY, 'shared/data/agency-pages.json');
+    if (readFileSync(config, 'utf8') !== 'old timetable') throw new Error('the stand-in for the agency pages step left the new config');
     const bin = (name: string, body: string) => { writeFileSync(join(dir, name), `#!/bin/bash\n${body}\n`); chmodSync(join(dir, name), 0o755); };
     bin('timeout', 'while [[ $1 != nice ]]; do shift; done; exec "$@"');
     bin('nice', 'shift 2; exec "$@"');
-    bin('npx', `echo "$*"; case "$*" in *studio-builds*) exit ${build};; *) exit ${upload};; esac`);
-    const r = spawnSync('bash', ['-e', '-c', step.run!], { env: { ...process.env, AGENCIES_INPUT: agencies, PATH: `${dir}:${process.env.PATH}` }, encoding: 'utf8' });
-    return { code: r.status, ran: r.stdout.trim().split('\n') };
+    bin('npx', `echo "$*"; case "$*" in *studio-builds*) cp config/agencies/hamilton.json ../read; exit ${build};; *) exit ${upload};; esac`);
+    const r = spawnSync('bash', ['-e', '-c', step.run!], { cwd: repo, env: { ...process.env, SNAPSHOT_TREE: snapshot ? tree : '', AGENCIES_INPUT: agencies, PATH: `${dir}:${process.env.PATH}` }, encoding: 'utf8' });
+    return { code: r.status, ran: r.stdout.trim().split('\n'), config: existsSync(join(dir, 'read')) ? readFileSync(join(dir, 'read'), 'utf8') : null };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -29,6 +50,14 @@ describe('Studio files with each map update (CIV-7510)', () => {
     expect(step.if).toContain("vars.STUDIO_FILES_EACH_UPDATE == '1'");
     expect(step.if).toContain("steps.publish.outcome == 'success'");
     expect(step.if).toContain("env.MODE == 'write'");
+  });
+
+  it('builds from the timetables just published, which the pull request steps had put back', () => {
+    expect(step.env!.SNAPSHOT_TREE).toBe('${{ steps.snapshot.outputs.tree }}');
+    expect(run(0, 0).config).toBe('new timetable');
+    const none = run(0, 0, '', { snapshot: false });
+    expect(none.code).not.toBe(0);
+    expect(none.ran).toEqual(['']);
   });
 
   it("can't stop or hold the map: after the publish and both pull requests, with its own limit", () => {
@@ -42,10 +71,10 @@ describe('Studio files with each map update (CIV-7510)', () => {
 
   it('sends only what this run built, and sends the finished cities when another failed', () => {
     const sent = ['tsx scripts/studio/studio-builds.ts --follow-map --out tmp/studio-update', 'tsx scripts/studio/studio-files-upload.ts --from tmp/studio-update'];
-    expect(run(0, 0)).toEqual({ code: 0, ran: sent });
-    expect(run(1, 0)).toEqual({ code: 1, ran: sent });
-    expect(run(124, 0)).toEqual({ code: 124, ran: sent });
-    expect(run(0, 1)).toEqual({ code: 1, ran: sent });
+    expect(run(0, 0)).toMatchObject({ code: 0, ran: sent });
+    expect(run(1, 0)).toMatchObject({ code: 1, ran: sent });
+    expect(run(124, 0)).toMatchObject({ code: 124, ran: sent });
+    expect(run(0, 1)).toMatchObject({ code: 1, ran: sent });
     expect(run(0, 0, 'ttc yrt').ran[0]).toBe(`${sent[0]} --only ttc yrt`);
   });
 
