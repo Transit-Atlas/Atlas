@@ -28,25 +28,25 @@ beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 const OWN = 'https://example.com/gtfs.zip', RAIL = 'https://example.com/rail.zip';
-/** One route every 30 minutes, every day from `start` to `end`. */
+/** One route every 30 minutes, every day from `start` to `end`, with ids of its own. */
 async function feed(start: string, end: string, route = '1'): Promise<Buffer> {
   const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
   const trips: string[] = [], times: string[] = [];
   for (const dir of [0, 1]) for (let m = 360; m < 1320; m += 30) {
-    trips.push(`r1,all,${dir}-${m},${dir},s${dir},${dir ? 'Campus' : 'Downtown'}`);
-    (dir ? ['c', 'b', 'a'] : ['a', 'b', 'c']).forEach((stop, i) => times.push(`${dir}-${m},${hhmm(m + i * 10)},${hhmm(m + i * 10)},${stop},${i + 1}`));
+    trips.push(`r${route},all,${route}-${dir}-${m},${dir},s${route}${dir},${dir ? 'Campus' : 'Downtown'}`);
+    (dir ? ['c', 'b', 'a'] : ['a', 'b', 'c']).forEach((stop, i) => times.push(`${route}-${dir}-${m},${hhmm(m + i * 10)},${hhmm(m + i * 10)},${stop},${i + 1}`));
   }
   const zip = new JSZip();
   const file = (name: string, columns: string, rows: string[]) => zip.file(`${name}.txt`, [columns, ...rows].join('\n'), { date: new Date('2026-09-01T00:00:00Z') });
   file('agency', 'agency_id,agency_name,agency_url,agency_timezone', ['x,Example Transit,https://example.com,America/Detroit']);
   file('feed_info', 'feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version', [`Example,https://example.com,en,${start},${end},v${start}`]);
-  file('routes', 'route_id,agency_id,route_short_name,route_long_name,route_type', [`r1,x,${route},Main,3`]);
+  file('routes', 'route_id,agency_id,route_short_name,route_long_name,route_type', [`r${route},x,${route},Main,3`]);
   file('stops', 'stop_id,stop_name,stop_lat,stop_lon', ['a,A,42.28,-83.74', 'b,B,42.29,-83.73', 'c,C,42.30,-83.72']);
   file('calendar', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date', [`all,1,1,1,1,1,1,1,${start},${end}`]);
   file('trips', 'route_id,service_id,trip_id,direction_id,shape_id,trip_headsign', trips);
   file('stop_times', 'trip_id,arrival_time,departure_time,stop_id,stop_sequence', times);
   const line = [[42.28, -83.74], [42.29, -83.73], [42.30, -83.72]];
-  file('shapes', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', [0, 1].flatMap(d => (d ? [...line].reverse() : line).map(([lat, lon], i) => `s${d},${lat},${lon},${i + 1}`)));
+  file('shapes', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', [0, 1].flatMap(d => (d ? [...line].reverse() : line).map(([lat, lon], i) => `s${route}${d},${lat},${lon},${i + 1}`)));
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 
