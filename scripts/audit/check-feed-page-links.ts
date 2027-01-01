@@ -8,8 +8,9 @@
  *
  * It keeps one open issue in the private issues repo (oneIssue.ts), one line per link for the manager to file in Linear. A
  * link already listed adds nothing: the hidden last line of the issue is the only record of what has been flagged. Sites we can't check are listed there too, but never open an issue by themselves.
- * Env: ISSUES_TOKEN, RUN_URL. No storage reads or writes.
+ * Env: ISSUES_TOKEN, RUN_URL. It reads and writes no storage; count-reads.mjs prints the count at the end.
  */
+import '../../shared/count-reads.mjs';
 import { resolve } from 'node:path';
 import { agencyTodayYmd } from '../../shared/feedAvailability';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
@@ -65,7 +66,7 @@ async function main(): Promise<void> {
   for (const n of results.flatMap(r => r.notes)) console.log(n);
   for (const u of unread) console.log(`CAN'T CHECK ${u.slug}: ${u.url}, ${u.why}`);
   for (const l of links) console.log(`DIFFERENT FILE ${l.slug}: ${l.link} ${l.why}`);
-  console.log(`${FEED_PAGES.length} agencies: ${links.length} different files, ${unread.length} links or pages not checked. No page found: ${NO_PAGE_FOUND.join(', ')}. Storage reads 0, writes 0.`);
+  console.log(`${FEED_PAGES.length} agencies: ${links.length} different files, ${unread.length} links or pages not checked. No page found: ${NO_PAGE_FOUND.join(', ')}.`);
   const runUrl = process.env.RUN_URL ?? 'not given';
   if (args.includes('--dry-run')) { console.log(`\n${issueBody(links, listNow(results, []), unread, runUrl)}`); return; }
   const open = await findOpenIssueByTitle(TITLE), before = open ? listedLinks(open.body) : null, listed = listNow(results, before ?? []);
