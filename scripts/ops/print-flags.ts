@@ -8,6 +8,7 @@
  * Run it before stating what is on anywhere. A site whose deploy predates /flags.json shows "no flags.json".
  *
  * Under the table: the bugs closed as fixed with no traced Cause: line (CIV-7185), and release-gate approvals past their expiry (CIV-7937).
+ * On the Mac, one line when it runs low on space or old test files pile up (CIV-8045).
  *
  *   --json   print the raw results instead of the table and the bugs
  */
@@ -15,6 +16,8 @@ import '../../shared/count-reads.mjs';
 import { devScriptEnv, featuresForEnv, type FlagsFile } from '../featureFlags.js';
 import { causeFlagLines } from './bugCause';
 import { fetchCauseBugs } from './bugCauseFetch';
+import { macSpaceLine } from './macSpace';
+import { worktreesFolder } from './worktreesFolder';
 import { expiredGateApprovalLines, readGateApprovals } from '../../pipeline/releaseDiffOverrides';
 import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone';
 import { BETA_SITE_URL, SITE_URL } from '../../shared/rules/paths';
@@ -83,14 +86,16 @@ export function renderTable(columns: Column[]): string {
 
 async function main() {
   const json = process.argv.includes('--json');
-  const [columns, causes] = await Promise.all([
+  const [columns, causes, space] = await Promise.all([
     Promise.all([...SITES.map(s => fetchSite(s.name, s.url)), ...LOCAL.map(l => localColumn(l.name, l.script))]),
     json ? null : fetchCauseBugs(),
+    json ? null : macSpaceLine(worktreesFolder()).catch(e => `Mac space: couldn't be read (${e instanceof Error ? e.message : e}).`),
   ]);
   if (!causes) { console.log(JSON.stringify(columns, null, 2)); return; }
   console.log(renderTable(columns));
   console.log(`\n${causeFlagLines(causes.bugs, causes.failures).join('\n')}`);
   for (const line of expiredGateApprovalLines(readGateApprovals(), pipelineRunDateYmd())) console.log(`\n${line}`);
+  if (space) console.log(`\n${space}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
