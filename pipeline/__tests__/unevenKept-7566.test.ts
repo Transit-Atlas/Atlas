@@ -84,12 +84,22 @@ describe('the hours of a line that gives its trips are its own buses\u2019 at th
     expect(words('9:00 9:15 9:20 14:59', 15, 'midday', 'Irregular')).toBe('Irregular');
   });
 
-  it('only from as many buses as its trips: NJ Transit 167 to New York is two routes in the timetable, and one has 3 of the 9 buses at 1401, weekday midday', () => {
-    expect(words('10:40 11:20 14:40', 120, 'midday', '9 trips from 10 AM – 3 PM')).toBe('9 trips from 10 AM – 3 PM');
-    expect(words('10:40 11:20 14:40', 120, 'midday', '4 trips from 10 AM – 3 PM')).toBe('4 trips from 10 AM – 3 PM');
+  it('only where its buses here are as many as its trips; with fewer, the line keeps its number', () => {
+    // NJ Transit 167 to New York is two routes in the timetable, and one has 3 of the 9 buses at 1401, weekday midday.
+    expect(words('10:40 11:20 14:40', 120, 'midday', '9 trips from 10 AM – 3 PM')).toBeUndefined();
+    expect(words('10:40 11:20 14:40', 120, 'midday', '4 trips from 10 AM – 3 PM')).toBeUndefined();
     expect(words('10:40 11:20 14:40', 120, 'midday', '3 trips from 10 AM – 3 PM')).toBe('3 trips from 10 AM – 12 PM and 2 – 3 PM');
     // Two buses in one minute are two of the trips.
     expect(words('10:40 11:20 14:40', 120, 'midday', '4 trips from 10 AM – 3 PM', '10:40 11:20 11:20 14:40')).toBe('4 trips from 10 AM – 12 PM and 2 – 3 PM');
+  });
+
+  it('CTA 28 to Lake Park at 5317, weekday 3–7 PM, and the Purple Line to Linden at 30385, weekday midday, keep their waits (Strategy, 2027-01-01)', () => {
+    const cta28 = '15:05 15:18 15:31 15:42 15:56 17:51 18:04 18:17 18:31 18:46', purple = '9:05 9:15 9:25 9:35 14:34 14:44 14:54';
+    expect(words(cta28, 14, 'pmPeak', '11 trips from 3 – 5 PM and 6 – 7 PM')).toBeUndefined();
+    expect(words(purple, 10, 'midday', '31 trips from 9 – 10 AM and 11 AM – 3 PM')).toBeUndefined();
+    // With the count that leaves, each says its trips, in the hours they leave.
+    expect(words(cta28, 14, 'pmPeak', '10 trips from 3 – 5 PM and 6 – 7 PM')).toBe('10 trips from 3 – 4 PM and 5 – 7 PM');
+    expect(words(purple, 10, 'midday', '7 trips from 9 – 10 AM and 11 AM – 3 PM')).toBe('7 trips from 9 – 10 AM and 2 – 3 PM');
   });
 
   it('a mark that gives a range holds no hours', () => {

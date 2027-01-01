@@ -46,10 +46,13 @@ export function testStopRows(rows: Iterable<StopBranch & UnevenMarks>, period: P
     // A range is refused too where its ends are close or its low end is a very frequent one. With four or more buses the line then keeps its number, unless its
     // longest wait is a long one beside it (Strategy, 2026-12-30: NJ Transit 128 at 3108, weekday 6–9 AM, "every 2" with waits up to 7, never "90 trips").
     if (mark.low > 0 && !isLongWait(longest, Math.round(shown))) continue;
+    // Where the mark holds fewer buses than the line has trips, the count is another stop's or two rows' together, and its trips would be more than leave here, in
+    // hours some of them don't: it keeps its number (Strategy, 2027-01-01: CTA 28 at 5317, weekday 3–7 PM, 10 buses and "11 trips"; CTA Purple at 30385, 7 and "31").
+    const trips = Number(row.tripsText?.match(/^(\d+) trips? from /)?.[1] ?? 0);
+    if (mark.buses != null && mark.buses < trips) continue;
     row.uneven = 'no number';
-    // Its trips keep their count and take the hours its own buses leave this stop: the row's are read at another one. Only where the mark holds as many
-    // buses as the line has trips (Strategy, 2026-12-30): NJ Transit's 167 to New York is two routes in the timetable, and one has 3 of the 9 buses at 1401, weekday midday.
-    const trips = Number(row.tripsText?.match(/^(\d+) trips? from /)?.[1] ?? 0), words = trips && mark.hours && (mark.buses ?? 0) >= trips ? tripsInHourRuns(mark.hours, period, trips) : null;
+    // Its trips keep their count and take the hours its own buses leave this stop: the row's are read at another one.
+    const words = trips && mark.hours ? tripsInHourRuns(mark.hours, period, trips) : null;
     if (words) row.tripsText = words;
   }
 }
