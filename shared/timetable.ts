@@ -364,7 +364,7 @@ export function tripsOfRoutes(t: Pick<TimetableIndex, 'routes' | 'trips'>, route
  * index released before arrivals were added.
  */
 export function lastArrivalOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType, leftBefore: number): number | null {
-  const ends = tripsOf(t, routeIds, day).flatMap(i => ((t.trips[i][4] as number) < leftBefore ? t.trips[i][5] ?? [] : []));
+  const ends = tripsOfRoutes(t, routeIds, day).flatMap(i => ((t.trips[i][4] as number) < leftBefore ? t.trips[i][5] ?? [] : []));
   return ends.length ? Math.max(...ends) : null;
 }
 
