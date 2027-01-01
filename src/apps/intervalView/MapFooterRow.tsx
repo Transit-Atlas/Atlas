@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { distinctAgencyNames } from '../../../shared/agencyName';
 import { useIntervalStats } from '../../hooks/useIntervalStats';
 import { MapAttribution } from '../../components/Interval/MapAttribution';
@@ -21,6 +21,7 @@ import Spinner from '../../components/ui/Spinner';
 import { liveUnableToLoadPill, loadingText, ON_DEMAND_AREAS_FAILED, networksFailedHint, networksFailedText, networksLoadingText, noRoutesMatchText, AGENCIES_IN_VIEW_LABEL, ROUTES_IN_VIEW_LABEL } from '../../../shared/noticeCopy';
 import { useLiveFeedsDown } from '../../context/LiveVehiclesMapOverlay';
 import { LiveStatusPill } from '../live/components/LiveStatusPill';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useRetrySeconds } from '../../hooks/useRetrySeconds';
 import { countText, percentText } from '../../../shared/numberText';
 import type { IntervalProps } from './intervalProps';
@@ -67,6 +68,13 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   showMatchPercentage: boolean;
 }) {
   // CIV-1768: Live's next try while every Live feed in view is down, counted down in the loading pill's spot.
+  // Escape closes the "In view" list and goes back to the count that opened it, as the filter menus do (CIV-8040).
+  const routesInViewRef = useRef<HTMLButtonElement>(null);
+  const agenciesInViewRef = useRef<HTMLButtonElement>(null);
+  useEscapeKey(() => {
+    setMapContextOpen(false);
+    (mapContextView === 'routes' ? routesInViewRef : agenciesInViewRef).current?.focus();
+  }, showMapContext && mapContextOpen);
   const { retryAt: liveRetryAt, feeds: liveFeeds, listOpen: liveListOpen, setListOpen: setLiveListOpen } = useLiveFeedsDown();
   const liveRetrySeconds = useRetrySeconds(liveRetryAt);
   // CIV-2084: Live's status pill (Live / Delayed / Unavailable) holds the row while Live has agencies in view.
@@ -193,6 +201,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                 <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
                   {showMapContext ? (
                     <button
+                      ref={routesInViewRef}
                       type="button"
                       onClick={() => { setMapContextView('routes'); setMapContextOpen(true); }}
                       aria-label={`${countOf(mapContextRouteCount ?? 0, 'route')} in view`}
@@ -213,6 +222,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                 </div>
                 {showMapContext && (
                   <button
+                    ref={agenciesInViewRef}
                     type="button"
                     onClick={() => { setMapContextView('agencies'); setMapContextOpen(true); }}
                     aria-label={`${countOf(mapContextAgencyCount ?? 0, 'agency', 'agencies')} in view`}
