@@ -46,8 +46,6 @@ interface SidebarControlsProps {
   query: string;
   setQuery: (q: string) => void;
   searchFocused: boolean;
-  /** The "In view" list is open in this slot: the card steps aside, as it does for search, and is back when the list closes (CIV-8040). */
-  inViewListOpen?: boolean;
   setSearchFocused?: (focused: boolean) => void;
   searchMatches: number | null;
   searchMatchResults: RouteSearchResult[] | null;
@@ -125,7 +123,6 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   query,
   setQuery,
   searchFocused,
-  inViewListOpen = false,
   setSearchFocused,
   searchMatches,
   searchMatchResults,
@@ -307,7 +304,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   const { currentStop } = stopData;
 
   const disambigDetails = useMemo(() => {
-    if (!disambiguationRoutes || inViewListOpen) return null;
+    if (!disambiguationRoutes) return null;
     const details = disambiguationRoutes
       .map(key => chooserRouteRow(key, layers, agencies, colorMode, currentDay, period))
       .filter((route, index, routes) => {
@@ -320,7 +317,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
       .sort((a, b) => compareAgencyName(a.agencyName, b.agencyName)
         || compareRouteNumber(a.shortName, b.shortName, a.longName, b.longName));
     return details;
-  }, [disambiguationRoutes, inViewListOpen, layers, colorMode, agencies, currentDay, period]);
+  }, [disambiguationRoutes, layers, colorMode, agencies, currentDay, period]);
 
   // A recent route saved by an older build has no route type; read it from the loaded route so the row names the route like every other list.
   const recentlyViewedWithType = useMemo(() => recentlyViewed.map(r => {
@@ -396,9 +393,8 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     searchMatchResults !== null || searchStopMatchResults !== null
   );
 
-  const cardHidden = inViewListOpen || searchOverlayHidesPanel(searchFocused, query);
-  const panelStop = currentStop && !cardHidden;
-  const panelRoute = currentRoute && !cardHidden;
+  const panelStop = currentStop && !searchOverlayHidesPanel(searchFocused, query);
+  const panelRoute = currentRoute && !searchOverlayHidesPanel(searchFocused, query);
 
   // The card's content arrives after it opens and its tallest size follows the footer row, so the fade is rechecked
   // whenever either changes size (#1187: at 200% zoom the frequency rows sat below the fold with no fade).
@@ -419,13 +415,13 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   }, [checkScroll, scrollBody]);
 
   // CIV-4467: the Data saver prompt sits in this panel, above a card; it steps aside while search is open.
-  const showSlowPrompt = !!slowPrompt && !searchFocused && !inViewListOpen;
+  const showSlowPrompt = !!slowPrompt && !searchFocused;
   const hasContent = !!(
     showSlowPrompt
     || panelStop
     || panelRoute
     || hasSearchResults
-    || (disambiguationRoutes && !inViewListOpen)
+    || disambiguationRoutes
     || (searchFocused && query === '' && hasSuggestions)
   );
 

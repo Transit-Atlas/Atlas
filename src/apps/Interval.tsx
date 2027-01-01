@@ -301,8 +301,6 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   // opened from it gets "← Near You", which closes the route and shows Near You again.
   const [nearYouRoute, setNearYouRoute] = useState<string | null>(null);
   useEffect(() => { if (!userLocation) setNearYouRoute(null); }, [userLocation]);
-  /** The "In view" list shares the slot too, and an open card steps aside for it as it does for search (CIV-8040). */
-  const inViewListOpen = showMapContext && mapContextOpen;
   const nearYouCovered = !!(selectedRoute || selectedStop || selectedAgencySlug || onDemandStopAgencySlug
     || disambiguationRoutes?.length || mapContextOpen || searchOverlayHidesPanel(searchFocused, query));
   const { phoneMapErrors, setPhoneMapErrors, listedMapErrors, setListedMapErrors, phoneErrorsInRow, countsRowShown, mapErrorsPanelRef } = useMapErrorsCard({ isPhoneScreen, showUi, nightServiceView });
@@ -543,7 +541,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
       />
 
       <SelectionCards
-        showUi={showUi && !inViewListOpen} showSelectionUi={showSelectionUi && !inViewListOpen} agencies={agencies} layers={layers} day={day} period={period} maxHeadway={maxHeadway} selectedModes={selectedModes}
+        showUi={showUi} showSelectionUi={showSelectionUi} agencies={agencies} layers={layers} day={day} period={period} maxHeadway={maxHeadway} selectedModes={selectedModes}
         hideSpan={hideSpan} hideLimitedService={hideLimitedService} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth} onInfoOpen={onInfoOpen}
         onAgencyCardClose={onAgencyCardClose} searchFocused={searchFocused} query={query} selectedRoute={selectedRoute} setSelectedRoute={setSelectedRoute}
         selectedStop={selectedStop} selectedAgencySlug={selectedAgencySlug} setSelectedAgencySlug={setSelectedAgencySlug} disambiguationRoutes={disambiguationRoutes}
@@ -581,7 +579,6 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         query={query}
         setQuery={setQuery}
         searchFocused={searchFocused}
-        inViewListOpen={inViewListOpen}
         setSearchFocused={setSearchFocused}
         onSearchRouteHover={setHoveredSearchRoute}
         searchMatches={searchMatches}
