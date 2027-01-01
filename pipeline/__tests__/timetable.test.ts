@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
 import { buildTimetable } from '../timetable';
 import { stopToStopRuns } from '../stopToStop';
-import { departuresFrom, mergeTimetables, splitTimetable, tripsBetween, shardFor, type Timetable } from '../../shared/timetable';
+import { departuresFrom, mergeTimetables, serviceAmountsOf, splitTimetable, tripsBetween, shardFor, type Timetable } from '../../shared/timetable';
 
 // CIV-3205: the hosted MCP's timetable gives the trips stopToStop reads from the schedule itself.
 const all = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };
@@ -113,5 +113,41 @@ describe('timetable (CIV-3205)', () => {
     const { shards } = splitTimetable(t);
     const visits = shards.reduce((n, s) => n + Object.values(s.places).reduce((m, l) => m + l.length / 4, 0), 0);
     expect(visits).toBe(t.trips.reduce((n, x) => n + x[3].length / 3, 0));
+  });
+});
+
+describe('a trip the file lists twice (CIV-6327)', () => {
+  const build = (trips: object[], stopTimes: object[], sameTimeTrips?: 'repeats') => buildTimetable({ ...gtfs, frequencies: [], trips, stopTimes, sameTimeTrips } as unknown as GtfsData);
+  const ab = [{ trip_id: 'a', route_id: 'r', service_id: 's' }, { trip_id: 'b', route_id: 'r', service_id: 's' }];
+  const at10 = (trip: string, end = '10:30:00') => [st(trip, 'A1', 1, '10:00:00'), st(trip, 'B', 2, end)];
+  const pair = (second: Record<string, string> = {}, first: Record<string, string> = {}, end?: string, kind?: 'repeats') => build([{ ...ab[0], ...first }, { ...ab[1], ...second }], [...at10('a'), ...at10('b', end)], kind);
+  const totals = (t: Timetable, day: 'Weekday' | 'Saturday' = 'Weekday') => { const a = serviceAmountsOf(splitTimetable(t).index, day)!.get('r')!; return [a.trips, a.tripMinutes, a.sameTime.trips, a.sameTime.tripMinutes]; };
+  const one = { block_id: '1' }, two = { block_id: '2' };
+  it('counts once, with nothing beside it, when one vehicle has both, whatever calendar or sign the copy has', () => {
+    for (const second of [one, { ...one, service_id: 'w' }, { ...one, trip_headsign: 'To B via C' }]) expect(totals(pair(second, one))).toEqual([1, 30, 0, 0]);
+  });
+  it('counts once, with the other beside it, when another vehicle has the copy or none is named', () => {
+    expect(totals(pair(two, one))).toEqual([1, 30, 1, 30]);
+    expect(totals(pair())).toEqual([1, 30, 1, 30]);
+  });
+  it('tells a repeat from a possible extra bus among three', () => {
+    expect(totals(build([{ ...ab[0], ...one }, { ...ab[1], ...two }, { ...ab[1], trip_id: 'c', ...two }], [...at10('a'), ...at10('b'), ...at10('c')]))).toEqual([1, 30, 1, 30]);
+  });
+  it('compares only trips that run the same day', () => {
+    const t = pair({ ...two, service_id: 'w' }, one);
+    expect(totals(t)).toEqual([1, 30, 1, 30]);
+    expect(totals(t, 'Saturday')).toEqual([1, 30, 0, 0]);
+  });
+  it('counts two trips that differ by direction or any time', () => {
+    for (const t of [pair({ ...one, direction_id: '1' }, one), pair(one, one, '10:35:00')]) expect(totals(t).slice(0, 3)).toEqual([2, expect.any(Number), 0]);
+  });
+  it('an agency whose own timetable gives each bus once has nothing beside its total (Whitehorse, Dutchess)', () => {
+    expect(totals(pair(two, one, undefined, 'repeats'))).toEqual([1, 30, 0, 0]);
+  });
+  it('keeps every trip in the timetable, and the marks after feeds are joined', () => {
+    const t = pair(one, one);
+    expect(t.trips).toHaveLength(2);
+    expect(t.repeats).toEqual([1, 7]);
+    expect(mergeTimetables(t, t).repeats).toEqual([1, 7, 3, 7]);
   });
 });

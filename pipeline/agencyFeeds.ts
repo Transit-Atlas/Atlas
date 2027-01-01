@@ -234,6 +234,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     headsignFromLongName: agency.headsignFromLongName,
     headsignFromSameStops: agency.headsignFromSameStops,
     keepBlankDirections: agency.keepBlankDirections,
+    sameTimeTrips: agency.sameTimeTrips,
     lastOpenStopNames: agency.lastOpenStopNames,
     stopIdsFromCodes: agency.stopIdsFromCodes,
     stopRenames: agency.stopRenames,

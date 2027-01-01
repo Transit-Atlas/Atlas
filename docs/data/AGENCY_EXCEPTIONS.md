@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1369 config exceptions across 421 agencies (366 with reason, link and date); 224 in code.
+1371 config exceptions across 421 agencies (368 with reason, link and date); 224 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -35,6 +35,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
+| What trips at exactly the same times are | `sameTimeTrips` | 2 | 2 | 2 | 2 | 2 |
 | Trips with no direction left as the feed has them | `keepBlankDirections` | 3 | 4 | 4 | 4 | 4 |
 | Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
@@ -1521,6 +1522,13 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
+## What trips at exactly the same times are (`sameTimeTrips`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| dutchess | repeats | The file lists 336 of 721 weekday trips twice at the same minute and stops, each on its own vehicle block. The county's own timetable gives each bus once: Rout… | CIV-6327 | 2026-12-25 |
+| whitehorse | repeats | The file runs its weekend and holiday trips on weekdays too, so 117 of 263 weekday trips are listed twice at the same minute, each on its own vehicle block. Th… | CIV-6327 | 2026-12-25 |
 
 ## Trips with no direction left as the feed has them (`keepBlankDirections`)
 

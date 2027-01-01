@@ -85,7 +85,13 @@
   "lastFeedStart": "20180831",
   "lastTimetableKey": "292643f52a84d5b7",
   "timetableChangedAt": "20261115",
+  "sameTimeTrips": "repeats",
   "exceptionNotes": {
+    "sameTimeTrips": {
+      "reason": "The file lists 336 of 721 weekday trips twice at the same minute and stops, each on its own vehicle block. The county's own timetable gives each bus once: Route D eastbound has 8 a day, where the file has 16, two at each time.",
+      "issue": "CIV-6327",
+      "date": "2026-12-25"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",

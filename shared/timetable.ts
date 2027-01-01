@@ -74,6 +74,11 @@ export interface Timetable {
    * headsign doesn't (YRT 85's "Napa Valley Drive - WB"). Missing on timetables built before it.
    */
   tripDirections?: number[];
+  /**
+   * CIV-6327: of the trips at another's exact stops and times (sameTimeTrips), those known to be the same bus listed again, as [trip, day mask]
+   * pairs: its vehicle block has both, or the agency's own timetable shows each bus once (its `sameTimeTrips` setting). Missing on timetables built before it.
+   */
+  repeats?: number[];
 }
 
 /** One place's visits in a shard: [trip, position in the trip, departure, arrival] repeated. */
@@ -120,6 +125,8 @@ export interface TimetableIndex {
   tripFrom?: number[];
   /** CIV-6327: trips that repeat another's stops and times, as [trip, day mask] pairs (sameTimeTrips.ts). */
   sameTime?: number[];
+  /** CIV-6327: which of those are known to be the same bus listed again (Timetable.repeats). */
+  repeats?: number[];
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -200,7 +207,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
   }
   const repeated = sameTimeTrips(t);
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t), ...(repeated.length ? { sameTime: repeated } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t), ...(repeated.length ? { sameTime: repeated } : {}), ...(t.repeats?.length ? { repeats: t.repeats } : {}) },
     shards: out,
   };
 }
@@ -741,6 +748,9 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   // CIV-6221: the supplemental feed's estimated visits, on its trips' new numbers.
   const estimated = [...(main.estimated ?? []), ...(extra.estimated ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
   if (estimated.length) out.estimated = estimated;
+  // CIV-6327: the supplemental feed's known repeats, on its trips' new numbers.
+  const repeats = [...(main.repeats ?? []), ...(extra.repeats ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
+  if (repeats.length) out.repeats = repeats;
   // #1595: each trip's direction, only where both feeds' timetables have them (a trip without one would shift the rest).
   if (main.tripDirections && extra.tripDirections) out.tripDirections = [...main.tripDirections, ...extra.tripDirections];
   else delete out.tripDirections;
@@ -771,20 +781,35 @@ export interface RouteServiceAmount {
   km: number;
   /** Trips with no shape to measure, left out of km. */
   tripsWithoutKm: number;
+  /** CIV-6327: trips at exactly another trip's stops and times that may be extra buses, in none of the figures above. Known repeats are in neither. */
+  sameTime: { trips: number; tripMinutes: number; km: number };
+}
+
+/** The trips of [trip, day mask] pairs that are on a day type. */
+export function tripsOnDay(pairs: readonly number[] | undefined, day: DayType): Set<number> {
+  const out = new Set<number>();
+  for (let k = 0; k < (pairs?.length ?? 0); k += 2) if (pairs![k + 1] & DAY_BIT[day]) out.add(pairs![k]);
+  return out;
 }
 
 /**
- * CIV-4446: each route's service amounts on a day type, keyed by route id. Null for an index released before service
+ * CIV-4446: each route's service amounts on a day type, keyed by route id: the one place trips are totalled. Trips alike in every stop and time
+ * count once (CIV-6327), and those that may be extra buses are given apart. Null for an index released before service
  * amounts (its trips carry no last arrival).
  */
-export function serviceAmountsOf(index: Pick<TimetableIndex, 'routes' | 'trips'>, day: DayType): Map<string, RouteServiceAmount> | null {
+export function serviceAmountsOf(index: Pick<TimetableIndex, 'routes' | 'trips' | 'sameTime' | 'repeats'>, day: DayType): Map<string, RouteServiceAmount> | null {
   if (!index.trips.some(t => t[5] != null)) return null;
   const bit = DAY_BIT[day];
   const out = new Map<string, RouteServiceAmount>();
-  for (const [r, , mask, , first, last, km] of index.trips) {
+  const again = tripsOnDay(index.sameTime, day), known = tripsOnDay(index.repeats, day);
+  for (const [i, [r, , mask, , first, last, km]] of index.trips.entries()) {
     if (!(mask & bit) || first == null || last == null) continue;
     const id = index.routes[r][0];
-    const a = out.get(id) ?? out.set(id, { trips: 0, tripMinutes: 0, km: 0, tripsWithoutKm: 0 }).get(id)!;
+    const a = out.get(id) ?? out.set(id, { trips: 0, tripMinutes: 0, km: 0, tripsWithoutKm: 0, sameTime: { trips: 0, tripMinutes: 0, km: 0 } }).get(id)!;
+    if (again.has(i)) {
+      if (!known.has(i)) { a.sameTime.trips++; a.sameTime.tripMinutes += last - first; a.sameTime.km += km ?? 0; }
+      continue;
+    }
     a.trips++;
     a.tripMinutes += last - first;
     if (km == null) a.tripsWithoutKm++; else a.km += km;
