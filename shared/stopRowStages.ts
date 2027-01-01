@@ -323,27 +323,37 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
 export const keepsSiteWords = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
   KEPT_PACE_LINES[`${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}|${p.headsign ?? ''}`]?.includes(stopId) === true;
 
-/** CIV-7605: names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
-const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
-
-/** keepsSiteWords at the stop the line is read at, or for KEPT_ON_THE_CARD at any of the card's stops. */
-export const keepsCardWords = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, stops: ReadonlySet<string>, period: TimePeriod): boolean =>
-  keepsSiteWords(slug, shortName, p, stopId, period) || (KEPT_ON_THE_CARD.has(`${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}|${p.headsign ?? ''}`) && [...stops].some(stop => keepsSiteWords(slug, shortName, p, stop, period)));
-
 /**
  * CIV-7605: Shared stretch lines, by name (agency::route::direction|day|part of the day) and stop, that keep the words they have without this rule on a card
- * of several stops. Each row's trips are read at one of them, and a bus that leaves only from another, to a destination with no line, was on that line alone:
- * Metro Transit 68 near 41294, Sunday 6-9 AM, three buses to IGH Walmart, the first at 6:24.
+ * of several stops. keepSharedTrips reads the direction's trips at the first line's stop, and a bus that leaves only from another, to a destination with no
+ * line, was on that line alone: Metro Transit 68 near 41294, Sunday 6-9 AM, three buses to IGH Walmart, the first at 6:24.
  */
 export const KEPT_SHARED_LINES: Readonly<Record<string, readonly string[]>> = {
   'metro-transit::68::1|Sunday|amPeak': ['41294', '9980', '9994'],
-  'njt::167::1|Weekday|midday': ['392', '410', '459'],
+  'njt::167::1|Weekday|midday': ['394'],
   'njt::197::1|Weekday|pmPeak': ['27508'],
 };
 
+/** Of those, the cards whose destination lines keep theirs too: with their own trips, NJ Transit 167's Shared stretch line would say "every 38 min". */
+const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set(['njt::167::1|Weekday|midday']);
+
+/** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
+const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
+
+const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, period: TimePeriod): string =>
+  `${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}`;
+
 /** Whether KEPT_SHARED_LINES names this line at one of the card's stops. */
 export const keepsSharedLine = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, stops: ReadonlySet<string>, period: TimePeriod): boolean =>
-  stops.size > 1 && KEPT_SHARED_LINES[`${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}`]?.some(stop => stops.has(stop)) === true;
+  stops.size > 1 && KEPT_SHARED_LINES[cardKey(slug, shortName, p, period)]?.some(stop => stops.has(stop)) === true;
+
+/** keepsSiteWords at the stop the line is read at, or on a card named above. */
+export const keepsCardWords = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, stops: ReadonlySet<string>, period: TimePeriod): boolean => {
+  const key = cardKey(slug, shortName, p, period);
+  return keepsSiteWords(slug, shortName, p, stopId, period)
+    || (KEPT_WHOLE_CARDS.has(key) && keepsSharedLine(slug, shortName, p, stops, period))
+    || (KEPT_ON_THE_CARD.has(`${key}|${p.headsign ?? ''}`) && [...stops].some(stop => keepsSiteWords(slug, shortName, p, stop, period)));
+};
 
 /**
  * Takes the numbers of UNEVEN_SHARED_LINES off their lines. The same line keeps any other number (NJ Transit 1's "every 5" at 27751 is right), and the

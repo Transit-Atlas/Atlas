@@ -126,7 +126,7 @@ describe('a Shared stretch line that keeps its words, by name (KEPT_SHARED_LINES
     ]).toEqual(Array(7).fill(false));
     for (const name of Object.keys(KEPT_SHARED_LINES)) expect(name.split('::')[2].split('|')).toHaveLength(3);
   });
-  it.each([['metro-transit', '68', 'Sunday', 'amPeak', '41294'], ['njt', '167', 'Weekday', 'midday', '410'], ['njt', '197', 'Weekday', 'pmPeak', '27508']] as const)(
+  it.each([['metro-transit', '68', 'Sunday', 'amPeak', '41294'], ['njt', '167', 'Weekday', 'midday', '394'], ['njt', '197', 'Weekday', 'pmPeak', '27508']] as const)(
     '%s %s keeps the number that the longest wait takes off elsewhere', (slug, route, day, period, stop) => {
       const rows = [{ headsign: 'A', buses: '7:28 8:19' }, { headsign: 'B', buses: '6:56 8:08 8:57' }];
       const at = (stops: string[]) => routeAt(route, period, rows, [], { slug, dir: 1, day, stops, longest: 200 }).branches;
@@ -143,6 +143,10 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
   it('keeps its words on a card with that stop, though they are read at another of its stops', () => {
     expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '39072']), 'pmPeak')).toBe(true);
     expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '1258']), 'pmPeak')).toBe(false);
+  });
+  it('NJ Transit 167 near 394, weekday midday, keeps every line\'s words, and only on a card of several stops', () => {
+    const dumont = { directionId: 1, day: 'Weekday', headsign: '95 EXPRESS TEANECK RD DUMONT' } as const, at = (...stops: string[]) => keepsCardWords('njt', '167', dumont, stops[0], new Set(stops), 'midday');
+    expect([at('392', '394'), at('394'), at('392', '410')]).toEqual([true, false, false]);
   });
   it('does so for no other name in the list', () => {
     expect(keepsCardWords('cta', '146', { directionId: 1, day: 'Weekday', headsign: 'Marine Drive & Wilson' }, '2354', new Set(['2354', '2355']), 'pmPeak')).toBe(false);
