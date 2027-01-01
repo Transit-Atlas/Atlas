@@ -108,6 +108,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
 - **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
 - **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
+- **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
 
 ### Map and route behavior
 

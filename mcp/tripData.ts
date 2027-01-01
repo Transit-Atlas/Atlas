@@ -20,7 +20,7 @@ import { metresBetween } from '../shared/geoDistance';
 import { nightStartsAfter } from '../shared/nightStarts';
 import { noPickupOf } from '../shared/timetablePairs';
 import { oneWayStopsOf, placeOf, withAgencyRoutes, type OneWayStop } from './oneWayStops';
-import { DAY_BIT, visitsOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, visitsOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, lastArrivalOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
@@ -329,6 +329,15 @@ export async function routeTripStarts(slug: string, routeIds: readonly string[],
 export async function routeTripsByEnds(slug: string, routeIds: readonly string[], day: DayType): Promise<{ trips: RouteDayTrip[]; ends: NonNullable<TimetableIndex['ends']> } | null> {
   const index = (await currentStore().timetableIndex?.(slug)) ?? null, trips = index && routeDayTrips(index, routeIds, day);
   return trips && index.ends ? { trips, ends: index.ends } : null;
+}
+
+/** CIV-7373: whether the agency's timetable says when its trips end, so routes still running at a time can be found. */
+export const hasArrivals = async (slug: string): Promise<boolean> => ((await currentStore().timetableIndex?.(slug)) ?? null)?.trips.some(t => t[5] != null) ?? false;
+
+/** CIV-7373: when the last to finish of the route's trips that left before a time reaches its last stop (lastArrivalOf), or null. */
+export async function routeLastArrival(slug: string, routeIds: readonly string[], day: DayType, leftBefore: number): Promise<number | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index ? lastArrivalOf(index, routeIds, day, leftBefore) : null;
 }
 
 /**
