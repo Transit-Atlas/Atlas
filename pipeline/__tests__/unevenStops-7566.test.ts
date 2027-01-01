@@ -283,6 +283,10 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
       const own = at('0:10 0:36 23:02 23:14 23:26 23:38 23:50');
       expect(unevenPeriods(own, [{ late: 12 }], own, [], new Map(), at('24:02 24:13 24:25 24:37 24:48 25:03 25:33')).late).toMatchObject({ longest: 30 });
     });
+    it('a long wait over midnight shows (CTA 54 to Cicero & Chicago at 10292, weekday: 11:34 PM, then 1:18)', () => {
+      const own = at('1:18 1:38 23:00 23:34');
+      expect(unevenPeriods(own, [{ late: 34 }], own, [], new Map(), at('25:18 25:38')).late).toMatchObject({ longest: 104 });
+    });
     it('where the next morning has no buses the number stays (PATCO at 2, Sunday: trains at 11:02 and 11:32 PM)', () => {
       const own = at('0:02 1:02 23:02 23:32');
       expect(unevenPeriods(own, [{ late: 30 }], own).late).toBeUndefined();
