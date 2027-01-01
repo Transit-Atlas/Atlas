@@ -4,7 +4,8 @@ import { buildTimetable } from '../timetable';
 import { agencyProcessOptions } from '../agencyFeeds';
 import { normalizeGtfs } from '../preprocess/run';
 import { stopToStopRuns } from '../stopToStop';
-import { departuresFrom, mergeTimetables, serviceAmountsOf, splitTimetable, tripsBetween, shardFor, type Timetable } from '../../shared/timetable';
+import { departuresFrom, mergeTimetables, splitTimetable, tripsBetween, shardFor, type Timetable } from '../../shared/timetable';
+import { serviceAmountsOf } from '../../shared/serviceAmounts';
 
 // CIV-3205: the hosted MCP's timetable gives the trips stopToStop reads from the schedule itself.
 const all = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };

@@ -578,16 +578,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       if (!parts.length) { notCounted.push(mapLabel(a, r.name, r.longName)); continue; }
       // A route's trips across its route ids go through combinedService's totalDepartures (CIV-3616 guard).
       const sum = { trips: totalDepartures(parts.map(p => p.trips)), tripMinutes: addUp(parts.map(p => p.tripMinutes)), km: addUp(parts.map(p => p.km)), tripsWithoutKm: totalDepartures(parts.map(p => p.tripsWithoutKm)) };
-      const same = addSameTime(parts.map(p => p.sameTime));
       const span = await routeServiceSpan(a.slug, r, dayType);
       // #1658: a route that runs all night has no first or last trip, so the network's span is read from the other routes.
       const allNight = data.runsThroughNight(r.night);
-      rows.push({ route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, trips: sum.trips, tripHours: hours(sum.tripMinutes), ...(amounts.kmMeasured ? { km: Math.round(sum.km), ...(sum.tripsWithoutKm ? { tripsWithoutKm: sum.tripsWithoutKm } : {}) } : {}), ...sameTimeField(same, amounts.kmMeasured), same, first: span?.first ?? null, last: span?.last ?? null, ...data.shorterTripsOf(span), ...(allNight ? { runsAllNight: true as const } : {}),
+      rows.push({ route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, trips: sum.trips, tripHours: hours(sum.tripMinutes), ...(amounts.kmMeasured ? { km: Math.round(sum.km), ...(sum.tripsWithoutKm ? { tripsWithoutKm: sum.tripsWithoutKm } : {}) } : {}), same: addSameTime(parts.map(p => p.sameTime)), first: span?.first ?? null, last: span?.last ?? null, ...data.shorterTripsOf(span), ...(allNight ? { runsAllNight: true as const } : {}),
         firstMin: allNight ? null : (span?.first != null ? data.serviceClockMinutes(span.first) : null) ?? r.bounds?.first ?? null, lastMin: allNight ? null : (span?.last != null ? data.serviceClockMinutes(span.last) : null) ?? r.bounds?.last ?? null, minutes: sum.tripMinutes });
     }
     const total = (list: typeof rows) => ({ routes: list.length, trips: totalDepartures(list.map(x => x.trips)), tripHours: hours(addUp(list.map(x => x.minutes))), ...(amounts.kmMeasured ? { km: addUp(list.map(x => x.km ?? 0)) } : {}), ...sameTimeField(addSameTime(list.map(x => x.same)), amounts.kmMeasured) });
-    // CIV-6327: trips at another trip's exact times are named beside the total, never in it.
-    const same = addSameTime(rows.map(x => x.same)).trips;
+    const same = addSameTime(rows.map(x => x.same)).trips; // CIV-6327: named beside the total, never in it.
     const firsts = rows.map(x => x.firstMin).filter((x): x is number => x != null), lasts = rows.map(x => x.lastMin).filter((x): x is number => x != null);
     const modes = [...new Set(rows.map(x => x.mode))];
     const { from, size } = pageOf(args); const page = cutList(rows, size, undefined, from);
@@ -606,7 +604,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-5509 (#1711 E3): a route asked for that has no trips says so, as the no-route path does.
       ...(asked && notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted, answer: dayType === 'Weekday' && amounts.date ? MCP_ANSWER_NOTES.serviceAmountsOneWeekday(notCounted[0], amounts.date) : MCP_ANSWER_NOTES.serviceAmountsNoTrips(notCounted[0], dayType) } : {}),
       ...noExactRouteNameNote(asked, args.route, asked ? mapLabel(a, asked.name, asked.longName) : ''),
-      routes: page.rows.map(({ firstMin: _f, lastMin: _l, minutes: _m, same: _s, ...x }) => x),
+      routes: page.rows.map(({ firstMin: _f, lastMin: _l, minutes: _m, same: s, ...x }) => ({ ...x, ...sameTimeField(s, amounts.kmMeasured) })),
       ...(!amounts.kmMeasured ? { kmNote: MCP_ANSWER_NOTES.kmNotBuilt(a.name) } : rows.some(x => x.tripsWithoutKm) ? { kmNote: MCP_ANSWER_NOTES.km } : {}),
       ...(page.truncated ? { more: `Call again with offset ${from + size} for the next ${(n => (n === 1 ? 'route' : `${n} routes`))(Math.min(size, rows.length - from - size))}.` } : {}),
       scheduleValidThrough: validThrough(a), source: SOURCE,

@@ -1,6 +1,6 @@
 import { sixtiethsToTenth } from '../shared/liveFormat';
 import { totalDepartures } from '../shared/combinedService';
-import type { RouteServiceAmount } from '../shared/timetable';
+import type { RouteServiceAmount } from '../shared/serviceAmounts';
 
 /** CIV-6327: trips beside a total that run at exactly another trip's stops and times: the file can't say whether they are extra vehicles or repeats. */
 export type SameTime = RouteServiceAmount['sameTime'];
