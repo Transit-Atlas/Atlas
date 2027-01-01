@@ -284,14 +284,14 @@ export const UNEVEN_SHARED_LINES: Readonly<Record<string, readonly number[]>> = 
 
 /**
  * CIV-7605 (Strategy, 2026-12-31): lines, by name (agency::route:direction|day|part of the day|destination) and stop, that keep the words they have without
- * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave these two stops after
+ * this rule, because the timetable's own count can't take their place. CTA 146 to Marine Drive & Wilson: none of its buses leave 2355 and 2357 after
  * 2:44 PM, and one bus to Foster & Broadway keeps the line there. CIV-8070 takes it off.
  * MVTA 465 and Roaring Fork SM: no bus of theirs leaves these stops from 6 to 9 AM (the first is 10:29 AM at 17780, 9:10 AM at 660), so no count of trips is true there either.
  * The rest (Strategy, 2026-12-31) keep a range whose longer number alone isn't their own buses' usual wait: VIA 609 to Kel-Lac Transit Center at 35479,
  * Saturday PM peak, "every 34–60", with waits of 60, 60, 30 and 30. London 04's can't be judged: a bus with no letter on its sign may be one of its own. Champaign 5 keeps its count, which holds a bus to Illinois Terminal that has no line. CapMetro 550 and CTtransit 215 keep their words because the Shared stretch line there comes more often than the buses. CIV-7277 step 3.1 takes these over.
  */
 export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
-  'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2355', '2357'],
+  'cta::146::1|Weekday|pmPeak|Marine Drive & Wilson': ['2354', '2355', '2357', '4593'],
   'mvta::465::0|Weekday|amPeak|UMN': ['17780', '17863', '17865', '44062', '53307', '53308', '53309'],
   'rfta::SM::0|Weekday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Saturday|amPeak|Snowmass': ['660'], 'rfta::SM::0|Sunday|amPeak|Snowmass': ['660'],
   'beeline::13::0|Weekday|amPeak|Port Chester': ['280'],
@@ -317,6 +317,22 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'via::609::0|Sunday|pmPeak|Kel-Lac Transit Center': ['35479', '36817'],
   'via::96::1|Weekday|amPeak|Vance Jackson / Downtown': ['34963'],
   'west-kootenay::3::1|Weekday|amPeak|1 Uphill': ['160290', '160375'],
+  // Strategy, 2027-01-01: without these words the card would leave out a bus it covers today, or give a Shared stretch wait its buses don't keep.
+  'thebus::14::1|Weekday|pmPeak|MAUNALANI HTS VIA KAPAHULU': ['2103'],
+  'metrostlouis::12::0|Weekday|amPeak|SCHANTZ & HWY 50 via ST CLAIR SQUARE': ['15808', '15809'],
+  'metrostlouis::12::0|Weekday|amPeak|SHILOH SCOTT TC via ST. CLAIR SQUARE': ['15808', '15809'],
+  'metrostlouis::12::0|Weekday|amPeak|SHILOH SCOTT TC': ['15808', '15809'],
+  'nyct-bus-manhattan::M2::0|Weekday|amPeak|LIMITED WASHINGTON HTS BROADWAY-168 ST': [
+    '400224', '400225', '400227', '400230', '400233', '400234', '400235', '400236', '400237', '403267', '404283', '404963',
+  ],
+  'nyct-bus-manhattan::M2::0|Weekday|amPeak|WASHINGTON HTS BWAY-168 ST via MADISON': [
+    '400224', '400225', '400227', '400230', '400233', '400234', '400235', '400236', '400237', '403267', '404283', '404963',
+  ],
+  'njt::1::0|Weekday|midday|EUCLID AVE VIA LOCKWOOD ST': ['39142'],
+  'njt::1::1|Weekday|pmPeak|NEWARK IVY HILL': ['27739'],
+  'halifax::1::1|Weekday|amPeak|MUMFORD TERM': ['8329'],
+  'cta::79::0|Saturday|amPeak|Ford City': ['2641', '2643'],
+  'mta-maryland::LIGHT RAILLINK::0|Sunday|midday|HUNT VALLEY': ['s7015'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -332,10 +348,15 @@ export const KEPT_SHARED_LINES: Readonly<Record<string, readonly string[]>> = {
   'metro-transit::68::1|Sunday|amPeak': ['41294', '9980', '9994'],
   'njt::167::1|Weekday|midday': ['394'],
   'njt::197::1|Weekday|pmPeak': ['27508'],
+  'cttransit::212::0|Weekday|amPeak': ['4379'],
+  'njt::113::1|Weekday|pmPeak': ['16570', '16653', '35296'],
+  'translink::152::0|Weekday|pmPeak': ['3469'],
 };
 
 /** Of those, the cards whose destination lines keep theirs too: with their own trips, NJ Transit 167's Shared stretch line would say "every 38 min". */
-export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set(['njt::167::1|Weekday|midday']);
+export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
+  'njt::167::1|Weekday|midday', 'cttransit::212::0|Weekday|amPeak', 'njt::113::1|Weekday|pmPeak', 'translink::152::0|Weekday|pmPeak',
+]);
 
 /** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
 export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);

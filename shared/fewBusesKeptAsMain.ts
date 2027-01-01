@@ -57,6 +57,8 @@ export const FEW_BUSES_KEPT_AS_MAIN: ReadonlySet<string> = new Set([
   ...named(['ripta::6::0|Weekday|midday|Kennedy Plaza'], ['11985']),
   ...named(['tor::97::0|Weekday|evening|STONY PT P&R'], ['HAHA', 'MAFA']),
   ...named(['translink::228::1|Sunday|late|Lonsdale Quay'], ['12696', '4062', '4511']),
+  // 8:12 AM leaves from 7864 and 8:38 from 9708, and the trips would count one (Strategy, 2027-01-01).
+  ...named(['translink::746::1|Weekday|amPeak|Haney Place'], ['7864']),
   ...named(['ttc::329::0|Sunday|amPeak|Exhibition (Princes\' Gates)'], ['1647']),
 ]);
 
