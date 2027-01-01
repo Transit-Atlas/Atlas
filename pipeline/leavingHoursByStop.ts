@@ -24,6 +24,14 @@ const periodOf = (minute: number): PeriodKey | null => periodKeyForHour(serviceH
 export type LeavingBits = ReadonlyMap<string, ReadonlyMap<string, number>>;
 /** One feed's trips (timetableWithNights). */
 export interface FeedTrips { published: ListedTrips; nights: ListedTrips; feedDays: ReadonlySet<TripList>; incomplete?: ReadonlySet<TripList>; /** Each stop's and station's name. */ stopNames: ReadonlyMap<string, string> }
+/**
+ * CIV-7567: the overnight buses of each destination at each stop, on the day whose night they belong to, for a stop card's rows. `signOf`: the
+ * row key a trip counts on. `at`: row key -> stop -> each of DAY_TYPES' departures; `listed`: whether that day's own list has any there, since
+ * the timetable's one weekday can miss a destination's own; `onDay`: that list's own; `unknown`: where the next morning isn't read whole, so a zero proves nothing; `twoMornings`: an hour holds two mornings' buses (hoursOfTwoMornings). `stops`: every stop the timetable lists by itself.
+ * `ends`: row key -> stop -> the last stop (id -> name) of each of its trips from there, day and night.
+ */
+export interface SignNights { signOf: (tripId: string) => string | undefined; at: Map<string, Map<string, SignNight[]>>; stops: Set<string>; ends: Map<string, Map<string, Map<string, string>>> }
+export interface SignNight { minutes: Set<number>; /** Those buses' last stops. */ lasts: Set<string>; onDay: Set<number>; listed: boolean; unknown: boolean; twoMornings: boolean }
 /** One trip of a set, by its place there. */
 interface Run { set: ListedTrips; trip: number }
 
@@ -89,9 +97,12 @@ function callReader(set: ListedTrips, coords: ReadonlyMap<string, { lat: number;
 }
 
 /** Where a run takes people: its last open stop, by name, as one terminal can have several stops. */
-function endOfRun({ set: { timetable, closedFrom }, trip }: Run, stopNames: ReadonlyMap<string, string>): string {
+function lastStopOf({ set: { timetable, closedFrom }, trip }: Run): string {
   const visits = timetable.trips[trip][3], last = (closedFrom.get(trip) ?? visits.length / VISIT_FIELDS) - 1;
-  const place = timetable.places[visits[Math.max(0, last) * VISIT_FIELDS]];
+  return timetable.places[visits[Math.max(0, last) * VISIT_FIELDS]];
+}
+function endOfRun(run: Run, stopNames: ReadonlyMap<string, string>): string {
+  const place = lastStopOf(run);
   return stopNames.get(place) || place;
 }
 
@@ -157,6 +168,47 @@ function morningsCounted(day: DayType, counted: readonly number[], byRun: Readon
   return AFTER_MIDNIGHT.map(period => { const own = hoursIn(counted, period); return { period, before: hoursIn(before, period) === own, after: hoursIn(after, period) === own }; });
 }
 
+const isOvernight = (minute: number) => periodOf(minute) === 'overnight';
+
+/** Adds one route's overnight buses at one stop to each destination's (SignNights). A bus moves to the night before only where one to the same destination stands for it there, so none is lost. */
+function addSignNights(
+  { signOf, at, stops: listedStops, ends }: SignNights, stopId: string, byRun: ReadonlyMap<Run, number[]>, days: ReturnType<typeof daysByDirection>['days'], runOf: readonly Run[],
+  minutesOf: (p: PlacedTrip) => number[], endOf: (p: PlacedTrip) => string, noMonday: boolean, stopNames: ReadonlyMap<string, string>,
+): void {
+  listedStops.add(stopId);
+  const runsOf = new Map<string, Set<Run>>();
+  for (const [run, minutes] of byRun) {
+    const id = run.set.ids?.[run.trip], sign = id === undefined ? undefined : signOf(id);
+    if (sign === undefined) continue;
+    const goes = ends.get(sign) ?? ends.set(sign, new Map()).get(sign)!;
+    (goes.get(stopId) ?? goes.set(stopId, new Map()).get(stopId)!).set(lastStopOf(run), endOfRun(run, stopNames));
+    if (minutes.some(isOvernight)) (runsOf.get(sign) ?? runsOf.set(sign, new Set()).get(sign)!).add(run);
+  }
+  for (const [sign, runs] of runsOf) {
+    const stops = at.get(sign) ?? at.set(sign, new Map()).get(sign)!;
+    const nights = stops.get(stopId) ?? stops.set(stopId, DAY_TYPES.map(() => ({ minutes: new Set<number>(), lasts: new Set<string>(), onDay: new Set<number>(), listed: false, unknown: false, twoMornings: false }))).get(stopId)!;
+    const ofSign = (p: PlacedTrip) => (runs.has(runOf[Number(p.id)]) ? minutesOf(p) : []), lasts = new Set([...runs].map(lastStopOf));
+    DAY_TYPES.forEach((day, i) => {
+      for (const direction of days) {
+        const buses = [...timesAtStop(direction[day], ofSign), ...keptAtStop(direction, day, ofSign, endOf)].filter(isOvernight);
+        for (const minute of buses) nights[i].minutes.add(minute % MINUTES_PER_DAY);
+        if (buses.length > 0) for (const last of lasts) {
+          const toLast = (p: PlacedTrip) => (lastStopOf(runOf[Number(p.id)]) === last ? ofSign(p) : []);
+          if (lasts.size === 1 || [...timesAtStop(direction[day], toLast), ...keptAtStop(direction, day, toLast, endOf)].some(isOvernight)) nights[i].lasts.add(last);
+        }
+        if (hoursOfTwoMornings(day, buses).length > 0) nights[i].twoMornings = true;
+      }
+      for (const run of runs) {
+        if (run.set.lists[run.trip] & DAY_BIT[day]) {
+          nights[i].listed = true;
+          for (const minute of byRun.get(run)!) if (isOvernight(minute)) nights[i].onDay.add(minute % MINUTES_PER_DAY);
+        }
+        if (noMonday && day === 'Sunday' && run.set.lists[run.trip] & DAY_BIT.Weekday) nights[i].unknown = true;
+      }
+    });
+  }
+}
+
 /**
  * `leavingBits` covers every weekday, and never misses a bus. A period it has no bus in is a zero whatever the timetable lists; a period it
  * has one in and the timetable's one weekday doesn't (a Friday-only trip) is not known.
@@ -169,7 +221,7 @@ function morningsCounted(day: DayType, counted: readonly number[], byRun: Readon
  * Where the night before doesn't show it at the stop, it counts on its own day (keptAtStop), so no bus is lost; an hour that then holds two
  * mornings' buses is not known.
  */
-export function leavingHoursByStop({ published, nights, feedDays, incomplete, stopNames }: FeedTrips, leavingBits: LeavingBits, childToParent: ReadonlyMap<string, string>, coords: ReadonlyMap<string, { lat: number; lon: number }>, uncountedBits: LeavingBits = new Map()): LeavingHoursByStop {
+export function leavingHoursByStop({ published, nights, feedDays, incomplete, stopNames }: FeedTrips, leavingBits: LeavingBits, childToParent: ReadonlyMap<string, string>, coords: ReadonlyMap<string, { lat: number; lon: number }>, uncountedBits: LeavingBits = new Map(), signNights?: SignNights): LeavingHoursByStop {
   const wholeDay = PERIOD_KEYS.map(startOf);
   const byRoute = new Map<string, Run[]>();
   const readers = new Map([published, nights].map(set => [set, callReader(set, coords)] as const));
@@ -193,6 +245,7 @@ export function leavingHoursByStop({ published, nights, feedDays, incomplete, st
       const minutesOf = (p: PlacedTrip) => (byRun.get(runOf[Number(p.id)]) ?? []).filter(minute => leaves(p.from, minute));
       const endOf = (p: PlacedTrip) => endOfRun(runOf[Number(p.id)], stopNames);
       let mixed = 0, notBefore = 0, notAfter = 0;
+      if (signNights) addSignNights(signNights, stopId, byRun, days, runOf, minutesOf, endOf, incomplete?.has('Monday') ?? false, stopNames);
       (out[routeId] ??= {})[stopId] = DAY_TYPES.map(day => {
         const own = [...byRun].flatMap(([run, minutes]) => (run.set.lists[run.trip] & DAY_BIT[day] ? minutes : []));
         const answered = new Set(own.map(periodOf));

@@ -38,34 +38,53 @@ function patchIds(cwd: string, shas: readonly string[]): Map<string, string> {
   return new Map(lines(out).map(l => { const [patch, sha] = l.split(' '); return [sha, patch]; }));
 }
 
-/** The branches whose merge into main would leave main's files as they are. Its scratch objects go to a temp folder. */
+/**
+ * The branches whose merge into main would leave main's files as they are. Its scratch objects go to a temp folder. Every branch is
+ * tried first without merging CHANGELOG.md, and only those that then change no other file are tried again with it merged: that
+ * merge starts five programs a branch (scripts/ops/changelog-merge.mjs), and 500 branches took the check-in past its three minutes.
+ */
 function mergesToNothing(cwd: string, main: string, tips: readonly string[]): Set<string> {
   if (!tips.length) return new Set();
   const objects = resolve(cwd, run(cwd, ['rev-parse', '--git-path', 'objects']).trim());
   const scratch = mkdtempSync(join(tmpdir(), 'unmerged-'));
+  const env = { GIT_OBJECT_DIRECTORY: join(scratch, 'objects'), GIT_ALTERNATE_OBJECT_DIRECTORIES: objects };
   try {
     mkdirSync(join(scratch, 'objects'));
     const mainTree = run(cwd, ['rev-parse', `${main}^{tree}`]).trim();
-    const tokens = run(cwd, ['merge-tree', '--write-tree', '--stdin', '--no-messages', '--name-only'], tips.map(t => `${main} ${t}\n`).join(''),
-      { GIT_OBJECT_DIRECTORY: join(scratch, 'objects'), GIT_ALTERNATE_OBJECT_DIRECTORIES: objects }).split('\0');
-    // One record a merge: clean flag, tree, any conflicted files, then an empty field.
-    const same = new Set<string>();
-    let i = 0;
-    for (const tip of tips) {
-      const clean = tokens[i++] === '1', tree = tokens[i++];
-      while (tokens[i]) i++;
-      i++;
-      if (clean && tree === mainTree) same.add(tip);
+    /** The tree each branch merges to, leaving out those that conflict. */
+    const merged = (tried: readonly string[], config: readonly string[] = []): [string, string][] => {
+      if (!tried.length) return [];
+      const tokens = run(cwd, [...config, 'merge-tree', '--write-tree', '--stdin', '--no-messages', '--name-only'], tried.map(t => `${main} ${t}\n`).join(''), env).split('\0');
+      // One record a merge: clean flag, tree, any conflicted files, then an empty field.
+      const out: [string, string][] = [];
+      let i = 0;
+      for (const tip of tried) {
+        const clean = tokens[i++] === '1', tree = tokens[i++];
+        while (tokens[i]) i++;
+        i++;
+        if (clean) out.push([tip, tree]);
+      }
+      return out;
+    };
+    // A branch that took main in more than once can end with its own changelog even here, so that file is left out of the comparison.
+    const first = merged(tips, ['-c', 'merge.atlas-changelog.driver=true']), other = new Set<string>();
+    let tree = '';
+    const pairs = first.filter(([, t]) => t !== mainTree).map(([, t]) => `${mainTree} ${t}\n`).join('');
+    for (const line of pairs ? lines(run(cwd, ['diff-tree', '--stdin', '--name-only', '-r'], pairs, env)) : []) {
+      if (line.startsWith(`${mainTree} `)) tree = line.slice(mainTree.length + 1);
+      else if (line !== 'CHANGELOG.md') other.add(tree);
     }
-    return same;
+    return new Set(merged(first.filter(([, t]) => !other.has(t)).map(([tip]) => tip)).filter(([, t]) => t === mainTree).map(([tip]) => tip));
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
 
 /** Local branches with work main doesn't have and no commit for IDLE_HOURS, oldest first. */
-export function staleBranches(cwd: string, now: number, main = 'main'): Branch[] {
+export function staleBranches(cwd: string, now: number, mainBranch = 'main'): Branch[] {
+  // By SHA: a merge that lands while this runs would otherwise leave every branch with no work left looking unmerged.
+  const main = run(cwd, ['rev-parse', `${mainBranch}^{commit}`]).trim();
   const refs = lines(run(cwd, ['for-each-ref', '--format=%(objectname) %(committerdate:unix) %(refname)', 'refs/heads']))
     .map(l => { const [tip, at, ref] = l.split(' '); return { tip, lastCommit: Number(at), name: ref.slice('refs/heads/'.length) }; })
-    .filter(r => r.name !== main && now - r.lastCommit >= IDLE_HOURS * 3600);
+    .filter(r => r.name !== mainBranch && now - r.lastCommit >= IDLE_HOURS * 3600);
   if (!refs.length) return [];
   // One walk for every branch: all their commits that main can't reach.
   const commits = new Map(lines(run(cwd, ['log', '--stdin', '--format=%H%x09%P%x09%at%x09%s'], `^${main}\n${refs.map(r => r.tip).join('\n')}\n`))

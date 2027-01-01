@@ -1,4 +1,3 @@
-import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
 import { PERIOD_KEYS, periodWithHours, type PeriodKey } from '../../shared/config';
@@ -6,8 +5,6 @@ import type { DayType } from '../../shared/rules/days';
 import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
-import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
-import { placesNamed, plainText, sameRegion } from '../places';
 import { headwayEvery } from '../../shared/headwayText';
 import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
@@ -15,12 +12,15 @@ import { branchNamesPlace, branchNamesStop, endStopPlace } from '../../shared/fo
 import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
-import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M, STOP_IN_CITY_AGENCIES } from '../../shared/rules/limits';
+import { CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
+import { commonStopNames, stopSites } from './commonStopNames';
+
+export { stopSites };
 import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
 import { withoutUndrawnTwins } from '../../shared/undrawnStopTwins';
-import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
+import { escapeRegExp, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { type NoServiceDay, noServiceThatDay } from './noServiceDay';
 import { allNightServiceOf, findRoute, routeAskedFor, routeIdNames, routeList, routeWithRows, type SpanOf } from './routes';
@@ -182,6 +182,9 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   if (named.length) return { stops, seeds: named, corner: null, overlap: false };
   const corner = cornerSeeds(stops, parts);
   if (corner) return { stops, seeds: corner.stops, corner, overlap: false };
+  // CIV-7436: a name people use that differs from the timetable's by a word ("Harvard Square"), named as a closest match.
+  const common = commonStopNames(stops, place);
+  if (common.length) return { stops, seeds: common, corner: null, overlap: true };
   // CIV-5866: no name holds every part (a city word added, a common name for the place): the closest word match ("Union
   // Station Toronto"); failing that, the place without the agency's own words and aliases, matched as strictly ("STA
   // Plaza" is Spokane's "Plaza" stops). Either is named in the answer as a closest match.
@@ -194,35 +197,6 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   const sites = stopSites(closest);
   if (sites.length > 1) return { stops, seeds: [] as typeof closest, corner: null, overlap: true, sites: sites.map(g => [...new Set(g.map(x => x.name))]) };
   return { stops, seeds: closest, corner: null, overlap: closest.length > 0 };
-}
-
-/**
- * CIV-5279: "Union Station, Toronto", a stop and then its city, as routes_near finds it (placeStops) at an agency serving that
- * city, the city's own agencies first. Only stops whose names hold the whole place, at one site; null otherwise.
- */
-export async function stopInCity(query: string): Promise<{ lat: number; lon: number; stop: string; agency: string } | null> {
-  const comma = query.indexOf(',');
-  const stop = query.slice(0, comma).trim(), city = comma > 0 ? placesNamed(query.slice(comma + 1))[0] : undefined;
-  if (!stop || !city) return null;
-  const inCity = (c: string) => { const parts = c.split(',').map(p => p.trim()); return plainText(parts[0]) === plainText(city.name) && sameRegion(parts[parts.length - 1], city.region); };
-  const serving = (await availableAgencies()).filter(a => (a.cities ?? []).some(inCity)).sort((x, y) => Number(inCity(y.cities![0])) - Number(inCity(x.cities![0])));
-  for (const a of cutList(serving, STOP_IN_CITY_AGENCIES).rows) {
-    const { seeds, overlap } = await placeStops(a, stop);
-    if (seeds.length && !overlap && stopSites(seeds).length === 1) return { lat: seeds[0].lat, lon: seeds[0].lon, stop: seeds[0].name, agency: a.name };
-  }
-  return null;
-}
-
-/** Stops grouped into sites: each stop within STATION_STOPS_MAX_APART_M of another in its group (oneStationName's distance). */
-export function stopSites<S extends { lat: number; lon: number }>(stops: readonly S[]): S[][] {
-  const groups: S[][] = [];
-  for (const s of stops) {
-    const near = groups.filter(g => g.some(t => metresBetween({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }) <= STATION_STOPS_MAX_APART_M));
-    const merged = [s, ...near.flat()];
-    for (const g of near) groups.splice(groups.indexOf(g), 1);
-    groups.push(merged);
-  }
-  return groups;
 }
 
 // #2243 (CIV-4381): an all-night route (Staten Island Ferry) says it runs all night, as route_frequency does, where its
@@ -411,6 +385,7 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
   const parts = placeParts(place);
   let seeds = stopsNamed(stops, parts);
   if (!seeds.length) seeds = cornerSeeds(stops, parts)?.stops ?? [];
+  if (!seeds.length) seeds = commonStopNames(stops, place);
   const names = [...new Set(seeds.map(s => s.name))];
   if (!names.length) return { matched: null, choices: [] as string[] };
   // #2231 (CIV-4369): a name typed as listed picks that stop, even where the folded text matches two names (SEPTA's "69th
@@ -665,119 +640,4 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
       ...(Object.keys(r.allDestinations).length ? { allDestinations: r.allDestinations } : {}),
     })),
   };
-}
-
-/**
- * Agencies whose centre is within `km` of a place. An agency's exact name measures from its area's centre; otherwise a
- * city (#1699: "Washington DC", "Arlington, Virginia", "Bethesda"), then the nearest name match among agencies, then a
- * city an agency lists. `centredOn` says which it used, and `note` names the other places or agency the name could mean.
- * `here` is false for an agency this server has no schedules for (#1687: the hosted pilot carries 8).
- */
-/** CIV-3289: an agency's thinned place points (its stops and route line ends), made from its route file. Empty with no route data. */
-export async function agencyPlacesOf(slug: string): Promise<Array<[number, number]>> {
-  const [features, stops] = await Promise.all([store.routeFeatures(slug), store.stops(slug)]);
-  if (!features && !stops) return [];
-  return thinPlacePoints(placePoints((stops ?? []).map(s => [s.lat, s.lon] as const), (features ?? []) as Array<{ geometry?: { type?: string; coordinates?: unknown } | null }>));
-}
-
-/** The most agencies whose places are made from their files when each one is a paid read. */
-const PLACES_FROM_FILES_MAX = 25;
-
-/**
- * Each agency's place points by slug: the split release's ready-made file, or, for a store with route files and no such
- * file (tests, opt-in disk folders), made from them. A split release built before the file has none, so every agency
- * is measured from its centre, as before, rather than reading each agency's stops on every call.
- */
-async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[number, number]>>> {
-  if (store.agencyPlaces) return (await store.agencyPlaces()) ?? {};
-  // CIV-7818: a script's own copy of the release reader without agencyPlaces opened every agency's files, 651 paid reads a run.
-  if (slugs.length > PLACES_FROM_FILES_MAX && !store.freeReads) throw new Error(`This store can't give each agency's places, so it would open the stops of all ${slugs.length} agencies, a paid read each. Pass the places reader through from the release's own store.`);
-  const out: Record<string, Array<[number, number]>> = {};
-  for (const slug of slugs) {
-    const points = await agencyPlacesOf(slug);
-    if (points.length) out[slug] = points;
-  }
-  return out;
-}
-
-export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM) {
-  const q = query.trim().toLowerCase();
-  const all = await publicAgencies();
-  const meta = await store.meta();
-  const exactAgencies = all.filter(a => a.slug === q || a.name.toLowerCase() === q || (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q);
-  // CIV-4786: an exact tie the name as typed settles (caseExactOwnNameWinner, as findAgency does); any other tie keeps
-  // the first match and says the others it also matches, as the places branch below does.
-  const winner = exactAgencies.length > 1 ? caseExactOwnNameWinner(query, exactAgencies, a => meta.get(a.slug)?.shortName ?? '') : null;
-  const exactAgency = winner ?? exactAgencies[0] ?? null;
-  const places = exactAgency ? [] : placesNamed(query);
-  const spot = exactAgency || places.length ? null : await stopInCity(query);
-  let centre: [number, number] | null = null, centredOn = '', near = query;
-  const notes: string[] = [];
-  if (exactAgency) {
-    centre = exactAgency.center ?? null; near = exactAgency.name; centredOn = `the centre of ${exactAgency.name}'s area`;
-    if (exactAgencies.length > 1 && !winner) {
-      const others = exactAgencies.filter(a => a !== exactAgency);
-      notes.push(`"${query}" also matches ${others.length === 1 ? 'the agency' : 'agencies'} ${others.map(a => a.name).join('; ')}; to measure from its area instead, give its full name.`);
-    }
-  } else if (places.length) {
-    const [p, ...others] = places;
-    centre = [p.lat, p.lon]; near = `${p.name}, ${p.region}`; centredOn = `the city of ${near}`;
-    if (others.length) notes.push(`"${query}" is also ${cutList(others, 4).rows.map(o => `${o.name}, ${o.region}`).join('; ')}. This used the largest; name the state or province to choose another.`);
-    const agency = await findAgency(query, all).catch(() => null);
-    if (agency) notes.push(`"${query}" also matches the agency ${agency.name}; to measure from its area instead, give its full name.`);
-  } else if (spot) {
-    centre = [spot.lat, spot.lon]; centredOn = `the stop ${spot.stop} (${spot.agency})`;
-  } else {
-    const anchor = await findAgency(query, all);
-    const byCity = all.find(a => (a.cities ?? []).some(c => c.toLowerCase().split(',')[0] === q));
-    const from = anchor ?? byCity;
-    centre = from?.center ?? null;
-    if (from) { near = anchor?.name ?? query; centredOn = `the centre of ${from.name}'s area`; }
-  }
-  if (!centre) return null;
-  const at = { lat: centre[0], lon: centre[1] };
-  const have = new Set((await availableAgencies()).map(a => a.slug));
-  // CIV-3289: to the agency's nearest stop or route line end, so a corridor (ACE at Livermore, Hudson Link at White
-  // Plains) counts where it runs, not only near its area centre. An agency with no route data here uses its centre.
-  const placePointsBySlug = await agencyPlaces([...have]);
-  const dist = (m: McpAgency) => {
-    const points = placePointsBySlug[m.slug];
-    if (points?.length) return nearestPointKm([at.lat, at.lon], points) ?? Infinity;
-    return m.center ? metresBetween(at, { lat: m.center[0], lon: m.center[1] }) / 1000 : Infinity;
-  };
-  // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row at its nearest feed's distance.
-  const entries = groupAgencies(all).map(g => ({ name: agencyGroupName(g, a => a.name), region: groupHome(g).region ?? null, members: g.members, d: Math.min(...g.members.map(dist)), here: g.members.some(m => have.has(m.slug)) }));
-  // CIV-5440 (Atlas-Internal#1691): the agencies left out by their data terms within the distance (from their area centre,
-  // as no stops of theirs are served), so "near Poughkeepsie" says Dutchess County is held, as a name search does (#2135).
-  const held = (await excludedCatalog()).map(a => ({ a, d: dist(a) })).filter(x => x.d <= km).sort((x, y) => x.d - y.d).map(x => x.a);
-  return {
-    near, centredOn, km, ...(notes.length ? { note: notes.join(' ') } : {}), serverHas: have.size, atlasHas: all.length,
-    agencies: entries.filter(x => x.d <= km).sort((x, y) => x.d - y.d).map(x => ({ name: x.name, region: x.region, km: Math.round(x.d), here: x.here, members: x.members })),
-    held,
-  };
-}
-
-
-/**
- * #1518 (round 5 AG3): the other agencies on this server with a stop within ALONG_ROUTE_METRES of one of the route's stops
- * (STO in Gatineau beside OC Transpo's 7 downtown), so a question about a place's route names the other agencies there.
- * Agencies of the same group (shared/agencyGroups.ts) are left out: they are one network.
- */
-export async function otherAgenciesAlong(agency: McpAgency, routeIds: readonly string[]): Promise<string[]> {
-  const ids = new Set(routeIds);
-  const own = ((await store.stops(agency.slug)) ?? []).filter(s => s.routeIds.some(id => ids.has(id)));
-  if (!own.length) return [];
-  const pts = own.map(s => [s.lat, s.lon] as [number, number]);
-  const available = await availableAgencies();
-  const groupOf = new Map(groupAgencies(available).flatMap(g => g.members.map(m => [m.slug, g] as const)));
-  const ownGroup = groupOf.get(agency.slug);
-  const places = await agencyPlaces(available.map(a => a.slug));
-  // Place points are thinned to one per ~5 km cell, so a candidate is any agency with a point within 8 km of the route.
-  const candidates = available.filter(m => m.slug !== agency.slug && groupOf.get(m.slug) !== ownGroup && (places[m.slug] ?? []).some(p => (nearestPointKm(p, pts) ?? Infinity) <= 8));
-  const out = new Set<string>();
-  for (const m of candidates) {
-    const theirs = (await store.stops(m.slug)) ?? [];
-    if (theirs.some(t => own.some(s => withinMetres(s, t, ALONG_ROUTE_METRES)))) out.add(agencyGroupName(groupOf.get(m.slug)!, x => x.name));
-  }
-  return [...out].sort();
 }

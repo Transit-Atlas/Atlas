@@ -2,8 +2,9 @@
 /**
  * CIV-3671 (the one-week bar, CIV-3490): the daily deploy run redeploys the Live recorder (atlas-live-recorder) by itself,
  * by Live's five rules, so it never runs old code for weeks:
- *   1. only when the files it bundles (scripts/live/recorder-sources.mjs, plus wrangler.recorder.toml) changed since the
- *      build its last deploy is stamped with (an unstamped or unknown build counts as changed);
+ *   1. only when the files it bundles (scripts/live/recorder-sources.mjs), the npm packages it bundles (recorder-packages.ts) or
+ *      what it is built with (RECORDER_SETTINGS) changed since the build its last deploy is stamped with (an unstamped or
+ *      unknown build counts as changed). CIV-7774: this is the only place it is deployed, so whatever isn't in these never reaches it;
  *   2. a wrangler dry run first: a bundle that fails is never uploaded;
  *   3. outside the hourly pack minutes (packMinutes, UTC), waiting them out;
  *   4. then each recording agency's newest snapshot (in slot files, CIV-7607: the newest slot file) is read until one lands after the deploy; none within
@@ -17,7 +18,7 @@
  *   npx tsx scripts/live/recorder-daily-deploy.ts [--check]   (--check: say what it would do, deploy nothing)
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { PACK_FIRST_MINUTE } from '../../shared/liveSlots';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
@@ -25,10 +26,13 @@ import { inSlotFiles, SLOT_FILE_FOLDER } from '../../shared/liveSlotFiles';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET } from '../../shared/rules/live';
 // @ts-ignore plain .mjs script, no types (an error in some configs, not others)
 import { recorderSources } from './recorder-sources.mjs';
+import { changedPackages, recorderPackages } from './recorder-packages';
 import { cloudflareClient, newestObject } from '../audit/audit-live-state';
 
 export const RECORDER_WORKER = 'atlas-live-recorder';
 export const RECORDER_TOML = 'workers/gtfs-rt-archiver/wrangler.recorder.toml';
+/** What the recorder is built with, besides what it bundles: its settings, how its TypeScript is read, and the script that deploys it, with wrangler's version. */
+export const RECORDER_SETTINGS: readonly string[] = [RECORDER_TOML, 'tsconfig.json', 'scripts/live/deploy-recorder.sh'];
 const WORKER_DIR = 'workers/gtfs-rt-archiver';
 const WRANGLER = ['--yes', 'wrangler@4.164.0'];
 /** How long a new build has to write its first snapshot before it's rolled back. */
@@ -73,8 +77,8 @@ export type DeployDecision = { deploy: true; reason: string } | { deploy: false;
  */
 export function deployDecision(stamp: string | null, changed: readonly string[]): DeployDecision {
   if (stamp == null) return { deploy: true, reason: 'its running build is unstamped or not in this history, so its files can\'t be compared' };
-  if (changed.length === 0) return { deploy: false, reason: `it runs ${stamp.slice(0, 9)} and none of the files it bundles changed since` };
-  return { deploy: true, reason: `${changed.length} of its file(s) changed since ${stamp.slice(0, 9)}: ${changed.join(', ')}` };
+  if (changed.length === 0) return { deploy: false, reason: `it runs ${stamp.slice(0, 9)} and none of the files or packages it bundles changed since` };
+  return { deploy: true, reason: `${changed.length} of its files or packages changed since ${stamp.slice(0, 9)}: ${changed.join(', ')}` };
 }
 
 /**
@@ -113,8 +117,16 @@ export function recordedSince(newest: readonly (string | null)[], deployedAtMs: 
 
 // ---------- the run ----------
 
-const run = (cmd: string, args: string[], cwd = '.') => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+const run = (cmd: string, args: string[], cwd = '.') => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 26 });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+/** What the recorder bundles or is built with that differs between the commit `sha` and this checkout. */
+export async function changedSince(sha: string): Promise<string[]> {
+  return [
+    ...changedRecorderFiles(run('git', ['diff', '--name-only', '--no-renames', sha, 'HEAD']), [...recorderSources(), ...RECORDER_SETTINGS]),
+    ...changedPackages(await recorderPackages(), JSON.parse(run('git', ['show', `${sha}:package-lock.json`])), JSON.parse(readFileSync('package-lock.json', 'utf8'))),
+  ];
+}
 
 async function main() {
   const checkOnly = process.argv.includes('--check');
@@ -122,9 +134,7 @@ async function main() {
 
   const { sha, createdOn, runningVersion } = latestBuild(JSON.parse(run('npx', [...WRANGLER, 'deployments', 'list', '--name', RECORDER_WORKER, '--json'], WORKER_DIR)));
   const known = sha != null && (() => { try { run('git', ['cat-file', '-e', `${sha}^{commit}`]); return true; } catch { return false; } })();
-  const files: string[] = [...recorderSources(), RECORDER_TOML];
-  const changed = known ? changedRecorderFiles(run('git', ['diff', '--name-only', '--no-renames', sha!, 'HEAD']), files) : [];
-  const decision = deployDecision(known ? sha : null, changed);
+  const decision = deployDecision(known ? sha : null, known ? await changedSince(sha!) : []);
   console.log(`Live recorder (deployed ${createdOn ?? 'never'}): ${decision.deploy ? 'deploying' : 'not deploying'}: ${decision.reason}.`);
   // --check always tries the read, so a hand run can prove CI's token reads the snapshots (CIV-3832).
   if (!decision.deploy && !checkOnly) return;

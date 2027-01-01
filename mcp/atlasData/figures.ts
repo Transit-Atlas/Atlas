@@ -4,7 +4,7 @@ import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
-import { partWeekListIrregular } from '../../shared/partWeekRows';
+import { partWeekListIrregular, partWeekRowsLeavingIn } from '../../shared/partWeekRows';
 import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
 import { listRangeOptions, routeListNoRegularService } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
@@ -170,9 +170,13 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const counted = departuresInPeriodClockHours(r.rows as Array<{ departuresByHour?: Record<string, number> | null }>, period, lastBoarding);
   // CIV-6761: a part-week row can read "Irregular" from its flag alone. The trip count and the timetable's own words (how many trips
   // leave, the first at when) say more, so they come first and the list's word is used only without them.
+  // CIV-6769: Overnight too, where the lists stay blank (#1322) but the route card says it runs: a day type is a service day until
+  // 6 AM, so CyRide 992's 2:00 AM trip on Friday nights is weekday Overnight service.
+  // CIV-6822: and where a trip that set off earlier still leaves stops, as the card's row says.
   // CIV-7749: so can a route with a trip or two in the period, for having a trip at all.
-  const flagOnly = text === IRREGULAR_PERIOD_SHORT_LABEL && !routeListNoRegularService(r.rows, period)
-    && (partWeekListIrregular(r.rows, period) || filter.tripsOnly === true);
+  const flagOnly = text == null ? partWeekRowsLeavingIn(r.rows, period).length > 0
+    : text === IRREGULAR_PERIOD_SHORT_LABEL && !routeListNoRegularService(r.rows, period)
+      && (partWeekListIrregular(r.rows, period) || filter.tripsOnly === true);
   const shown = flagOnly ? null : text;
   // #2204 (CIV-4253): a period that holds both the night's last trips and the next morning's first (Overnight 2–6 AM) says
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all
@@ -243,7 +247,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? text! : running?.shown ?? 'no service'),
+    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? IRREGULAR_PERIOD_SHORT_LABEL : running?.shown ?? 'no service'),
     ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!), firstStops) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly.first), boardedOnly.trips) } : running ? { meaning: running.meaning } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").

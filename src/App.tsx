@@ -37,6 +37,7 @@ import type { HistoryAgencyList } from '../shared/historyEligibility';
 import { preloadHistory } from './utils/historyConfig';
 import { historyAgencyToOpen, historyRouteSearchPlaceholder } from './utils/historyOpen';
 import { useHistoryRouteLink } from './hooks/useHistoryRouteLink';
+import { dropKeptMapLink, readKeptMapLink } from './utils/mapLinkAfterReload';
 import { type HistoryView } from '../shared/historyYearMap';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultView, historyEffectiveView, historyPeriodSetting, parseHistoryView } from './utils/historyViewUrl';
 import { NOW_PERIOD, nowPeriodOrAll, useNowDay, useNowPeriod } from './utils/nowPeriod';
@@ -88,9 +89,12 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
 
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // CIV-7210: the map's link, kept when the page loaded itself again for History's missing code file; null on any other load.
+  const [keptMapLink] = useState(readKeptMapLink);
+  useEffect(() => dropKeptMapLink(keptMapLink), [keptMapLink]);
   // The on-demand service a shared link opens (?ondemand=<slug>[::zone]), read once: its zones load
   // wherever the map starts, so the link opens the same card a click does and the map moves to it.
-  const [linkedOnDemandSlug] = useState(() => readUrlParam(currentSearch(), MAP_URL.onDemand)?.split('::', 1)[0] || null);
+  const [linkedOnDemandSlug] = useState(() => readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.onDemand)?.split('::', 1)[0] || null);
   // The map route is the map regardless of which map-state parameters are in the URL.
   // Requiring one of the filter parameters made links such as ?p=overnight render the
   // normal frequency controls and left the research controls out of the header.
@@ -161,7 +165,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     openInfo, closeInfo, toggleInfo, aboutLiveAsk,
   } = useInfoPanel();
   // The agency card opens from a link's ?operator= (CIV-919); in History the same address opens History on that agency (CIV-2008).
-  const [selectedAgencySlug, setSelectedAgencySlug] = useState<string | null>(() => parseAgencyCardParam(window.location.search));
+  const [selectedAgencySlug, setSelectedAgencySlug] = useState<string | null>(() => parseAgencyCardParam(keptMapLink ?? window.location.search));
   const [selectedMapAgencySlug, setSelectedMapAgencySlug] = useState<string | null>(null);
   const [pendingLiveRoute, setPendingLiveRoute] = useState<{ slug: string; routeShortName: string } | null>(null);
   const [pendingNightRoute, setPendingNightRoute] = useState<{ slug: string; routeId: string; frequency: NightServiceFrequency } | null>(null);
@@ -281,7 +285,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [intervalSelectionActive, setIntervalSelectionActive] = useState(false);
   const [compareActive, setCompareActive] = useState(false);
   const [dayLink] = useState<DayType | null | undefined>(() => {
-    try { return readUrlParam(currentSearch(), MAP_URL.day); } catch { return undefined; }
+    try { return readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.day); } catch { return undefined; }
   });
   const [day, setDay] = useState<DayType>(() => openingDay(dayLink));
   // The day is claimed when it came from the link or the saved day (CIV-1433: both stay), or once picked this
@@ -473,7 +477,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     if (activeApp === 'live') setLiveMounted(true);
   }, [activeApp]);
 
-  const { noteHistorySwitch } = useHistoryRouteLink({ inHistory, layers, openRoute: setPendingHistoryRoute });
+  const { noteHistorySwitch } = useHistoryRouteLink({ inHistory, layers, openRoute: setPendingHistoryRoute, keptMapLink });
 
   // Clear history-specific pending state when leaving history mode
   // (prevents lingering state after idle + exit, e.g. back arrow or panels)
@@ -615,6 +619,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               showRouteLayers={inFrequency || inLive || inHistory || inNight || inBustang || inFrequentService || studioNoPage}
               focusAgencySlugs={studioFocusSlugs}
               liveRoutesOnly={inLive}
+              keptMapLink={inHistory ? keptMapLink : null}
               nightServiceView={inNight}
               nightServiceFrequency={nightServiceFrequency}
               setNightServiceFrequency={setNightServiceFrequency}

@@ -11,7 +11,7 @@ import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
 import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
-import { partWeekListIrregular } from './partWeekRows';
+import { partWeekListIrregular, partWeekRowsLeavingIn } from './partWeekRows';
 import { hasTripInPeriod } from './routeRuns';
 import { cardRowReadings, markedByAll, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
@@ -50,7 +50,8 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
   // CIV-7749: nor is a part of the day with a trip in it blank, however few (Burlington 48, one midday trip): only one with no trip is.
   if (headway == null && period !== 'all') {
     if (partWeekListIrregular(features, period)) display.noRegular = true;
-    else if (!display.noRegular && hasTripInPeriod(features, period)) { display.noRegular = true; display.tripsOnly = true; }
+    // CIV-6822 (Strategy, 2026-12-30): by the card's own check, so a list is blank only where the card says there are no trips.
+    else if (!display.noRegular && (hasTripInPeriod(features, period) || (period !== 'overnight' && partWeekRowsLeavingIn(features, period).length > 0))) { display.noRegular = true; display.tripsOnly = true; }
   }
   // CIV-1227: a range only where the one range rule shows it, as the cards and History do.
   const low = lowEndBelow(features, period, headway, shared);

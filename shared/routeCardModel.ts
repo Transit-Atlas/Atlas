@@ -31,7 +31,7 @@ import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from '.
 import { keptRow } from './routeCardKeptRows';
 import { edgeCardGroup, setOffCardGroup } from './routeCardAddedGroups';
 import { setOffRowsOf, startsLate, type SetOffRow } from './routeCardSetOffRows';
-import { saysFewTrips } from './routeCardTripRows';
+import { saysFewTrips, spanRowTrips } from './routeCardTripRows';
 import { withoutSplitPathCounts, withSharedStopLine, withSharedStopRows } from './splitPaths';
 import { totalDepartures } from './combinedService';
 import { rowsRunWholeStretch } from './tripsLeftOut';
@@ -46,7 +46,7 @@ import { keepNamedRows, rowReadsWithoutLine } from './rowsKeptAsMain';
 import { rowsOnSharedStretch, sharedLineBranchingOnly, withPartOfRoute } from './routeCardSharedLine';
 import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type StretchTripHours, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
 import { rowBranchCode, withBranchCode, rowHover, cardGroupLines, shortenUnderSameDestination } from './routeCardRowHelpers';
-import { directionHeadlineWork, stampedHeadline, sharedStretchEdge, noTripsInPeriodGroups } from './routeCardDirectionReadings';
+import { directionHeadlineWork, stampedHeadline, sharedStretchEdge, noTripsInPeriodGroups, partWeekRowsWorded } from './routeCardDirectionReadings';
 
 export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false): RouteCardModel {
   const { directions, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors } = input;
@@ -550,11 +550,10 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     })();
     // Span-only branches use the same limited row whether or not the irregular-service
     // filter is on: the filter hides them from the map, not from the route's own card.
-    const spanRows: CardSpanRow[] = exclusiveSpans.length === 1
-      ? [{ label: branchLabel(group, exclusiveSpans[0], gi), feature: exclusiveSpans[0], hover: rowHover(group.dirId, exclusiveSpans[0].headsign, exclusiveSpans[0].routeVariant) }]
-      : exclusiveSpans.length > 1
-        ? [{ label: exclusiveSpans.map(d => branchLabel(group, d, gi)).filter(Boolean).join(' · '), hover: null }]
-        : [];
+    const spanTrips = exclusiveSpans.map(d => (nightView ? undefined : spanRowTrips(d, period, group.span)));
+    const spanRows: CardSpanRow[] = exclusiveSpans.length === 1 || spanTrips.every(Boolean)
+      ? exclusiveSpans.map((d, i) => ({ label: branchLabel(group, d, gi), feature: d, hover: rowHover(group.dirId, d.headsign, d.routeVariant), ...(spanTrips[i] ? { trips: spanTrips[i] } : {}) }))
+      : exclusiveSpans.length > 1 ? [{ label: exclusiveSpans.map(d => branchLabel(group, d, gi)).filter(Boolean).join(' · '), hover: null }] : [];
 
     const named = stretchNames(group, [...finalRows.map(r => r.feature), ...group.span]);
     const sharedRowDrawn = shared && {
@@ -583,7 +582,8 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     const read = buildGroup({ ...group, directionFeatures: group.idleStretchFeatures }, gi, false);
     return read.hasVisibleRows ? { ...read, source: group } : built;
   });
-  const shownGroups = hasPeriodService ? noTripsInPeriodGroups(builtGroups, period) : builtGroups;
+  const { groups: wordedRows, worded } = partWeekRowsWorded(builtGroups, period, limitedWord);
+  const shownGroups = hasPeriodService || worded ? noTripsInPeriodGroups(wordedRows, period) : wordedRows;
   // CIV-5144 (Ryan, 2026-12-11, picked 1, "1"): a row with no trips of its own in the period, which would show an empty figure, is
   // hidden (Yakima 2 "to City Hall", a short trip from 6:00 to 6:45 AM on weekdays, at midday and PM peak). A direction left with
   // nothing to show reads as any direction with no rows in the period does.

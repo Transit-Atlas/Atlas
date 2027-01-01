@@ -25,11 +25,17 @@
               "startHour": 20,
               "endHour": 30
             }
+          ],
+          "Sunday": [
+            {
+              "startHour": 8,
+              "endHour": 18
+            }
           ]
         },
         "hoursSource": {
           "url": "https://lawrencetransit.org/on-demand/",
-          "retrievedAt": "2026-10-11"
+          "retrievedAt": "2027-01-01"
         }
       }
     }
@@ -15357,5 +15363,5 @@
     }
   ],
   "stopFeatures": [],
-  "notes": "The zone is the City of Lawrence city limit (CORPORATE='Lawrence', OBJECTID 8), used as a proxy because the agency says the service runs within the city limits and publishes no zone map. Re-check if the city limit changes or the agency publishes GTFS-Flex. Sunday hours need confirming with the agency before Sunday can be encoded."
+  "notes": "The zone is the City of Lawrence city limit (CORPORATE='Lawrence', OBJECTID 8), used as a proxy because the agency says the service runs within the city limits and publishes no zone map. Re-check if the city limit changes or the agency publishes GTFS-Flex. The page lists 12 a.m. - 6 a.m. Sunday too: that is the end of Saturday night, which Saturday holds (20 to 30). Checked January 1, 2027, on its On Demand and Hours pages."
 }

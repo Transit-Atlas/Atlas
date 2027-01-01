@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiPath } from '../../shared/rules/paths';
+import { keepMapLink } from './mapLinkAfterReload';
 
 /** At most one /api/version check per tab every 6 hours (CIV-977); load, focus and a tab coming back still check once it has passed. */
 export const UPDATE_CHECK_COOLDOWN_MS = 6 * 60 * 60 * 1000;
@@ -41,6 +42,7 @@ export async function reloadForMissingCode(reload: () => void, latest: () => Pro
     // Without storage a second failure couldn't be told from the first, so the page never reloads by itself.
     return;
   }
+  keepMapLink();
   reload();
 }
 
@@ -51,12 +53,14 @@ export function watchForMissingCode(): void {
   window.addEventListener('vite:preloadError', event => { missingCode.add((event as Event & { payload: Error }).payload); });
 }
 
+export const isCodeMissing = (error: unknown): boolean => typeof error === 'object' && error !== null && missingCode.has(error);
+
 /**
  * The error boundaries call this with what they caught, so the page loads again only when a view on screen needed the missing
  * file. One fetched ahead of time (History's warm-up) or behind the scenes (analytics) never takes the page from the visitor.
  */
 export function reloadIfCodeMissing(error: unknown, reload: () => void = () => window.location.reload(), latest?: () => Promise<string | null>): void {
-  if (typeof error === 'object' && error !== null && missingCode.has(error)) void reloadForMissingCode(reload, latest);
+  if (isCodeMissing(error)) void reloadForMissingCode(reload, latest);
 }
 
 export function useAppUpdate(enabled: boolean): boolean {

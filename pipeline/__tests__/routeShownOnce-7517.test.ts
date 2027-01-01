@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
+import { readFeedTables } from '../feedDates';
+import { publishedRouteNumber } from '../../shared/publishedRouteNumber';
+import { lineNumber } from '../lineNumber';
 import { holdOf, restoreLiveFiles, saveBeforeRun, settleShownOnce } from '../refresh/settleShownOnce';
 import { evaluateAgency, lostLines, type ArtifactSummary } from '../releaseDiff';
 import { hidesRoute, readRouteCopy, shownElsewhere, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
@@ -63,6 +66,15 @@ describe('which agency a shared route shows under (CIV-7517)', () => {
       expect(v).toMatchObject({ show: 'both', why: expect.stringContaining(`${trip[1].slice(0, 5)} trip on 20261228`) });
     }
     expect((await verdict(await zip('20270630', [['1', '06:07:00']]), usual, '20261228')).show).toBe('both');
+  });
+  // Citylink Edmond's own file leaves the number blank and names its routes "Route 1" and "Route 100X Expresslink"; Embark's copy has "1" and "100X".
+  it('a file that gives the number only in the route\'s name is matched, and can leave the route off', async () => {
+    const byName = await JSZip.loadAsync(await zip('20270630', [['100X', '06:07:00'], ['2', '07:10:00']]));
+    byName.file('routes.txt', 'route_id,agency_id,route_short_name,route_long_name,route_type\nr100X,1,,Route 100X Expresslink,3\nr2,1,,Route 2,3\nx,1,,Special Event,3\n');
+    const named = await byName.generateAsync({ type: 'nodebuffer' });
+    expect((await verdict(named, await zip('20270630', [['100X', '06:07:00']]), '20261228', '100X')).show).toBe('usual');
+    expect((await readFeedTables(named, ['100X'])).trips.map(t => t.route_id)).toEqual(['r2']);
+    expect([{ route_long_name: 'Special Event' }, { route_short_name: 'A', route_long_name: 'Route 7' }, { route_long_name: 'Route to Downtown' }].map(publishedRouteNumber)).toEqual(['', 'A', '']);
   });
   it('two buses at the same minute need two in the other file', async () => {
     expect((await verdict(await zip('20270630', ALL), await zip('20270630', [ALL[0], ALL[0]]), '20261228')).show).toBe('both');
@@ -196,6 +208,11 @@ describe('the release gate, for a route moved to the other agency (CIV-7883)', (
     const YES_NO = [true, false];
     const passing = YES_NO.flatMap(a => YES_NO.flatMap(b => YES_NO.map(c => [a, b, c]))).filter(([a, b, c]) => passes(a, b, c));
     expect(passing).toEqual([[true, true, true]]);
+  });
+  it("knows Citylink Edmond's routes, whose short names are blank, by the number in their long names", () => {
+    const edmond = { ...summary(['6049', '6053', '40']), lineRouteIds: { 6049: ['6049'], 6053: ['6053'], 40: ['r40'] }, lineLongNames: { 6049: 'Route 1', 6053: 'Route 100X Expresslink', 40: 'Route 9' } };
+    expect(['6049', '6053', '40'].map(line => lineNumber(edmond, line))).toEqual(['1', '100X', '40']);
+    expect(lostLines(edmond, summary(['40']), { shownElsewhere: { 1: 'embark' } }).map(l => [l.line, l.pass])).toEqual([['6049', 'shown-elsewhere'], ['6053', undefined]]);
   });
   it('is not looked for later as a line out for a holiday', () => {
     expect(lostLines(summary(lines), summary(without('138')), { shownElsewhere: { 138: 'sacrt' } })).toEqual([{ line: '138', text: expect.any(String), pass: 'shown-elsewhere' }]);
