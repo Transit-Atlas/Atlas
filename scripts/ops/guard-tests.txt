@@ -648,7 +648,10 @@ scripts/__tests__/liveOwnTimetableLine-7398.test.ts
 scripts/__tests__/livePiecesByTimetable-7398.test.ts
 pipeline/__tests__/keptReleaseReads-7773.test.ts
 scripts/__tests__/tripRecordRoutesAside-7602.test.ts
+scripts/__tests__/tripRecordDaysLeftOut-8092.test.ts
 scripts/__tests__/releaseFileFetch-7778.test.ts
 scripts/__tests__/savedMarksComparison-8074.test.ts
 mcp/hostedVersion-7862.test.ts
 scripts/__tests__/versionUnread-7868.test.ts
+scripts/__tests__/siteFirst-7852.test.ts
+scripts/__tests__/recorderPackages-7774.test.ts

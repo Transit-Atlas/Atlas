@@ -41,7 +41,7 @@ fi
 if [ "$AGENCY" = "ttc" ]; then
   step timetable npx tsx scripts/live/live-gtfs-for-window.ts --days "$DAYS" "${GTFS_EXTRA[@]}" --feeds-dir "$FEEDS_DIR" --surface "$DATA/gtfs/candidates/surface" --archive "$ARCHIVE" --report "$REVIEW/timetable-match.json" || exit 1
 else
-  step timetable npx tsx scripts/live/live-gtfs-for-window.ts --agency "$AGENCY" --days "$DAYS" "${GTFS_EXTRA[@]}" --feeds-dir "$FEEDS_DIR" --archive "$ARCHIVE" --set-routes-aside 1 --report "$REVIEW/timetable-match.json" || exit 1
+  step timetable npx tsx scripts/live/live-gtfs-for-window.ts --agency "$AGENCY" --days "$DAYS" "${GTFS_EXTRA[@]}" --feeds-dir "$FEEDS_DIR" --archive "$ARCHIVE" --set-routes-aside 1 --leave-days-out 1 --report "$REVIEW/timetable-match.json" || exit 1
 fi
 rm -f "$DATA"/out/"$AGENCY"-*-obs.json
 LIVE_SET_ASIDE_REPORT="$REVIEW/timetable-match.json" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1

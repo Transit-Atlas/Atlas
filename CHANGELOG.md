@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A new timetable shows up within a day when the last one gave a made-up end date**: an agency whose last file ran to 2030 could wait up to a week, because no real end date is later than that.
 - **A map no longer stays on a holiday week after the holiday because an agency’s website turned our download away**: it is built again from the copy we already have (Savannah, whose schedule runs to April).
 - **Atlas Studio says when it has no current schedule for a route, or for the day asked, and when its last one is from**: asked how a route changed up to now, it gave an old schedule as today's (Winnipeg 72: September 2019).
 - **The MCP finds stops by the names people use**: “Harvard Square”, “Rideau Centre” and “Union Station, Toronto” found nothing or other places, because the timetable's name differs by a word.

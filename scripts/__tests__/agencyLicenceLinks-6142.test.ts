@@ -13,9 +13,11 @@ const configs = readdirSync(DIR)
   .map(f => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as Config);
 
 const norm = (u: string) => u.trim().toLowerCase().replace(/^http:/, 'https:').replace(/\/+$/, '');
+// Indiana's cities and agencies each have their own name under in.gov (evansville.in.gov), so there the name before it counts too.
 const site = (u: string): string => {
   try {
-    return new URL(u).hostname.toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
+    const host = new URL(u).hostname.toLowerCase().replace(/^www\./, '');
+    return host.split('.').slice(host.endsWith('.in.gov') ? -3 : -2).join('.');
   } catch {
     return '';
   }
