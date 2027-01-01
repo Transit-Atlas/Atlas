@@ -2,6 +2,7 @@
  * CIV-7339: routes_near gave the whole route's wait at stops its buses skip. At DHMC East, weekday 6 to 9 AM, it said Advance Transit's
  * Pink Route comes every 15 min, where 3 buses leave; by Hamilton's Main at Dundurn on a Sunday it listed the 01, which stops at none of them.
  */
+import { stopRoutePeriodBit } from '../shared/stopRoutePeriods';
 import { describe, expect, it } from 'vitest';
 import * as data from './atlasData';
 import { handlers } from './tools';
@@ -99,6 +100,34 @@ describe('routes_near', () => {
   it('says the stop\'s own hours in the line: five buses from 7 to 8 AM aren\'t every 15 to 9', async () => {
     use(true, [...trips, ...every(360, 540, 5).map(t => [0, -1, 1, [3, t, t, 2, t + 20, t + 20], 5])].filter(t => t[0] !== 0 || (t[3] as number[])[0] === 3).concat([420, 435, 450, 465, 480].map(t => [0, -1, 1, [0, t, t, 2, t + 20, t + 20], 5])));
     expect((await ask({ period: 'AM peak' })).routes.find(r => r.route === 'P')?.schedule).toMatch(/every 15 min from 7 AM to 8 AM, at DHMC East$/i);
+  });
+  // Corona's Blue: 8 of its 52 stops have a time, so the timetable holds nothing at the others, where 19 buses a day stop.
+  describe('a stop the agency prints no time for', () => {
+    const morning = stopRoutePeriodBit('Weekday', 'amPeak'), evening = stopRoutePeriodBit('Weekday', 'evening');
+    /** P's times at East are gone; `marks` are P's and Q's at East, then at West. */
+    const marked = (marks: [number, number, number, number], rides: unknown[] = trips.filter(t => t[0] === 1 || (t[3] as number[])[0] === 2)) => {
+      use(true, rides);
+      const store = data.currentStore();
+      data.useStore({ ...store, stops: async slug => (await store.stops(slug))?.map(s => ({ ...s, ...(s.id === 'E' ? { routePeriodBits: marks.slice(0, 2) } : s.id === 'W' ? { routePeriodBits: marks.slice(2) } : {}) })) ?? null });
+    };
+    it('stays listed with the route\'s own words where its mark says buses stop there then', async () => {
+      marked([morning, 0, 0, evening], [[0, -1, 1, [2, 380, 380, 3, 400, 400], 5], ...trips.filter(t => t[0] === 1)]);
+      const a = await ask({ period: 'AM peak' }), p = a.routes.find(r => r.route === 'P')!;
+      expect(p.stops).toEqual(['DHMC East']);
+      expect(p.schedule).toMatch(/every 15 min/i);
+      expect(p.schedule).not.toContain(', at ');
+      expect(a.notLeaving).toMatch(/^The Q doesn't leave/);
+    });
+    it('is left off where the mark says none stop, and where buses stop only to end their trip', async () => {
+      marked([evening, 0, morning, 0], [[0, -1, 1, [3, 380, 380, 1, 400, 400], 5], ...trips.filter(t => t[0] === 1)]);
+      expect((await ask({ period: 'AM peak' })).notLeaving).toMatch(/^The P and Q don't leave|^The P/);
+    });
+    it('leaves which listed stop is busiest unsaid beside one with times', async () => {
+      marked([morning, 0, morning, 0], trips.filter(t => t[0] === 1 || (t[3] as number[])[0] === 0));
+      const p = (await ask({ period: 'AM peak' })).routes.find(r => r.route === 'P')!;
+      expect([...p.stops].sort()).toEqual(['DHMC East', 'DHMC West']);
+      expect(p.schedule).not.toContain(', at ');
+    });
   });
   it('with no hours asked, reads the whole day', async () => {
     use();

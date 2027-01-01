@@ -17,6 +17,7 @@ import { loneTripWords } from '../shared/keptRowWords';
 import { edgeHasTimes } from '../shared/periodEdge';
 import { periodEdgeText } from '../shared/periodEdgeWords';
 import { periodEdge } from '../pipeline/periodEdges';
+import { routeStopsHereThen } from '../shared/stopRoutePeriods';
 import { departuresNear } from './departuresNear';
 import { combinedReading, onPeriodClock } from './tripData';
 import type { needAgency } from './toolHelpers';
@@ -92,17 +93,26 @@ const AT_STOP = ', at ';
 /** The reading routes_near takes from the listed stops' own departures; nothing changes where the timetable can't be read. */
 export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, day: DayType, part: PeriodKey | null) {
   const list = new Map((await data.routeList(a, day)).map(r => [r.name, r]));
+  // The stops of each route whose buses the timetable can't show: it holds no time there then, yet the stop's mark says they stop.
+  const untimed = new Map<string, Set<string>>();
   let sides: Awaited<ReturnType<typeof departuresNear>> = null, estimated = false, readOn: string | null = null;
   const inPart = (t: number) => part == null || isHourInPeriod(Math.floor(t / 60), part);
   return {
     async leavingFrom(near: McpStop[], routes: ReadonlyMap<string, ReadonlySet<string>>) {
       readOn = (await data.currentStore().timetableIndex?.(a.slug).catch(() => null))?.days[day] ?? null;
       const read = await departuresNear(a.slug, near, routes, day).catch(() => null);
-      sides = read && new Map([...read].map(([name, s]) => [name, s.map(x => ({ stops: x.stops, starts: x.starts.map(onPeriodClock), estimated: x.estimated.map(onPeriodClock) }))]));
+      sides = read && new Map([...read].map(([name, s]) => [name, s.map(x => ({ stops: x.stops, starts: x.starts.map(onPeriodClock), estimated: x.estimated.map(onPeriodClock), calls: x.calls.map(onPeriodClock) }))]));
       if (!sides) return null;
       // A route with no service anywhere in those hours keeps its own words ("no service"); only one that runs elsewhere is named apart.
       const runs = (name: string) => { const r = list.get(name), shown = part ? r?.figures[part]?.shown : r && 'runs'; return shown != null && shown !== 'no service'; };
-      return new Map([...sides].filter(([name]) => runs(name)).map(([name, s]) => [name, new Set(s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops))]));
+      // An agency can print no time at a stop its buses serve (Corona's Blue: 8 of its 52 stops are timed), so no time there isn't no bus. The mark Near you goes
+      // by (routePeriodBits) says it is served; the stop then stays listed with the route's own words. With no mark, the timetable is all there is to go by.
+      for (const [name, s] of sides) {
+        const ids = routes.get(name)!, shows = new Set(s.filter(x => x.calls.some(inPart)).flatMap(x => x.stops));
+        const served = near.filter(stop => stop.routeIds.some((id, i) => ids.has(id) && stop.routePeriodBits?.[i] != null && routeStopsHereThen(stop.routePeriodBits[i], day, part ?? 'all'))).map(stop => stop.name);
+        untimed.set(name, new Set(served.filter(stop => !shows.has(stop))));
+      }
+      return new Map([...sides].filter(([name]) => runs(name)).map(([name, s]) => [name, new Set([...s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops), ...untimed.get(name)!])]));
     },
     /** Whether a stop's own schedule given so far names a time Atlas worked out. */
     get namesEstimatedTime() { return estimated; },
@@ -112,7 +122,8 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
     schedule(route: string, listed: readonly string[], shown: string, { whole = shown, withHours = w => w }: { whole?: string; withHours?: (words: string) => string } = {}): string {
       // Only the stops the answer lists for the route (its closest few), so the one named is always among them.
       const at = (sides?.get(route) ?? []).flatMap(s => { const stops = s.stops.filter(n => listed.includes(n)); return stops.length ? [{ ...s, stops }] : []; });
-      const own = part && at.length ? ownScheduleWhereLonger(at, shown, part) : null;
+      // With a listed stop the timetable has no times for, which one is busiest isn't known.
+      const own = part && at.length && !listed.some(n => untimed.get(route)?.has(n)) ? ownScheduleWhereLonger(at, shown, part) : null;
       // CIV-6221: a time the words name that Atlas worked out between timed stops is flagged on the answer.
       if (!own) return whole;
       const line = lineOf(own, part!, withHours);

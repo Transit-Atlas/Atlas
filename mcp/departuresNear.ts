@@ -1,6 +1,6 @@
 import type { DayType } from '../shared/rules/days';
 import type { McpStop } from '../shared/mcpStore';
-import { DAY_BIT, departuresFrom } from '../shared/timetable';
+import { arrivalsAt, DAY_BIT, departuresFrom } from '../shared/timetable';
 import { currentStore } from './atlasData';
 import { stopVisits } from './stopVisits';
 
@@ -8,7 +8,7 @@ import { stopVisits } from './stopVisits';
  * CIV-7339: each route's departures at the stops near a place, one list per stop and direction, so routes_near can tell which of them its
  * buses leave from. A route the timetable doesn't hold is left out; null with no timetable, or too many stops to read in one call.
  */
-export async function departuresNear(slug: string, stops: readonly McpStop[], routes: ReadonlyMap<string, ReadonlySet<string>>, day: DayType): Promise<Map<string, Array<{ stops: string[]; starts: number[]; estimated: number[] }>> | null> {
+export async function departuresNear(slug: string, stops: readonly McpStop[], routes: ReadonlyMap<string, ReadonlySet<string>>, day: DayType): Promise<Map<string, Array<{ stops: string[]; starts: number[]; estimated: number[]; /** Every time one of its buses calls there, those that end there too: the same on each of the stop's sides. */ calls: number[] }>> | null> {
   const store = currentStore(), index = (await store.timetableIndex?.(slug)) ?? null;
   if (!index || !store.timetableShard || !index.days[day]) return null;
   const read = await stopVisits(slug, stops, (await store.stops(slug)) ?? [], index);
@@ -30,7 +30,8 @@ export async function departuresNear(slug: string, stops: readonly McpStop[], ro
     const sides = [...byName.values()].flatMap(({ keys, stops: here }) => {
       const ways = new Map<number | undefined, ReturnType<typeof departuresFrom>>();
       for (const d of departuresFrom(index, read.visitsAt, keys, day, ids)) (ways.get(d.direction) ?? ways.set(d.direction, []).get(d.direction)!).push(d);
-      return [...ways.values()].map(deps => ({ stops: [...here], starts: deps.map(d => d.start), estimated: deps.flatMap(d => (d.estimated ? [d.start] : [])) }));
+      const calls = [...[...ways.values()].flat().map(d => d.start), ...arrivalsAt(index, read.visitsAt, keys, day, ids).map(a => a.arrive)];
+      return [...ways.values()].map(deps => ({ calls, stops: [...here], starts: deps.map(d => d.start), estimated: deps.flatMap(d => (d.estimated ? [d.start] : [])) }));
     });
     out.set(name, sides);
   }
