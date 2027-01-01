@@ -81,7 +81,9 @@ describe('the section fields move to the agency sections file', () => {
     const bare = (f: any) => { const { directionReading: _stamp, stopUneven: _marks, ...properties } = f.properties; return { ...f, properties }; };
     // The hours of a stop's three buses (CIV-6924) and its few buses (CIV-7593) go to the stop file (extractStopEdges), so they are put back from there.
     const stopIds = new Set<string>(applyAgencySections(JSON.parse(result.geojson).features, file).flatMap((f: any) => f.properties.stopOrder ?? []));
-    const applied = attachStopEdges(applyAgencySections(JSON.parse(result.geojson).features, file) as any[], JSON.parse(result.stopEdgesJson), stopIds).map(bare);
+    // Few buses are saved at a stop off the row's own list too (Kitchener's SF).
+    const fewStops = new Set<string>(full.flatMap((f: any) => Object.keys(f.properties.stopFewBuses ?? {})));
+    const applied = attachStopEdges(applyAgencySections(JSON.parse(result.geojson).features, file) as any[], JSON.parse(result.stopEdgesJson), stopIds, fewStops).map(bare);
     expect(applied.some((f: any) => f.properties.stopThreeBusHours)).toBe(true);
     expect(applied.some((f: any) => f.properties.stopFewBuses)).toBe(true);
     expect(applied.slice(0, full.length)).toEqual(full.map(bare));
