@@ -116,23 +116,6 @@ async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agencie
   // A route of the same name that does serve both is the other one (Eau Claire's two "DRC Express").
   return MCP_ANSWER_NOTES.tripTimeNoRoute(names, [...any.byRoute.keys()].map(n => (names.includes(n) ? `the other ${n}` : n)), [...new Set(near)]);
 }
-/** CIV-5488: with several `routes`, the ones no trip matches while others do, each read by the same matcher; said in tripTimeNoRoute's words. */
-async function routesNotBetween(args: Args, ags: Awaited<ReturnType<typeof agenciesOf>>, dayType: ReturnType<typeof data.parseDay>, read: Awaited<ReturnType<typeof trips.tripTimes>>): Promise<string | null> {
-  const asked = Array.isArray(args.routes) ? args.routes.map(String).filter(x => x.trim()) : [];
-  if (asked.length < 2 || !read.byRoute.size || read.noTimetable.length) return null;
-  const missing: string[] = [];
-  // A route the answer already has isn't read again (the hosted server limits a call's reads).
-  const listed = await data.routeList(await needAgency(args.agency), dayType), have = new Set([...read.routeIdsOf.values()].flatMap(v => (v.slug === ags[0].slug ? [...v.ids] : [])));
-  for (const r of asked) {
-    if (data.findRoute(listed, r)?.routeIds.some(id => have.has(id))) continue;
-    const own = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, await routesAskedByCode({ ...args, routes: [r] }));
-    if (!own.byRoute.size) missing.push(r);
-  }
-  if (!missing.length) return null;
-  const a = await needAgency(args.agency), list = await data.routeList(a, dayType);
-  const near = (await Promise.all(missing.filter(r => !data.findRoute(list, r)).map(r => data.closestRouteNames(a, r, dayType)))).flat();
-  return MCP_ANSWER_NOTES.tripTimeNoRoute(await routesAskedNames(a, missing), [...read.byRoute.keys()], [...new Set(near)]);
-}
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
 
 /** CIV-7481: routes nobody can board at the first stop, or get off at the second: the whole answer where nothing else goes, else a note beside the routes that do. */
