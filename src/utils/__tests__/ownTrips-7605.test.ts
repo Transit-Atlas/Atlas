@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { keepsWaitByName } from '../../../shared/fewBusesKeptAsMain';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
 import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
 import { KEPT_SHARED_LINES, keepsCardWords, keepsSharedLine, keepsSiteWords, keepsTripCount, offPaceTripWords } from '../../../shared/stopRowStages';
@@ -182,6 +183,11 @@ describe('a line that keeps its trip count by name (KEPT_TRIP_COUNTS)', () => {
   const line = { directionId: 0, day: 'Weekday', headsign: 'NEWARK SOUTH STREET' } as const;
   it('is NJ Transit 34 to South Street at 19441 and 40941, weekday PM peak, and nowhere else', () => {
     expect([['34', '40941', 'pmPeak'], ['34', '19441', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, true, false, false, false]);
+  });
+  it('and M5 to 31 St keeps its wait though two of its three buses are counted at 400617, weekday 6-9 AM', () => {
+    const m5 = { directionId: 1, day: 'Weekday', headsign: '31 ST 6 AV' } as const;
+    expect([['400617', '400618'], ['400618']].map(stops => keepsWaitByName('nyct-bus-manhattan', 'M5', m5, stops, 'amPeak'))).toEqual([true, false]);
+    expect(keepsWaitByName('nyct-bus-manhattan', 'M5', { ...m5, headsign: 'LIMITED 31 ST 6 AV' }, ['400617'], 'amPeak')).toBe(false);
   });
   it('and YRT Blue on a card with 9789, though its words are read at another of the card\'s stops', () => {
     const finch = { directionId: 1, day: 'Weekday', headsign: 'Finch GO Bus Terminal - SB' } as const;
