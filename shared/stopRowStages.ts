@@ -335,10 +335,10 @@ export const KEPT_SHARED_LINES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Of those, the cards whose destination lines keep theirs too: with their own trips, NJ Transit 167's Shared stretch line would say "every 38 min". */
-const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set(['njt::167::1|Weekday|midday']);
+export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set(['njt::167::1|Weekday|midday']);
 
 /** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
-const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
+export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
 
 const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, period: TimePeriod): string =>
   `${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}`;
