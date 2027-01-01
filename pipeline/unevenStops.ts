@@ -138,14 +138,15 @@ export function endsReadApart(marks: Partial<Record<PeriodKey, UnevenStop>>, num
 }
 
 /**
- * The parts of the day where the longest wait is one of the line's own buses coming round again: the day's departures count each trip once at a stop, so a loop's
- * second call is missing (GPTC's R-BMX at stop 3, weekday 6–9 AM: "every 30–75" with a bus at 6:50, its second time past). The line keeps its number.
+ * The parts of the day where a bus the line's own list leaves out comes in its longest wait, so the line keeps its number. The day's departures count each trip once
+ * at a stop, so a loop's second call is missing (GPTC's R-BMX at stop 3, weekday 6–9 AM: "every 30–75" with a bus at 6:50, its second time past). And one sign in
+ * two capitalizations is two lines until CIV-7966 (Dayton 01's "DREXEL" at stop 1, Sunday midday: 74, with the 10:56 signed "Drexel").
  */
-export function longestWaitFilled(marks: Partial<Record<PeriodKey, UnevenStop>>, buses: readonly number[], secondCalls: readonly number[]): PeriodKey[] {
+export function longestWaitFilled(marks: Partial<Record<PeriodKey, UnevenStop>>, buses: readonly number[], leftOut: readonly number[]): PeriodKey[] {
   return (Object.entries(marks) as [PeriodKey, UnevenStop][]).filter(([pk, { longest }]) => {
     const inPeriod = (minutes: readonly number[]) => departuresInWindow([...minutes].sort((a, b) => a - b), PERIODS[pk].start, PERIODS[pk].end, false);
-    const again = secondCalls.filter(m => pk !== 'late' || !isEarly(m));
-    return inPeriod(again).length > 0 && longestWait(inPeriod([...buses, ...again])) < longest - 1;
+    const more = leftOut.filter(m => pk !== 'late' || !isEarly(m));
+    return inPeriod(more).length > 0 && longestWait(inPeriod([...buses, ...more])) < longest - 1;
   }).map(([pk]) => pk);
 }
 
@@ -164,7 +165,7 @@ export function withLeavingHours(marks: Partial<Record<PeriodKey, UnevenStop>>, 
 }
 
 /** What createSameSignDepartures gives for a line at a stop. */
-export type SameSignBuses = [every: number[], endingHere: number[], otherSigns: Map<string, number[]>, afterMidnight: number[], anySignAfterMidnight: number[], othersAfterMidnight: Map<string, number[]>, secondCalls: number[]];
+export type SameSignBuses = [every: number[], endingHere: number[], otherSigns: Map<string, number[]>, afterMidnight: number[], anySignAfterMidnight: number[], othersAfterMidnight: Map<string, number[]>, leftOut: number[]];
 export type Visits = ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<TripVisit & { seq: number }>>>;
 
 /**
@@ -174,8 +175,8 @@ export type Visits = ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<TripV
  * by the call the row counts (a Brown Line train calls at 41440 both ways). The second list is the sign's buses that only arrive: they are the same day's, not waits.
  * The third is the buses under other signs that leave this stop for the same last stop, by sign (UnevenFill). The fourth is the line's buses after midnight
  * that follow the day's evening, from `nextMorning` (nextMorningVisits); the fifth is those under any sign to the same last stop, for a line that shows its
- * destination's number; the sixth is the other signs' by sign. The seventh is when one of the
- * line's buses leaves this same stop again on its trip, which the day's departures leave out (longestWaitFilled).
+ * destination's number; the sixth is the other signs' by sign. The seventh is the
+ * line's buses its own list leaves out: a trip's second time past this same stop, and the sign in other capitals (longestWaitFilled).
  */
 export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey: string) => string | null | undefined, stations: () => ReadonlyMap<string, string>, nextMorning: () => Visits = () => new Map()) {
   type Leaving = { minutes: number; end: string; leaves: boolean; again: boolean; /** The same stop, not only its station. */ sameStop: boolean };
@@ -204,18 +205,16 @@ export function createSameSignDepartures(visitsByGroup: Visits, signOf: (tripKey
   };
   const index = indexOf(new Map(), () => visitsByGroup), morning = indexOf(new Map(), nextMorning);
   return (group: string, sign: string | null | undefined, stopId: string, own: readonly number[]): SameSignBuses => {
-    // One sign in two capitalizations is one sign (Dayton 01's "DREXEL" and "Drexel" at stop 1, Sunday midday: 56 minutes at most, not 74; CIV-7966 joins the lines).
-    const isOwn = (other: string) => other === sign || (sign != null && other.toLowerCase() === sign.toLowerCase());
-    const mine = new Set(own), here = index(group).get(stopId), calls = [...(here ?? [])].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses).filter(bus => !bus.again || mine.has(bus.minutes));
+    const mine = new Set(own), here = index(group).get(stopId), calls = ((sign && here?.get(sign)) || []).filter(bus => !bus.again || mine.has(bus.minutes));
     const leaving = calls.filter(bus => bus.leaves), ends = new Set(leaving.filter(bus => mine.has(bus.minutes)).map(bus => bus.end));
     const otherSigns = new Map<string, number[]>();
     for (const [other, buses] of here ?? []) {
-      const going = isOwn(other) ? [] : buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes);
+      const going = other === sign ? [] : buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes);
       if (going.length > 0) otherSigns.set(other, going);
     }
     const afterMidnight = new Map([...(morning(group).get(stopId) ?? [])].map(([other, buses]) => [other, buses.filter(bus => bus.leaves && !bus.again && ends.has(bus.end)).map(bus => bus.minutes)]));
     return [leaving.filter(bus => ends.has(bus.end)).map(bus => bus.minutes), calls.filter(bus => !bus.leaves).map(bus => bus.minutes), otherSigns,
-      [...afterMidnight].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses), [...afterMidnight.values()].flat(), new Map([...afterMidnight].filter(([other, buses]) => !isOwn(other) && buses.length > 0)),
-      [...(here ?? [])].filter(([other]) => isOwn(other)).flatMap(([, buses]) => buses.filter(bus => bus.sameStop && bus.leaves && !mine.has(bus.minutes)).map(bus => bus.minutes))];
+      afterMidnight.get(sign ?? '') ?? [], [...afterMidnight.values()].flat(), new Map([...afterMidnight].filter(([other, buses]) => other !== sign && buses.length > 0)),
+      [...((sign && here?.get(sign)) || []).filter(bus => bus.sameStop && bus.leaves && !mine.has(bus.minutes)).map(bus => bus.minutes), ...[...otherSigns].filter(([other]) => other.toLowerCase() === sign?.toLowerCase()).flatMap(([, minutes]) => minutes)]];
   };
 }

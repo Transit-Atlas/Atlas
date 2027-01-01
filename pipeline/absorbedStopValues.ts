@@ -131,8 +131,8 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
       const uneven = { ...(feature.properties.stopUneven as UnevenStops | undefined) };
       for (const stopId of added.keys()) {
         const own = [...leaving.get(stopId)!].sort((a, b) => a - b), numbers = [values.allStopPeriodHw[stopId], left?.[stopId]?.periods];
-        const [every, endingHere, otherSigns, afterMidnight = [], , othersAfterMidnight, secondCalls = []] = ctx.sameSignAt?.(stopId, own) ?? [];
-        const found = unevenPeriods(own, numbers, every, endingHere, otherSigns, afterMidnight, othersAfterMidnight), filled = longestWaitFilled(found, [...(nightBuses(own, afterMidnight) ?? own), ...(nightBuses(every ?? [], afterMidnight) ?? [])], secondCalls);
+        const [every, endingHere, otherSigns, afterMidnight = [], , othersAfterMidnight, leftOut = []] = ctx.sameSignAt?.(stopId, own) ?? [];
+        const found = unevenPeriods(own, numbers, every, endingHere, otherSigns, afterMidnight, othersAfterMidnight), filled = longestWaitFilled(found, [...(nightBuses(own, afterMidnight) ?? own), ...(nightBuses(every ?? [], afterMidnight) ?? [])], leftOut);
         const marks = Object.entries(found).filter(([pk]) => !filled.includes(pk as PeriodKey) && numbers.some(n => n?.[pk as PeriodKey] != null));
         if (marks.length > 0) uneven[stopId] = { own: withLeavingHours(Object.fromEntries(marks), nightBuses(own, afterMidnight) ?? own, nightBuses(every ?? [], afterMidnight) ?? every) };
       }

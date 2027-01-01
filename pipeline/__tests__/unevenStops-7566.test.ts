@@ -340,13 +340,14 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     expect(longestWaitFilled(marks, own, at('8:20'))).toEqual([]);
   });
 
-  it('one sign in two capitalizations is one sign (Dayton 01 at stop 1, Sunday midday)', () => {
+  it('a bus whose sign is in other capitals fills a wait, and never gives a range (Dayton 01 at stop 1, Sunday midday)', () => {
     const bus = (minutes: number) => [{ stopId: 's', minutes, seq: 1 }, { stopId: 'last', minutes: minutes + 9, seq: 2, final: true }];
     const capitals = at('9:35 10:19 11:33 12:19 13:02 13:32 14:28'), visits = new Map([['g', new Map([...capitals, 656].map(m => [m === 656 ? 'small' : `c${m}`, bus(m)]))]]);
-    const [every, , otherSigns] = createSameSignDepartures(visits, key => (key === 'small' ? 'Drexel' : 'DREXEL'), () => new Map())('g', 'DREXEL', 's', capitals);
-    expect([...every].sort((a, b) => a - b)).toEqual(at('9:35 10:19 10:56 11:33 12:19 13:02 13:32 14:28'));
-    expect(otherSigns.size).toBe(0);
-    expect(unevenPeriods(capitals, [{ midday: 45 }], every).midday).toBeUndefined();
+    const [every, endingHere, otherSigns, , , , leftOut] = createSameSignDepartures(visits, key => (key === 'small' ? 'Drexel' : 'DREXEL'), () => new Map())('g', 'DREXEL', 's', capitals);
+    expect([every, leftOut]).toEqual([capitals, at('10:56')]);
+    const marks = unevenPeriods(capitals, [{ midday: 45 }], every, endingHere, otherSigns);
+    expect(marks.midday).toMatchObject({ longest: 74 });
+    expect(longestWaitFilled(marks, capitals, leftOut)).toEqual(['midday']);
   });
 
   it('two rows under one sign keep the number that counts both rows\u2019 trains (CTA Green Line to Harlem at 40030, weekday 7\u201311 PM)', () => {

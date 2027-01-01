@@ -278,13 +278,13 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
   const threeHours: ThreeBusHours = {};
   for (const { stopId } of onShape) {
     const own = [...new Set(ctx.ownLeavingAt?.(stopId) ?? headsignMap?.get(stopId) ?? [])].sort((a, b) => a - b), leavingHere = (feature.properties.stopLeavingValues as Record<string, StopLeavingValues> | undefined)?.[stopId], towardNumbers = towardStops?.[stopId], toward = towardAt.get(stopId) ?? [];
-    const [every, endingHere, otherSigns, afterMidnight = [], anySignAfterMidnight = [], othersAfterMidnight, secondCalls = []] = ctx.sameSignAt?.(stopId, own) ?? [];
+    const [every, endingHere, otherSigns, afterMidnight = [], anySignAfterMidnight = [], othersAfterMidnight, leftOut = []] = ctx.sameSignAt?.(stopId, own) ?? [];
     const ownMarks = unevenPeriods(own, [computePeriodHeadways(own), lonePublished.periodHw[stopId], leavingHere?.periods, leavingHere?.own, rowNumbers], every, endingHere, otherSigns, afterMidnight, othersAfterMidnight), ownNight = nightBuses(own, afterMidnight), everyNight = nightBuses(every ?? [], afterMidnight) ?? every;
     const towardMarks = Object.fromEntries(Object.entries(towardNumbers ? unevenPeriods(toward, [towardNumbers], toward, [], undefined, anySignAfterMidnight) : {}).filter(([pk]) => towardNumbers![pk as PeriodKey] != null));
     const going = [...own, ...(every ?? []), ...[...(otherSigns?.values() ?? [])].flat()];
     for (const pk of endsReadApart(towardMarks, towardNumbers, ownNight ?? own, nightBuses(going, anySignAfterMidnight) ?? going)) delete towardMarks[pk];
-    for (const pk of longestWaitFilled(ownMarks, [...(ownNight ?? own), ...(everyNight ?? [])], secondCalls)) delete ownMarks[pk];
-    for (const pk of longestWaitFilled(towardMarks, nightBuses(toward, anySignAfterMidnight) ?? toward, secondCalls)) delete towardMarks[pk];
+    for (const pk of longestWaitFilled(ownMarks, [...(ownNight ?? own), ...(everyNight ?? [])], leftOut)) delete ownMarks[pk];
+    for (const pk of longestWaitFilled(towardMarks, nightBuses(toward, anySignAfterMidnight) ?? toward, leftOut)) delete towardMarks[pk];
     if (Object.keys(ownMarks).length > 0) (uneven[stopId] ??= {}).own = withLeavingHours(ownMarks, ownNight ?? own, everyNight);
     if (Object.keys(towardMarks).length > 0) (uneven[stopId] ??= {}).toward = withLeavingHours(towardMarks, ownNight ?? own, everyNight);
     const hours = threeBusHours(own, ownNight);
