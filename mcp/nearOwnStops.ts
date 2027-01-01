@@ -17,7 +17,8 @@ import { loneTripWords } from '../shared/keptRowWords';
 import { edgeHasTimes } from '../shared/periodEdge';
 import { periodEdgeText } from '../shared/periodEdgeWords';
 import { periodEdge } from '../pipeline/periodEdges';
-import { combinedReading, departuresNear, onPeriodClock } from './tripData';
+import { departuresNear } from './departuresNear';
+import { combinedReading, onPeriodClock } from './tripData';
 import type { needAgency } from './toolHelpers';
 
 /** The clock times a schedule's words name after "from" and "until" or "to", on the period clock. */
