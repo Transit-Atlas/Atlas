@@ -160,7 +160,7 @@ export function timetableWithNights(gtfs: GtfsData, week: TimetableWeek, flagged
     // One bus can't run a trip twice at once; and where the agency's own timetable shows each bus once, every copy is a repeat (Whitehorse, most Dutchess routes).
     const once = gtfs.sameTimeTrips, shownOnce = (trip: number) => once === 'repeats' || once?.includes(routes[out[trip][0]][0]);
     const repeats = sameTimeTrips({ trips: out, tripDirections, noPickup }, trip => (shownOnce(trip) ? '' : vehicles[trip]));
-    return { lists, ids, closedFrom, timetable: { v: TIMETABLE_VERSION, referenceDate, days, ...(datesRead ? { datesRead } : {}), places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), noDropOff, ...(estimated.length ? { estimated } : {}), ...(repeats.length ? { repeats } : {}) } };
+    return { lists, ids, closedFrom, timetable: { v: TIMETABLE_VERSION, referenceDate, days, ...(datesRead ? { datesRead } : {}), places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), noDropOff, ...(estimated.length ? { estimated } : {}), repeats } };
   };
   const runs = (day: DayName) => trips.some(t => byDay.get(day)?.has(t.service_id));
   const feedDays = new Set<TripList>([...(days.Weekday ? ['Weekday' as const] : []), ...(['Saturday', 'Sunday', 'Monday', 'Friday'] as const).filter(runs)]);

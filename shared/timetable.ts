@@ -79,7 +79,7 @@ export interface Timetable {
   tripDirections?: number[];
   /**
    * CIV-6327: of the trips at another's exact stops and times (sameTimeTrips), those known to be the same bus listed again, as [trip, day mask]
-   * pairs: its vehicle block has both, or the agency's own timetable shows each bus once (its `sameTimeTrips` setting). Missing on timetables built before it.
+   * pairs: its vehicle block has both, or the agency's own timetable shows each bus once (its `sameTimeTrips` setting). Empty where none are known; missing on timetables built before it, which are counted as listed.
    */
   repeats?: number[];
 }
@@ -219,7 +219,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
   }
   const repeated = sameTimeTrips(t);
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.noDropOff ? { noDropOff: t.noDropOff } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t), ...(repeated.length ? { sameTime: repeated } : {}), ...(t.repeats?.length ? { repeats: t.repeats } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.noDropOff ? { noDropOff: t.noDropOff } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t), ...(repeated.length ? { sameTime: repeated } : {}), ...(t.repeats ? { repeats: t.repeats } : {}) },
     shards: out,
   };
 }
@@ -759,7 +759,7 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   if (estimated.length) out.estimated = estimated;
   // CIV-6327: the supplemental feed's known repeats, on its trips' new numbers.
   const repeats = [...(main.repeats ?? []), ...(extra.repeats ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
-  if (repeats.length) out.repeats = repeats;
+  if (repeats.length || (main.repeats && extra.repeats)) out.repeats = repeats;
   // #1595: each trip's direction, only where both feeds' timetables have them (a trip without one would shift the rest).
   if (main.tripDirections && extra.tripDirections) out.tripDirections = [...main.tripDirections, ...extra.tripDirections];
   else delete out.tripDirections;

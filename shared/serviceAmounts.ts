@@ -24,7 +24,8 @@ export function serviceAmountsOf(index: Pick<TimetableIndex, 'routes' | 'trips' 
   if (!index.trips.some(t => t[5] != null)) return null;
   const bit = DAY_BIT[day];
   const out = new Map<string, RouteServiceAmount>();
-  const again = tripsOnDay(index.sameTime, day), known = tripsOnDay(index.repeats, day);
+  // A timetable built before the known repeats were marked can't say which copies are which: it is counted as listed until it is built again.
+  const again = tripsOnDay(index.repeats && index.sameTime, day), known = tripsOnDay(index.repeats, day);
   for (const [i, [r, , mask, , first, last, km]] of index.trips.entries()) {
     if (!(mask & bit) || first == null || last == null) continue;
     const id = index.routes[r][0];

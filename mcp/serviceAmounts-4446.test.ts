@@ -61,7 +61,7 @@ describe('service_amounts (CIV-4446)', () => {
   // CIV-6327: the first trip listed again, with nothing to say whether it's another bus.
   it('counts trips alike in every stop and time once, and names the copies beside the total, or not at all when they are known repeats', async () => {
     const twice: Partial<Timetable> = { trips: [[0, -1, 1, [0, 360, 360, 1, 390, 390], 5.5], [0, -1, 1, [0, 400, 400, 1, 440, 440], 6], [0, -1, 1, [0, 360, 360, 1, 390, 390], 5.5]] };
-    const res = await (await setUp(true, true, twice)).service_amounts({ agency: 'FX', day: 'Weekday' }) as Record<string, any>;
+    const res = await (await setUp(true, true, { ...twice, repeats: [] })).service_amounts({ agency: 'FX', day: 'Weekday' }) as Record<string, any>;
     const beside = { trips: 2, tripHours: 1.2, km: 12, sameTimeTrips: { trips: 1, tripHours: 0.5, km: 6 } };
     expect(res.routes[0]).toMatchObject(beside);
     expect(res.routes[0]).not.toHaveProperty('same');
@@ -70,6 +70,11 @@ describe('service_amounts (CIV-4446)', () => {
     // One trip, or one copy, reads as one.
     expect(MCP_ANSWER_NOTES.sameTimeTrips('H1', 'Weekday', 1, 1, 'buses')).toMatch(/^H1: 1 weekday trip, and 1 more that runs .* leaves that trip out\.$/);
     expect(MCP_ANSWER_NOTES.sameTimeTrips('H1', 'Weekday', 2, 3, 'buses')).toMatch(/^H1: 2 weekday trips, and 3 more that run .* leaves those trips out\.$/);
+    // A timetable built before the repeats were marked is counted as listed, as it was: nothing is called a possible extra bus that may be a known repeat.
+    const before = await (await setUp(true, true, twice)).service_amounts({ agency: 'FX', day: 'Weekday' }) as Record<string, any>;
+    expect(before.agencyTotal).toMatchObject({ trips: 3 });
+    expect(before.agencyTotal).not.toHaveProperty('sameTimeTrips');
+    expect(before).not.toHaveProperty('sameTimeTripsNote');
     const known = await (await setUp(true, true, { ...twice, repeats: [2, 1] })).service_amounts({ agency: 'FX', day: 'Weekday' }) as Record<string, any>;
     expect(known.agencyTotal).toMatchObject({ trips: 2 });
     expect(known.agencyTotal).not.toHaveProperty('sameTimeTrips');

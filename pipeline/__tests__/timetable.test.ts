@@ -161,5 +161,8 @@ describe('a trip the file lists twice (CIV-6327)', () => {
     expect(t.trips).toHaveLength(2);
     expect(t.repeats).toEqual([1, 7]);
     expect(mergeTimetables(t, t).repeats).toEqual([1, 7, 3, 7]);
+    // None known is written down too: a timetable with no list was built before the marks.
+    const none = pair(two, one);
+    expect([none.repeats, splitTimetable(none).index.repeats, mergeTimetables(none, none).repeats]).toEqual([[], [], []]);
   });
 });
