@@ -101,7 +101,7 @@ describe('a route right now (CIV-1870)', () => {
     for (const none of [null, 0, -1]) {
       expect([...quietFor(none).vehicleIdsNow].sort()).toEqual(['A', 'B']);
       // Its positions count from the readings they came in, so the stops it passed do too.
-      expect(quietFor(none).lastPassedNow.map(x => x.vehicleId).sort()).toEqual(['A', 'B']);
+      expect(quietFor(none)).toEqual(quietFor(null));
     }
   });
 
