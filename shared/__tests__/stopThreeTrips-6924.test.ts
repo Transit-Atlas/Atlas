@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../stopRowFigures';
+import { keepSharedTrips } from '../stopRowStages';
 import { joinOwnReads, stopRowsSayThreeTrips } from '../stopThreeTrips';
 
 type Row = Parameters<typeof stopRowsSayThreeTrips>[0][number];
@@ -17,6 +18,17 @@ const said = (one: Row) => {
 };
 
 describe('CIV-6924: a stop card row over an hour from 3 buses says its trips', () => {
+  it('brings no Shared stretch line with trips, which a row whose number went for another reason still does (CIV-7605)', () => {
+    const shared = (figure: number | null) => {
+      const fell = { dirKey: '10::0', served: 1, tripsFell: true, sharedTrips: { at: [15 * 60 + 17, 18 * 60 + 17, 4], signs: ['Amazon Rossford', 'Perrysburg'] } };
+      const rows = [row(90, 3, { ...fell, rowHeadway: figure, ...(figure == null ? { ownRead: undefined } : {}) } as Partial<Row>), row(90, 4, { ...fell, tripsFell: undefined, headsign: 'Oregon' } as Partial<Row>)];
+      stopRowsSayThreeTrips(rows, 'pmPeak');
+      keepSharedTrips(new Map([['10', { agencySlug: 'a', shortName: '10', branches: new Map(rows.map(r => [r.headsign, r])) }]]) as unknown as Parameters<typeof keepSharedTrips>[0], 'pmPeak');
+      return [stopRowHeadway(rows[0], 'pmPeak'), rows[0].sharedTripsText?.replace(/\u2060/g, '').replace(/\s/g, ' ')];
+    };
+    expect(shared(90)).toEqual([null, undefined]);
+    expect(shared(null)).toEqual([null, '4 trips from 3–7 PM']);
+  });
   it('names no hour it doesn\'t know: the row keeps its number where the stop has no times of its own, or times of other buses', () => {
     expect(said(row(80, 3, { ownRead: { buses: 3, figure: 80 } })).number).toBe(80);
     expect(said(row(80, 3, { ownRead: { buses: 3, figure: 80, edge: [15 * 60, 18 * 60, 5] } })).number).toBe(80);

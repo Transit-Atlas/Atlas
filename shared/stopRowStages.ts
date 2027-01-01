@@ -383,6 +383,7 @@ export function dropUnevenSharedLines(routeMap: RouteMap, day: string, period: T
  * Strategy, 2026-12-31: also where there was no such line, once a destination's line loses the words that were read over every bus: NJ Transit 167 at
  * 1393, weekday evening, "14 trips from 7–11 PM", 2 of them to Dumont by Queen Anne Rd, which has no line. Or once its trips fall to its own
  * buses: VIA 28 at 12379, Saturday evening, named 3 trips to Downtown via Southcross, 2 of them to Downtown Only, which has no line.
+ * Never because a line says its 3 trips for a wait over an hour (numberAsTrips, CIV-6924).
  */
 export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
   const noNumber = noNumberRowLabel({ nightView: false });
@@ -393,7 +394,7 @@ export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
       if (!trips || trips.signs.every(sign => rows.some(b => (b.headsign ?? '') === sign && (b.served > 0 || (b.busesHere ?? 0) > 0)))) continue;
       if (rows.length > 1 && stopRouteLineHeadway(rows as StopBranch[], period) != null) continue;
       // Taken away by its number alone (SEPTA 67 at 973, weekday AM peak: a 34-minute wait beside "every 23"), only where the line had a number to lose, and never over its own words.
-      if (!rows.some(b => b.sharedPaceLeftOut || b.sharedNumberLeftOut || b.paceLeftOut || b.startsLate || (b.tripsFell && !b.periodText && stopRowHeadway(b, period) == null)) && (rows.some(b => b.sharedEdge) || stopRouteLineHeadway(rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined })) as StopBranch[], period) == null)) continue;
+      if (!rows.some(b => b.sharedPaceLeftOut || b.sharedNumberLeftOut || b.paceLeftOut || b.startsLate || (b.tripsFell && !b.periodText && b.numberAsTrips == null && stopRowHeadway(b, period) == null)) && (rows.some(b => b.sharedEdge) || stopRouteLineHeadway(rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined })) as StopBranch[], period) == null)) continue;
       const text = tripsAtStopWords(trips.at, period, noNumber);
       if (text !== noNumber) for (const b of rows) b.sharedTripsText = text;
     }
