@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
 import { loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type AgencyFeedConfig } from '../agencyFeeds.js';
 import { processGtfsBuffer } from '../process-core.js';
 import { routeArtifactSchemaError } from '../../shared/artifactSchema.js';
 import { applyAgencySections } from '../../shared/agencySections.js';
+import { extractStopEdges } from '../../shared/stopEdges.js';
 
 function hm(mins: number): string {
   const h = Math.floor(mins / 60);
@@ -43,7 +44,11 @@ const RAIL_URL = 'https://example.test/rail/google_transit.zip';
 const agency: AgencyFeedConfig = { slug: 'fixture-metro', supplementalFeedUrls: [RAIL_URL] };
 
 describe('processAgencyFeeds (main feed + supplementals)', () => {
-  it('keeps supplemental rail routes, keeps bus output unchanged, and stamps the schema version', async () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  // '1' is how the weekly map update runs.
+  it.each(['0', '1'])('keeps supplemental rail routes, keeps bus output unchanged, and stamps the schema version (publish settings %s)', async setting => {
+    for (const flag of ['ATLAS_HEADLINE_FROM_TRUNK', 'ATLAS_PIECE_READING', 'ATLAS_BRANCH_READINGS', 'ATLAS_PIECES_BY_TRIPS']) vi.stubEnv(flag, setting);
     const bus = await fixtureFeed({ prefix: 'bus', routeShortName: '4', routeType: 3, headway: 30, lat: 42.88 });
     const rail = await fixtureFeed({ prefix: 'rail', routeShortName: 'MR', routeType: 0, headway: 10, lat: 42.9 });
 
@@ -65,6 +70,10 @@ describe('processAgencyFeeds (main feed + supplementals)', () => {
     // sections file (the beta section colours' fields) is put back on them, apart from the card headline stamp
     // (CIV-3885), which processAgencyFeeds adds last over the merged rows.
     const busOnly = JSON.parse((await processGtfsBuffer(bus, undefined, { slug: 'fixture-metro', force: false })).geojson);
+    // Each stop's own times move to the stop edges file, so they are compared there.
+    const busEdges = extractStopEdges(busOnly.features).edges;
+    expect(Object.keys(busEdges).length > 0).toBe(setting === '1');
+    expect(JSON.parse(result.stopEdgesJson).edges).toMatchObject(busEdges);
     const withSections = applyAgencySections(artifact.features, JSON.parse(result.sectionsJson));
     expect(withSections.some((f: any) => f.properties.directionReading)).toBe(true);
     const unstamped = withSections.map((f: any) => { const { directionReading: _stamp, ...properties } = f.properties; return { ...f, properties }; });
