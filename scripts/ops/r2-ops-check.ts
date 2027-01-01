@@ -21,11 +21,12 @@
  * list and the runs' logs), ISSUES_TOKEN. No token value is printed.
  */
 import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { releaseBuiltAt } from '../../pipeline/releaseDayLimit.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
 import { jobReads, readerLines, type LoggedRun, type Ops } from './namedReaders.ts';
 import { workerStorage } from './workerStorage.ts';
-import { workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
+import { workerCpu, workerCpuLines, workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const R2_OPS_ISSUE_TITLE = 'R2 operations above normal';
@@ -266,17 +267,25 @@ export function readKindLines(all: readonly HourOf[], kinds: Readonly<Record<Rea
  */
 const SAID = new Set([
   'atlas', 'releases', 'agencies', 'mcp', 'rows', 'timetable', 'history', 'rank', 'labels', 'Weekday', 'Saturday', 'Sunday', 'runs',
+  'live', 'on-demand', 'search', 'upcoming', 'history-v2-shapes',
   'release.json', 'data-version.json', 'history-config.json', 'atlas.pmtiles', 'atlas-overview.pmtiles', 'manifest.json', 'catalog.json', 'meta.json',
   'places.json', 'stopped-routes.json', 'ordinary-days.json', 'agencies.json', 'route-names.json', 'years.json', 'network.json', 'index.json', 'stops.json',
   'routes.json', 'comparison.json', 'vehicles.json', 'stop-edges.json', 'rows.pack.json', 'timetable.pack.json', 'pack.json',
   ...['Weekday', 'Saturday', 'Sunday'].flatMap(day => [`summary-${day}.json`, `waits-${day}.json`, `labels-${day}.json`]),
 ]);
 const SUFFIX = /(?:-(?:timetable|stops|corridors|sections|stop-edges|stretches|day-(?:weekday|saturday|sunday|shared)))?\.(?:json|pmtiles|pack)$/;
-/** A file's name with its agency, route and any hash or number taken out, so the same kind of file at every agency counts together. The release stays. */
+/** Atlas's first releases came after this day. A name that reads as an earlier time, or as one still to come, isn't a release's. */
+const BEFORE_RELEASES = Date.parse('2026-07-01');
+const isReleaseId = (name: string): boolean => {
+  const built = releaseBuiltAt(name)?.getTime() ?? 0;
+  return built > BEFORE_RELEASES && built <= Date.now();
+};
+/** A file's name with its agency, route and any hash or number taken out, so the same kind of file at every agency counts together.
+ * The release stays where its id is the time it was made, as every real one is. */
 export function nameShape(key: string): string {
   const parts = key.split('/'), last = parts.length - 1;
   return parts.map((part, i) => {
-    if (i === 2 && parts[1] === 'releases' && /^release-[a-z0-9]+$/.test(part)) return part;
+    if (i === 2 && parts[1] === 'releases' && isReleaseId(part)) return part;
     // An agency's own place in the path is never said, whatever its name is.
     const agency = i > 0 && ['agencies', 'labels'].includes(parts[i - 1]) || (parts[i - 1] === 'history' && i < last);
     if (SAID.has(part) && !agency) return part;
@@ -288,21 +297,21 @@ export function nameShape(key: string): string {
 }
 
 export interface NameOf extends HourOf { name: string; status: string }
-/** The main bucket's reads by kind of name, most first: the total, how many different files, the failed ones, and each hour. */
+/** The main bucket's reads by kind of name, most first: the total, how many different files, the failed ones, and each hour; the failed ones' hours too (CIV-7818), to match with the jobs that ran then. */
 export function readNameLines(rows: readonly NameOf[], most = 30): string[] {
-  const shapes = new Map<string, { total: number; failed: number; names: Set<string>; hours: number[] }>();
+  const shapes = new Map<string, { total: number; failed: number; names: Set<string>; hours: number[]; failedHours: number[] }>();
   for (const r of rows) {
     if (opClass(r.action) !== 'B') continue;
     const shape = `${nameShape(r.name)} (${r.action})`;
-    const s = shapes.get(shape) ?? { total: 0, failed: 0, names: new Set<string>(), hours: Array<number>(24).fill(0) };
+    const s = shapes.get(shape) ?? { total: 0, failed: 0, names: new Set<string>(), hours: Array<number>(24).fill(0), failedHours: Array<number>(24).fill(0) };
     shapes.set(shape, s);
     s.total += r.requests; s.hours[Number(r.hour)] += r.requests; s.names.add(r.name);
-    if (r.status !== 'success') s.failed += r.requests;
+    if (r.status !== 'success') { s.failed += r.requests; s.failedHours[Number(r.hour)] += r.requests; }
   }
   const top = [...shapes].sort((a, b) => b[1].total - a[1].total);
   return [
-    ...top.slice(0, most).map(([name, s]) => `  ${name}: ${fmt(s.total)} reads of ${fmt(s.names.size)} files${s.failed ? `, ${fmt(s.failed)} failed` : ''}; by hour, 00 to 23: ${s.hours.join(' ')}`),
-    `  ${top.length} kinds of name in all, ${fmt([...shapes.values()].reduce((n, s) => n + s.total, 0))} reads`,
+    ...top.slice(0, most).map(([name, s]) => `  ${name}: ${fmt(s.total)} reads of ${fmt(s.names.size)} files${s.failed ? `, ${fmt(s.failed)} failed` : ''}; by hour, 00 to 23: ${s.hours.join(' ')}${s.failed ? `; the failed: ${s.failedHours.join(' ')}` : ''}`),
+    `  ${top.length} kinds of name in all, ${fmt(top.reduce((n, [, s]) => n + s.total, 0))} reads, ${fmt(top.reduce((n, [, s]) => n + s.failed, 0))} failed`,
   ];
 }
 
@@ -408,6 +417,8 @@ async function main(): Promise<void> {
   // CIV-7781: the Workers' failures, by kind and hour: the day's, or a hand run's last 7 days. Only for the log, as the sizes are.
   const workersFrom = dryRun ? new Date(Date.parse(`${day}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : day;
   console.log(await workerRuns(graphql, account, workersFrom, day).then(got => workerErrorLines(got, workersFrom, day).join('\n'), (e: unknown) => `Worker failures not read: ${e instanceof Error ? e.message : e}`));
+  // CIV-8047: their computing time, by day, over the same days. Only for the log.
+  console.log(await workerCpu(graphql, account, workersFrom, day).then(got => workerCpuLines(got, workersFrom, day).join('\n'), (e: unknown) => `Workers' computing time not read: ${e instanceof Error ? e.message : e}`));
   // CIV-7779: a Worker's reads look like any other in the storage counts; its own hours help tell them apart, though what they count as requests isn't reads alone. Hand runs only.
   if (dryRun) console.log(await workerHours(graphql, account, day).then(got => workerHourLines(got, day).join('\n'), (e: unknown) => `Workers by hour not read: ${e instanceof Error ? e.message : e}`));
   const pace = budgetPace(rows, day, opClass);

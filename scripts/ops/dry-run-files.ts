@@ -14,9 +14,10 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { keychainKey, LINEAR_API } from './findRuleLinear';
 import { clearUnread, fetchThenClear, filesOf, keepRun, markUsed, notFound, runFolder, saveFiles, sharedRuns, zipListing, type OpenItems, type ReadRange, type ZipFile } from './dryRunFiles';
+import { worktreesFolder } from './worktreesFolder';
 
 const REPO = 'Transit-Atlas/Atlas';
 const PARTS: Record<string, string> = { agencies: 'rebuild-all-agency-json-', days: 'rebuild-day-files-', report: 'rebuild-report-dry-run-', compare: 'dryrun-compare-' };
@@ -25,8 +26,7 @@ const arg = (name: string) => args.find(a => a.startsWith(`--${name}=`))?.slice(
 const list = (name: string) => (arg(name) ?? '').split(',').filter(Boolean);
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`;
 
-const mainCheckout = dirname(resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim()));
-const root = process.env.ATLAS_DRY_RUN_FILES ?? join(dirname(mainCheckout), 'Atlas-worktrees', '_dry-runs');
+const root = process.env.ATLAS_DRY_RUN_FILES ?? join(worktreesFolder(), '_dry-runs');
 
 const isOpen: OpenItems = async items => {
   const key = keychainKey();

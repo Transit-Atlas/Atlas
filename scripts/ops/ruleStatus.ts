@@ -7,7 +7,8 @@
  *   - Status: CIV-1 dropped 2026-12-26: <why>.
  *   - Status: CIV-1 nothing to build.                   (the decision leaves Atlas as it is; work still to come is "not on main yet")
  *
- * What a line covers can follow in brackets: "not on main yet (the all-day figure)". Pure, and read by plain node.
+ * What a line covers can follow in brackets: "not on main yet (the all-day figure)". CIV-8056: so can a merge that changed nothing on screen,
+ * which may be preparation only: "not on main yet (merged <sha> with nothing changed on screen)". Pure, and read by plain node.
  */
 import { rulesIn } from './ruleScope.ts';
 
@@ -69,13 +70,21 @@ export function statusByLine(text: string): Map<number, string[]> {
   }));
 }
 
-export interface Merged { items: readonly string[]; date: string; sha: string; /** It changes what a rebuild stores. */ storedData: boolean }
+export interface Merged { items: readonly string[]; date: string; sha: string; /** It changes what a rebuild stores. */ storedData: boolean; /** Every commit in it says it changes nothing on screen. */ quiet?: boolean }
 
-/** The text with each open line of a merged item, or of an item built as part of it, saying it is on main. */
+/** Whether every commit says "Visible: no": the merge may only prepare the rule (CIV-7605's first piece just moved functions), or be all of it (CIV-7522). */
+export const saysNothingVisible = (bodies: readonly string[]): boolean =>
+  bodies.length > 0 && bodies.every(b => /^Visible:\s*no\b/im.test(b) && !/^Visible:\s*yes\b/im.test(b));
+
+/** The text with each open line of a merged item, or of an item built as part of it, saying it is on main; after a quiet merge it stays open and names the merge. */
 export function markMerged(text: string, merged: Merged): string {
   return text.split('\n').map(l => {
     const s = readStatus(l);
     if (s?.state !== 'open' || !merged.items.includes(s.within ?? s.item)) return l;
+    if (merged.quiet) {
+      const kept = /\(([^)]+)\)/.exec(l)?.[1].split('; ').filter(part => !/^merged [0-9a-f]+ with nothing changed on screen$/.test(part)) ?? [];
+      return l.replace(/not on main yet(?: \([^)]+\))?/, `not on main yet (${[...kept, `merged ${merged.sha} with nothing changed on screen`].join('; ')})`);
+    }
     return `${l.slice(0, l.indexOf('- Status:'))}- Status: ${s.item} on main since ${merged.date} (${merged.sha})${merged.storedData ? '; shows in agency data built after that' : ''}.`;
   }).join('\n');
 }

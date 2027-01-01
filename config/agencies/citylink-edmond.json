@@ -58,9 +58,15 @@
   "feedObtainedAt": "20261228",
   "lastTimetableKey": "a114c9686058bdc4",
   "timetableChangedAt": "20261208",
+  "preprocess": "interpolate-untimed-stops",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "exceptionNotes": {
+    "preprocess": {
+      "reason": "The feed times only some of each trip's stops, so most stops between them had no frequency. Embark's copy of the same trips times them all.",
+      "issue": "CIV-7517",
+      "date": "2026-12-25"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",

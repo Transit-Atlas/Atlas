@@ -11,7 +11,6 @@ vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHe
 vi.mock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), routeList: async () => at.list }));
 vi.mock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async () => null }));
 const { nightHandlers } = await import('./nightTools');
-const { NIGHT_PART_OF_ROUTE, nightHoldsOnPart } = await import('./nightPartOfRoute');
 const { nightOnPartOfRoute } = await import('./atlasData/night');
 
 const figure = { hours: '', shown: 'every 59 min', waitMinutes: 59 };
@@ -25,11 +24,9 @@ const parts = async (slug: string, list: unknown[]) => {
 beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-20T12:00:00') }); });
 afterAll(() => { vi.useRealTimers(); });
 
-it('says a named route, or one the map marks, runs at night on part of the route, and no other', async () => {
+it('says a route the map marks runs at night on part of the route, and no other', async () => {
   const said = `${OVERNIGHT_PART_OF_ROUTE}. The figure holds only on that part.`;
-  expect(await parts('kingcountymetro', [route('4'), route('36'), route('5', { nightPartOfRoute: true })])).toEqual({ 4: said, 36: undefined, 5: said });
-  expect(await parts('sfmta', [route('38')])).toEqual({ 38: undefined });
-  expect(nightHoldsOnPart('kingcountymetro', { name: '4', night: null })).toBe(false);
+  expect(await parts('kingcountymetro', [route('4', { nightPartOfRoute: true }), route('36')])).toEqual({ 4: said, 36: undefined });
 });
 
 it('reads the map\'s own mark from the rows', () => {
@@ -41,14 +38,14 @@ type Row = { stopId?: string; day: string; nightService90?: boolean; nightServic
 /** A route graded whole while some of its lines have no night service and nothing says so. */
 const overstated = (rows: readonly Row[]) => rows.some(p => p.nightService90) && rows.some(p => !p.nightService90) && !rows.some(p => p.nightServicePartOfRoute);
 
-it('the named list goes once the pipeline marks such a route itself (Los Angeles 51)', async () => {
+it('the pipeline marks such a route itself (Los Angeles 51)', async () => {
   const dir = join(import.meta.dirname, '../pipeline/__tests__/fixtures/lacmta-51-weekday');
   const zip = new JSZip();
   for (const f of readdirSync(dir)) if (f.endsWith('.txt')) zip.file(f, readFileSync(join(dir, f)));
   const made = await processGtfsBuffer(await zip.generateAsync({ type: 'nodebuffer' }), undefined, { slug: 'lacmta' });
   const rows = (JSON.parse(made.geojson).features as Array<{ properties: Row }>).map(f => f.properties).filter(p => p.stopId == null && p.day === 'Weekday');
-  expect(Object.keys(NIGHT_PART_OF_ROUTE).length > 0, 'the night rule is fixed: delete NIGHT_PART_OF_ROUTE').toBe(overstated(rows));
-  // The check can tell the fixed forms: marked as part of the route, or not graded at all.
-  expect(overstated(rows.map(p => ({ ...p, nightServicePartOfRoute: true })))).toBe(false);
-  expect(overstated(rows.map(p => ({ ...p, nightService90: false })))).toBe(false);
+  expect(rows.some(p => p.nightService90)).toBe(true);
+  expect(overstated(rows)).toBe(false);
+  // The check can tell the unmarked form.
+  expect(overstated(rows.map(p => ({ ...p, nightServicePartOfRoute: false })))).toBe(true);
 }, 60_000);

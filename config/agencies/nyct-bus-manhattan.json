@@ -46,10 +46,10 @@
     "Union City, New Jersey",
     "Jackson Heights, New York"
   ],
-  "lastFeedCheckAt": "20261228",
+  "lastFeedCheckAt": "20261231",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270102",
+  "expiredFeedCheckExpiry": "20270327",
   "timezone": "America/New_York",
   "feedQuality": {
     "status": "healthy",
@@ -68,7 +68,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-28"
+    "checkedAt": "2026-12-28",
+    "scoredAt": "2026-12-31"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-513/latest.zip",
@@ -98,5 +99,6 @@
   "lastRawArchiveKey": "20270102-90ec42315b57b218",
   "lastFeedContentKey": "4fc59c1cf6793f5f",
   "historyWaiting": "holiday",
-  "lastServiceStart": "20261008"
+  "lastServiceStart": "20261008",
+  "heldFeedStart": "20270102"
 }

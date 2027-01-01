@@ -83,6 +83,8 @@ export interface StopRowContext {
   rowNightStops: Map<GeoJsonFeature, string[]>;
   rowOwnLists: Map<GeoJsonFeature, string>;
   rowRunsAtNight: Map<GeoJsonFeature, boolean>;
+  /** CIV-7356: the row's own stops with departures, in travel order, and how far along its line each is. */
+  rowShapeStops: Map<GeoJsonFeature, ReadonlyArray<{ stopId: string; t: number }>>;
   rushHourOnlyFeatures: Set<GeoJsonFeature>;
   rushPatternKeys: () => MapIterator<string>;
   rushSharersFor: (poolKey: string, rushMember: string) => StopSharers | undefined;
@@ -284,6 +286,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
     ));
     ctx.rowRunsAtNight.set(feature, own.length > 0 && atNight.length * 2 > own.length);
     ctx.rowNightStops.set(feature, atNight);
+    ctx.rowShapeStops.set(feature, nightShapeStops);
   }
 
   // Step 1 to the coverage stops: the row's stop values (rowStopValues.ts, CIV-4155). The remapped stop maps go back
@@ -325,7 +328,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
   const stopListHw = stopListHwFor(nightOnlyLine, allStopPeriodHw, allStopHw);
   // CIV-3943: stop values at the stops only the slot's absorbed patterns serve (absorbedStopValues.ts).
   const absorbedStopValues = makeAbsorbedStopValues({
-    feature, day, shortName, isMapless, absorbedShapesOf: ctx.absorbedShapesOf, featureShapeId: ctx.featureShapeId, stopDepsByShapeRoute: ctx.stopDepsByShapeRoute, departuresOf: ctx.departuresOf, endingsOf: ctx.endingsOf, childToParent: ctx.childToParent,
+    feature, day, shortName, isMapless, absorbedShapesOf: ctx.absorbedShapesOf, featureShapeId: ctx.featureShapeId, stopDepsByShapeRoute: ctx.stopDepsByShapeRoute, departuresOf: ctx.departuresOf, leavesFromOf: ctx.leavesFromOf, endingsOf: ctx.endingsOf, headsignMap, childToParent: ctx.childToParent,
     ownCoverageStopsOf: ctx.ownCoverageStopsOf, shortTurnStopsOf: ctx.shortTurnStopsOf, computeStopValues,
   });
   const publishStopData = () => publishStopDataFor({

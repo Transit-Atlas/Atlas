@@ -104,7 +104,7 @@ describe('daily R2 operations check (CIV-6370)', () => {
   });
 
   it('counts the same kind of file at every agency together, and names the failed reads', () => {
-    const mcp = releaseMcpPrefix('release-a1'), agencies = releaseAgenciesPrefix('release-a1');
+    const mcp = releaseMcpPrefix('release-mv0iozy4'), agencies = releaseAgenciesPrefix('release-mv0iozy4');
     expect(nameShape(`${agencies}/ttc.json`)).toBe(`${agencies}/*.json`);
     expect(nameShape(`${agencies}/york-region-day-weekday.json`)).toBe(`${agencies}/*-day-weekday.json`);
     expect(nameShape(`${mcp}/agencies/ttc/summary-Weekday.json`)).toBe(`${mcp}/agencies/*/summary-Weekday.json`);
@@ -125,10 +125,20 @@ describe('daily R2 operations check (CIV-6370)', () => {
     expect(nameShape(`${mcp}/agencies/ttc/timetable/12.json`)).toBe(`${mcp}/agencies/*/timetable/N.json`);
     const read = (name: string, hour: string, requests: number, status = 'success', action = 'GetObject') => ({ name, hour, requests, status, action });
     const lines = readNameLines([read('atlas/ttc-timetable.json', '01', 5), read('atlas/go-timetable.json', '23', 2, 'userError'), read('atlas/release.json', '01', 3), read('atlas/x.json', '01', 9, 'success', 'PutObject')]);
-    expect(lines[0]).toBe(`  atlas/*-timetable.json (GetObject): 7 reads of 2 files, 2 failed; by hour, 00 to 23: 0 5 ${Array(21).fill(0).join(' ')} 2`);
-    expect(lines[2]).toBe('  2 kinds of name in all, 10 reads');
+    expect(lines[0]).toBe(`  atlas/*-timetable.json (GetObject): 7 reads of 2 files, 2 failed; by hour, 00 to 23: 0 5 ${Array(21).fill(0).join(' ')} 2; the failed: ${Array(23).fill(0).join(' ')} 2`);
+    expect(lines[2]).toBe('  2 kinds of name in all, 10 reads, 2 failed');
     expect(lines).toHaveLength(3);
     expect(lines.join()).not.toMatch(/ttc|go-/); // no agency by name in a public log
+  });
+
+  it('CIV-7779: names the folders that hold no agency, and a release only by an id that is a time it could have been built', () => {
+    for (const folder of ['live', 'on-demand', 'search', 'upcoming', 'history-v2-shapes']) {
+      expect(nameShape(`atlas/${folder}/secret-agency/x.json`)).toBe(`atlas/${folder}/*/*.json`);
+      expect(nameShape(`atlas/${folder}/secret-agency.json`)).toBe(`atlas/${folder}/*.json`);
+    }
+    expect(nameShape('atlas/releases/release-mv0iozy4/release.json')).toBe('atlas/releases/release-mv0iozy4/release.json');
+    const tomorrow = `release-${(Date.now() + 86_400_000).toString(36)}`;
+    for (const name of ['secret-agency', 'release-ttc', 'release-manifest', 'release-secretagency', 'release-00000001', tomorrow]) expect(nameShape(`atlas/releases/${name}/release.json`)).toBe('atlas/releases/*/release.json');
   });
 
   it("puts each file in one kind, and a release's tiles and MCP files in its own too", () => {

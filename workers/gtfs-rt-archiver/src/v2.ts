@@ -14,6 +14,7 @@ import { liveRouteIdNames } from '../../../shared/livePollingConfig';
 import type { LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { fetchFeed as fetchWithRetry, type FetchLimiter } from './fetchFeed';
 import { FEED_DECODE_OPTIONS, withFeedKey, type FeedKeyOptions } from '../../../shared/rtFeed';
+import { decodeTripFeed } from '../../../shared/tripFeedDecode';
 import { bucketBytes } from '../../bucketReaders';
 import { buildHourPack, HOUR_SEC, hourSlotKeys, livePackKey } from '../../../shared/liveArchivePack';
 import { countHour, hourTripsJson, hourTripsKey } from '../../../shared/liveTripsToday';
@@ -35,7 +36,13 @@ const USER_AGENT = `atlas-live-recorder/1.0 (${SITE_URL})`;
 
 type Decoded = Record<string, any>;
 
-async function fetchFeed(url: string, feed: LiveRecorderFeed, env: V2Env): Promise<Decoded> {
+const decodeFeed = (bytes: Uint8Array): Decoded => {
+  const { FeedMessage } = GtfsRealtimeBindings.transit_realtime;
+  // The same decoding Live's own polling does (local-api/live-vehicles.ts), so the join reads the same objects.
+  return FeedMessage.toObject(FeedMessage.decode(bytes), FEED_DECODE_OPTIONS);
+};
+
+async function fetchFeed(url: string, feed: LiveRecorderFeed, env: V2Env, decode: (bytes: Uint8Array) => Decoded = decodeFeed): Promise<Decoded> {
   const key = feed.apiKey ? env[feed.apiKey.env] as string | undefined : undefined;
   if (feed.apiKey && !key) throw new Error(`${feed.slug}: ${feed.apiKey.env} is not set`);
   // shared/rtFeed.ts's key rule: the apikey header when the feed takes one, else the URL parameter it names.
@@ -44,9 +51,7 @@ async function fetchFeed(url: string, feed: LiveRecorderFeed, env: V2Env): Promi
   // #1741: a 5xx (Hamilton's HTTP 530) is retried once a few seconds later, as every v1 shard does.
   const res = await fetchWithRetry(finalUrl, { headers, limit: env.fetchLimit });
   if (!res.ok) throw new Error(`${feed.slug}: HTTP ${res.status}`);
-  const { FeedMessage } = GtfsRealtimeBindings.transit_realtime;
-  // The same decoding Live's own polling does (local-api/live-vehicles.ts), so the join reads the same objects.
-  return FeedMessage.toObject(FeedMessage.decode(new Uint8Array(await res.arrayBuffer())), FEED_DECODE_OPTIONS);
+  return decode(new Uint8Array(await res.arrayBuffer()));
 }
 
 /**
@@ -71,18 +76,20 @@ function joinFeeds(messages: Decoded[]): Decoded | null {
 /** One agency's snapshot for a slot: its positions joined to its trip updates (or positions alone). */
 export async function snapshotFor(feed: LiveRecorderFeed, env: V2Env, slotSec: number): Promise<LiveSnapshotV2> {
   const pairs = [{ positionsUrl: feed.positionsUrl, tripsUrl: feed.tripsUrl }, ...(feed.extraFeeds ?? [])];
+  const filter = new RegExp(feed.routeFilterSource), kept = new Map<string, boolean>();
+  const keep = (id: string) => kept.get(id) ?? (kept.set(id, filter.test(id)), kept.get(id)!);
   const read = await Promise.all(pairs.map(pair => Promise.all([
     fetchFeed(pair.positionsUrl, feed, env),
-    pair.tripsUrl ? fetchFeed(pair.tripsUrl, feed, env).catch(() => null) : Promise.resolve(null),
+    // Only what the join reads, on the routes it keeps: the general decoder took most of the recorder's computing time (CIV-7760).
+    pair.tripsUrl ? fetchFeed(pair.tripsUrl, feed, env, bytes => decodeTripFeed(bytes, keep) ?? decodeFeed(bytes)).catch(() => null) : Promise.resolve(null),
   ])));
   // CIV-5313: an agency with more than one pair (GRT's ION) reads as one feed: the first pair's header, every pair's entities.
   const fresh = read.filter(([p]) => freshMessages([p], slotSec).length > 0);
   const positions = joinFeeds(fresh.map(([p]) => p)) ?? { header: read[0][0].header, entity: [] };
   const trips = fresh.length === 0 || fresh.some(([, t]) => t == null) ? null : joinFeeds(freshMessages(fresh.map(([, t]) => t!), slotSec));
-  const filter = new RegExp(feed.routeFilterSource);
   const names = liveRouteIdNames(feed.slug);
   // Every route the feed's filter keeps (history needs them all); headways pool under Live's short name where Live names the route.
-  const { records, headways } = joinLiveFeed(positions, trips, id => (filter.test(id) ? names.get(id)?.shortName ?? id : undefined), slotSec);
+  const { records, headways } = joinLiveFeed(positions, trips, id => (keep(id) ? names.get(id)?.shortName ?? id : undefined), slotSec);
   return {
     schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION,
     agency: feed.slug,
