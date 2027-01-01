@@ -102,6 +102,9 @@ function touchesHis({ what, outcome }: Difference, record: AskRecord): string | 
   return hit ? `touches Ryan's own words: "${hit}"` : null;
 }
 
+/** What a reviewer wrote as an outcome, where it has the shape of one. Plain text ("FAIL: ...") isn't an outcome, and mustn't stop the check (CIV-8155). */
+export const outcomeOf = (d: Difference): Outcome | null => d.outcome && typeof d.outcome === 'object' ? d.outcome : null;
+
 /** An outcome in words, for the comment on Linear. */
 export const outcomeText = (o: Outcome | null): string => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}`
   : 'live' in o ? `the live version already does this (main ${o.live.main.slice(0, 7)}, this branch ${o.live.branch.slice(0, 7)}, a picture of each saved)`
@@ -228,7 +231,7 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
   for (const s of STEPS) if (!record.steps.find(r => r.step === s)?.saw.trim()) out.push(`step not done: ${s}`);
   if (!record.differences.length && !record.noDifferences) out.push('no differences listed, and the reviewer doesn\'t say there are none');
   for (const d of record.differences) {
-    const o = d.outcome && typeof d.outcome === 'object' ? d.outcome : null;
+    const o = outcomeOf(d);
     if (o && 'ryan' in o && typeof o.ryan === 'string') {
       const why = notHisWords(o.ryan, o.option, record);
       if (why) out.push(`"${d.what}" ${why}`);
@@ -239,14 +242,14 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
     } else if (o && ('live' in o || 'decided' in o) && Object.keys(o).filter(k => k !== 'touches').length === 1) {
       const why = touchesHis(d, record) ?? ('live' in o ? liveProblem(o as LiveOutcome, record) : decidedProblem(o as DecidedOutcome, record));
       if (why) out.push(`"${d.what}" ${why}`);
-    } else out.push(`no outcome for: ${d.what} (needs his own words accepting it, an open Linear item, or proof that main already does it or that it was decided before)`);
+    } else out.push(`no outcome for: ${d.what} (${d.outcome ? `${JSON.stringify(d.outcome)} isn't one the check accepts; ` : ''}needs his own words accepting it, an open Linear item, or proof that main already does it or that it was decided before)`);
   }
   return out;
 }
 
 /** The complete record's differences that are still open, as "what (CIV-1)". */
 export const stillOpen = (record: Pick<AskRecord, 'differences'>): string[] =>
-  record.differences.flatMap(d => d.outcome && 'open' in d.outcome ? [`${d.what} (${d.outcome.open})`] : []);
+  record.differences.flatMap(d => { const o = outcomeOf(d); return o && 'open' in o ? [`${d.what} (${o.open})`] : []; });
 
 /** The check as a comment for the Linear item, so a difference never disappears with the chat that found it. */
 export function recordComment(record: AskRecord): string {
