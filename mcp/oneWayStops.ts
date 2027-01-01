@@ -8,13 +8,13 @@ import { cutList } from './toolHelpers.js';
 import type { TripRead } from './tripData';
 
 /** The place a stop is in: its station, else itself. */
-export const placeOf = (s: McpStop) => s.parent ?? s.id;
+export const stopPlaceOf = (s: McpStop) => s.parent ?? s.id;
 
 /** CIV-7481: a route that stops at both places, but where nobody can board at the first (`letOff`) or get off at the second (`pickUp`): the stops, and the route's mode. */
 export interface OneWayStop { slug: string; route: string; only: 'letOff' | 'pickUp'; stops: string[]; mode: string; /** Those buses are known to let people off there: the timetable says where people can get off, and none of the trips only starts there. */ offRead: boolean; /** When those buses leave the first stop, in service-day minutes. */ starts: number[] }
 /** The names of the stop one call of a trip is at: at a station filed bay by bay (childStops), the bay the trip uses; else the place's own stops that serve the route. */
 function stopsCalledAt(stops: readonly McpStop[], shard: Readonly<Record<string, readonly number[]>>, trip: number, { place, pos }: { place: string; pos: number }, routeId: string): string[] {
-  const here = stops.filter(s => placeOf(s) === place);
+  const here = stops.filter(s => stopPlaceOf(s) === place);
   const bay = here.filter(s => { const v = s.id !== place ? shard[s.id] : null; return !!v && v.some((x, i) => i % 4 === 0 && x === trip && v[i + 1] === pos); });
   return (bay.length ? bay : here.filter(s => s.routeIds.includes(routeId))).map(s => s.name);
 }
