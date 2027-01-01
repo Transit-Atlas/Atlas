@@ -10,10 +10,11 @@ import { LIVE_STALE_SEC } from '../shared/rules/live';
 import { routeHasVehicleOut } from './liveNowTools';
 
 it("a fresh reading with the route's own vehicle in it means it runs; another route's, or an old reading, doesn't", () => {
-  const now = 1_800_000_000, reading = { capturedAt: now - 20, vehicles: [{ r: '86', t: now - 30 }, { r: '504', t: null }, { r: '12', t: now - LIVE_STALE_SEC - 1 }] };
+  const now = 1_800_000_000, reading = { capturedAt: now - 20, vehicles: [{ r: '86', t: now - 30 }, { r: '504', t: null }, { r: '505', t: 0 }, { r: '12', t: now - LIVE_STALE_SEC - 1 }] };
   const out = (route: string, stale = false) => routeHasVehicleOut(reading, new Set([route]), stale, now);
   expect(out('86')).toBe(true);
   expect(out('504')).toBe(true);
+  expect(out('505')).toBe(true); // a feed's 0 is no time, not 1970
   expect(out('7')).toBe(false);
   expect(out('86', true)).toBe(false);
   // CIV-8167: one that stopped reporting over three minutes ago isn't out now.

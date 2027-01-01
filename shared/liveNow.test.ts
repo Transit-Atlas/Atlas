@@ -88,7 +88,7 @@ describe('a route right now (CIV-1870)', () => {
 
   it('a vehicle that stopped reporting is not on the route now, though the newest reading still holds it; the stops it passed still count (CIV-8167)', () => {
     const quietFor = (sec: number | null) => {
-      const s = snaps([['A', NOW - 900, 'n'], ['B', NOW - 600, 'n']]).map(x => ({ ...x, vehicles: x.vehicles.map(v => (v.id !== 'B' ? v : sec == null ? { ...v, t: null } : { ...v, t: Math.min(v.t!, NOW - sec) })) }));
+      const s = snaps([['A', NOW - 900, 'n'], ['B', NOW - 600, 'n']]).map(x => ({ ...x, vehicles: x.vehicles.map(v => (v.id !== 'B' ? v : sec == null || sec <= 0 ? { ...v, t: sec } : { ...v, t: Math.min(v.t!, NOW - sec) })) }));
       return routeNow({ snapshots: s, routeIds: ['504'], directions: [dir0], nowSec: NOW }).directions[0];
     };
     const old = quietFor(LIVE_STALE_SEC + 1);
@@ -98,7 +98,11 @@ describe('a route right now (CIV-1870)', () => {
     expect(old.lastHalfHour!.gaps).toBeGreaterThan(0);
     // At the limit it still counts, and so does one that gives no time of its own.
     expect([...quietFor(LIVE_STALE_SEC).vehicleIdsNow].sort()).toEqual(['A', 'B']);
-    expect([...quietFor(null).vehicleIdsNow].sort()).toEqual(['A', 'B']);
+    for (const none of [null, 0, -1]) {
+      expect([...quietFor(none).vehicleIdsNow].sort()).toEqual(['A', 'B']);
+      // Its positions count from the readings they came in, so the stops it passed do too.
+      expect(quietFor(none).lastPassedNow.map(x => x.vehicleId).sort()).toEqual(['A', 'B']);
+    }
   });
 
   it('places a vehicle by the stops it passed when the feed gives no direction, and ignores other routes', () => {

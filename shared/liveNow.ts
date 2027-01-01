@@ -37,11 +37,10 @@ const SAME_VEHICLE_SEC = 120;
 
 export interface NowVehicle { id: string; r: string; tripId?: string | null; d: number | null; lat: number; lon: number; t: number | null }
 export interface NowSnapshot { capturedAt: number; vehicles: NowVehicle[] }
-/**
- * CIV-8167: whether a vehicle in the newest reading is out now, by its own report time: a feed can keep one that stopped reporting. One with no time of
- * its own is as new as the reading it came in.
- */
-export const reportsNow = (v: { t?: number | null }, capturedAt: number, nowSec: number): boolean => nowSec - (v.t ?? capturedAt) <= LIVE_STALE_SEC;
+/** When a vehicle reported its position. One with no time of its own (some feeds send 0) is as new as the reading it came in. */
+const reportedAt = (v: { t?: number | null }, capturedAt: number): number => (v.t != null && v.t > 0 ? v.t : capturedAt);
+/** CIV-8167: whether a vehicle in the newest reading is out now, by its own report time: a feed can keep one that stopped reporting. */
+export const reportsNow = (v: { t?: number | null }, capturedAt: number, nowSec: number): boolean => nowSec - reportedAt(v, capturedAt) <= LIVE_STALE_SEC;
 /** A stop on a pattern, with its scheduled gap this period (null where the route has none then). */
 export interface NowStop { stopId: string; name: string; lat: number; lon: number; scheduledGapMin: number | null }
 /** One direction of the route: where it heads and each regular pattern's stops in order (branches, short turns). */
@@ -271,7 +270,7 @@ export function routeNow(input: {
     if (!ids.has(v.r)) continue;
     const key = `${v.id}|${v.tripId ?? ''}`;
     const run = runs.get(key) ?? runs.set(key, { id: v.id, d: v.d, samples: [], now: false }).get(key)!;
-    const t = v.t ?? s.capturedAt;
+    const t = reportedAt(v, s.capturedAt);
     if (!run.samples.length || run.samples[run.samples.length - 1].t < t) run.samples.push({ t, lat: v.lat, lon: v.lon });
     if (v.d != null) run.d = v.d;
     if (s === newest && reportsNow(v, s.capturedAt, input.nowSec)) run.now = true;
