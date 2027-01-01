@@ -71,7 +71,6 @@ describe('the section fields move to the agency sections file', () => {
   it('a supplemental feed repeating the main feed\'s routes gets its own entries', async () => {
     const buf = await goKiZip();
     const full = JSON.parse((await processGtfsBuffer(buf, undefined, { slug: 'go' })).geojson).features;
-    for (const f of full) { delete f.properties.stopFewBuses; delete f.properties.stopUntimedBuses; } // moved to the stop-times file (CIV-7593)
     // The same zip twice: its ids take a prefix, as a real supplemental's would (supplementalIds.ts).
     const result = await processAgencyFeeds(buf, [{ url: 'supp', buf }], { slug: 'go', supplementalFeedUrls: ['supp'], supplementalIdPrefixes: { supp: 's:' } } as any);
     const file = JSON.parse(result.sectionsJson) as AgencySections;
@@ -80,10 +79,11 @@ describe('the section fields move to the agency sections file', () => {
     // Without the card headline stamp (CIV-3885), which processAgencyFeeds adds last over the merged rows, and the marks for uneven stops, which it
     // trims to the ones a stop card uses (keepUsedUneven, CIV-7566).
     const bare = (f: any) => { const { directionReading: _stamp, stopUneven: _marks, ...properties } = f.properties; return { ...f, properties }; };
-    // The hours of a stop's three buses go to the stop file (extractStopEdges, CIV-6924), so they are put back from there.
+    // The hours of a stop's three buses (CIV-6924) and its few buses (CIV-7593) go to the stop file (extractStopEdges), so they are put back from there.
     const stopIds = new Set<string>(applyAgencySections(JSON.parse(result.geojson).features, file).flatMap((f: any) => f.properties.stopOrder ?? []));
     const applied = attachStopEdges(applyAgencySections(JSON.parse(result.geojson).features, file) as any[], JSON.parse(result.stopEdgesJson), stopIds).map(bare);
     expect(applied.some((f: any) => f.properties.stopThreeBusHours)).toBe(true);
+    expect(applied.some((f: any) => f.properties.stopFewBuses)).toBe(true);
     expect(applied.slice(0, full.length)).toEqual(full.map(bare));
     expect(applied).toHaveLength(full.length * 2);
     expect(applied.slice(full.length).map((f: any) => f.properties.sectionKey ?? null)).toEqual(full.map((f: any) => f.properties.sectionKey ?? null));
