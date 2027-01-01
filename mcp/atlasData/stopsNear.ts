@@ -210,7 +210,7 @@ const weekdayServiceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typ
 /** CIV-7293: the words for a route with no hours that day: that it has no service then, where the schedule shows it. */
 const noHoursText = (none: NoServiceDay | null, day: DayType): string => (none ? MCP_ANSWER_NOTES.nearNoServiceThatDay(day, none.never ? null : none.date) : MCP_ANSWER_NOTES.nearNoHours(day));
 
-export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf, day: DayType = 'Weekday') {
+export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf, day: DayType = 'Weekday', leavingFrom?: (near: McpStop[], routes: ReadonlyMap<string, ReadonlySet<string>>) => Promise<ReadonlyMap<string, ReadonlySet<string>> | null>) {
   const onDay = new Map((await routeList(agency, day)).map(r => [r.name, r]));
   const { stops, seeds, corner, overlap, ...found } = await placeStops(agency, place);
   if ('sites' in found && found.sites) return { matchedStops: [] as string[], sites: found.sites, routes: [] };
@@ -219,16 +219,25 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
   // how far its closest stop is from the nearest matched stop, and lists its stops closest first.
   const away = (s: { lat: number; lon: number }) => Math.round(Math.min(...seeds.map(t => metresBetween({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }))));
   const routeNames = await routeIdNames(agency);
-  const byRoute = new Map<string, Map<string, number>>();
+  const byRoute = new Map<string, Map<string, number>>(), idsOf = new Map<string, Set<string>>();
   for (const s of near) {
     const m = away(s);
     for (const id of s.routeIds) {
       const n = routeNames.get(id);
       if (!n) continue;
+      (idsOf.get(n.name) ?? idsOf.set(n.name, new Set()).get(n.name)!).add(id);
       const at = byRoute.get(n.name) ?? byRoute.set(n.name, new Map()).get(n.name)!;
       at.set(s.name, Math.min(at.get(s.name) ?? Infinity, m));
     }
   }
+  // CIV-7339: a stop none of the route's buses leave in the hours asked comes off its list, and a route with no stop left is named
+  // apart (Hamilton's 01 by Main at Dundurn on a Sunday, listed at every 20 min, stops at none of the four).
+  const leaving = await leavingFrom?.(near, idsOf), notLeaving: string[] = [];
+  for (const [name, names] of leaving ?? []) {
+    const at = byRoute.get(name)!, left = [...at].filter(([stop]) => names.has(stop));
+    if (left.length) byRoute.set(name, new Map(left)); else { byRoute.delete(name); notLeaving.push(name); }
+  }
+  notLeaving.sort((x, y) => compareRouteNumber(x, y));
   const info = new Map([...routeNames.values()].map(v => [v.name, v]));
   const routeIdsOf = (name: string) => [...routeNames].filter(([, v]) => v.name === name).map(([id]) => id);
   // CIV-5866: every route found is listed (there is no limit here), and the total with the shown count says so, so
@@ -242,7 +251,7 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
     return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: cutList(closest, 4, x => x[1]).rows.map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
   }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
   const matched = matchedStopsOf(seeds);
-  return { ...matched, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${matched.matchedStops.join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
+  return { ...matched, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${matched.matchedStops.join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), ...(notLeaving.length ? { notLeaving } : {}), routes };
 }
 
 /** CIV-6057 (Atlas-Internal#1616): names that differ only by letter case ("McCaul", "Mccaul") are one stop written two
