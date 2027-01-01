@@ -349,6 +349,10 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'translink::601::0|Weekday|amPeak|Bridgeport Station': ['7435', '7512'],
   // Its 6:39 AM bus is signed Illinois Terminal and ends at Illini Union, so the line's own trips leave it out.
   'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal': ['GRNGWN:8'],
+  // Its 6:00 AM bus is at one of the card's stops a minute before the hour and at another on it, so neither part of the day counts it.
+  'nyct-bus-manhattan::M5::1|Weekday|amPeak|31 ST 6 AV': ['400617'],
+  'rtl::8::0|Weekday|amPeak|Promenades St-Bruno': ['3704'],
+  'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview': ['9994'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -375,7 +379,8 @@ export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435, Champaign 12 near GRNGWN:8). */
-export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station', 'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal']);
+export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station', 'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal',
+  'nyct-bus-manhattan::M5::1|Weekday|amPeak|31 ST 6 AV', 'rtl::8::0|Weekday|amPeak|Promenades St-Bruno', 'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview']);
 
 /**
  * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
