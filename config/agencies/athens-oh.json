@@ -8,9 +8,9 @@
     -82.1159
   ],
   "feedUrl": "https://passio3.com/athenstransit/passioTransit/gtfs/google_transit.zip",
-  "lastFeedExpiry": "20261231",
+  "lastFeedExpiry": "20281231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-28",
+  "lastRefreshedAt": "2027-01-01",
   "region": "Ohio",
   "ntdId": "50278",
   "mdbFeedUrl": "https://passio3.com/athenstransit/passioTransit/gtfs/google_transit.zip",
@@ -21,11 +21,11 @@
     -82.02
   ],
   "timezone": "America/New_York",
-  "lastRawArchiveKey": "20270127-c3b4f169a3edbce7",
-  "lastFeedCheckAt": "20261228",
+  "lastRawArchiveKey": "20270131-2e0e95fdfb8b7c93",
+  "lastFeedCheckAt": "20270101",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271231",
+  "expiredFeedCheckExpiry": "20281231",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -36,14 +36,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 29,
-      "feedExpiry": "20271231",
+      "feedExpiry": "20281231",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-28"
+    "checkedAt": "2027-01-01"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -51,11 +51,11 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/athenstransit/passioTransit/gtfs/google_transit.zip",
-  "lastPeekedExpiry": "20271231",
+  "lastPeekedExpiry": "20281231",
   "lastServiceWeek": "99e3540062e23929+w04456a84",
-  "feedObtainedAt": "20261228",
-  "lastFeedStart": "20261227",
-  "lastFeedContentKey": "7df6db695fb28e72",
+  "feedObtainedAt": "20270101",
+  "lastFeedStart": "20261231",
+  "lastFeedContentKey": "7b0d6f311394f475",
   "lastTimetableKey": "0e5423ec28e56869",
   "timetableChangedAt": "20261123",
   "exceptionNotes": {
@@ -63,6 +63,11 @@
       "reason": "Ten of the eleven routes end December 31, 2026 in the agency's own file (144 of the 157 trips still to run); Line 5 Plains alone is dated to December 31, 2027, so the schedule read as having no fixed end date. The end is read without it, and moves by itself when Athens posts a file whose other routes run later.",
       "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1892",
       "date": "2026-12-16"
+    },
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2027-01-01"
     }
   },
   "lastProcessConfigKey": "7bb4ab5c7c8294df",
@@ -77,5 +82,7 @@
   ],
   "historyWaiting": "holiday",
   "lastServiceStart": "20230101",
-  "listingEndedOn": "20261231"
+  "listingEndedOn": "20261231",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true
 }
