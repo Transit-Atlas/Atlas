@@ -14,10 +14,10 @@ const said = (line: string) => decidedProblems('2026-12.md', entry('2026-12-28',
 
 describe('who decided each decision', () => {
   it('takes the fixed line, and more after it', () => {
-    for (const l of ['- Decided by: Ryan', '- Decided by: Strategy, under CIV-1', '- Decided by: Strategy, under CIV-1. Ryan is told before it merges.', '- Decided by: Strategy, under CIV-1 (December 27)', '- Decided by: the manager, under CIV-1']) expect(said(l), l).toEqual([]);
+    for (const l of ['- Decided by: Ryan', '- Decided by: Strategy, under CIV-1', '- Decided by: Strategy, under CIV-1. Ryan is told before it merges.', '- Decided by: Strategy, under CIV-1 (December 27)', '- Decided by: the Costs chat, under CIV-1', '- Decided by: the manager, under CIV-1']) expect(said(l), l).toEqual([]);
   });
   it('fails a new entry with nobody named, or named another way, and never prints its title', () => {
-    for (const l of ['- Scope: x', '- Decided by:', '- Decided by: Strategy', '- Decided by: Admin, under CIV-1', '- Decided by: not recorded', '- Settled by Strategy, not Ryan', '- Decided by: Ryan\n- Decided by: Strategy, under CIV-1']) {
+    for (const l of ['- Scope: x', '- Decided by:', '- Decided by: Strategy', '- Decided by: Admin, under CIV-1', '- Decided by: the Admin chat, under CIV-1', '- Decided by: the Costs chat', '- Decided by: Costs, under CIV-1', '- Decided by: not recorded', '- Settled by Strategy, not Ryan', '- Decided by: Ryan\n- Decided by: Strategy, under CIV-1']) {
       expect(said(l), l).toEqual([expect.stringMatching(/^2026-12\.md:1 /)]);
       expect(said(l)[0]).not.toContain('zebra');
     }
@@ -41,7 +41,7 @@ describe('who decided each decision', () => {
       writeFileSync(join(dir, 'docs/product/decisions/2026-12.md'), log);
       const [hit] = search(loadChunks(home, home), 'zebras cross', 8);
       expect(hitLines(hit)[1]).toMatch(/^ {3}Decided by: /);
-      const out = execFileSync(resolve('node_modules/.bin/tsx'), ['scripts/ops/who-decided.ts', 'Strategy', '--from', '2026-12-01', '--to', '2026-12-28'], { encoding: 'utf8', env: { ...process.env, ATLAS_INTERNAL_DIR: dir } });
+      const out = execFileSync(resolve('node_modules/.bin/tsx'), ['scripts/ops/who-decided.ts', 'Strategy', '--from', '2026-12-01', '--to', '2026-12-28', '--log'], { encoding: 'utf8', env: { ...process.env, ATLAS_INTERNAL_DIR: dir } });
       expect(out).toContain('Strategy decided 1 from 2026-12-01 to 2026-12-28');
       expect(out).toContain('Not recorded who decided 1 more in that time');
       expect(out).not.toContain('CIV-2');
