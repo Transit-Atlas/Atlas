@@ -168,7 +168,7 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
 
 describe('a line that keeps its trip count by name (KEPT_TRIP_COUNTS)', () => {
   const line = { directionId: 0, day: 'Weekday', headsign: 'NEWARK SOUTH STREET' } as const;
-  it('is NJ Transit 34 to South Street at 40941, weekday PM peak, and nowhere else', () => {
-    expect([['34', '40941', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, false, false, false]);
+  it('is NJ Transit 34 to South Street at 19441 and 40941, weekday PM peak, and nowhere else', () => {
+    expect([['34', '40941', 'pmPeak'], ['34', '19441', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, true, false, false, false]);
   });
 });
