@@ -76,7 +76,7 @@ async function zipOf(archive: Archive, folder: string, contentKey: string, named
 const agencyConfigs = () => new Map((JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: IndexAgency[] }).agencies.map(a => [a.slug, a]));
 const shortHash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 12);
 /** The code that works an entry out, so a fix there makes every entry again instead of leaving the old ones for up to two weeks. */
-const TABLE_CODE = ['pipeline/serviceDateTable.ts', 'pipeline/service-days/days.ts', 'shared/serviceDates.ts'];
+const TABLE_CODE = ['pipeline/serviceDateTable.ts', 'pipeline/frequencyTemplates.ts', 'pipeline/service-days/days.ts', 'shared/serviceDates.ts'];
 export const tableCode = (read = (file: string) => readFileSync(file, 'utf8')) => shortHash(TABLE_CODE.map(read).join('\n'));
 /** What an entry holds for: the timetables, the dates read, the agency's settings the table reads, and the code. Any of them changing makes it again. */
 export function madeFromOf(feeds: readonly string[] | null, read: DatesSource['read'], a: Partial<AgencyFeedConfig> | undefined, code: string): string {

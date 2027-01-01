@@ -54,6 +54,14 @@ describe('what a date runs', () => {
     // 12 of Saturday's own and the one extra bus; the 72 of the Tuesday to Saturday service aren't counted.
     expect(on(a, '20261226')).toMatchObject({ day: 'Saturday', differs: [{ name: '1', trips: 13, ordinary: { trips: 12 } }] });
   });
+  it('CIV-8116: reads "every N minutes" rows as the trip counts do: overlapping rows once, and a bus the file also lists once', async () => {
+    const calendar = ['wk,1,1,1,1,1,0,0,20261201,20270228', 'ex,0,0,0,0,0,0,0,20261201,20270228'], dates = ['ex,20261225,1'];
+    const extra = ['1', 'ex', ['23:00']] as [string, string, string[]], others = [['2', 'wk', ['06:30']], ['3', 'wk', ['09:00']]] as Feed['trips'];
+    const overlapping = await made({ calendar, dates, trips: [['1', 'wk', ['07:00']], extra, ...others], frequencies: ['1-wk-0,07:00:00,19:00:00,600', '1-wk-0,07:00:00,19:00:00,600'] });
+    expect(on(overlapping, '20261225')).toMatchObject({ day: 'Weekday', differs: [{ name: '1', trips: 73, first: 420, last: 1380, ordinary: { trips: 72, first: 420, last: 1130 } }] });
+    const listed = await made({ calendar, dates, trips: [['1', 'wk', ['07:00', '07:00', '08:00', '09:00']], extra, ...others], frequencies: ['1-wk-0,07:00:00,10:00:00,3600'] });
+    expect(on(listed, '20261225')).toMatchObject({ differs: [{ name: '1', trips: 4, ordinary: { trips: 3 } }] });
+  });
   it('a route with no trips that date', async () => {
     const a = await made({ ...RUNS, calendar: [...RUNS.calendar, 'sch,1,1,1,1,1,0,0,20261201,20270228'], trips: [...RUNS.trips, ['S', 'sch', ['08:10']]], dates: ['sch,20261225,2'] });
     expect(on(a, '20261225')).toMatchObject({ day: 'Weekday', differs: [{ name: 'S', trips: 0, first: null }] });

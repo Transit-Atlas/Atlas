@@ -18,6 +18,7 @@ import { renameRoutes } from './transforms/route-renames.js';
 import { renameCalendarServices } from './transforms/calendar-service-renames.js';
 import { leaveOutSaturdayEntries } from './transforms/saturday-entries-left-out.js';
 import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from './service-days/days.js';
+import { frequencyStartsOfFeed } from './frequencyTemplates.js';
 import { parseCsvRecords } from './parseGtfs.js';
 import { zipCsvRows, zipEntry } from './zipRows.js';
 
@@ -32,12 +33,14 @@ type DayRoutes = Map<string, RouteDay>;
 
 const minutesOf = (t: string | undefined): number | null => { const m = /^\s*(\d+):(\d\d)/.exec(t ?? ''); return m ? +m[1] * 60 + +m[2] : null; };
 
-/** Each trip's first departure, read as a stream: a big agency's stop_times is over a gigabyte unzipped. */
-export async function tripStarts(zip: JSZip): Promise<Map<string, number>> {
+type StopTimeRow = Parameters<typeof frequencyStartsOfFeed>[0]['stopTimes'] extends Iterable<infer R> ? R : never;
+
+/** Each trip's first departure, read as a stream: a big agency's stop_times is over a gigabyte unzipped. The rows of the trips in `keep` are put in `kept`. */
+export async function tripStarts(zip: JSZip, keep?: ReadonlySet<string>, kept: StopTimeRow[] = []): Promise<Map<string, number>> {
   const starts = new Map<string, number>();
   const entry = zipEntry(zip, 'stop_times.txt');
   if (!entry) return starts;
-  let trip = -1, dep = -1, arr = -1, rest = '';
+  let trip = -1, dep = -1, arr = -1, stop = -1, seq = -1, rest = '';
   const decoder = new StringDecoder('utf8');
   const line = (raw: string) => {
     const text = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
@@ -45,13 +48,15 @@ export async function tripStarts(zip: JSZip): Promise<Map<string, number>> {
     const cells = text.includes('"') ? parseCsvRecords(text)[0] ?? [] : text.split(',');
     if (trip < 0) {
       const names = cells.map(c => c.replace(/^\uFEFF/, '').trim());
-      trip = names.indexOf('trip_id'); dep = names.indexOf('departure_time'); arr = names.indexOf('arrival_time');
+      trip = names.indexOf('trip_id'); dep = names.indexOf('departure_time'); arr = names.indexOf('arrival_time'); stop = names.indexOf('stop_id'); seq = names.indexOf('stop_sequence');
       if (trip < 0 || (dep < 0 && arr < 0)) throw new Error('stop_times.txt has no trip_id or times.');
       return;
     }
+    const id = cells[trip]?.trim();
+    if (keep?.has(id)) kept.push({ trip_id: id, stop_id: cells[stop]?.trim() ?? '', stop_sequence: cells[seq]?.trim() ?? '', arrival_time: cells[arr]?.trim(), departure_time: cells[dep]?.trim() });
     const at = minutesOf(cells[dep]) ?? minutesOf(cells[arr]);
     if (at == null) return;
-    const id = cells[trip]?.trim(), had = starts.get(id);
+    const had = starts.get(id);
     if (had == null || at < had) starts.set(id, at);
   };
   // JSZip's stream is an old-style one that can't be looped over; wrap() makes it one that can.
@@ -99,8 +104,15 @@ async function feedDays(buf: Buffer, agency: Partial<AgencyFeedConfig>, idPrefix
   for (const t of own.trips) (byService.get(t.service_id) ?? byService.set(t.service_id, []).get(t.service_id)!).push(t);
   const cal = calendarRowsAndChanges(own.calendar, own.calendarDates);
   const services = (day: number) => runningServices(cal.rows, cal.changesByDay, day).filter(s => byService.has(s));
-  const every = new Map<string, typeof frequencies>();
-  for (const f of frequencies) (every.get(f.trip_id) ?? every.set(f.trip_id, []).get(f.trip_id)!).push(f);
+  // CIV-8116: "every N minutes" rows are read as the map and the trip counts read them, never added up here. Only routes with such rows need their stops.
+  const repeated = new Set(frequencies.map(f => f.trip_id)), repeatedRoutes = new Set(own.trips.filter(t => repeated.has(t.trip_id)).map(t => t.route_id));
+  const withRows = new Set(own.trips.filter(t => repeatedRoutes.has(t.route_id)).map(t => t.trip_id));
+  let everyStarts: ReturnType<typeof frequencyStartsOfFeed> = new Map();
+  const readStarts = async () => {
+    const stopTimes: StopTimeRow[] = [], found = await tripStarts(zip, withRows, stopTimes);
+    everyStarts = frequencyStartsOfFeed({ trips: own.trips, stopTimes, frequencies });
+    return found;
+  };
   let starts: Map<string, number> | null = null;
   const perService = new Map<string, DayRoutes>();
   const add = (into: DayRoutes, route: string, d: RouteDay) => {
@@ -112,9 +124,10 @@ async function feedDays(buf: Buffer, agency: Partial<AgencyFeedConfig>, idPrefix
     if (found) return found;
     found = new Map();
     for (const t of byService.get(id)!) {
-      const runs = every.get(t.trip_id)?.flatMap(f => { const a = minutesOf(f.start_time), b = minutesOf(f.end_time), w = Number(f.headway_secs) / 60; return a != null && b != null && w > 0 && b > a ? [{ trips: Math.ceil((b - a) / w), first: a, last: Math.floor(a + (Math.ceil((b - a) / w) - 1) * w) }] : []; });
+      const runs = everyStarts.get(t.trip_id)?.starts.map(Math.floor);
       const at = starts!.get(t.trip_id);
-      if (runs?.length) for (const r of runs) add(found, routeId(t.route_id), r);
+      // None left: every bus its rows give is one the file also lists, and that trip counts it.
+      if (runs) { if (runs.length) add(found, routeId(t.route_id), { trips: runs.length, first: Math.min(...runs), last: Math.max(...runs) }); }
       else if (at != null) add(found, routeId(t.route_id), { trips: 1, first: at, last: at });
     }
     perService.set(id, found);
@@ -124,7 +137,7 @@ async function feedDays(buf: Buffer, agency: Partial<AgencyFeedConfig>, idPrefix
     names: new Map(own.routes.map(r => [routeId(r.route_id), (r.route_short_name || r.route_long_name || r.route_id).trim()])),
     services,
     async routesOn(day: number): Promise<DayRoutes> {
-      starts ??= await tripStarts(zip);
+      starts ??= await readStarts();
       const out: DayRoutes = new Map();
       for (const s of services(day)) for (const [route, d] of serviceRoutes(s)) add(out, route, d);
       return out;

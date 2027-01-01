@@ -11,6 +11,8 @@ import { routeGroupKey } from '../shared/routeGroupKey.js';
 import { PERIOD_MINUTES as PERIODS } from '../shared/config.js';
 import { tallyDepartures } from '../shared/combinedService.js';
 import { dayIndex, dayNumber, ymdOf } from './service-days/days.js';
+import { frequencyStartsOfFeed } from './frequencyTemplates.js';
+import { readStopTimes } from './stopTimesView.js';
 import { WEEKDAYS, type DayName, type DayType } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
 import { departureBoundsInHour, type DepartureSpan, HEADLINE_MIN_DEPARTURES, HEADLINE_WINDOWS, headlineWindowValue, MIN_ALL_DAY_TERMINAL_DEPARTURES, nightServiceDepartureTimes, sustainedMedianHeadwayInWindow } from './headway-utils.js';
@@ -185,7 +187,7 @@ export function routeGroupName(route: { route_short_name?: string | null } | und
  * a route that runs every weekday looked like a Tue+Wed route.
  */
 export function weekdayServiceDaysByRouteDir(
-  gtfs: Pick<GtfsData, 'trips' | 'frequencies' | 'calendar' | 'calendarDates' | 'synthesizedDirectionRouteIds'>,
+  gtfs: Pick<GtfsData, 'trips' | 'stopTimes' | 'frequencies' | 'calendar' | 'calendarDates' | 'synthesizedDirectionRouteIds'>,
   referenceDate: string,
   activeServiceIdsByDay: ReadonlyMap<DayName, ReadonlySet<string>>,
   // Additions count only within 6 weeks of the reference date and, for a calendar.txt service,
@@ -240,14 +242,8 @@ export function weekdayServiceDaysByRouteDir(
     counts[weekday] += 1;
     additions.set(cd.service_id, counts);
   }
-  const departuresByTrip = new Map<string, number>();
-  for (const frequency of gtfs.frequencies ?? []) {
-    const start = t2m(frequency.start_time);
-    const end = t2m(frequency.end_time);
-    const headway = Number(frequency.headway_secs) / 60;
-    if (start === null || end === null || !Number.isFinite(headway) || headway < 1 || end <= start) continue;
-    departuresByTrip.set(frequency.trip_id, (departuresByTrip.get(frequency.trip_id) ?? 0) + Math.ceil((end - start) / headway));
-  }
+  // CIV-8116: the shared reading of "every N minutes" rows, so one trip written as such a row never passes the two-departure bar alone.
+  const starts = frequencyStartsOfFeed({ trips: gtfs.trips ?? [], stopTimes: readStopTimes(gtfs), frequencies: gtfs.frequencies });
   const departures = new Map<string, number[]>();
   for (const trip of gtfs.trips ?? []) {
     const added = additions.get(trip.service_id);
@@ -258,7 +254,7 @@ export function weekdayServiceDaysByRouteDir(
         && !regular.get(trip.service_id)?.[index]) return;
       if (previousNightTails.has(`${key}::${day}`)) return;
       const counts = departures.get(key) ?? [0, 0, 0, 0, 0];
-      tallyDepartures(counts, index, departuresByTrip.get(trip.trip_id) ?? 1);
+      tallyDepartures(counts, index, starts.get(trip.trip_id)?.starts.length ?? 1);
       departures.set(key, counts);
     });
   }
