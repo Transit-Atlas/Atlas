@@ -130,7 +130,7 @@ export function mustAppearInTiles(agency: TileInclusionAgency): boolean {
 }
 
 /** CIV-7853: the map build's line on the agencies it leaves out. Its log is public, so a hidden one is only counted. */
-export function leftOutLine(agencies: ReadonlyArray<TileInclusionAgency & { slug: string }>): string {
+export function notInTilesLine(agencies: ReadonlyArray<TileInclusionAgency & { slug: string }>): string {
   const shown = new Set(agencies.filter(a => agencyShowsPublicly(a)).map(a => a.slug));
   return `Left out of the map files, as they aren't on the public site or have no published refresh: ${publicNames(agencies.map(a => a.slug).sort(), shown)}.`;
 }

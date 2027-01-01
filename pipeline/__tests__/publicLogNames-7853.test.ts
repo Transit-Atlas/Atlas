@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agencyLines, leftOutLine } from '../pmtilesCoverage';
+import { agencyLines, notInTilesLine } from '../pmtilesCoverage';
 import { planRun, type SafetyStop } from '../refreshSafetyStop';
 
 // CIV-7853: GitHub's logs are public, so a hidden agency is only counted in them.
@@ -11,7 +11,7 @@ const noHidden = (text: string) => expect(text).not.toMatch(/made[ -]up[ -]hidde
 
 describe('public logs count hidden agencies and never name them (CIV-7853)', () => {
   it('the map build: one line for the agencies it leaves out', () => {
-    const line = leftOutLine([hidden, shown]);
+    const line = notInTilesLine([hidden, shown]);
     expect(line).toContain(': shown-one, 1 not on the public site.');
     noHidden(line);
   });
@@ -40,7 +40,7 @@ describe('public logs count hidden agencies and never name them (CIV-7853)', () 
 
   it('each log line goes through the shared counting', () => {
     const read = (file: string) => readFileSync(resolve(import.meta.dirname, '../..', file), 'utf8');
-    expect(read('pipeline/build-pmtiles.ts')).toContain('console.log(leftOutLine(skipped))');
+    expect(read('pipeline/build-pmtiles.ts')).toContain('console.log(notInTilesLine(skipped))');
     expect(read('pipeline/verify-pmtiles-coverage.ts')).not.toMatch(/- \$\{a\.slug\}/);
     expect(read('scripts/feeds/backfill-cities.ts')).toContain('publicNames(failed, isPublic)');
     expect(read('pipeline/refresh.ts')).toMatch(/if \(agencyShowsPublicly\(agency\)\) console\.log\([^\n]*held by the refresh safety stop/);

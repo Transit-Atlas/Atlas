@@ -14,7 +14,7 @@ import { runStopClustering } from './stopClustering.js';
 import { saveCardMarks } from './saveCardMarks';
 import { prepareAgencyRouteFeaturesForTiles } from './prepareAgencyRoutesForTiles.js';
 import { simplifyLine } from './geometry.js';
-import { isBuiltIntoTiles, leftOutLine } from './pmtilesCoverage.js';
+import { isBuiltIntoTiles, notInTilesLine } from './pmtilesCoverage.js';
 import { assertRouteArtifactSchema, ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../shared/artifactSchema.js';
 import { emptyAgencySections, withDayKeys, type AgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
@@ -333,7 +333,7 @@ async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadConte
   // this deliberately below the verification command's concurrency and fail
   // before upload if a route artifact still cannot be fetched.
   await runWithConcurrency(downloadTasks, 6);
-  if (skipped.length) console.log(leftOutLine(skipped));
+  if (skipped.length) console.log(notInTilesLine(skipped));
   console.log(`Timetables in the release: ${timetables.length} agencies.`);
   for (const list of routesByAgency) for (const f of list) allRoutes.push(f);
   for (const list of stopsByAgency) for (const f of list) allStops.push(f);
