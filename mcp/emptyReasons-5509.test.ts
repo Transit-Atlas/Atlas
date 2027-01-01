@@ -13,7 +13,7 @@ import { closestNamesIn } from './atlasData/closestNames';
 const tripReads = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock('./tripData', async importOriginal => {
   const real = await importOriginal<typeof import('./tripData')>();
-  const base = { from: ['Kipling'], to: ['Islington'], fromAll: ['Kipling'], toAll: ['Islington'], readOn: 'Wednesday', routeIdsOf: new Map(), fromIds: new Set<string>(), toIds: new Set<string>(), routeShortNames: new Map(), scheduleEnds: '2026-12-21', noTimetable: [] as string[] };
+  const base = { from: ['Kipling'], to: ['Islington'], fromAll: ['Kipling'], toAll: ['Islington'], readOn: 'Wednesday', routeIdsOf: new Map(), fromIds: new Set<string>(), toIds: new Set<string>(), routeShortNames: new Map(), scheduleEnds: '2026-12-21', noTimetable: [] as string[], oneWayStops: [] };
   const LINE_2 = '2 — Bloor-Danforth Line';
   return {
     ...real,

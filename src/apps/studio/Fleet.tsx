@@ -23,7 +23,7 @@ import { capitalizeFirst } from '../../../shared/headwayText';
 import { dateRange, shortDate } from '../../../shared/dateText';
 import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
-import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
+import { pairedStudioFile, studioBeforeAfterDevUrl, comparedSeasons, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
 import { agencyScheduledByHour, fleetChartDay, studioVehiclesDevUrl, type StudioDay, type StudioVehiclesFile } from '../../../shared/studioVehicles';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, scheduledVehiclesNote } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
@@ -421,8 +421,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   const change = openRoute ? file.changes.find(c => c.route === openRoute) ?? null : null;
   const intro = file.day ? C.intro(agency, dayInSentence(file.day), shortDate(file.before.date) ?? file.before.date, shortDate(file.after.date) ?? file.after.date) : C.noDay;
   // CIV-2058: when no earlier schedule from the same season exists, the page names the two seasons compared.
-  const seasons = [studioSeason(file.before.date), studioSeason(file.after.date)] as const;
-  const seasonNote = seasons[0] && seasons[1] && seasons[0] !== seasons[1] ? C.seasons(seasons[0], seasons[1]) : '';
+  const seasons = comparedSeasons(file);
+  const seasonNote = seasons ? C.seasons(...seasons) : '';
   const leftOut = (['after', 'before'] as const).map(side => {
     const days = file.leftOut.filter(l => l.sides.includes(side)).map(l => capitalizeFirst(dayPlural(l.day)));
     return days.length ? C.leftOut(joinList(days), side === 'after') : null;

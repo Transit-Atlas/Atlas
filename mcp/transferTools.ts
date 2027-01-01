@@ -7,6 +7,8 @@
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours, MINUTES_PER_DAY, type PeriodKey } from '../shared/config';
 import { arrivalsAt, departuresFrom, shardFor } from '../shared/timetable';
+import { closedBothWays, startsNobodyBoards } from '../shared/timetablePairs';
+import { vehiclesWordForLabels } from '../shared/modeVehicles';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
 import { caseTwinKeyOf, onePerStop, stopById, withoutCaseTwins } from './atlasData/stopsNear';
@@ -218,6 +220,12 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const scheduleRead = inRead.index.days[day];
     const stopsRead = oneStation || cross ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: N.transferOwnStops } : {};
     if (!arrivals.length || !departures.length) {
+      // CIV-7481: buses that stop here only one way are said to, never that none comes.
+      const nobodyBoards = (but: number[]) => departuresFrom({ ...out.index, noPickup: [...closedBothWays(out.index), ...but] }, out.visitsAt, out.places, day, new Set(to!.routeIds)).length > 0;
+      const only = !arrivals.length
+        ? arrivalsAt({ ...inRead.index, noDropOff: [...closedBothWays(inRead.index)] }, inRead.visitsAt, inRead.places, day, new Set(from!.routeIds)).length > 0 && N.pickUpOnly([from!.name], vehiclesWordForLabels([from!.mode]), [name], day)
+        : nobodyBoards([]) && N.letOffOnly([to!.name], vehiclesWordForLabels([to!.mode]), [name], day, out.index.noDropOff != null && nobodyBoards(startsNobodyBoards(out.index)));
+      if (only) return { ...base, scheduleRead, ...stopsRead, noWaits: only };
       return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `Atlas has no ${from!.name} trip that arrives at ${name} from an earlier stop on this day.` : `Atlas has no ${to!.name} trip that leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }
     // CIV-5267 (Atlas-Internal#1626): one transfer is one direction arriving and one direction leaving; all of a stop name's

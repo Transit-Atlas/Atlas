@@ -9,6 +9,7 @@
  *
  * --json also writes the Studio "Schedule Changes" page's file (shared/studioBeforeAfter.ts, CIV-1715), e.g.
  * tmp/studio/<slug>-before-after.json, which only the Vite dev server serves.
+ * --earlier-season yes|no goes into that file: whether a saved file holds an earlier week of the newer side's season (CIV-7510).
  * --slug reads config/agencies/<slug>.json (when present) so preprocess and excludes match the map.
  * A date whose service the pipeline does not read (see dateReadProblem in pipeline/feedCompare.ts)
  * stops the run with a message instead of reporting zeros. A side with no @date reads the week the pipeline picks, as the map does.
@@ -63,7 +64,9 @@ try {
   const studioOut = option('--json');
   if (studioOut) {
     mkdirSync(dirname(resolve(studioOut)), { recursive: true });
-    writeFileSync(resolve(studioOut), `${JSON.stringify(studioBeforeAfterFile(cmp, { before: b, after: a }), null, 1)}\n`);
+    const earlier = option('--earlier-season');
+    const file = { ...studioBeforeAfterFile(cmp, { before: b, after: a }), ...(earlier ? { earlierSeason: earlier === 'yes' } : {}) };
+    writeFileSync(resolve(studioOut), `${JSON.stringify(file, null, 1)}\n`);
     console.log(`Wrote ${studioOut}`);
   }
 } catch (err) {
