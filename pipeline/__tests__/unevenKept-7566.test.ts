@@ -6,7 +6,7 @@ import { testStopRows, type UnevenMarks } from '../../shared/unevenStopRows';
 import { packUneven, unevenAt } from '../../shared/unevenStops';
 import { attachStopEdges, extractStopEdges } from '../../shared/stopEdges';
 import { processGtfsBuffer } from '../process-core';
-import { unevenPeriods, withLeavingHours } from '../unevenStops';
+import { nightBuses, unevenPeriods, withLeavingHours } from '../unevenStops';
 
 // CIV-7566 (Strategy, 2026-12-30): "Where a stop card line of four or more buses comes unevenly and no range can be shown, it keeps today's number if its
 // longest wait isn't a long one beside that number. Otherwise it gives its trips and hours." Real NJ Transit buses, week of December 28, 2026.
@@ -74,8 +74,8 @@ describe('the hours of a line that gives its trips are its own buses\u2019 at th
   });
 
   it('after midnight', () => {
-    // The build may hold a bus after midnight as 1:50 or as 25:50.
-    expect(words('23:10 23:20 1:50', 80, 'late', '3 trips from 11 PM – 12 AM')).toBe('3 trips from 11 PM – 12 AM and 1 – 2 AM');
+    // A date's own 1:50 is the night before's: its evening and the next morning's 1:50 make the night (nightBuses).
+    expect(nightBuses(at('1:20 23:10 23:20'), at('25:50'))).toEqual(at('23:10 23:20 25:50'));
     expect(words('23:10 23:20 25:50', 80, 'late', '3 trips from 11 PM – 12 AM')).toBe('3 trips from 11 PM – 12 AM and 1 – 2 AM');
   });
 

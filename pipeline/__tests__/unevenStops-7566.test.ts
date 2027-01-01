@@ -162,7 +162,7 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
     expect(buses('Brn::0::Saturday', 'Kimball', 'station', [600])[1]).toEqual([640]);
     expect(buses('Brn::0::Saturday', 'Kimball', 'platform', [600])[0]).toEqual([600, 610]);
     expect(buses('Brn::0::Saturday', 'Kimball', 'far', [600])[0]).toEqual([]);
-    expect(buses('Brn::0::Saturday', null, 'station', [600])).toEqual([[], [], new Map(), [], []]);
+    expect(buses('Brn::0::Saturday', null, 'station', [600])).toEqual([[], [], new Map(), [], [], new Map()]);
   });
 
   // Strategy, 2026-12-26: a gap that a bus to the same last stop fills isn't one, where that bus has no line of its own on the card.
@@ -393,7 +393,7 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
   // Strategy, 2026-12-30: "Where the saved row leaves out buses under the line's own sign that leave the stop that day, the line's range and its evenness are
   // read from all of them. If the full list doesn't hold every bus of the saved row, the line keeps today's number."
   it('both ends of the range come from every train under the sign (Red Line to Alewife at Andrew, Saturday after 11 PM)', () => {
-    const trains = at('23:05 23:11 23:17 23:23 23:29 23:35 23:41 23:47 23:53 0:00 0:06 0:13 0:20 0:27 0:34 0:40 0:59 1:10 1:28 1:39'), saved = trains.filter((_, i) => i % 2 === 0 || i > 16);
+    const trains = at('23:05 23:11 23:17 23:23 23:29 23:35 23:41 23:47 23:53 24:00 24:06 24:13 24:20 24:27 24:34 24:40 24:59 25:10 25:28 25:39'), saved = trains.filter((_, i) => i % 2 === 0 || i > 16);
     expect(unevenPeriods(saved, [{ late: 13 }]).late!.longest).toBeGreaterThan(19);
     const mark = unevenPeriods(saved, [{ late: 13 }], trains).late!, row = { rKey: 'Red', headsign: 'Alewife', directionId: 1, service: { value: 13, byPeriod: { late: 13 } }, rowHeadway: 13, tripsText: '12 trips from 11 PM – 2 AM', marks: { own: { late: mark } } } as unknown as StopBranch & UnevenMarks;
     testStopRows([row], 'late');
@@ -404,10 +404,10 @@ describe('stop card lines whose buses come unevenly (CIV-7566)', () => {
 
   it('another weekday\u2019s buses under the same sign leave today\u2019s number', () => {
     // CTA 60 to Cicero & 24th at 18123, after 11 PM: 12:42 and 1:12 on the day the line was read, 12:23, 12:43 and 1:13 on another weekday.
-    const own = [1374, 1394, 1414, 42, 72], another = [1374, 1394, 1414, 23, 43, 73];
+    const own = at('22:54 23:14 23:34 24:42 25:12'), another = at('22:54 23:14 23:34 24:23 24:43 25:13');
     expect(unevenPeriods(own, [{ late: 39 }]).late).toBeDefined();
     expect(unevenPeriods(own, [{ late: 39 }], another)).toEqual({});
-    expect(unevenPeriods(own, [{ late: 39 }], [...own, 23])).not.toEqual(unevenPeriods(own, [{ late: 39 }]));
+    expect(unevenPeriods(own, [{ late: 39 }], [...own, 24 * 60 + 23])).not.toEqual(unevenPeriods(own, [{ late: 39 }]));
   });
 
   it('the figure live gaps are judged against reads as it did', () => {
