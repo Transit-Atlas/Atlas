@@ -3,7 +3,7 @@
  * A count once said "0 not read" with 79 of its 497 agencies never checked: 73 had no stop marks, 5 were in no group, 1 had no signs.
  *
  *   const { reportCovered } = await import(`${process.cwd()}/scripts/ops/countCovered.ts`);
- *   reportCovered(meant, done, { 'bata': 'no marks' });     // prints the lines; the script then ends with exit 1 when one is missing
+ *   reportCovered(meant, done, { [slug]: 'no marks' });     // prints the lines; the script then ends with exit 1 when one is missing
  *
  * Another language, or after several runs:
  *   npx tsx scripts/ops/countCovered.ts --meant=<file, one a line, or a,b,c> --done=<the same> [--why=<file: agency, tab, reason>]
