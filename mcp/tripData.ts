@@ -18,7 +18,8 @@ import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { nightStartsAfter } from '../shared/nightStarts';
-import { DAY_BIT, visitsOf, noPickupOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { noPickupOf } from '../shared/timetablePairs';
+import { DAY_BIT, visitsOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
@@ -663,7 +664,7 @@ export async function tripTimes(agencies: readonly TripAgency[], fromQuery: stri
   if (first.byRoute.size && !missingAgencies(first, agencies).length) return first;
   let retry: Awaited<ReturnType<typeof tripTimesBy>>;
   try { retry = await byWords(); } catch { return first; }
-  if (!first.byRoute.size) return retry.byRoute.size ? retry : first;
+  if (!first.byRoute.size) return retry.byRoute.size || (retry.oneWayStops.length && !first.oneWayStops.length) ? retry : first;
   // CIV-5268 (Atlas-Internal#1627): with also_agencies, an agency whose stops the phrase found no trip for is read by every
   // word too, as it is alone: TTC's 49 from Kipling Station to Dundas St West at Aukland Rd was dropped beside MiWay's
   // nine routes, as only the agencies together fell back to the word match.
@@ -694,7 +695,9 @@ export function agenciesGiven(read: Awaited<ReturnType<typeof tripTimesBy>>, age
 /** A trip read with the routes of `slugs` added from another read (their stops and route ids too). */
 export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, more: Awaited<ReturnType<typeof tripTimesBy>>, slugs: ReadonlySet<string>): Awaited<ReturnType<typeof tripTimesBy>> {
   const added = [...more.routeIdsOf].filter(([, r]) => slugs.has(r.slug));
-  if (!added.length) return base;
+  // CIV-7481: another read's one-way stops, for these agencies only: one already answered for keeps its own.
+  const oneWay = more.oneWayStops.filter(m => slugs.has(m.slug) && !base.oneWayStops.some(b => b.route === m.route && b.only === m.only));
+  if (!added.length) return oneWay.length ? { ...base, oneWayStops: [...base.oneWayStops, ...oneWay] } : base;
   const byRoute = new Map(base.byRoute), routeIdsOf = new Map(base.routeIdsOf);
   for (const [name, ids] of added) { routeIdsOf.set(name, ids); byRoute.set(name, more.byRoute.get(name) ?? []); }
   const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
@@ -704,10 +707,18 @@ export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, 
     fromAll, toAll,
     from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows,
     fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),
-    scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size,
+    scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size, oneWayStops: [...base.oneWayStops, ...oneWay].filter(r => !byRoute.has(r.route)),
   };
 }
 
+/** CIV-7481: a route that stops at both places, but where nobody can board at the first (`letOff`) or get off at the second (`pickUp`): the stops, and the route's mode. */
+export interface OneWayStop { slug: string; route: string; only: 'letOff' | 'pickUp'; stops: string[]; mode: string; /** Those buses are known to let people off there: the timetable says where people can get off, and none of the trips only starts there. */ offRead: boolean; /** When those buses leave the first stop, in service-day minutes. */ starts: number[] }
+/** The names of the stop one call of a trip is at: at a station filed bay by bay (childStops), the bay the trip uses; else the place's own stops that serve the route. */
+function stopsCalledAt(stops: readonly McpStop[], shard: Readonly<Record<string, readonly number[]>>, trip: number, { place, pos }: { place: string; pos: number }, routeId: string): string[] {
+  const here = stops.filter(s => placeOf(s) === place);
+  const bay = here.filter(s => { const v = s.id !== place ? shard[s.id] : null; return !!v && v.some((x, i) => i % 4 === 0 && x === trip && v[i + 1] === pos); });
+  return (bay.length ? bay : here.filter(s => s.routeIds.includes(routeId))).map(s => s.name);
+}
 type LoadedAgency = { a: TripAgency; stops: McpStop[]; index: TimetableIndex | null; longNames: Map<string, string | null> };
 
 async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: readonly TripAgency[], fromQuery: string, toQuery: string, day: DayType, routes: readonly string[], budget: { reads: number }) {
@@ -731,7 +742,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   const matchedFrom: string[] = [], matchedTo: string[] = [];
   // #1679: the matched stops' ids (and their stations), and each listed route's own short name, for the card comparison.
   const fromIds = new Set<string>(), toIds = new Set<string>();
-  const routeShortNames = new Map<string, string>();
+  const routeShortNames = new Map<string, string>(), oneWayStops: OneWayStop[] = [];
   let readOn: string | null = null;
   for (const { a, stops, index, longNames } of loaded) {
     if (!index) { noTimetable.push(a.label); continue; }
@@ -760,20 +771,42 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const visitsAt = (p: string) => loadedShards.get(shardFor(index, p))?.[p];
     const routeIds = want.size ? routeIdsNamed(index.routes, longNames, want) : undefined;
     if (routeIds && !routeIds.size) continue;
+    // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
+    const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     const runs = tripsBetween(index as TimetableIndex, visitsAt, fromPlaces, toPlaces, day, routeIds);
+    // CIV-7481: the routes nobody can board at the first stop or get off at the second, so an answer says that and never that none comes.
+    if (index.noPickup?.length || index.noDropOff?.length) {
+      const told = new Set(runs.map(r => r.routeId));
+      for (const [only, overlook, end] of [['letOff', 'noBoarding', 'from'], ['pickUp', 'both', 'to']] as const) {
+        // Only the stops these trips call at: across the street, or in the next bay, the same route's other buses may let people on and off.
+        const calls = new Map<string, { route: string; at: Set<string>; starts: number[]; letsOff: boolean }>();
+        for (const r of tripsBetween(index as TimetableIndex, visitsAt, fromPlaces, toPlaces, day, routeIds, overlook)) {
+          if (!told.has(r.routeId)) {
+            const call = calls.get(r.routeId) ?? calls.set(r.routeId, { route: r.route, at: new Set(), starts: [], letsOff: true }).get(r.routeId)!, { at } = call;
+            call.starts.push(r.start);
+            // Nobody is aboard yet where a trip starts, so it lets nobody off there.
+            if (r.calls!.from.pos === 0) call.letsOff = false;
+            for (const name of stopsCalledAt(stops, loadedShards.get(shardFor(index, r.calls![end].place)) ?? {}, r.calls!.trip, r.calls![end], r.routeId)) at.add(name);
+          }
+        }
+        for (const [routeId, { route, at, starts, letsOff }] of calls) {
+          told.add(routeId);
+          const mode = (await store.routeNames?.(a.slug))?.find(([id]) => id === routeId)?.[3] ?? '';
+          oneWayStops.push({ slug: a.slug, route: many ? withAgency(a.label, label(route)) : label(route), only, stops: cutList([...at], TRIP_STOPS_SHOWN).rows, mode, offRead: index.noDropOff != null && letsOff, starts });
+        }
+      }
+    }
     if (!runs.length) continue;
     from.push(...f.map(s => s.name)); to.push(...t.map(s => s.name)); readOn ??= index.days[day];
     for (const st of f) { fromIds.add(st.id); if (st.parent) fromIds.add(st.parent); }
     for (const st of t) { toIds.add(st.id); if (st.parent) toIds.add(st.parent); }
     if (a.scheduleEnds) ends.push(a.scheduleEnds);
-    // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
-    const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     if (!many) for (const r of runs) routeShortNames.set(label(r.route), r.route);
     for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.estimated ? { estimated: true as const } : {}), ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
   const every = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)];
   const fromAll = every(from, matchedFrom), toAll = every(to, matchedTo);
-  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable, oneWayStops: oneWayStops.filter(r => !byRoute.has(r.route)) };
 }
 
 /**

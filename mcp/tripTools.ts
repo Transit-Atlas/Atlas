@@ -5,7 +5,9 @@
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../shared/config';
 import { clockTime, timeRange } from '../shared/timeText';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
+import type { DayType } from '../shared/rules/days';
 import { plural } from '../shared/overflowText';
+import { vehiclesWordForLabels } from '../shared/modeVehicles';
 import * as data from './atlasData';
 import { routeCodeIds } from './atlasData/routes';
 import * as trips from './tripData';
@@ -116,6 +118,19 @@ async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agencie
   return MCP_ANSWER_NOTES.tripTimeNoRoute(names, [...any.byRoute.keys()].map(n => (names.includes(n) ? `the other ${n}` : n)), [...new Set(near)]);
 }
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
+
+/** CIV-7481: routes nobody can board at the first stop, or get off at the second: the whole answer where nothing else goes, else a note beside the routes that do. */
+function oneWayFields(t: { oneWayStops?: readonly trips.OneWayStop[]; byRoute: ReadonlyMap<string, unknown> }, day: DayType, w: ReturnType<typeof window> = null) {
+  const said = (['letOff', 'pickUp'] as const).flatMap(only => {
+    const all = (t.oneWayStops ?? []).filter(r => r.only === only);
+    // Asked about part of the day, the hours are named, for the buses that come in them; where none does then, it is said of the day.
+    const inHours = w ? all.filter(r => r.starts.some(at => windowHas(clockFor(w)(at), w))) : [], rows = inHours.length ? inHours : all, hours = inHours.length ? w : null;
+    if (!rows.length) return [];
+    const what = [[...new Set(rows.map(r => r.route))], vehiclesWordForLabels(rows.map(r => r.mode)), [...new Set(rows.flatMap(r => r.stops))], day] as const;
+    return [only === 'letOff' ? MCP_ANSWER_NOTES.letOffOnly(...what, rows.every(r => r.offRead), hours) : MCP_ANSWER_NOTES.pickUpOnly(...what, hours)];
+  });
+  return said.length ? { [t.byRoute.size ? 'oneWayStopNote' : 'answer']: said.join(' ') } : {};
+}
 
 type CardDiffers = { route: string; routeCard: string; here: string; note: string };
 
@@ -278,7 +293,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     return usingAgencies({
       ...tripHeader(ags, t, dayType), ...(await todayLine(ags[0], dayType, { names: new Set(t.routeShortNames.values()) })),
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
-      ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
+      ...oneWayFields(t, dayType, w),
+      ...(t.noDirectTrip && !t.noTimetable.length && !t.oneWayStops?.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
       ...flaggedTripsWarning(answered),
       // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
       ...estimatedTimesField(answered.some(x => x.estimated)),
@@ -318,7 +334,9 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     // Each agency's own line is about its routes between these stops, by id: with several agencies a route's name here carries its agency's.
     const about = (slug: string) => ({ ids: new Set([...read.routeIdsOf.values()].filter(r => r.slug === slug).flatMap(r => [...r.ids])) });
     const elsewhere = ags.flatMap(x => { const n = nows.get(x.slug); if (!n || n === head || out.has(x.slug)) return []; const say = todaySay(n, dayType, about(x.slug)); return say ? [say.includes(n.who) ? say : `${n.who}: ${say}`] : []; });
-    const c = { ...read, byRoute: new Map([...kept].filter(([route]) => !outOn('service', route, read.routeIdsOf, out))) };
+    const c = { ...read, byRoute: new Map([...kept].filter(([route]) => !outOn('service', route, read.routeIdsOf, out))),
+      // CIV-7481: a stop where a route's buses stop only one way is told for the mode asked about, never beside a train's.
+      oneWayStops: asked ? read.oneWayStops.filter(r => modeMatches(r.mode, asked)) : read.oneWayStops };
     const leftOutByMode = asked ? [...read.byRoute.keys()].filter(r => !kept.has(r)) : [];
     const windows = w ? [{ name: w.label, start: w.start, end: w.end }] : PERIOD_KEYS.map(k => ({ name: periodWithHours(k), start: PERIOD_MINUTES[k].start, end: PERIOD_MINUTES[k].end }));
     const all = [...c.byRoute.values()].flat().map(x => x.start);
@@ -369,13 +387,13 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...(head ? { ...nowBlock(head, dayType, !inWin(all, w!).length && !('newDay' in newDay), about(counted[0]?.slug ?? ags[0].slug)), ...(elsewhere.length ? { todayElsewhere: elsewhere } : {}) } : {}),
       ...newDay,
       ...tripHeader(counted, out.size ? { ...c, scheduleEnds: null } : c, dayType),
-      ...noTimetable(c.noTimetable), ...(c.noDirectTrip && !c.noTimetable.length ? { answer: noneServe ?? NO_DIRECT } : {}),
+      ...noTimetable(c.noTimetable), ...oneWayFields(c, dayType, w), ...(c.noDirectTrip && !c.noTimetable.length && !c.oneWayStops?.length ? { answer: noneServe ?? NO_DIRECT } : {}),
       routes: listedRoutes,
       ...(notAsked.length && read.byRoute.size ? { otherRoutesNotCounted: MCP_ANSWER_NOTES.otherRoutesNotCounted(notAsked) } : {}),
       ...(someMissing ? { routesNotServing: someMissing } : {}),
       ...(modes.size ? { modes: Object.fromEntries(listedRoutes.filter(r => modes.has(r)).map(r => [r, modes.get(r)!])) } : {}),
       ...(pairs ? { pairsNote: pairs } : {}),
-      ...(asked ? { mode: asked, ...(leftOutByMode.length ? { leftOutOtherModes: leftOutByMode } : {}), ...(!kept.size && read.byRoute.size ? { answer: `No route of that mode goes between these stops; ${[...read.byRoute.keys()].join(', ')} ${read.byRoute.size === 1 ? 'does' : 'do'}.` } : {}) } : {}),
+      ...(asked ? { mode: asked, ...(leftOutByMode.length ? { leftOutOtherModes: leftOutByMode } : {}), ...(!kept.size && read.byRoute.size && !c.oneWayStops.length ? { answer: `No route of that mode goes between these stops; ${[...read.byRoute.keys()].join(', ')} ${read.byRoute.size === 1 ? 'does' : 'do'}.` } : {}) } : {}),
       byWindow,
       ...(w && !byWindow.length && all.length ? { answer: MCP_ANSWER_NOTES.combinedNoTripsInWindow(w.label, listedRoutes, { word: nearest.word, at: clockTime(nearest.at % MINUTES_PER_DAY) }) } : {}),
       ...(w ? { windowNote: windowNote(w) } : {}),
