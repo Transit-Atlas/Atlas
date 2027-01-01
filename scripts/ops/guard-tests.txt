@@ -298,6 +298,7 @@ scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
 scripts/__tests__/storageCounts-7876.test.ts
 scripts/__tests__/studioDrift.test.ts
+scripts/__tests__/studioFilesEachUpdate-7510.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/studioLiveSkip-5681.test.ts

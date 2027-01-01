@@ -137,6 +137,11 @@
   "record-api-spend/action.yml": {
     "Commit the spend lines to Atlas-Internal": { "hides": 1, "why": "After three pushes that lose a race with another run it warns instead of failing the calling job; the spend file is kept until a push succeeds." }
   },
+  "studio-files-update.yml": {
+    "Take the timetable records of the map update": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
+    "Build the files": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." },
+    "Store the files": { "hides": 1, "why": "Studio keeps its old files. \"Say when Studio's files were not rebuilt\" opens an issue, and the run's last step fails." }
+  },
   "refresh-feeds.yml": {
     "Make the table of what each date runs": { "hides": 1, "why": "The release is already out. The next morning's daily job makes the table again and opens an issue when it fails." },
     "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
@@ -152,6 +157,9 @@
     "Auto-merge refresh pull request once checks pass": { "hides": 1, "why": "The data is already out. The data-landed check reports a pull request that stays open." },
     "Report agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Suggest newer links for agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Keep the timetable records for Studio's files": { "hides": 1, "why": "The release is already out, and Studio keeps its old files. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Upload the timetable records for Studio's files": { "hides": 1, "why": "The release is already out, and Studio keeps its old files. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Start the rebuild of Studio's files": { "hides": 1, "why": "The release is already out, and Studio keeps its old files. \"Say which side reports of this refresh failed\" opens an issue." },
     "Upload the release (not public yet)": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Upload the Atlas Studio MCP files": { "hides": 1, "why": "One more try, which sends only what is missing. When that fails too, the step fails and nothing is published." },
     "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },

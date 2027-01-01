@@ -904,7 +904,42 @@ jobs:
           path: ${{ runner.temp }}/no-write
           retention-days: 30
 
-      # CIV-6236: these five may fail without stopping the release, and only the run page showed it. One issue, which closes
+      # CIV-7510: Studio's schedule-change and buses-needed files follow each map update (studio-files-update.yml), in a run of their own so
+      # nothing here waits for them. Off unless the repository variable STUDIO_FILES_EACH_UPDATE is 1. The pull request steps above put
+      # config/agencies back to the run's start, so the records of the timetables just published come from the snapshot.
+      - name: Keep the timetable records for Studio's files
+        id: studio-records
+        if: ${{ !cancelled() && env.MODE == 'write' && steps.publish.outcome == 'success' && vars.STUDIO_FILES_EACH_UPDATE == '1' }}
+        continue-on-error: true
+        env:
+          SNAPSHOT_TREE: ${{ steps.snapshot.outputs.tree }}
+        run: |
+          [ -n "$SNAPSHOT_TREE" ] || { echo "No snapshot of the refreshed files."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/studio-records"
+          git archive --output "$RUNNER_TEMP/studio-records.tar" "$SNAPSHOT_TREE" config/agencies
+          tar -xf "$RUNNER_TEMP/studio-records.tar" -C "$RUNNER_TEMP/studio-records" --strip-components=2
+
+      - name: Upload the timetable records for Studio's files
+        id: studio-records-upload
+        if: ${{ !cancelled() && steps.studio-records.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-timetable-records-${{ github.run_id }}
+          path: ${{ runner.temp }}/studio-records
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Start the rebuild of Studio's files
+        id: studio-files
+        if: ${{ !cancelled() && steps.studio-records-upload.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENCIES_INPUT: ${{ inputs.agencies }}
+        run: gh workflow run studio-files-update.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=write -f run="$GITHUB_RUN_ID" -f agencies="$AGENCIES_INPUT" -f run_at="$ATLAS_RUN_AT"
+
+      # CIV-6236: these may fail without stopping the release, and only the run page showed it. One issue, which closes
       # itself when they work again. This step may not fail quietly.
       - name: Say which side reports of this refresh failed
         if: ${{ !cancelled() && env.MODE == 'write' }}
@@ -917,6 +952,9 @@ jobs:
             ${{ steps.feed-watch.outcome }} Feed watch (explain dropped routes)
             ${{ steps.expired-report.outcome }} Report agencies on expired timetables
             ${{ steps.link-suggestions.outcome }} Suggest newer links for agencies on expired timetables
+            ${{ steps.studio-records.outcome }} Keep the timetable records for Studio's files
+            ${{ steps.studio-records-upload.outcome }} Upload the timetable records for Studio's files
+            ${{ steps.studio-files.outcome }} Start the rebuild of Studio's files
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Feed refresh"
 
       # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
