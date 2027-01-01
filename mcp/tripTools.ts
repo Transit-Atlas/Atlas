@@ -15,7 +15,6 @@ import { distinctAgencyNames } from '../shared/agencyName';
 import { HEADLINE_MIN_DEPARTURES } from '../pipeline/headway/windows';
 import { serviceClock } from './atlasData/serviceSpan';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import type { DayType } from '../shared/rules/days';
 import { routesPartway, runHours, withRunHours } from './windowEdges';
 import { cutList, needAgency, window, withAlso, windowOrNow, nowAt, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, usingAgencies, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -29,7 +28,6 @@ const CARD_COMPARE_MAX_ROUTES = 3;
 
 import { MCP_SERVER_TITLE } from '../shared/pageNames';
 import { countedToday, notCounted, outToday, todayLine, todaySay, type NowService } from './todayService';
-import { vehiclesWordForLabels } from '../shared/modeVehicles';
 const NO_DIRECT = `No scheduled trip goes from the first stop to the second without a transfer on these agencies. ${MCP_SERVER_TITLE} counts direct trips only.`;
 /** The agencies asked about, each labelled by its short name; two that share it read apart by place (CIV-4003). */
 const agenciesOf = async (args: Args) => {
