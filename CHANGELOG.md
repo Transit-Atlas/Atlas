@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP no longer counts a bus that stopped reporting as on the route right now**: an agency's feed can keep one after its last report, so a vehicle more than 3 minutes quiet is left out.
 - **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.
 - **The MCP no longer reports a change between two years Atlas read in different ways**: the figures can differ when service didn't, so it gives both and no change, as History does (STM 64, 2015 and 2026).
 - **History opens on your route in a tab left open over a site update, and going back keeps your day and filters**: the page loaded itself again and forgot them. Retry on the map's error message now loads the page again too.

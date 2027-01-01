@@ -6,14 +6,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { LIVE_STALE_SEC } from '../shared/rules/live';
 import { routeHasVehicleOut } from './liveNowTools';
 
 it("a fresh reading with the route's own vehicle in it means it runs; another route's, or an old reading, doesn't", () => {
-  const reading = { vehicles: [{ r: '86' }, { r: '504' }] };
-  expect(routeHasVehicleOut(reading, new Set(['86']), false)).toBe(true);
-  expect(routeHasVehicleOut(reading, new Set(['12']), false)).toBe(false);
-  expect(routeHasVehicleOut(reading, new Set(['86']), true)).toBe(false);
-  expect(routeHasVehicleOut(undefined, new Set(['86']), false)).toBe(false);
+  const now = 1_800_000_000, reading = { capturedAt: now - 20, vehicles: [{ r: '86', t: now - 30 }, { r: '504', t: null }, { r: '12', t: now - LIVE_STALE_SEC - 1 }] };
+  const out = (route: string, stale = false) => routeHasVehicleOut(reading, new Set([route]), stale, now);
+  expect(out('86')).toBe(true);
+  expect(out('504')).toBe(true);
+  expect(out('7')).toBe(false);
+  expect(out('86', true)).toBe(false);
+  // CIV-8167: one that stopped reporting over three minutes ago isn't out now.
+  expect(out('12')).toBe(false);
+  expect(routeHasVehicleOut(undefined, new Set(['86']), false, now)).toBe(false);
 });
 
 it('route_now asks both before it says a route is not running', () => {
