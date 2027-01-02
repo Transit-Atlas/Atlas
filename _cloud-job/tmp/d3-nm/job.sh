@@ -1,0 +1,1 @@
+C=$PWD/tmp/also/74470d041e; [ -e $C/node_modules ] || ln -s $PWD/node_modules $C/node_modules; cp /tmp/d3-nm/perStop.ts $C/scripts/audit/perStop.ts; export NODE_OPTIONS="$NODE_OPTIONS --max-old-space-size=7000"; npx tsx /tmp/d3-nm/gen.mts $C $PWD/tmp/dry-run/53242048405/change

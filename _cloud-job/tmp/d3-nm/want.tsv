@@ -1,0 +1,729 @@
+cdta	100	Weekday	pmPeak	02168	Clockwise- base	every 15	every 45, from 20
+cdta	100	Weekday	pmPeak	03221	Clockwise- base	every 15	every 45, from 20
+cdta	100	Weekday	pmPeak	03233	Clockwise- base	every 15	every 45, from 20
+cdta	100	Weekday	pmPeak	02043	Counter Clockwise-base	every 15	every 65, from 21
+cdta	100	Weekday	pmPeak	03943	Counter Clockwise-base	every 15	every 65, from 21
+cdta	100	Weekday	pmPeak	10022	Counter Clockwise-base	every 15	every 65, from 21
+cdta	100	Weekday	pmPeak	10023	Counter Clockwise-base	every 15	every 65, from 21
+cdta	100	Weekday	pmPeak	10139	Counter Clockwise-base	every 15	every 65, from 21
+cta	Brn	Weekday	late	40460	Kimball	every 10	every 15, from 10
+cta	Brn	Weekday	late	40660	Kimball	every 10	every 15, from 10
+cta	Brn	Weekday	late	40710	Kimball	every 10	every 15, from 10
+cta	Brn	Weekday	late	41210	Kimball	every 10	every 15, from 10
+cta	Brn	Weekday	late	41440	Kimball	every 10	every 15, from 10
+dutchess	G MS	Weekday	midday	209	Outbound	every 28	every 70, from 33
+dutchess	G MS	Saturday	midday	209	Outbound	every 28	every 70, from 33
+dutchess	G MS	Weekday	amPeak	209	Outbound	every 28	every 52, from 28
+dutchess	G MS	Saturday	amPeak	209	Outbound	every 28	every 52, from 28
+edmonton	560	Weekday	amPeak	P0072	Spruce Grove	every 15, from 19	every 52, from 19
+edmonton	560	Weekday	amPeak	P0079	Spruce Grove	every 15, from 16	every 28, from 16
+edmonton	109	Weekday	amPeak	Q3117	Castle Downs	every 15	every 30, from 15
+edmonton	109	Weekday	pmPeak	Q1327	Castle Downs	every 15	every 34, from 19
+edmonton	109	Weekday	pmPeak	6103	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	6107	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	6692	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	6707	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	6726	Castle Downs (2)	every 15	every 29, from 19
+edmonton	109	Weekday	pmPeak	6748	Castle Downs (2)	every 15	every 29, from 19
+edmonton	109	Weekday	pmPeak	6768	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	6822	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	6858	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	6869	Castle Downs (2)	every 15	every 30, from 19
+edmonton	109	Weekday	pmPeak	Q1327	Castle Downs (2)	every 15	every 30, from 20
+edmonton	109	Weekday	pmPeak	Q3117	Castle Downs (2)	every 15	every 30, from 20
+edmonton	109	Weekday	evening	Q1327	Castle Downs (2)	every 30	every 59, from 30
+edmonton	109	Weekday	evening	Q3117	Castle Downs (2)	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84012	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84017	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84105	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84106	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84107	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84108	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84728	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	84914	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	85449	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	85482	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	85597	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+exo-terrebonne	18	Weekday	amPeak	85782	Terrebonne / Cégep de Terrebonne	every 30	every 60, from 30
+freedom-transit	L-A	Weekday	midday	835234	East Chestnut St. Transit Center	every 65	every 155, from 65
+freedom-transit	L-SAT	Saturday	midday	835234	Local Wash	every 70	every 125, from 70
+freedom-transit	L-SAT	Saturday	midday	835170	Local Wash (2)	every 63	every 135, from 63
+gptc	R-BMX	Weekday	amPeak	3	Metro Center	every 30	every 75, from 30
+gptc	R-BMX	Weekday	amPeak	4	Metro Center	every 30	every 75, from 30
+gptc	R-BMX	Weekday	amPeak	167	Metro Center	every 30	every 49, from 30
+gptc	R-BMX	Weekday	amPeak	169	Metro Center	every 30	every 49, from 30
+gptc	R-BMX	Weekday	pmPeak	5	Metro Center	every 30	every 60, from 30
+gptc	R-BMX	Weekday	pmPeak	3	Metro Center	every 30	every 108, from 30
+gptc	R-BMX	Weekday	pmPeak	4	Metro Center	every 30	every 106, from 30
+gptc	R-BMX	Weekday	pmPeak	57	Metro Center	every 30	every 56, from 34
+gptc	R-BMX	Weekday	pmPeak	1	Metro Center	every 30	every 58, from 30
+gptc	R-BMX	Weekday	pmPeak	165	Metro Center	every 30	every 57, from 30
+gptc	R-BMX	Weekday	pmPeak	167	Metro Center	every 30	every 56, from 34
+gptc	R-BMX	Weekday	pmPeak	2	Metro Center	every 30	every 59, from 30
+london	07	Weekday	amPeak	CLARCHU1	Argyle Mall via Downtown	every 20	every 34, from 20
+london	07	Weekday	amPeak	CLARWAV1	Argyle Mall via Downtown	every 20	every 34, from 20
+nanaimo	30	Saturday	pmPeak	109996	Woodgrove	every 30	every 60, from 42
+nanaimo	30	Saturday	pmPeak	109997	Woodgrove	every 30	every 60, from 42
+nyct-bus-si	S51	Weekday	pmPeak	200170	GRANT CITY via BAY ST via FT WADSWORTH	every 15	every 64, from 24
+nyct-bus-si	S51	Weekday	pmPeak	200171	GRANT CITY via BAY ST via FT WADSWORTH	every 15	every 64, from 24
+nyct-bus-si	S51	Weekday	pmPeak	200173	GRANT CITY via BAY ST via FT WADSWORTH	every 15	every 64, from 24
+nyct-bus-si	S51	Weekday	pmPeak	200196	GRANT CITY via BAY ST via FT WADSWORTH	every 15	every 64, from 25
+nyct-bus-si	S51	Weekday	pmPeak	203066	GRANT CITY via BAY ST via FT WADSWORTH	every 15	every 64, from 24
+racine	86	Weekday	pmPeak	7434	Transit Center	every 30	every 60, from 30
+racine	86	Weekday	pmPeak	7442	Transit Center	every 30	every 60, from 30
+racine	86	Weekday	pmPeak	7710	Transit Center	every 30	every 60, from 30
+youngstown-wrta	10	Weekday	midday	1253	Belmont Ave via Heritage Manor	every 60	every 120, from 60
+youngstown-wrta	10	Saturday	midday	1253	Belmont Ave via Heritage Manor	every 60	every 120, from 60
+youngstown-wrta	10	Weekday	midday	1253	Belmont Ave via Heritage Manor (2)	every 60	every 120, from 60
+youngstown-wrta	10	Saturday	midday	1253	Belmont Ave via Heritage Manor (2)	every 60	every 120, from 60
+ata	DUFB	Weekday	midday	6125	Blue Route	every 60	every 120, from 60
+athens-oh	CY	Weekday	amPeak	190935	University Courtyard	every 15	every 30, from 21
+athens-oh	CY	Weekday	amPeak	190919	University Courtyard	every 15	every 30, from 21
+athens-oh	CY	Weekday	amPeak	190944	University Courtyard	every 15	every 30, from 15
+athens-oh	CY	Weekday	amPeak	190965	University Courtyard	every 15	every 30, from 21
+athens-oh	CY	Weekday	amPeak	190966	University Courtyard	every 15	every 30, from 15
+athens-oh	CY	Weekday	amPeak	190985	University Courtyard	every 15	every 30, from 21
+athens-oh	CY	Weekday	amPeak	190998	University Courtyard	every 15	every 30, from 15
+athens-oh	CY	Weekday	amPeak	191001	University Courtyard	every 16	every 30, from 16
+athens-oh	CY	Weekday	amPeak	191027	University Courtyard	every 15	every 30, from 21
+athens-oh	CY	Weekday	midday	190919	University Courtyard	every 15, from 27	every 60, from 27
+athens-oh	CY	Weekday	midday	190944	University Courtyard	every 15, from 26	every 60, from 26
+athens-oh	CY	Weekday	midday	190966	University Courtyard	every 15, from 26	every 60, from 26
+athens-oh	CY	Weekday	midday	190998	University Courtyard	every 15, from 26	every 60, from 26
+athens-oh	CY	Weekday	midday	191001	University Courtyard	every 17, from 26	every 60, from 26
+citrus	PINK	Weekday	amPeak	989	Pink Line - Construction	every 45	every 75, from 45
+citrus	SILVER	Weekday	midday	713	EXPRESS 22XL	every 45	every 80, from 54
+citrus	SILVER	Weekday	midday	729	EXPRESS 22XL	every 45	every 80, from 54
+ecat	52	Weekday	amPeak	139393	PCLA STATE COLLEGE	every 30	every 60, from 30
+ecat	52	Weekday	amPeak	139393	PCLA STATE COLLEGE (2)	every 30	every 60, from 30
+exo-vallee-richelieu	200	Weekday	amPeak	73014	Longueuil via Promenades	every 15	every 46, from 19
+exo-vallee-richelieu	200	Weekday	amPeak	73102	Longueuil via Promenades	every 15	every 46, from 19
+fairfax	350	Weekday	pmPeak	1848	Springfield Town Center - Hilton	every 15	every 25, from 17
+fairfax	350	Weekday	pmPeak	3326	Springfield Town Center - Hilton	every 15	every 25, from 17
+jfk-airtrain	AirTrain	Saturday	midday	FC	Howard Beach	every 4	every 15, from 5
+jfk-airtrain	AirTrain	Sunday	midday	FC	Howard Beach	every 4	every 15, from 5
+lacmta	4	Weekday	late	38	Venice / Broadway	every 33	every 58, from 33
+lacmta	4	Saturday	late	38	Venice / Broadway	every 33	every 58, from 33
+lacmta	4	Sunday	late	38	Venice / Broadway	every 33	every 58, from 33
+lacmta	662	Saturday	amPeak	2798	Altadena / Lake	every 30	every 50, from 30
+lacmta	662	Saturday	amPeak	9794	Altadena / Lake	every 30	every 50, from 30
+lacmta	662	Saturday	amPeak	12160	Altadena / Lake	every 30	every 50, from 30
+lacmta	662	Saturday	amPeak	142114	Altadena / Lake	every 30	every 50, from 30
+lacmta	662	Sunday	amPeak	2798	Altadena / Lake	every 30	every 50, from 30
+lacmta	662	Sunday	amPeak	9794	Altadena / Lake	every 30	every 50, from 30
+lacmta	662	Sunday	amPeak	12160	Altadena / Lake	every 30	every 50, from 30
+lacmta	662	Sunday	amPeak	142114	Altadena / Lake	every 30	every 50, from 30
+lancaster	6	Weekday	pmPeak	1691	Queen St. Station	every 30	every 60, from 30
+lancaster	6	Weekday	pmPeak	1773	Queen St. Station	every 30	every 60, from 30
+lancaster	6	Weekday	pmPeak	702	Queen St. Station	every 30	every 60, from 30
+lancaster	21	Weekday	midday	1429	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1430	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1432	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1433	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1434	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1435	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1439	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1440	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1444	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1447	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1448	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1453	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1454	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1456	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1457	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1459	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1462	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1473	Gap Shopping Ctr (2)	every 90	every 150, from 90
+lancaster	21	Weekday	midday	1630	Gap Shopping Ctr (2)	every 90	every 150, from 90
+mason-transit	4	Weekday	midday	811096	Loop	every 60	every 120, from 60
+miami-dade-transit	75	Saturday	amPeak	523	RED RD TRANSIT HUB	every 30, from 17	every 50, from 30
+miami-dade-transit	75	Saturday	evening	523	RED RD TRANSIT HUB	every 30, from 19	every 57, from 35
+miami-dade-transit	95	Weekday	amPeak	156	CIVIC CENTER VIA GOLDEN GLADES PARK & RIDE	every 14	every 31, from 15
+miami-dade-transit	AVTYEL	Weekday	midday	11470	Yellow	every 60	every 120, from 60
+miami-dade-transit	AVTYEL	Saturday	midday	11470	Yellow	every 60	every 120, from 60
+miami-dade-transit	183	Sunday	evening	5894	OKEECHOBEE STATION	every 35	every 66, from 45
+miami-dade-transit	183	Sunday	evening	5896	OKEECHOBEE STATION	every 35	every 66, from 45
+miami-dade-transit	54	Saturday	evening	5223	BISCAYNE BLVD	every 30	every 55, from 35
+octranspo	85	Sunday	midday	3014_stn	Bayshore	every 20	every 34, from 22
+octranspo	61	Saturday	pmPeak	3014_stn	Stittsville	every 30	every 60, from 30
+octranspo	110	Weekday	midday	3057_stn	Limebank	every 30	every 60, from 33
+octranspo	110	Weekday	pmPeak	3057_stn	Limebank	every 31	every 60, from 31
+octranspo	63	Weekday	pmPeak	3057_stn	Tunney's Pasture	every 14, from 14	every 33, from 14
+octranspo	63	Sunday	midday	3057_stn	Tunney's Pasture	every 30	every 60, from 30
+octranspo	57	Weekday	pmPeak	5520	Tunney's Pasture	every 15	every 32, from 16
+octranspo	57	Weekday	pmPeak	3014_stn	Tunney's Pasture	every 15	every 32, from 16
+octranspo	44	Weekday	pmPeak	3036_stn	Hurdman	every 15	every 30, from 17
+octranspo	6	Weekday	amPeak	3034_stn	Rockcliffe	every 15	every 32, from 18
+octranspo	6	Weekday	midday	3034_stn	Rockcliffe	every 15	every 28, from 16
+octranspo	6	Weekday	pmPeak	3034_stn	Rockcliffe	every 15	every 30, from 16
+octranspo	7	Weekday	pmPeak	3062_stn	St-Laurent	every 15	every 32, from 16
+octranspo	6	Weekday	amPeak	3034_stn	Greenboro	every 18	every 34, from 20
+octranspo	6	Weekday	midday	3034_stn	Greenboro	every 15	every 32, from 16
+octranspo	6	Weekday	pmPeak	3034_stn	Greenboro	every 14	every 38, from 18
+omnitrans	85	Weekday	evening	8972	Chino TC via Central	every 31	every 56, from 31
+psta	78	Weekday	evening	515	Park St Terminal 78 via SR 580	every 25	every 42, from 25
+psta	78	Weekday	evening	513	Park St Terminal 78 via SR 580	every 25	every 42, from 25
+psta	78	Saturday	amPeak	515	Park St Terminal 78 via SR 580	every 31	every 49, from 31
+psta	78	Saturday	amPeak	513	Park St Terminal 78 via SR 580	every 31	every 49, from 31
+psta	78	Saturday	evening	515	Park St Terminal 78 via SR 580	every 24	every 47, from 24
+psta	78	Saturday	evening	513	Park St Terminal 78 via SR 580	every 24	every 46, from 24
+psta	4	Weekday	evening	971	Bay Point Plaza 4B via 54th Ave S	every 45, from 26	every 91, from 53
+psta	4	Weekday	evening	77	Bay Point Plaza 4B via 54th Ave S	every 46, from 27	every 91, from 53
+psta	4	Weekday	evening	76	Bay Point Plaza 4B via 54th Ave S	every 45, from 26	every 91, from 53
+psta	4	Weekday	evening	74	Bay Point Plaza 4B via 54th Ave S	every 46, from 27	every 91, from 53
+psta	4	Weekday	evening	73	Bay Point Plaza 4B via 54th Ave S	every 45, from 26	every 91, from 53
+psta	4	Weekday	evening	78	Bay Point Plaza 4B via 54th Ave S	every 45, from 26	every 91, from 53
+smart	710	Sunday	midday	1588	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	4064	Evergreen / 10 Mile	every 46	every 90, from 46
+smart	710	Sunday	midday	4068	Evergreen / 10 Mile	every 45	every 90, from 45
+smart	710	Sunday	midday	4080	Evergreen / 10 Mile	every 45	every 90, from 45
+smart	710	Sunday	midday	4081	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4084	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4085	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4086	Evergreen / 10 Mile	every 45	every 90, from 45
+smart	710	Sunday	midday	4090	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4092	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4094	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4095	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	4097	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	4098	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4100	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4102	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	4103	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4105	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	4107	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	4109	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	4111	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	5991	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	5992	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	710	Sunday	midday	7214	Evergreen / 10 Mile	every 46	every 91, from 46
+smart	710	Sunday	midday	8346	Evergreen / 10 Mile	every 45	every 91, from 45
+smart	561	Weekday	evening	2776	Detroit	every 18	every 37, from 20
+smart	561	Weekday	evening	2791	Detroit	every 18	every 38, from 20
+smart	561	Weekday	evening	2994	Detroit	every 19	every 36, from 20
+smart	561	Weekday	evening	3258	Detroit	every 20	every 35, from 20
+smart	561	Weekday	evening	3264	Detroit	every 20	every 35, from 20
+smart	561	Weekday	evening	3270	Detroit	every 20	every 35, from 20
+smart	561	Weekday	evening	3283	Detroit	every 20	every 35, from 20
+sportran	Hearne / East K	Weekday	amPeak	7001	Hearne/E Kings	every 40	every 65, from 40
+sportran	Hearne / East K	Weekday	amPeak	7035	Hearne/E Kings	every 40	every 65, from 40
+star-transit	77201	Weekday	midday	4248908	Onley Walmart	every 61, from 61	every 120, from 61
+stjoseph-mo	5/8	Saturday	midday	133	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	236	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	247	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	258	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	259	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	261	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	262	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	263	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	265	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	269	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	270	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	271	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	1662	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	1666	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	1667	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	1715	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	1928	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	2949	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3439	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3441	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3442	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3447	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3449	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3450	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3451	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3453	DT Transfer Center	every 60	every 120, from 60
+stjoseph-mo	6	Saturday	midday	3455	DT Transfer Center	every 60	every 120, from 60
+stm	22	Weekday	evening	53473	Ouest	every 31	every 60, from 31
+summit-stage	77403	Weekday	midday	2584531	Loop	every 19	every 101, from 52
+summit-stage	77403	Saturday	midday	2584531	Loop	every 19	every 101, from 52
+summit-stage	77403	Sunday	amPeak	2584504	Loop	every 35	every 60, from 35
+summit-stage	77403	Sunday	amPeak	2584531	Loop	every 40	every 95, from 40
+summit-stage	77403	Sunday	midday	2584531	Loop	every 19, from 52	every 101, from 52
+translink	007	Weekday	evening	11529	Dunbar	every 21	every 37, from 22
+via	28	Saturday	evening	25286	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	37799	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	94549	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	36829	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	31749	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	26996	Downtown via Rice Rd	every 20	every 60, from 35
+via	28	Saturday	evening	95876	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	94429	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	32769	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	33747	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	26939	Downtown via Rice Rd	every 20	every 60, from 35
+via	28	Saturday	evening	35176	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	39779	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	15676	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	38759	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	24969	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	36769	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	15186	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	35576	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	35889	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	47226	Downtown via Rice Rd	every 20	every 60, from 35
+via	28	Saturday	evening	36596	Downtown via Rice Rd	every 20	every 60, from 35
+via	28	Saturday	evening	32719	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	23959	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	33257	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	25959	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	37739	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	39729	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	24939	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+via	28	Saturday	evening	94699	Downtown via Rice Rd	every 20, from 29	every 60, from 35
+west-kootenay	31	Weekday	midday	160238	Community Complex	every 41	every 102, from 54
+west-kootenay	31	Weekday	midday	160237	Community Complex	every 41	every 102, from 54
+west-kootenay	31	Weekday	midday	160234	Community Complex	every 52	every 91, from 56
+brampton	11	Weekday	pmPeak	place_SHER	STEELES EASTBOUND	every 30	every 83, from 30
+brampton	54	Weekday	evening	00018000	COUNTY COURT LOOP	every 20	every 33, from 22
+calgary	51	Weekday	pmPeak	8612	DISCOVERY RIDGE	every 20	every 40, from 20
+calgary	51	Weekday	pmPeak	8613	DISCOVERY RIDGE	every 20	every 40, from 20
+calgary	51	Weekday	pmPeak	8614	DISCOVERY RIDGE	every 20	every 40, from 20
+calgary	51	Weekday	pmPeak	8628	DISCOVERY RIDGE	every 20	every 40, from 20
+cambus	52	Weekday	pmPeak	2533982	Loop	every 15	every 30, from 19
+cambus	52	Weekday	midday	2533982	Loop (2)	every 30	every 57, from 30
+cambus	52	Weekday	midday	2533983	Loop (2)	every 30	every 56, from 30
+carta-chattanooga	10	Weekday	midday	277	AVONDALE GLENWOOD UTC (2)	every 35	every 70, from 45
+carta-chattanooga	10	Sunday	midday	277	AVONDALE GLENWOOD UTC (2)	every 70	every 140, from 70
+cornwall	5	Saturday	pmPeak	424	McConnell	every 30	every 60, from 30
+cornwall	5	Saturday	pmPeak	425	McConnell	every 30	every 60, from 30
+cornwall	6	Saturday	pmPeak	312	Cumberland	every 30	every 60, from 30
+fredericton	10N	Weekday	pmPeak	10001	CARLISLE	every 30	every 60, from 40
+fredericton	300	Weekday	pmPeak	1000	CAMPUS CONNECT - CLOCKWISE (2)	every 30	every 60, from 30
+grovelink	77196	Weekday	pmPeak	758991	Main St & University Ave (NB)	every 32	every 62, from 36
+kingston	2	Sunday	pmPeak	00464	Train Station	every 30	every 60, from 30
+mart	8	Weekday	amPeak	795469	(Loop)	every 34	every 55, from 34
+mart	2	Weekday	amPeak	795474	Fitchburg	every 25	every 48, from 34
+mart	2	Saturday	midday	795474	Fitchburg	every 25	every 47, from 25
+mbta	238	Weekday	evening	4023	Crawford Square	every 55	every 98, from 55
+muncie	32963025	Weekday	midday	77656341	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656340	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656339	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656295	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656337	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656336	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656335	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656425	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656352	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656334	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	32963005	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656332	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656331	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656330	MITS STATION	every 15	every 30, from 15
+muncie	32963025	Weekday	midday	77656329	MITS STATION	every 15	every 30, from 15
+muncie	30089950	Saturday	midday	77656092	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656093	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656094	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656095	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656096	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656097	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656098	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656100	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656101	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656102	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656103	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656282	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656281	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	30061671	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656279	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656278	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656277	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656276	MITS STATION	every 30	every 60, from 30
+muncie	30089950	Saturday	midday	77656275	MITS STATION	every 30	every 60, from 30
+njt	505	Weekday	amPeak	272	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	273	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	274	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	275	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	277	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	279	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	282	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	284	VENICE PARK VENTNOR PLAZA	every 18	every 53, from 22
+njt	505	Weekday	amPeak	285	VENICE PARK VENTNOR PLAZA	every 18	every 53, from 22
+njt	505	Weekday	amPeak	286	VENICE PARK VENTNOR PLAZA	every 18	every 53, from 22
+njt	505	Weekday	amPeak	289	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	296	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22512	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22515	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22517	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22518	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22519	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22520	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22522	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22523	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22524	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22525	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22526	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	505	Weekday	amPeak	22527	VENICE PARK VENTNOR PLAZA	every 23	every 53, from 23
+njt	167	Weekday	late	3177	95 EXPRESS TEANECK RD DUMONT	every 25	every 78, from 25
+njt	167	Weekday	late	3511	95 EXPRESS TEANECK RD DUMONT	every 25	every 75, from 25
+njt	167	Saturday	evening	394	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	395	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	396	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	397	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	398	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	399	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	400	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	401	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	690	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	691	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	692	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	693	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	695	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	697	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	700	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	703	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	708	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1387	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	1388	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1389	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1390	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 41
+njt	167	Saturday	evening	1391	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1392	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1393	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1394	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1395	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1396	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	1397	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	evening	43181	95 EXPRESS TEANECK RD DUMONT	every 32	every 61, from 40
+njt	167	Saturday	late	394	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	395	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	396	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	397	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	398	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	399	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	400	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	401	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	1387	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	1388	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	1389	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	1390	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	1391	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	167	Saturday	late	1392	95 EXPRESS TEANECK RD DUMONT	every 30	every 75, from 30
+njt	166	Weekday	pmPeak	3511	TURNPIKE EXPRESS BERGENFIELD	every 12	every 24, from 13
+njt	165	Weekday	pmPeak	1253	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1254	TURNPIKE EXPRESS WESTWOOD	every 20	every 63, from 24
+njt	165	Weekday	pmPeak	1255	TURNPIKE EXPRESS WESTWOOD	every 20	every 63, from 24
+njt	165	Weekday	pmPeak	1256	TURNPIKE EXPRESS WESTWOOD	every 20	every 63, from 24
+njt	165	Weekday	pmPeak	1470	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1471	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1472	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1473	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1474	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1475	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1476	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1477	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1478	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	1479	TURNPIKE EXPRESS WESTWOOD	every 20, from 23	every 63, from 24
+njt	165	Weekday	pmPeak	29184	TURNPIKE EXPRESS WESTWOOD	every 20	every 63, from 24
+njt	165	Weekday	pmPeak	40437	TURNPIKE EXPRESS WESTWOOD	every 20	every 63, from 24
+njt	165	Weekday	pmPeak	1156	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1158	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1159	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1163	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1165	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1166	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1168	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1169	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	1232	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	17638	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	18266	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	18291	TURNPIKE EXPRESS NORTH HACKENSACK	every 13	every 40, from 20
+njt	165	Weekday	pmPeak	26490	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	43390	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	43782	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	43783	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 21
+njt	165	Weekday	pmPeak	43789	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	pmPeak	43790	TURNPIKE EXPRESS NORTH HACKENSACK	every 12	every 40, from 20
+njt	165	Weekday	evening	1156	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1158	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1159	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 18
+njt	165	Weekday	evening	1163	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1165	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1166	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1168	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1169	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 18
+njt	165	Weekday	evening	1170	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1177	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1178	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1181	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1185	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1232	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	1253	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 17
+njt	165	Weekday	evening	1254	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 17
+njt	165	Weekday	evening	1255	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 17
+njt	165	Weekday	evening	1256	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 17
+njt	165	Weekday	evening	1470	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1471	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1472	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1473	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1474	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1475	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1476	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1477	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1478	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	1479	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	17638	TURNPIKE EXPRESS WESTWOOD	every 14, from 16	every 46, from 18
+njt	165	Weekday	evening	18266	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	18291	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 46, from 18
+njt	165	Weekday	evening	18572	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	26490	TURNPIKE EXPRESS WESTWOOD	every 14, from 16	every 46, from 18
+njt	165	Weekday	evening	29184	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 17
+njt	165	Weekday	evening	39068	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	40437	TURNPIKE EXPRESS WESTWOOD	every 16, from 16	every 45, from 18
+njt	165	Weekday	evening	43390	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 18
+njt	165	Weekday	evening	43782	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	43783	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	43789	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	43790	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	165	Weekday	evening	43795	TURNPIKE EXPRESS WESTWOOD	every 15, from 16	every 45, from 17
+njt	1	Weekday	pmPeak	30833	NEWARK-IVY HILL VIA RIVER TERM	every 35	every 80, from 35
+njt	1	Weekday	pmPeak	40862	NEWARK-IVY HILL VIA RIVER TERM	every 35	every 80, from 35
+njt	1	Weekday	pmPeak	43171	NEWARK-IVY HILL VIA RIVER TERM	every 35	every 80, from 35
+njt	1	Saturday	amPeak	2257	NEWARK-IVY HILL VIA RIVER TERM	every 18	every 30, from 19
+njt	1	Saturday	amPeak	36899	NEWARK-IVY HILL VIA RIVER TERM	every 18	every 30, from 19
+njt	163	Weekday	pmPeak	3511	PARKWAY EXPRESS UPPER RIDGEWOOD	every 20	every 40, from 20
+njt	163	Weekday	pmPeak	18006	PARKWAY EXPRESS UPPER RIDGEWOOD	every 20	every 40, from 21
+njt	163	Weekday	pmPeak	18010	PARKWAY EXPRESS UPPER RIDGEWOOD	every 20	every 40, from 23
+njt	163	Weekday	pmPeak	18013	PARKWAY EXPRESS UPPER RIDGEWOOD	every 20	every 40, from 23
+njt	163	Weekday	pmPeak	35614	PARKWAY EXPRESS UPPER RIDGEWOOD	every 20	every 40, from 23
+njt	163	Weekday	pmPeak	40509	PARKWAY EXPRESS UPPER RIDGEWOOD	every 20	every 40, from 20
+njt	163	Weekday	pmPeak	41372	PARKWAY EXPRESS UPPER RIDGEWOOD	every 20	every 40, from 21
+njt	606	Weekday	midday	13682	Cc PRINCETON	every 55	every 100, from 59
+njt	606	Weekday	midday	13688	Cc PRINCETON	every 56	every 100, from 59
+njt	606	Weekday	midday	24852	Cc PRINCETON	every 56	every 100, from 59
+njt	606	Weekday	midday	24853	Cc PRINCETON	every 56	every 100, from 59
+njt	606	Weekday	midday	24854	Cc PRINCETON	every 56	every 100, from 59
+njt	606	Weekday	midday	24855	Cc PRINCETON	every 56	every 100, from 59
+omahametro	24	Saturday	evening	9609	22nd & Cuming NE	every 30	every 120, from 30
+riverside	44	Weekday	pmPeak	1596	MSJC San Jacinto & Hemet Valley Mall (2)	every 47	every 92, from 47
+riverside	44	Weekday	pmPeak	1956	MSJC San Jacinto & Hemet Valley Mall (2)	every 47	every 92, from 47
+riverside	44	Weekday	pmPeak	2344	MSJC San Jacinto & Hemet Valley Mall (2)	every 47	every 92, from 47
+riverside	44	Weekday	pmPeak	2345	MSJC San Jacinto & Hemet Valley Mall (2)	every 47	every 91, from 47
+riverside	44	Weekday	pmPeak	2346	MSJC San Jacinto & Hemet Valley Mall (2)	every 47	every 91, from 47
+rtd-denver	10	Weekday	pmPeak	34232	9th Clermont via 12th Ave	every 30	every 52, from 32
+rtd-denver	JUMP	Weekday	midday	33700	Tech Ed Center	every 15	every 30, from 20
+rtd-denver	31	Weekday	amPeak	34140	Westminster Stn / 71st Ave	every 10	every 20, from 11
+rtd-denver	31	Weekday	midday	34140	Westminster Stn / 71st Ave	every 10	every 20, from 12
+rtd-denver	31	Weekday	pmPeak	34140	Westminster Stn / 71st Ave	every 10	every 31, from 14
+rtd-denver	31	Weekday	evening	34140	Westminster Stn / 71st Ave	every 15	every 61, from 26
+rtd-denver	31	Saturday	amPeak	34140	Westminster Stn / 71st Ave	every 15	every 30, from 21
+rtd-denver	31	Saturday	midday	34140	Westminster Stn / 71st Ave	every 15	every 30, from 20
+rtd-denver	31	Saturday	pmPeak	34140	Westminster Stn / 71st Ave	every 15	every 31, from 21
+rtd-denver	3	Weekday	midday	33707	Federal Center	every 5	every 26, from 14
+rtd-denver	3	Weekday	pmPeak	33707	Federal Center	every 4	every 26, from 14
+rtd-denver	3	Weekday	evening	33707	Federal Center	every 35	every 60, from 37
+rtl	80	Weekday	pmPeak	4533	Terminus Longueuil (2)	every 30	every 49, from 33
+snowmass-village	Route 1	Weekday	pmPeak	2421966	Snowmass Village Mall	every 15	every 30, from 15
+snowmass-village	Route 1	Saturday	pmPeak	2421966	Snowmass Village Mall	every 15	every 30, from 15
+snowmass-village	Route 1	Sunday	pmPeak	2421966	Snowmass Village Mall	every 15	every 30, from 15
+valley-express	Fillmore-Moorpark Route	Weekday	midday	9764633	FILLMORE- MOORPARK (2)	every 60	every 105, from 75
+wichita	Rt. 22 East Harr	Weekday	pmPeak	11012	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	11014	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	16018	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	16020	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	16024	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22004	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22006	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22008	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22012	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22014	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22016	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22018	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22020	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22022	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22024	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22026	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22028	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22030	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	220321	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22034	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22036	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22038	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22040	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22042	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22044	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22046	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22048	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22050	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22052	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22054	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22056	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22058	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22060	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22062	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22064	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22066	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22068	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22070	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22072	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22074	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	22079	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	300337	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	300338	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	300339	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	413	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	414	22 East Harry IB (2)	every 30	every 60, from 30
+wichita	Rt. 22 East Harr	Weekday	pmPeak	415	22 East Harry IB (2)	every 30	every 60, from 30
+winter-park	TL-16	Sunday	pmPeak	TL-22	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-23	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-2	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-3	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-4	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-14	Beaver Village Southbound	every 15	every 27, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-15	Beaver Village Southbound	every 15	every 26, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-16	Beaver Village Southbound	every 15	every 27, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-17	Beaver Village Southbound	every 15	every 26, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-5	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-6	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-67	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-27	Beaver Village Southbound	every 15	every 28, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-38	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-65	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-71	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-39	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-26	Beaver Village Southbound	every 15	every 29, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-28	Beaver Village Southbound	every 15	every 28, from 15
+winter-park	TL-16	Sunday	pmPeak	TL-8	Beaver Village Southbound	every 15	every 27, from 15
+brownsville	TL-60	Weekday	midday	TL-225	Magestic Theater	every 22	every 60, from 37
+brownsville	TL-57	Weekday	pmPeak	TL-621	E. 13th St. & E. Levee St.	every 23	every 60, from 30
+brownsville	TL-57	Weekday	pmPeak	TL-38	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Weekday	pmPeak	TL-55	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Weekday	pmPeak	TL-633	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Weekday	pmPeak	TL-640	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Weekday	pmPeak	TL-69	E. 13th St. & E. Levee St.	every 17	every 60, from 27
+brownsville	TL-60	Saturday	midday	TL-225	Magestic Theater	every 22	every 60, from 37
+brownsville	TL-57	Saturday	pmPeak	TL-621	E. 13th St. & E. Levee St.	every 23	every 60, from 30
+brownsville	TL-57	Saturday	pmPeak	TL-38	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Saturday	pmPeak	TL-55	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Saturday	pmPeak	TL-633	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Saturday	pmPeak	TL-640	E. 13th St. & E. Levee St.	every 17	every 60, from 26
+brownsville	TL-57	Saturday	pmPeak	TL-69	E. 13th St. & E. Levee St.	every 17	every 60, from 27
+brownsville	TL-57	Sunday	pmPeak	TL-621	E. 13th St. & E. Levee St.	every 23	every 60, from 23
+brownsville	TL-57	Sunday	pmPeak	TL-38	E. 13th St. & E. Levee St.	every 23	every 60, from 23
+brownsville	TL-57	Sunday	pmPeak	TL-55	E. 13th St. & E. Levee St.	every 23	every 60, from 23
+brownsville	TL-57	Sunday	pmPeak	TL-633	E. 13th St. & E. Levee St.	every 23	every 60, from 23
+brownsville	TL-57	Sunday	pmPeak	TL-640	E. 13th St. & E. Levee St.	every 23	every 60, from 23
+brownsville	TL-57	Sunday	pmPeak	TL-69	E. 13th St. & E. Levee St.	every 23	every 60, from 38
+burbankbus	P	Weekday	amPeak	5625332	Pink Route	every 15	every 30, from 15
+burbankbus	P	Weekday	pmPeak	5625332	Pink Route	every 15	every 27, from 15
+burbankbus	P	Weekday	evening	5625332	Pink Route	every 15	every 60, from 15
+communitytransit	201	Weekday	evening	evtst	Lynnwood City Center Station	every 30	every 50, from 30
+communitytransit	202	Weekday	evening	evtst	Smokey Point	every 30	every 51, from 30
+cttransit	324	Weekday	amPeak	7485	Waterside	every 20	every 40, from 25
+cttransit	324	Weekday	amPeak	8968	Waterside	every 20	every 40, from 25
+cttransit	234	Weekday	amPeak	6006	Leeder Hill-Putnam Place	every 21	every 38, from 24
+cttransit	234	Weekday	amPeak	6036	Leeder Hill-Putnam Place	every 21	every 38, from 24
+cttransit	234	Weekday	amPeak	10674	Leeder Hill-Putnam Place	every 21	every 38, from 24
+duke	TL-3	Weekday	evening	TL-184	Campus Dr at Maxwell St (Eastbound)	every 6	every 17, from 6
+iowa-city	12	Weekday	pmPeak	2534413	Downtown Interchange	every 30	every 60, from 30
+iowa-city	12	Weekday	pmPeak	2534411	Downtown Interchange	every 30	every 60, from 30
+islandtransit	2C	Saturday	midday	3449494	Terry's Corner	every 60	every 120, from 60
+islandtransit	2C	Saturday	midday	3449534	Terry's Corner	every 60	every 120, from 60
+islandtransit	2C	Sunday	midday	3449494	Terry's Corner	every 60	every 120, from 60
+islandtransit	2C	Sunday	midday	3449534	Terry's Corner	every 60	every 120, from 60
+mta-flint	8	Weekday	pmPeak	-1080	Genesys Health Park	every 30	every 60, from 30
+nashvillemta	23	Saturday	amPeak	DOVDICWF	WALMART VIA PARKWOOD-CHESAPEAKE	every 15	every 30, from 15
+nashvillemta	23	Sunday	amPeak	DOVDICWF	WALMART VIA PARKWOOD-CHESAPEAKE	every 15	every 30, from 15
+niagara	103	Weekday	amPeak	3240	OLDFIELD RD - CANADIAN DRIVE HUB	every 30	every 60, from 30
+niagara	103	Saturday	amPeak	3240	OLDFIELD RD - CANADIAN DRIVE HUB	every 30	every 60, from 30
+nyct-bus-brooklyn	B41	Sunday	pmPeak	303254	DOWNTOWN BKLYN CADMAN PLAZA via FLATBUSH	every 6, from 6	every 12, from 6
+nyct-bus-brooklyn	B41	Weekday	amPeak	303314	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 9, from 6	every 25, from 11
+nyct-bus-brooklyn	B41	Weekday	amPeak	303316	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 9, from 7	every 25, from 11
+nyct-bus-brooklyn	B41	Weekday	amPeak	303317	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 9, from 6	every 25, from 11
+nyct-bus-brooklyn	B41	Weekday	amPeak	303324	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 11, from 7	every 27, from 11
+nyct-bus-brooklyn	B41	Weekday	amPeak	308557	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 10, from 6	every 26, from 11
+nyct-bus-brooklyn	B41	Weekday	amPeak	308752	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 9, from 6	every 25, from 11
+nyct-bus-brooklyn	B41	Weekday	evening	303307	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 11, from 5	every 24, from 11
+nyct-bus-brooklyn	B41	Weekday	evening	303314	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 10, from 6	every 24, from 10
+nyct-bus-brooklyn	B41	Weekday	evening	303316	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 9, from 6	every 24, from 10
+nyct-bus-brooklyn	B41	Weekday	evening	303317	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 9, from 6	every 24, from 10
+nyct-bus-brooklyn	B41	Weekday	evening	308369	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 10, from 5	every 24, from 10
+nyct-bus-brooklyn	B41	Weekday	evening	308752	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 9, from 6	every 24, from 10
+nyct-bus-brooklyn	B41	Weekday	evening	308884	LTD BERGEN BCH VETERANS AV via FLATBUSH	every 14, from 6	every 24, from 14
+nyct-bus-brooklyn	B41	Saturday	evening	303295	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 9
+nyct-bus-brooklyn	B41	Saturday	evening	303300	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 8
+nyct-bus-brooklyn	B41	Saturday	evening	303307	LIMITED KINGS PLAZA via FLATBUSH	every 6, from 6	every 24, from 8
+nyct-bus-brooklyn	B41	Saturday	evening	303314	LIMITED KINGS PLAZA via FLATBUSH	every 6, from 6	every 24, from 7
+nyct-bus-brooklyn	B41	Saturday	evening	303316	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 7
+nyct-bus-brooklyn	B41	Saturday	evening	303317	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 7
+nyct-bus-brooklyn	B41	Saturday	evening	303324	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 7
+nyct-bus-brooklyn	B41	Saturday	evening	306716	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 8
+nyct-bus-brooklyn	B41	Saturday	evening	306901	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 9
+nyct-bus-brooklyn	B41	Saturday	evening	307403	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 7	every 24, from 9
+nyct-bus-brooklyn	B41	Saturday	evening	307646	LIMITED KINGS PLAZA via FLATBUSH	every 6, from 6	every 24, from 8
+nyct-bus-brooklyn	B41	Saturday	evening	308051	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 9
+nyct-bus-brooklyn	B41	Saturday	evening	308369	LIMITED KINGS PLAZA via FLATBUSH	every 6, from 6	every 24, from 8
+nyct-bus-brooklyn	B41	Saturday	evening	308557	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 7
+nyct-bus-brooklyn	B41	Saturday	evening	308752	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 7
+nyct-bus-brooklyn	B41	Saturday	evening	308845	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 9
+nyct-bus-brooklyn	B41	Saturday	evening	308884	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 6	every 24, from 9
+nyct-bus-brooklyn	B41	Sunday	evening	303295	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 7	every 30, from 10
+nyct-bus-brooklyn	B41	Sunday	evening	303300	LIMITED KINGS PLAZA via FLATBUSH	every 8, from 8	every 30, from 11
+nyct-bus-brooklyn	B41	Sunday	evening	303307	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 7	every 30, from 10
+nyct-bus-brooklyn	B41	Sunday	evening	303314	LIMITED KINGS PLAZA via FLATBUSH	every 9, from 7	every 27, from 10
+nyct-bus-brooklyn	B41	Sunday	evening	306716	LIMITED KINGS PLAZA via FLATBUSH	every 8, from 8	every 30, from 11
+nyct-bus-brooklyn	B41	Sunday	evening	306901	LIMITED KINGS PLAZA via FLATBUSH	every 9, from 8	every 30, from 11
+nyct-bus-brooklyn	B41	Sunday	evening	307403	LIMITED KINGS PLAZA via FLATBUSH	every 9, from 8	every 30, from 12
+nyct-bus-brooklyn	B41	Sunday	evening	307646	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 7	every 30, from 10
+nyct-bus-brooklyn	B41	Sunday	evening	308369	LIMITED KINGS PLAZA via FLATBUSH	every 7, from 7	every 30, from 10
+nyct-bus-brooklyn	B41	Sunday	evening	308884	LIMITED KINGS PLAZA via FLATBUSH	every 8, from 8	every 30, from 11
+septa	1	Weekday	pmPeak	23	54th-City	every 22	every 50, from 24
+septa	1	Weekday	pmPeak	24	54th-City	every 22	every 51, from 24
+septa	1	Weekday	pmPeak	25	54th-City	every 22	every 51, from 24
+septa	1	Weekday	pmPeak	124	54th-City	every 22	every 50, from 24
+septa	1	Weekday	pmPeak	132	54th-City	every 22	every 51, from 24
+septa	1	Weekday	pmPeak	174	54th-City	every 22	every 51, from 24
+septa	1	Weekday	pmPeak	204	54th-City	every 22	every 52, from 24
+septa	1	Weekday	pmPeak	261	54th-City	every 22	every 53, from 24
+septa	1	Weekday	pmPeak	275	54th-City	every 21	every 53, from 24
+septa	1	Weekday	pmPeak	4345	54th-City	every 21	every 53, from 24
+septa	1	Weekday	pmPeak	18218	54th-City	every 22	every 53, from 24
+septa	1	Weekday	pmPeak	18272	54th-City	every 22	every 53, from 24
+septa	1	Weekday	pmPeak	18321	54th-City	every 21	every 53, from 24
+septa	1	Weekday	pmPeak	20856	54th-City	every 22	every 52, from 24
+septa	1	Weekday	pmPeak	22928	54th-City	every 22	every 50, from 24
+septa	1	Weekday	pmPeak	22929	54th-City	every 22	every 50, from 24
+septa	1	Weekday	pmPeak	22930	54th-City	every 22	every 50, from 24
+septa	1	Weekday	pmPeak	23046	54th-City	every 22	every 51, from 24
+septa	1	Weekday	pmPeak	23047	54th-City	every 22	every 51, from 24
+septa	1	Weekday	pmPeak	23048	54th-City	every 22	every 52, from 24
+septa	1	Weekday	pmPeak	23049	54th-City	every 22	every 52, from 24
+septa	1	Weekday	pmPeak	23050	54th-City	every 22	every 52, from 24
+septa	1	Weekday	pmPeak	23051	54th-City	every 21	every 53, from 24
+septa	1	Weekday	pmPeak	23271	54th-City	every 22	every 53, from 24
+septa	1	Weekday	pmPeak	32307	54th-City	every 21	every 54, from 24
+septa	63	Sunday	amPeak	24348	Food Center	every 28	every 49, from 28
+septa	63	Sunday	amPeak	24557	Food Center	every 28	every 49, from 28
+septa	63	Sunday	amPeak	24558	Food Center	every 28	every 50, from 28
+septa	63	Sunday	amPeak	24559	Food Center	every 28	every 49, from 28
+septa	63	Sunday	amPeak	24560	Food Center	every 28	every 49, from 28
+septa	63	Sunday	amPeak	24561	Food Center	every 28	every 50, from 28
+septa	63	Sunday	amPeak	24562	Food Center	every 28	every 50, from 28
+septa	63	Sunday	amPeak	28169	Food Center	every 28	every 50, from 28
+septa	63	Sunday	amPeak	28170	Food Center	every 28	every 50, from 28
+septa	63	Sunday	amPeak	33020	Food Center	every 28	every 49, from 28
+septa	117	Weekday	pmPeak	25320	Penn State	every 35	every 57, from 35
+septa	117	Weekday	pmPeak	30593	Penn State	every 35	every 57, from 35
+sherbrooke	11	Weekday	evening	169	André et Thibault	every 28	every 55, from 35
+sherbrooke	11	Weekday	evening	171	André et Thibault	every 28	every 55, from 35
+tarta	02	Weekday	pmPeak	2272	Walmart Oregon	every 40, from 42	every 90, from 40
+tarta	02	Weekday	pmPeak	2254	Walmart Oregon	every 40, from 42	every 90, from 40
+uga	C	Weekday	midday	155118	University Village Circle	every 13	every 25, from 13
+uga	C	Weekday	midday	155088	University Village Circle	every 13	every 25, from 13
+uga	C	Weekday	midday	155153	University Village Circle	every 13	every 25, from 13
+uga	C	Weekday	midday	198803	University Village Circle	every 13	every 25, from 13
+uga	C	Weekday	midday	155112	University Village Circle	every 13	every 25, from 13
+uga	C	Weekday	midday	155133	University Village Circle	every 13	every 34, from 13
+uga	C	Weekday	midday	155090	University Village Circle	every 13	every 25, from 13
+uga	C	Weekday	midday	175017	University Village Circle	every 13	every 25, from 13
+uga	C	Weekday	midday	155102	University Village Circle	every 13	every 25, from 13
+uga	V	Weekday	amPeak	221037	Veterinary Medical Center Outbound	every 25	every 44, from 25
+uga	H	Weekday	amPeak	155146	Health Sciences Campus	every 17	every 34, from 23
+uga	L	Weekday	midday	177230	Lot E26 Inbound	every 23	every 45, from 23
+uga	M	Weekday	pmPeak	155129	Main Library	every 23	every 38, from 23
+uga	M	Weekday	pmPeak	155130	Main Library	every 23	every 38, from 23
+uga	M	Weekday	pmPeak	155125	Main Library	every 23	every 37, from 23
+uga	M	Weekday	pmPeak	155122	Main Library	every 22	every 38, from 23
+uga	M	Weekday	pmPeak	155112	Main Library	every 23	every 37, from 23
+uga	M	Weekday	pmPeak	155086	Main Library	every 23	every 37, from 23
