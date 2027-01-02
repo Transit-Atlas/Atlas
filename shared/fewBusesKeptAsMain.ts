@@ -54,6 +54,8 @@ export const FEW_BUSES_KEPT_AS_MAIN: ReadonlySet<string> = new Set([
     '1695', '1698', '1700', '1703', '1711', '1717', '1718', '1727', '1733', '1747', '1753', '1757', '1760', '1761', '1763', '1768', '1771', '1772',
     '1775', '1785', '1789', '1791', '6029', '6285'
   ]),
+  // Three buses leave the card's stops, 6:00, 6:11 and 6:23, and the 6:00 is at one of them before the hour, so the trips would count two (CIV-7605).
+  ...named(['nyct-bus-manhattan::M5::1|Weekday|amPeak|31 ST 6 AV'], ['400617']),
   ...named(['ripta::6::0|Weekday|midday|Kennedy Plaza'], ['11985']),
   ...named(['tor::97::0|Weekday|evening|STONY PT P&R'], ['HAHA', 'MAFA']),
   ...named(['translink::228::1|Sunday|late|Lonsdale Quay'], ['12696', '4062', '4511']),

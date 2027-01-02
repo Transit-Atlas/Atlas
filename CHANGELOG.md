@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
+- **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
 - **Atlas Studio no longer counts a bus twice where a timetable lists it two ways**: trip totals, buses needed and trip times could come out double (UGA H read 82 trips a weekday).
 - **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.
 - **The MCP no longer reports a change between two years Atlas read in different ways**: the figures can differ when service didn't, so it gives both and no change, as History does (STM 64, 2015 and 2026).

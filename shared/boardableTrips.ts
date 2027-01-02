@@ -1,6 +1,7 @@
 /** CIV-7530: the timetable's trips and stop times people can board. */
 import type { DayType } from './rules/days';
-import { DAY_BIT, noPickupOf, tripsOfRoutes, visitsOf, type TimetableIndex, type Visit } from './timetable';
+import { DAY_BIT, tripsOfRoutes, visitsOf, type TimetableIndex, type Visit } from './timetable';
+import { noPickupOf } from './timetablePairs';
 
 /** CIV-7530: each trip of the routes that day with a direction: where it starts and ends in time, and its sign. A trip nobody can board at its first stop is left out. */
 export function boardableTripsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'headsigns' | 'noPickup'>, routeIds: Iterable<string>, day: DayType): Array<{ trip: number; direction: number; start: number; end: number | null; toward: string | null }> | null {

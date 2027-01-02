@@ -3,7 +3,8 @@
  * Station to Dundas St West at Aukland Rd, and read MiWay's Aukland stops as leaving Kipling (the two ends are ~300 m apart).
  */
 import { describe, expect, it } from 'vitest';
-import { missingAgencies, nearerTo, withAgencyRoutes } from './tripData';
+import { missingAgencies, nearerTo } from './tripData';
+import { withAgencyRoutes } from './oneWayStops';
 
 const stop = (name: string, lat: number, lon: number) => ({ id: name, name, lat, lon, routeIds: [] });
 const kipling = [{ lat: 43.63747, lon: -79.53581 }], aukland = [{ lat: 43.63829, lon: -79.53796 }];
@@ -12,7 +13,7 @@ const read = (routes: Array<[string, string]>): Read => ({
   from: routes.map(([n]) => `${n} from`), to: [], fromAll: routes.map(([n]) => `${n} from`), toAll: [], readOn: null,
   byRoute: new Map(routes.map(([n]) => [n, [{ start: 420, minutes: 3 }]])),
   routeIdsOf: new Map(routes.map(([n, slug]) => [n, { slug, ids: new Set([n]) }])),
-  fromIds: new Set(), toIds: new Set(), routeShortNames: new Map(), scheduleEnds: null, noDirectTrip: !routes.length, noTimetable: [],
+  fromIds: new Set(), toIds: new Set(), routeShortNames: new Map(), scheduleEnds: null, noDirectTrip: !routes.length, noTimetable: [], oneWayStops: [],
 } as unknown as Read);
 
 describe('a stop a short walk from both ends counts for the nearer one (#1627)', () => {

@@ -45,6 +45,15 @@ describe('answers say what the tool already knows (CIV-6250)', () => {
     for (const r of all) expect(r).toMatchObject({ first: null, last: null, runsAllNight: true });
     for (const r of await data.routesByHours(a, 'Weekday', null, null, async () => null as never, 0)) expect(r).not.toHaveProperty('runsAllNight');
   });
+  it('a route that runs all night is listed after any time, never as still running on a last trip (CIV-7373)', async () => {
+    const a = (await data.findAgency('FX'))!, late = 28 * 60;
+    const ask = () => data.routesByHours(a, 'Weekday', null, null, async () => null as never, late, async () => late + 10);
+    night.on = true;
+    const all = await ask().finally(() => { night.on = false; });
+    expect(all.length).toBeGreaterThan(0);
+    for (const r of all) { expect(r.runsAllNight).toBe(true); expect(r).not.toHaveProperty('stillRunningUntil'); }
+    for (const r of await ask()) expect(r).toHaveProperty('stillRunningUntil');
+  });
   it('rank_agencies says what similar means, only when asked for similar agencies', async () => {
     const ask = { period: 'Midday', every: 15 };
     expect((await handlers.rank_agencies({ ...ask, similar_to: 'FX' })).peersNote).toBe(N.rankPeers);

@@ -4,17 +4,18 @@ import { dropUnevenSharedLines, keepSharedTrips, loneBusesOnce } from '../stopRo
 import type { RouteMap } from '../stopRowStages';
 
 // NJ Transit 25 at 28537, weekday 6-9 AM: 6:06, 6:22, 6:38, 6:52, 7:17, 7:56, 8:20 and 8:32, so "every 39" where the usual wait is 16.
-const line = (over: { slug?: string; route?: string; every?: number; day?: string; signs?: string[]; saved?: boolean; dir?: number; period?: 'amPeak' | 'pmPeak' } = {}) => {
-  const { slug = 'njt', route = '25', every = 39, day = 'Weekday', signs = ['Penn Station', 'Correctional Center'], saved = true, dir = 0, period = 'amPeak' } = over;
+const line = (over: { slug?: string; route?: string; every?: number; day?: string; signs?: string[]; saved?: boolean; dir?: number; period?: 'amPeak' | 'pmPeak' | 'late'; stops?: string[]; left?: boolean } = {}) => {
+  const { slug = 'njt', route = '25', every = 39, day = 'Weekday', signs = ['Penn Station', 'Correctional Center'], saved = true, dir = 0, period = 'amPeak', stops = [], left = false } = over;
   const row = (headsign: string) => ({
     rKey: `${slug}::85`, headsign, directionId: dir, dirKey: `${slug}::85::0`, served: 1, patterns: 1, busesHere: 4, rowHeadway: every + 20,
-    service: { value: every, byPeriod: { [period]: every }, provenance: 'stop-specific' }, ...(saved ? { sharedTrips: { at: [366, 512, 8], signs } } : {}),
+    // left: its change of pace was left out, so it has no number of its own; its 8 buses leave from 11:05 PM to 1:40 AM.
+    ...(left ? { rowHeadway: null, service: { value: null, byPeriod: {}, provenance: 'stop-specific' }, sharedPaceLeftOut: true } : { service: { value: every, byPeriod: { [period]: every }, provenance: 'stop-specific' } }), ...(saved ? { sharedTrips: { at: left ? [1385, 1540, 8] : [366, 512, 8], signs } } : {}),
   });
   const branches = new Map(['Penn Station', 'Correctional Center'].map(h => [`${dir}::${h}`, row(h)]));
   const map = new Map([[route, { shortName: route, agencySlug: slug, branches }]]) as unknown as RouteMap;
   const before = stopRouteLineHeadway([...branches.values()] as unknown as StopBranch[], period);
   dropUnevenSharedLines(map, day, period);
-  keepSharedTrips(map, period);
+  keepSharedTrips(map, period, day, { [slug]: new Set(stops) });
   const rows = [...[...map.values()][0].branches.values()];
   return { before, after: stopRouteLineHeadway(rows as unknown as StopBranch[], period), trips: rows[0].sharedTripsText?.replace(/[\u00a0\u2060]/g, m => (m === '\u00a0' ? ' ' : '')) };
 };
@@ -41,6 +42,15 @@ describe('Shared stretch lines whose one number is uneven, by name (CIV-7605)', 
   it('know LA Metro\'s route by its number, whatever its timetable\'s, and only that way', () => {
     expect(line({ slug: 'lacmta', route: '910-13999', every: 16, dir: 1, period: 'pmPeak' }).after).toBeNull();
     expect(line({ slug: 'lacmta', route: '910-13999', every: 16, dir: 0, period: 'pmPeak' }).after).toBe(16);
+  });
+});
+
+describe('a Shared stretch line left off by name (NO_SHARED_TRIPS)', () => {
+  it('is CTA 62 toward Archer on a Sunday night, at its named stops, and no other stop, day, direction or route', () => {
+    const night = { slug: 'cta', route: '62', day: 'Sunday', period: 'late' as const, signs: ['Penn Station', 'Correctional Center', 'Midway'], stops: ['4471'] };
+    const withIts = (over: object) => line({ ...night, left: true, ...over }).trips;
+    expect(withIts({})).toBeUndefined();
+    for (const other of [{ stops: ['1'] }, { day: 'Saturday' }, { dir: 1 }, { route: '63' }]) expect(withIts(other)).toMatch(/^8 trips/);
   });
 });
 

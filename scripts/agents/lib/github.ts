@@ -8,7 +8,7 @@
 /** The private repo that holds Atlas's GitHub issues (CIV-4572). */
 export const ISSUES_REPO = 'Transit-Atlas/Atlas-Internal';
 // CODE_REPO (the public code repo) lives in shared/codeRepo.ts so the Workers can import it without this Node-only file.
-export { CODE_REPO } from '../../../shared/codeRepo';
+export { CODE_REPO } from '../../../shared/codeRepo.ts';
 
 /** The token for ISSUES_REPO: ISSUES_TOKEN in Actions, else GITHUB_TOKEN (a local gh login that can see it). */
 export function issuesToken(): string | undefined {

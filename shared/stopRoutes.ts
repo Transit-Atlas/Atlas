@@ -545,7 +545,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       const measuringStopTime = periodText != null && edgeHasTimes(msEdge);
       // CIV-7588: a change of pace this row's own buses don't run at this stop is left out of its words.
       const stopEntry = p.stopPeriodEdges?.[matchingStopId], offPace = period === 'all' || keepsCardWords(slug, facts.shortName, p, matchingStopId, siblingIds, period) ? undefined : stopEntry?.offPace?.[period as PeriodKey], offPaceWaits = offPace && stopEntry?.offPaceWaits?.[period as PeriodKey];
-      const keptTrips = period !== 'all' && keepsTripCount(slug, facts.shortName, p, matchingStopId, period), offPaceTrips = offPace && !keptTrips ? offPaceTripWords(p, matchingStopId, period as PeriodKey, lone.get(loneKey(slug, p))?.byStop, id => stationsHere(slug).get(id)) : undefined;
+      const keptTrips = period !== 'all' && keepsTripCount(slug, facts.shortName, p, matchingStopId, period, siblingIds), offPaceTrips = offPace && !keptTrips ? offPaceTripWords(p, matchingStopId, period as PeriodKey, lone.get(loneKey(slug, p))?.byStop, id => stationsHere(slug).get(id)) : undefined;
       const wordsHere = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
       const words = isOffPace(offPace, wordsHere) ? undefined : wordsHere;
       // CIV-4832 B: the row reads its own buses at this stop, where the data counts them (Overnight keeps the night verdict, CIV-1764).
@@ -721,7 +721,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
   }
   guardBroughtRows(routeMap, period);
   dropUnevenSharedLines(routeMap, day, period);
-  keepSharedTrips(routeMap, period);
+  keepSharedTrips(routeMap, period, day, siblingIdsByAgency);
   /** The routes left with no row whose card would have listed them; a route it wouldn't have goes by the rule below, as before. */
   const leftOff: RouteMap = new Map([...dropped].filter(([, entry]) => entry.branches.size > 0));
   if (period !== 'all') { addOwnTimes(leftOff, period); dropNumbersThatDontFit(leftOff, period); }
