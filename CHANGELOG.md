@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio answers about one route come faster**: finding the other agencies beside the route took most of the work, 3 to 4 seconds of it on the busiest routes in our test and now mostly under 1.
 - **Atlas Studio will count a trip once where an agency's file lists it twice, as each agency's timetable is rebuilt**: Dutchess's weekday total reads 721 trips where 384 are different. Copies that could be extra buses will be given beside the total.
 - **The route count in the corner of the map is the number of routes drawn**: typing “504” in Toronto drew one route while the corner still said “105 routes”.
+- **The MCP no longer counts a bus that stopped reporting as on the route right now**: an agency's feed can keep one after its last report, so a vehicle more than 3 minutes quiet is left out.
 - **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
 - **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
 - **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.
