@@ -45,6 +45,7 @@ import { lineKeyOf } from './dropGuard.js';
 import type { StackedTimetables } from './stackedTimetables.js';
 import { MAP_WEEK } from './serviceDays.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
+import { keepUsedUneven } from './unevenUsed.js';
 import { keepSharedStopWords } from './splitPathWords.js';
 import { stampSignDirections } from './signDirections.js';
 import { stampTimetableFile } from '../shared/listsKeptAsMain.js';
@@ -456,6 +457,9 @@ export async function processAgencyFeeds(
   Object.assign(runningTimePatterns, primaryCollection.runningTimePatterns ?? {});
   const onDemandChanged = applyOnDemandRoutes(features as Array<{ properties?: Record<string, unknown> | null }>, runningTimes, agency.onDemandRoutes, runningTimePatterns);
   if (onDemandChanged > 0) onProgress?.(`On-demand routes: ${onDemandChanged} features carry no timetable values (#1119, booked routes #1828)`);
+  // CIV-7566: read while every row still holds its own sections and edges, as the stop card gets them.
+  const uneven = keepUsedUneven(features as Parameters<typeof keepUsedUneven>[0], agency.slug);
+  if (uneven.marks > 0) onProgress?.(`Uneven stop lines: ${uneven.kept} of ${uneven.marks} marks change a line, the rest are left out`);
   // CIV-321: one pass over the merged list, so supplemental features' keys number on from the main feed's.
   const sections = extractAgencySections(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
   // CIV-4437: the per-stop edges go to their own file, the same pass and keys.

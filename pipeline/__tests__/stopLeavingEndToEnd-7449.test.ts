@@ -45,8 +45,8 @@ it('marks every stop-edges file whose counts leave out the buses that end, and n
   for (const goesOn of [false, true]) {
     const { ownLeaving, ...rest } = JSON.parse((await processAgencyFeeds(await feed(goesOn), [], { slug: 'example' } as never)).stopEdgesJson!);
     expect(ownLeaving).toBe(true);
-    // `fewBuses` comes with CIV-7593, whichever of the two merges first.
-    expect(Object.keys(rest).filter(key => key !== 'fewBuses').sort()).toEqual(['edges', 'leaving', 'version']);
+    // `fewBuses` comes with CIV-7593, whichever of the two merges first. With the third bus, the file has their hours too (`threeBuses`, CIV-6924).
+    expect(Object.keys(rest).filter(key => key !== 'fewBuses').sort()).toEqual(['edges', 'leaving', ...(goesOn ? ['threeBuses'] : []), 'version']);
   }
   expect(emptyAgencyStopEdges()).toEqual({ version: 1, edges: {} });
 });

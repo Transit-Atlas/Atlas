@@ -23,6 +23,7 @@ import { KEEPS_FIRST_PLATFORM } from '../../shared/stopRoutes';
 import { KEPT_ON_THE_CARD, KEPT_PACE_LINES, KEPT_SHARED_LINES, KEPT_TRIP_COUNTS, KEPT_WHOLE_CARDS, nameWithoutTimetable, NO_SHARED_TRIPS, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
 import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
 import { STOP_ROWS_KEPT_AS_MAIN } from '../../shared/stopCardsKeptAsMain';
+import { TRIPS_KEPT_AS_WAIT } from '../../shared/tripsKeptAsWait';
 
 /**
  * How a list names its cards. `line`: agency::route id::direction[|destination]|day|part of the day. `route`: agency::route id. `short`: agency::short name.
@@ -76,6 +77,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'END_ONLY_ROWS', kind: 'stop', names: END_ONLY_NAMES.END_ONLY_ROWS, file: 'shared/endOnlyStationLines.ts' },
   { list: 'STOP_ROWS_KEPT_AS_MAIN', kind: 'stopRow', names: STOP_ROWS_KEPT_AS_MAIN, file: 'shared/stopCardsKeptAsMain.ts' },
   { list: 'FEW_BUSES_KEPT_AS_MAIN', kind: 'signStop', names: FEW_BUSES_KEPT_AS_MAIN, file: 'shared/fewBusesKeptAsMain.ts' },
+  { list: 'TRIPS_KEPT_AS_WAIT', kind: 'signStop', names: TRIPS_KEPT_AS_WAIT, file: 'shared/tripsKeptAsWait.ts' },
   { list: 'OWN_TRIPS_CARDS', kind: 'day', names: OWN_TRIPS_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'UNTRUE_FIGURE_CARDS', kind: 'day', names: UNTRUE_FIGURE_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'NO_BUS_CARDS', kind: 'day', names: NO_BUS_CARDS, file: 'shared/routeCardEmptyCard.ts' },

@@ -1,3 +1,4 @@
+import type { UnevenMarks } from './unevenStopRows';
 import type { TimePeriod } from './cardTypes';
 import { metricValueForPeriod, type HeadwayMetric } from './routeFacts';
 import { frequencyShown } from './frequencyDisplay';
@@ -68,6 +69,13 @@ export interface StopBranch {
    * (Ryan's CIV-3676 answer, 2026-12-02: a row that would go stays on the card).
    */
   poolsWithWords?: true;
+  /**
+   * CIV-7566: the buses behind the row's number don't come evenly, so it shows their usual wait to the longest one, or no number
+   * where there's no such range (its trips or "Irregular" then). `rowHeadway` stays, so the route line and the live gap compare the rows as they did.
+   */
+  uneven?: { low: number; longest: number } | 'no number';
+  /** CIV-7566: what the test reads, taken off once the row is tested (testRoutes). */
+  unevenTest?: UnevenMarks;
   /** CIV-6931: the row's words are its own number with its own from / until time added, so the number still counts in the route line's figure. */
   wordsAddTime?: true;
   /**
@@ -85,6 +93,11 @@ export interface StopBranch {
    * compared with that row, so the line neither goes nor appears because a destination under it lost a wait.
    */
   lineRow?: StopBranch;
+  /**
+   * CIV-6924 (stopThreeTrips.ts): the number this row gave before it said its trips. Only the route's own line still compares
+   * with it, so no line appears or goes because a row says trips.
+   */
+  numberAsTrips?: number;
 }
 
 /** The stop's own value for a branch in the period: every trip of the direction at the stop, pooled where patterns share it. */
@@ -112,6 +125,7 @@ export function stopPeriodFigure(branch: StopBranch, period: TimePeriod): number
  * "every 17" at midday from its all-day figure.
  */
 export function stopRowHeadway(branch: StopBranch, period: TimePeriod): number | null {
+  if (branch.uneven && !branch.periodText) return branch.uneven === 'no number' ? null : branch.uneven.longest;
   return stopCardFigure(branch, period, 'row');
 }
 
@@ -150,6 +164,7 @@ function stopCardFigure(branch: StopBranch, period: TimePeriod, use: FigureUse):
 
 /** #1667: the low end of the row's range, where the row shows the stop's value and frequencyShown shows a range (CIV-3746). */
 export function stopRowRangeLow(branch: StopBranch, period: TimePeriod): number | null {
+  if (branch.uneven && !branch.periodText) return branch.uneven === 'no number' ? null : branch.uneven.low;
   const hw = stopRowHeadway(branch, period);
   if (branch.rangeLow == null || branch.sharesRange || hw == null || branch.overnightCard || hw !== stopPeriodFigure(branch, period)) return null;
   return frequencyShown(branch.rangeLow, hw)?.top != null ? branch.rangeLow : null;
@@ -160,6 +175,9 @@ export function stopRowNumber(branch: StopBranch, period: TimePeriod): number | 
   return stopRowHeadway(branch.wordsAddTime ? { ...branch, periodText: undefined } : branch, period);
 }
 
+/** stopRowNumber before the evenness test (CIV-7566), for comparing rows with the route line and with live gaps, which the test doesn't change. */
+const numberBeforeTest = (branch: StopBranch, period: TimePeriod): number | null => stopRowNumber({ ...branch, uneven: undefined }, period);
+
 /**
  * The value on a route's own line: the stop's best value, only where it is better than every destination row
  * (the route's patterns share the stop, so the route comes more often than any one destination); else none.
@@ -167,7 +185,7 @@ export function stopRowNumber(branch: StopBranch, period: TimePeriod): number | 
 export function stopRouteLineHeadway(rowsNow: readonly StopBranch[], period: TimePeriod): number | null {
   if (rowsNow.some(b => b.sharedNumberLeftOut)) return null;
   const branches = rowsNow.map(b => b.lineRow ?? b);
-  const numbers = (list: readonly StopBranch[]) => list.map(b => stopRowNumber(b, period)).filter((hw): hw is number => hw != null);
+  const numbers = (list: readonly StopBranch[]) => list.map(b => numberBeforeTest(b, period) ?? b.numberAsTrips).filter((hw): hw is number => hw != null);
   // CIV-3745: where every row has words, the rows whose words come only from their measuring stop are compared by their
   // numbers, so the line doesn't go just because they gained words (OC Transpo 6 at Elgin / Queen, PM peak).
   const plain = numbers(branches);
@@ -208,10 +226,11 @@ export function stopRouteDirectionGap(branches: readonly StopBranch[], period: T
 }
 
 function stopRouteDirectionFigure(branches: readonly StopBranch[], period: TimePeriod): number | null {
-  if (branches.length === 1) return stopRowNumber(branches[0], period);
+  // CIV-6924: a row that says its 3 trips still has the wait it had, which a live gap is judged against.
+  if (branches.length === 1) return numberBeforeTest(branches[0], period) ?? branches[0].numberAsTrips ?? null;
   const line = stopRouteLineHeadway(branches, period);
   if (line != null) return line;
-  const pooled = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
+  const pooled = branches.map(b => stopCardFigure(b, period, 'line-pool') ?? b.numberAsTrips).filter((hw): hw is number => hw != null);
   return pooled.length ? Math.min(...pooled) : null;
 }
 
