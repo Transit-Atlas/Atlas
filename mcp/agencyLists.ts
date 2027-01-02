@@ -11,8 +11,8 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 
 type Agency = Awaited<ReturnType<typeof data.availableAgencies>>[number];
 type Narrow = (g: AgencyGroup<Agency>) => boolean;
-/** Which lists were asked for, and whether each feed of a parent is asked for too (include_parts). */
-export type Products = { live: boolean; history: boolean; parts: boolean };
+/** Which lists were asked for, whether each feed of a parent is asked for too (include_parts), and whether a place, region, country or name narrows them. */
+export type Products = { live: boolean; history: boolean; parts: boolean; some: boolean };
 
 /** Near a place: each agency's distance and its place in the nearest-first order, by feed, and the words for its column. */
 export type Near = { at: ReadonlyMap<string, { km: number; order: number }>; column: string };
@@ -29,9 +29,9 @@ function listed(rows: readonly Row[], figures: string, near?: Near) {
 }
 
 /** CIV-5488: the list asked for; both asked, both given, neither dropped. */
-export async function productLists(all: readonly Agency[], narrowed: Narrow, { live, history, parts }: Products, near?: Near) {
-  const liveList = live ? await liveAgencyList(all.filter(a => liveArchiveSlugsNow().includes(a.slug)), narrowed, parts, near) : null;
-  const historyList = history ? await historyAgencyList(all, narrowed, parts, near) : null;
+export async function productLists(all: readonly Agency[], narrowed: Narrow, { live, history, parts, some }: Products, near?: Near) {
+  const liveList = live ? await liveAgencyList(all.filter(a => liveArchiveSlugsNow().includes(a.slug)), narrowed, parts, some, near) : null;
+  const historyList = history ? await historyAgencyList(all, narrowed, parts, some, near) : null;
   return liveList && historyList ? { live: liveList, history: historyList } : (liveList ?? historyList!);
 }
 
@@ -45,7 +45,7 @@ const HISTORY_FIGURES = 'first and last year History has';
 const LIVE_FIGURES = 'recording now or paused | first and last day of the recordings Atlas keeps';
 
 /** CIV-5382 (stress3 W43): every History agency with its first and last year, from History's own years (network_history's). */
-export async function historyAgencyList(all: readonly Agency[], narrowed: Narrow, withParts = false, near?: Near) {
+export async function historyAgencyList(all: readonly Agency[], narrowed: Narrow, withParts = false, some = false, near?: Near) {
   const years = await data.historyYearsOf(all.map(a => a.slug));
   const groups = groupAgencies(all.filter(a => years.has(a.slug))).filter(narrowed);
   const span = (members: readonly Agency[]) => {
@@ -53,7 +53,7 @@ export async function historyAgencyList(all: readonly Agency[], narrowed: Narrow
     return first === last ? `${first}` : `${first}–${last}`;
   };
   const rows = groups.map(g => ({ name: agencyGroupName(g, a => a.name), region: groupHome(g).region, figures: span(g.members), members: g.members }));
-  return { historyAgencies: rows.length, ...listed(rows, HISTORY_FIGURES, near), ...partsOf(groups, withParts, HISTORY_FIGURES, m => span([m])), note: MCP_ANSWER_NOTES.historyList };
+  return { historyAgencies: rows.length, ...listed(rows, HISTORY_FIGURES, near), ...partsOf(groups, withParts, HISTORY_FIGURES, m => span([m])), note: MCP_ANSWER_NOTES.historyList(some) };
 }
 
 /**
@@ -61,7 +61,7 @@ export async function historyAgencyList(all: readonly Agency[], narrowed: Narrow
  * recording now or paused (RECORDING_SLUGS), with the first and last day of the recordings kept (Live's coverage, where this
  * server has it).
  */
-export async function liveAgencyList(recorded: readonly Agency[], narrowed: Narrow, withParts = false, near?: Near) {
+export async function liveAgencyList(recorded: readonly Agency[], narrowed: Narrow, withParts = false, some = false, near?: Near) {
   const groups = groupAgencies(recorded).filter(narrowed);
   const cover = new Map(await Promise.all(groups.flatMap(g => g.members).map(async m => [m.slug, await liveReader().coverage(m.slug).catch(() => null)] as const)));
   const figures = (members: readonly Agency[]) => {
@@ -70,5 +70,5 @@ export async function liveAgencyList(recorded: readonly Agency[], narrowed: Narr
     return `${members.some(m => recordingSlugsNow().includes(m.slug)) ? 'recording' : 'paused'} | ${kept}`;
   };
   const rows = groups.map(g => ({ name: agencyGroupName(g, a => a.name), region: groupHome(g).region, figures: figures(g.members), members: g.members }));
-  return { liveAgencies: rows.length, ...listed(rows, LIVE_FIGURES, near), ...partsOf(groups, withParts, LIVE_FIGURES, m => figures([m])), note: MCP_ANSWER_NOTES.liveList };
+  return { liveAgencies: rows.length, ...listed(rows, LIVE_FIGURES, near), ...partsOf(groups, withParts, LIVE_FIGURES, m => figures([m])), note: MCP_ANSWER_NOTES.liveList(some) };
 }

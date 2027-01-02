@@ -31,12 +31,18 @@ describe('list_agencies Live list (CIV-5274)', () => {
     const out = await ask();
     expect(out.liveAgencies).toBe(2);
     expect(out.agencies).toEqual([`Alpha Transit | Ontario | ${status(liveA)} | 2026-10-01 to 2026-12-12`, `Beta Bus | Ohio | ${status(liveB)} | no dates on this server`]);
-    expect(out.note).toBe(MCP_ANSWER_NOTES.liveList);
+    expect(out.note).toBe(MCP_ANSWER_NOTES.liveList());
   });
 
   it('narrows by region and by name', async () => {
     expect((await ask({ region: 'Ohio' })).agencies).toEqual([`Beta Bus | Ohio | ${status(liveB)} | no dates on this server`]);
     expect((await ask({ query: 'alpha' })).liveAgencies).toBe(1);
     expect((await ask({ query: 'gamma' })).liveAgencies).toBe(0);
+    // CIV-5488: a narrowed list, an empty one too, never says an agency it leaves out has no recordings.
+    for (const args of [{ region: 'Ohio' }, { query: 'gamma' }, { country: 'Canada' }]) {
+      const { note } = await ask(args);
+      expect(note).toBe(MCP_ANSWER_NOTES.liveList(true));
+      expect(note).not.toMatch(/every agency Atlas Live records on this server|not listed has no Live/);
+    }
   });
 });

@@ -36,6 +36,7 @@ describe('list_agencies keeps history and live', () => {
     { slug: liveA, name: 'Alpha Transit', region: 'Ontario', lastFeedExpiry: '20271231', center: [43.65, -79.38] },
     { slug: 'beta-5488', name: 'Beta Bus', region: 'Ontario', lastFeedExpiry: '20271231', center: [43.66, -79.38] },
     { slug: 'far-5488', name: 'Far Transit', region: 'Ontario', lastFeedExpiry: '20271231', center: [49.9, -97.1] },
+    { slug: 'lone-5488', name: 'Lone Transit', region: 'British Columbia', lastFeedExpiry: '20271231', center: [49.28, -123.12] },
   ];
   const original = liveReader();
   afterEach(() => useLiveReader(original));
@@ -64,6 +65,22 @@ describe('list_agencies keeps history and live', () => {
     const out = await handlers.list_agencies({ region: 'Ontario', live: true, history: true }) as Out;
     expect(out.live.liveAgencies).toBe(1);
     expect(out.history.historyAgencies).toBe(2);
+  });
+
+  it('says every agency is listed only on the full lists, never near a place or in a region', async () => {
+    use();
+    const both = async (args: object) => { const { live, history } = await handlers.list_agencies({ live: true, history: true, ...args }) as Out; return { counts: [live.liveAgencies, history.historyAgencies], live: live.note as string, history: history.note as string }; };
+    const full = await both({});
+    expect(full.counts).toEqual([1, 2]);
+    expect(full.live).toMatch(/^This lists every agency Atlas Live records on this server\..* An agency not listed has no Live recordings here\./);
+    expect(full.history).toMatch(/^This lists every agency Atlas's History has on this server, .* An agency not listed has no History here\.$/);
+    for (const [args, counts] of [[{ near: 'Lone Transit', km: 20 }, [0, 0]], [{ near: 'Alpha Transit', km: 20 }, [1, 1]], [{ region: 'British Columbia' }, [0, 0]], [{ region: 'Ontario' }, [1, 2]]] as const) {
+      const some = await both(args);
+      expect(some.counts).toEqual(counts);
+      expect(some.live).toMatch(/^This lists only the agencies Atlas Live records that match .* Agencies that don't match may have Live recordings: never say an agency has none/);
+      expect(some.history).toMatch(/^This lists only the agencies Atlas's History has that match .* Agencies that don't match may have History: never say an agency has none/);
+      expect(some.live + some.history).not.toMatch(/every agency Atlas|agency not listed/);
+    }
   });
 });
 

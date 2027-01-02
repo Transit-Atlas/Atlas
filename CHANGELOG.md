@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Atlas Studio will count a trip once where an agency's file lists it twice, as each agency's timetable is rebuilt**: Dutchess's weekday total reads 721 trips where 384 are different. Copies that could be extra buses will be given beside the total.
 - **Atlas Studio no longer drops part of a question without saying so**: asked about Sunday near a corner it gave weekday times, asked which agencies near Toronto have Live it listed every agency, and it listed on-demand areas nowhere near the place asked about, and left 5 AM trips, unknown routes and added agencies unmentioned.
+- **Atlas Studio no longer says an agency has no Live recordings or History because it's outside the place asked about**: a list for one region or country said it held every agency, so the TTC could read as having none.
 - **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
 - **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
 - **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.

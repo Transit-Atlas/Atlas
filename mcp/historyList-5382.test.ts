@@ -26,13 +26,20 @@ describe('list_agencies history list (CIV-5382)', () => {
     const out = await ask();
     expect(out.historyAgencies).toBe(2);
     expect(out.agencies).toEqual(['Alpha Transit | Ontario | 2015–2024', 'Beta Bus | Ohio | 2021']);
-    expect(out.note).toBe(MCP_ANSWER_NOTES.historyList);
+    expect(out.note).toBe(MCP_ANSWER_NOTES.historyList());
   });
 
   it('narrows by region and by name', async () => {
     data.useStore({ ...base(), historyYears: async () => ({ alpha: [2015, 2024], beta: [2021], gamma: [2018, 2020] }) });
     expect((await ask({ region: 'Ontario' })).agencies).toEqual(['Alpha Transit | Ontario | 2015–2024', 'Gamma Rail | Ontario | 2018–2020']);
     expect((await ask({ query: 'beta' })).agencies).toEqual(['Beta Bus | Ohio | 2021']);
+    // CIV-5488: a narrowed list never says an agency it leaves out has no History.
+    for (const args of [{ region: 'Ontario' }, { query: 'beta' }, { country: 'Canada' }]) {
+      const { note } = await ask(args);
+      expect(note).toBe(MCP_ANSWER_NOTES.historyList(true));
+      expect(note).not.toMatch(/every agency Atlas's History has on this server|not listed has no History/);
+    }
+    expect((await ask({ region: ' ' })).note).toBe(MCP_ANSWER_NOTES.historyList());
   });
 
   it('reads each agency\'s own network where the store has no one list', async () => {

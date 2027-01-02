@@ -230,7 +230,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return guessed ? withoutCredit(answer) : answer;
   },
   list_agencies: async ({ query, region, country, near, km, include_parts, history, live }) => {
-    const products = { live: live === true, history: history === true, parts: include_parts === true };
+    const products = { live: live === true, history: history === true, parts: include_parts === true, some: near != null || [query, region, country].some(x => String(x ?? '').trim() !== '') };
     if (near != null) return products.live || products.history ? productListsNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM, products) : agenciesNearAnswer(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
     const all = await data.availableAgencies();
