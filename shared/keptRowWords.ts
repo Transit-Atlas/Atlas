@@ -180,6 +180,13 @@ export function tripsInHours(byHour: Record<string, number>, period: Exclude<Tim
   return stopRunsOnlyText(formatPeriodRangeLong(start + Math.min(...at), start + Math.max(...at) + 1), count ?? totalDepartures(hours.map(([, n]) => Number(n))));
 }
 
+/** CIV-7566: `trips` in the runs of hours these buses leave in ("4 trips from 9–10 AM and 2–3 PM"); null where none is in the period. */
+export function tripsInHourRuns(hours: readonly number[], period: Exclude<TimePeriod, 'all'>, trips: number): string | null {
+  const bounds = TIME_PERIODS.find(p => p.key === period);
+  const ranges = bounds ? periodTripRanges([{ departuresByHour: Object.fromEntries(hours.map(hour => [hour, 1])) }], bounds.startHour, bounds.endHour) : [];
+  return ranges.length > 0 ? stopRunsOnlyText(joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end))), trips) : null;
+}
+
 /**
  * CIV-6775 (Ryan, 2026-12-22, picked 1: "Say the trips: 3 trips from 3–7 PM, and the other direction gives its 2 trips the same way"):
  * what a card row with too few buses of its own for a number (1 to 3, MIN_CARD_ROW_DEPARTURES) reads in place of the no-number

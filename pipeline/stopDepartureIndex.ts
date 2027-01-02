@@ -548,7 +548,7 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
             // that stop from the pattern left the two halves sharing no stop).
             if (chainedEnd === undefined) addMondayNightVisit(grp, st.trip_id, st.stop_id, mins);
             if (grp.inGroup) {
-              addStretchVisit(gKey, st.trip_id, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, counted: chainedEnd === undefined ? undefined : false, final: isTripFinalStop(st.trip_id, st.stop_sequence) || undefined  }, grp.headsign);
+              addStretchVisit(gKey, st.trip_id, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, counted: chainedEnd === undefined ? undefined : false, final: isTripFinalStop(st.trip_id, st.stop_sequence) || undefined, noPickup: !boardsAt(st) || undefined }, grp.headsign);
             }
           }
           // Propagate to parent station so it also gets headways (only count one visit to parent per trip). Outside the stop's own check: the
@@ -735,7 +735,7 @@ export function runFrequencyExpansion(ctx: FrequencyExpansionContext) {
           addMondayNightVisit(grp, `${tripId}@${offset}`, st.stop_id, mins);
           if (grp.inGroup) {
             const night = mins < SERVICE_DAY_CUTOFF_MIN && (serviceIdMaxMinute.get(grp.serviceId) ?? Infinity) < SERVICE_DAY_CUTOFF_MIN;
-            addStretchVisit(`${grp.shortName}::${grp.dirId}::${grp.dayType}`, `${tripId}@${offset}`, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, final: isTripFinalStop(tripId, st.stop_sequence) || undefined }, grp.headsign);
+            addStretchVisit(`${grp.shortName}::${grp.dirId}::${grp.dayType}`, `${tripId}@${offset}`, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, final: isTripFinalStop(tripId, st.stop_sequence) || undefined, noPickup: !pickupAllowed || undefined }, grp.headsign);
           }
           if (countParent) addFrequencyDeparture(grp, parentId!, mins, pickupAllowed, pickupAllowed && !endsTripAt(tripId, st.stop_sequence, parentId!, childToParent), ridesOn(tripId, st.stop_sequence, parentId!));
           else if (parentId && pickupAllowed && grp.shapeId && grp.inShape) markBoardable(`${grp.shapeId}::${grp.dayType}`, parentId);

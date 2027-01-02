@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
-import { dropShortTurnStopsOthersServe } from '../absorbedStopValues';
+import { dropShortTurnStopsOthersServe, makeAbsorbedStopValues, type AbsorbedStopContext } from '../absorbedStopValues';
+import { computePeriodHeadways } from '../headway/periods';
 
 async function fixtureZip(name: string): Promise<Buffer> {
   const dir = resolve(__dirname, 'fixtures', name);
@@ -151,5 +152,37 @@ describe('stops of patterns a row absorbs (CIV-3943)', () => {
     expect(Object.keys(short.properties.stopPeriodCoverageHeadways)).toEqual(['b']);
     expect(main.properties.stopHeadways).toEqual({ a: 34 });
     expect(Object.keys(sunday.properties.stopHeadways)).toEqual(['c']);
+  });
+});
+
+// CIV-7566: Brampton 1 to Queen East at stop 7520, weekday 9 AM to 3 PM (week of December 7, 2026). Every bus there is signed 1A, a pattern the row absorbs, so
+// the stop's "every 33" comes from this step, and so must the mark that its waits run to 54.
+describe('evenness at an absorbed stop (CIV-7566)', () => {
+  const at = (times: string) => times.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
+  const QUEEN_EAST = at('9:10 9:26 9:51 10:35 11:07 11:33 12:07 12:43 13:15 13:51 14:45');
+  const row = (times: number[], shortTurn = false) => {
+    const feature = { type: 'Feature', geometry: null, properties: { routeId: '1', routeShortName: '1', day: 'Weekday' } } as unknown as AbsorbedStopContext['feature'];
+    const shortTurnStopsOf: AbsorbedStopContext['shortTurnStopsOf'] = new Map();
+    makeAbsorbedStopValues({
+      feature, day: 'Weekday', shortName: '1', isMapless: false, absorbedShapesOf: new Map([[feature, { shapes: [{ shapeId: '1A', headsigns: [], shortTurn }], drawnHeadsigns: [] }]]),
+      featureShapeId: new Map(), stopDepsByShapeRoute: new Map([['1A::Weekday::1', new Map([['7520', times]])]]), departuresOf: new WeakMap(), childToParent: new Map(), ownCoverageStopsOf: new Map(), shortTurnStopsOf,
+      computeStopValues: () => ({ allStopHw: { 7520: 33 }, allStopPeriodHw: { 7520: computePeriodHeadways(times) }, allStopPeriodCoverageHw: { 7520: {} } }),
+    } as unknown as AbsorbedStopContext)(new Set());
+    return { feature, shortTurnStopsOf };
+  };
+
+  it('marks a stop whose buses don\'t come evenly', () => {
+    const { feature } = row(QUEEN_EAST);
+    expect((feature.properties.stopPeriodHeadways as Record<string, unknown>)['7520']).toMatchObject({ midday: 33 });
+    expect(feature.properties.stopUneven).toMatchObject({ 7520: { own: { midday: { longest: 54 } } } });
+  });
+  it('leaves an even one alone', () => {
+    expect(row(at('9:00 9:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:30 14:00 14:30')).feature.properties.stopUneven).toBeUndefined();
+  });
+  it('takes the mark off with the value where another row reads the stop', () => {
+    const { feature, shortTurnStopsOf } = row(QUEEN_EAST, true), other = { properties: { routeShortName: '1', day: 'Weekday', stopHeadways: { 7520: 20 } } } as unknown as AbsorbedStopContext['feature'];
+    dropShortTurnStopsOthersServe([feature, other], shortTurnStopsOf);
+    expect(feature.properties.stopPeriodHeadways).toEqual({});
+    expect(feature.properties.stopUneven).toEqual({});
   });
 });

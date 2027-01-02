@@ -25,6 +25,7 @@ import type { ProcessOptions } from './processTypes.js';
 import type { StopSharers } from './stopPools.js';
 import type { NextMorning, NightHandover } from './tripSets.js';
 import { makeAbsorbedStopValues } from './absorbedStopValues.js';
+import type { createSameSignDepartures } from './unevenStops.js';
 import { computeRowStopValues } from './rowStopValues.js';
 import { applyRowHeadline, makeRowLineReaders } from './rowHeadline.js';
 
@@ -91,7 +92,9 @@ export interface StopRowContext {
   sharedPatternKey: (routeId: string, headsign: string | null, shapeId: string | null | undefined) => string | null;
   shortTurnStopsOf: Map<GeoJsonFeature, Set<string>>;
   sparseOvernightBranchHw: Map<GeoJsonFeature, number>;
-  stopDeparturesToward: (gKey: string, headsign: string | null, stopIds: readonly string[], published: Record<string, Partial<Record<"amPeak" | "midday" | "pmPeak" | "evening" | "late" | "overnight", number>>>) => Record<string, Partial<Record<"amPeak" | "midday" | "pmPeak" | "evening" | "late" | "overnight", number>>> | null;
+  /** CIV-7566 (unevenStops.ts). */
+  sameSignDepartures: ReturnType<typeof createSameSignDepartures>;
+  stopDeparturesToward: (gKey: string, headsign: string | null, stopIds: readonly string[], published: Record<string, Partial<Record<"amPeak" | "midday" | "pmPeak" | "evening" | "late" | "overnight", number>>>, onToward?: (stopId: string, departures: readonly number[]) => void) => Record<string, Partial<Record<"amPeak" | "midday" | "pmPeak" | "evening" | "late" | "overnight", number>>> | null;
   stopDepsByGroup: Map<string, Map<string, number[]>>;
   stopDepsByGroupNight: Map<string, Map<string, number[]>>;
   stopDepsByHeadsignGroup: Map<string, Map<string, number[]>>;
@@ -326,16 +329,17 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
   // CIV-3920 (#2138): the night-only test and the published stop data live in stopDataPublish.ts (CIV-4116).
   const nightOnlyLine = isNightOnlyLine({ allStopHw, stopMap, runsNightOnly });
   const stopListHw = stopListHwFor(nightOnlyLine, allStopPeriodHw, allStopHw);
+  const sameSignAt = (stopId: string, own: readonly number[]) => ctx.sameSignDepartures(gKey, feature.properties.headsign as string | null, stopId, own);
   // CIV-3943: stop values at the stops only the slot's absorbed patterns serve (absorbedStopValues.ts).
   const absorbedStopValues = makeAbsorbedStopValues({
     feature, day, shortName, isMapless, absorbedShapesOf: ctx.absorbedShapesOf, featureShapeId: ctx.featureShapeId, stopDepsByShapeRoute: ctx.stopDepsByShapeRoute, departuresOf: ctx.departuresOf, leavesFromOf: ctx.leavesFromOf, endingsOf: ctx.endingsOf, headsignMap, childToParent: ctx.childToParent,
-    ownCoverageStopsOf: ctx.ownCoverageStopsOf, shortTurnStopsOf: ctx.shortTurnStopsOf, computeStopValues,
+    ownCoverageStopsOf: ctx.ownCoverageStopsOf, shortTurnStopsOf: ctx.shortTurnStopsOf, computeStopValues, sameSignAt,
   });
   const publishStopData = () => publishStopDataFor({
     feature, isMapless, maplessStopProjection, stopListHw, allStopPeriodHw, stopsById: ctx.stopsById, shapePts, MAX_STOP_DEV2: ctx.MAX_STOP_DEV2, options: ctx.options, allStopHw, nightOnlyLine,
     departureValues, loneDepartureValues, leavingValues, ownLeavingAt, arrivalOnlyStops, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent: ctx.childToParent, stopSharersFor: ctx.stopSharersFor,
-    poolKey, departureMetricMap, stopDepsBySharedMember: ctx.stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, absorbedStopValues, headsignMap,
-    stopDeparturesToward: (stopIds, published) => ctx.stopDeparturesToward(gKey, ctx.featureMetricHeadsign(feature), stopIds, published),
+    poolKey, departureMetricMap, stopDepsBySharedMember: ctx.stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, absorbedStopValues, headsignMap, sameSignAt,
+    stopDeparturesToward: (stopIds, published, onToward) => ctx.stopDeparturesToward(gKey, ctx.featureMetricHeadsign(feature), stopIds, published, onToward),
     setPublishedStopTiers: lineReaders.setPublishedStopTiers, loneDepartures: ctx.loneOfDestination(feature),
   });
 
