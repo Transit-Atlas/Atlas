@@ -33,6 +33,9 @@ describe('build stamps (CIV-5516)', () => {
     expect(src).toMatch(/const from = \{ .*configKey: processConfigKey\(agency\), contentKey: dates\.contentKey, mapFeed: gateInputs\.get\(row\.slug\)\?\.live\?\.builtFeed/);
     expect(src).toMatch(/stampRebuiltFrom\(agency, from\);/);
     expect(src).toMatch(/stampRebuiltFrom\(source, from\);/);
+    // CIV-7339: and whether that feed leaves stop times blank.
+    expect(src).toMatch(/const from = \{ .*blankStopTimes: dates\.blankStopTimes \}/);
+    expect(src).toMatch(/processedExpiries\.set\(agency\.slug, [\s\S]*?blankStopTimes: result\.blankStopTimes \}\)/);
     const target: { slug: string; lastProcessConfigKey?: string } = { slug: 'example' };
     stampRebuiltFrom(target, { feedQuality: undefined, configKey: 'k9', contentKey: null, mapFeed: null, feedVersion: null, fileDate: null });
     expect(target.lastProcessConfigKey).toBe('k9');

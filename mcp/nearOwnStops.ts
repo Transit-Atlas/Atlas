@@ -30,14 +30,19 @@ function hoursNamed(shown: string): { from?: number; until?: number } {
   return { from: at('from'), until: at('until|to') };
 }
 
+/** Every wait a schedule's words name, both of two long ones too: 26, 41 and 43 in "every 26 min, with gaps of 41 and 43 min". */
+const waitsSaid = (words: string): number[] =>
+  [...data.minutesInShownText(words, { ranges: true, gaps: true }), ...[...words.matchAll(/gaps of (\d+) and (\d+) min/g)].flatMap(m => [Number(m[1]), Number(m[2])])];
+
 /**
  * One stop's own schedule in a part of the day, with its longest usual wait (null where its buses are too few for one). `regular` is that wait without
- * the one after a single early bus, which is `early`: 15 and 60 in "At 6 AM, then every 15 min from 7 AM".
+ * the one after a single early bus, which is `early`: 15 and 60 in "At 6 AM, then every 15 min from 7 AM". `longest` is its real longest wait between two buses.
  */
-export function stopSchedule(starts: readonly number[], part: PeriodKey): { words: string; wait: number | null; regular: number; early: number; ends: { from?: number; until?: number } } {
+export function stopSchedule(starts: readonly number[], part: PeriodKey): { words: string; wait: number | null; regular: number; early: number; longest: number; ends: { from?: number; until?: number } } {
   const { start, end } = PERIOD_MINUTES[part];
   const here = starts.filter(t => isHourInPeriod(Math.floor(t / 60), part)).sort((a, b) => a - b);
-  const few = { words: loneTripWords(here, part, noNumberRowLabel({ nightView: false })), wait: null, regular: 0, early: 0, ends: {} };
+  const longest = Math.floor(Math.max(0, ...here.slice(1).map((t, i) => t - here[i])));
+  const few = { words: loneTripWords(here, part, noNumberRowLabel({ nightView: false })), wait: null, regular: 0, early: 0, longest, ends: {} };
   if (here.length < MIN_SCHEDULE_DEPARTURES) return few;
   // A late start or an early end is said with its time, as the card says it: the wait to the first bus counts too.
   const whole = Math.ceil(Math.max(here[0] - start, end - here[here.length - 1], ...here.slice(1).map((t, i) => t - here[i])));
@@ -47,11 +52,11 @@ export function stopSchedule(starts: readonly number[], part: PeriodKey): { word
   const edge = read?.then != null && read.until != null && read.every !== middleOrAverageWait(here.filter(t => t <= read.until!)) ? null : read, timed = edgeHasTimes(edge);
   const words = timed ? periodEdgeText(edge) : combinedReading([...starts], start, end).every;
   // Every wait the words print counts, a slower start's too: "every 10 min, then every 6 from 7:10 AM" waits 10.
-  const early = namedEarlyWait(words), waits = [...data.minutesInShownText(words, { ranges: true, gaps: true }), ...(timed ? [edge.every, edge.then ?? 0, early ? 0 : edge.before ?? 0] : [])], most = /waits up to (\d+) min/.exec(words);
+  const early = namedEarlyWait(words), waits = [...waitsSaid(words), ...(timed ? [edge.every, edge.then ?? 0, early ? 0 : edge.before ?? 0] : [])], most = /waits up to (\d+) min/.exec(words);
   if (most) waits.push(Number(most[1]));
   if (!waits.length) return few;
   const regular = Math.max(...waits), wait = Math.max(regular, early);
-  return { words, wait, regular, early, ends: ownEnds(words, here, part, wait) };
+  return { words, wait, regular, early, longest, ends: ownEnds(words, here, part, wait) };
 }
 
 /**
@@ -74,13 +79,16 @@ function lineOf(own: { words: string; ends: { from?: number; until?: number } },
 
 /** The busiest listed stop's own schedule where it waits longer than the route's figure, or its first or last bus is more than one wait inside the hours the figure gives; else null. */
 export function ownScheduleWhereLonger(sides: ReadonlyArray<{ stops: string[]; starts: number[] }>, shown: string, part: PeriodKey): { words: string; ends: { from?: number; until?: number }; stop: string } | null {
-  const figure = data.minutesInShownText(shown, { ranges: true, gaps: true });
+  const figure = waitsSaid(shown);
   // "5 trips" or "Irregular" gives no wait to hold a stop's to.
   if (!figure.length) return null;
   const slowest = Math.max(...figure), inPart = (s: { starts: number[] }) => s.starts.filter(t => isHourInPeriod(Math.floor(t / 60), part)).length;
   const busiest = [...sides].sort((a, b) => inPart(b) - inPart(a))[0];
   if (!busiest || !inPart(busiest)) return null;
   const own = stopSchedule(busiest.starts, part), answer = { words: own.words, ends: own.ends, stop: busiest.stops[0] };
+  // Words that leave out the stop's longest wait never take the place of a route's that name a longer one: MiWay 9 at Creditview & Rathkeale, weekday late, waits
+  // 25, 25, 26, 41 and 43, and "every 32 min" stood in for "every 26 min, with gaps of 41 and 43 min".
+  if (own.wait != null && own.longest > own.wait && Math.max(slowest, namedEarlyWait(shown)) > own.wait) return null;
   // The two numbers as printed, with no allowance (Strategy, 2026-12-25): every 20 at the stop on a route at every 15 says 20.
   // The wait after an early bus is held to the route's own, so the same buses at the stop and on the route are never a longer wait.
   if (own.wait == null || Math.round(own.regular) > slowest || own.early > Math.max(slowest, namedEarlyWait(shown))) return answer;

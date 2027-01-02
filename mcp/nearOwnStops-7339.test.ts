@@ -59,7 +59,18 @@ describe('a stop\'s own schedule', () => {
     expect(stopSchedule(cta, 'evening').words).toBe('every 12 min');
     expect(ownScheduleWhereLonger([side('26th St', cta)], 'every 12 min', 'evening')).toBeNull();
     // Where every wait before the slowdown is the usual one, both figures and the time stand.
-    expect(stopSchedule(slows([15, 15, 15, 15, 15, 30, 30, 30, 30]), 'evening').words).toMatch(/^every 15 min until 8:15 PM, then every 30 min/);
+    expect(stopSchedule(slows([15, 15, 15, 15, 15, 30, 30, 30, 30, 30, 30]), 'evening').words).toMatch(/^every 15 min until 8:15 PM, then every 30 min/);
+  });
+  it('never hides a long wait the route\'s words name', () => {
+    const from = (start: number, gaps: number[]) => gaps.reduce((t, g) => [...t, t[t.length - 1] + g], [start]);
+    const at = (starts: number[], shown: string, part: 'late' | 'evening' | 'amPeak') => ownScheduleWhereLonger([side('Rathkeale', starts)], shown, part);
+    // MiWay 9, weekday late; S46 at Brabant, weekday evening; Vail GC, weekday 6-9 AM.
+    expect(at(from(1380, [25, 25, 26, 41, 43]), 'every 26 min, with gaps of 41 and 43 min', 'late')).toBeNull();
+    expect(at(from(1140, [15, 15, 20, 22, 20, 20, 15, 30, 30, 30]), 'every 15–31 min', 'evening')).toBeNull();
+    expect(at([346 + 20, 426, 456, 486], 'every 30 min, with one 60 min gap', 'amPeak')?.words ?? '60').toContain('60');
+    // A stop with no such wait still gives its own, and so does one whose route names none.
+    expect(at(every(1140, 1200, 20), 'every 15 min, with one 45 min gap', 'evening')).not.toBeNull();
+    expect(at(from(1380, [25, 25, 26, 41, 43]), 'every 20 min', 'late')?.words).toMatch(/^every /);
   });
   it('is the busiest listed stop\'s, and none where the route gives no wait', () => {
     expect(longer(every(360, 540, 60), 'every 15 min', [side('Main St', every(360, 540, 30))])).toMatchObject({ stop: 'Main St', words: 'every 30 min' });
@@ -78,10 +89,10 @@ describe('routes_near', () => {
     ...every(1140, 1200, 15).map(t => [1, -1, 1, [1, t, t, 2, t + 20, t + 20], 5]),
   ];
   const timetable = { v: 1, referenceDate: '20261202', days: { Weekday: 'Wednesday', Saturday: null, Sunday: null }, places: ['E', 'W', 'F', 'X'], routes: [['P', 'P'], ['Q', 'Q']], headsigns: [], trips, tripDirections: trips.map(() => 0) } as unknown as Timetable;
-  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West', bits: Record<string, number[]> = {}, left: { at: string; blank: boolean } | null = null) => {
+  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West', bits: Record<string, number[]> = {}, left: { at: string; blank: boolean; fails?: true } | null = null) => {
     const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231', ...(left?.blank ? { blankStopTimes: true } : {}) }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: files.fixture.map(f => ('stopName' in f.properties && f.properties.stopName === 'DHMC West' ? { ...f, properties: { ...f.properties, stopName: west } } : f)) } as never, index: [] });
     const { index, shards } = splitTimetable({ ...timetable, trips: rides, tripDirections: rides.map(() => 0) } as never);
-    data.useStore({ ...base, ...(left ? { stopEdges: async () => ({ version: 1, edges: {}, leaving: { P: { [left.at]: ['', '', '', stopRoutePeriodBit('Weekday', 'amPeak').toString(36)] } } }) as never } : {}), stops: async slug => (await base.stops(slug))?.map(s => ({ ...s, ...(bits[s.id] ? { routePeriodBits: bits[s.id] } : {}) })) ?? null, timetableIndex: async () => index, timetableShard: async (_s, n) => (shardsLoad ? shards[n]?.places ?? null : null) });
+    data.useStore({ ...base, ...(left ? { stopEdges: async () => { if (left.fails) throw new Error('no file'); return ({ version: 1, edges: {}, leaving: { P: { [left.at]: ['', '', '', stopRoutePeriodBit('Weekday', 'amPeak').toString(36)] } } }) as never; } } : {}), stops: async slug => (await base.stops(slug))?.map(s => ({ ...s, ...(bits[s.id] ? { routePeriodBits: bits[s.id] } : {}) })) ?? null, timetableIndex: async () => index, timetableShard: async (_s, n) => (shardsLoad ? shards[n]?.places ?? null : null) });
   };
   type Out = { routes: Array<{ route: string; stops: string[]; closestStop: string; schedule?: string }>; notLeaving?: string; atStopNote?: string; routesTotal: number };
   const ask = async (more = {}) => await handlers.routes_near({ agency: 'FX', place: 'DHMC East', ...more }) as unknown as Out;
@@ -141,7 +152,7 @@ describe('routes_near', () => {
   // The built hours mark a stop where they leave a departure out: a bus with no printed time, or the same bus's second call. Only the agency's setting tells the two apart.
   describe('a stop where only some buses have a printed time', () => {
     /** Two of P's buses leave East, at 8:05 and 8:35, and the stop has the mark. */
-    const two = (blank: boolean, at = 'E') => use(true, [...trips.filter(t => t[0] === 1 || (t[3] as number[])[0] === 2), [0, -1, 1, [0, 485, 485, 2, 505, 505], 5], [0, -1, 1, [0, 515, 515, 2, 535, 535], 5]], 'DHMC West', {}, { at, blank });
+    const two = (blank: boolean, at = 'E', fails?: true) => use(true, [...trips.filter(t => t[0] === 1 || (t[3] as number[])[0] === 2), [0, -1, 1, [0, 485, 485, 2, 505, 505], 5], [0, -1, 1, [0, 515, 515, 2, 535, 535], 5]], 'DHMC West', {}, { at, blank, fails });
     const pink = async (more = {}) => (await ask({ period: 'AM peak', ...more })).routes.find(r => r.route === 'P')!;
     it('keeps the route\'s own words at an agency that leaves times blank (Winter Park\'s Telemark Drive: two timed buses and a 7:32 PM one with no time)', async () => {
       two(true);
@@ -151,8 +162,7 @@ describe('routes_near', () => {
       expect(p.schedule).not.toContain(', at ');
     });
     it('keeps them at such an agency where its built hours don\'t load', async () => {
-      two(true);
-      data.useStore(Object.assign(Object.create(data.currentStore()), { stopEdges: async () => { throw new Error('no file'); } }));
+      two(true, 'E', true);
       expect((await pink()).schedule).not.toContain(', at ');
     });
     it('still gives the stop\'s own buses where the mark is a second call and the agency isn\'t one of those (DHMC East, MBTA 238 at Crawford Square)', async () => {
