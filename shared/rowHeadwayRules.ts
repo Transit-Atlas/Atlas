@@ -2,13 +2,13 @@
  * CIV-4109: the card-headway RULES: when a card row shows a number, "limited" or no regular cadence. Moved verbatim from
  * effectiveHeadway.ts (which re-exports every name); the list and stretch helpers (stretchCard, effectiveHeadway's list
  * code) call these, and nothing here calls them back: this file reads only the leaves periodEdgeWords, routeContract and
- * regularService, so there is no import { isOnDemandRoute } from './onDemandRoute';
-import { ownDeparturesInPeriod } from './ownDepartures';
-import cycle.
+ * regularService, so there is no import cycle.
  *
  * The predicates overlap on purpose (a row can be "irregular" for four reasons); routeCardDisplayHeadway is the one
  * ordered check, and its numbered comments say which rule wins and why.
  */
+import { isOnDemandRoute } from './onDemandRoute';
+import { ownDeparturesInPeriod } from './ownDepartures';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { isHourInPeriod, MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, type PeriodKey } from './config';
 import { hasNoPeriodService, PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
