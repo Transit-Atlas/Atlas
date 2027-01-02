@@ -222,8 +222,8 @@ export function routeCardDisplayHeadway(p: ShapeProperties, period: TimePeriod):
  */
 export function hasDirectionPeriodService(p: ShapeProperties, period: TimePeriod): boolean {
   if (period === 'all') return true;
-  // CIV-8259: an on-demand row has no wait to show it runs then, so its trips do: its own, or those at any of its stops.
-  if (isOnDemandRoute(p)) return ownDeparturesInPeriod((p.ownDeparturesByHour ?? p.departuresByHour ?? {}) as Record<string, number>, period) > 0 || Object.values(p.stopOwnDepartures ?? {}).some(stop => (stop[period] ?? 0) > 0);
+  // CIV-8259: an on-demand row has no wait to show it runs then, so its trips do: its own, or those at any of its stops. Overnight keeps its own rule.
+  if (isOnDemandRoute(p) && period !== 'overnight') return ownDeparturesInPeriod((p.ownDeparturesByHour ?? p.departuresByHour ?? {}) as Record<string, number>, period) > 0 || Object.values(p.stopOwnDepartures ?? {}).some(stop => (stop[period] ?? 0) > 0);
   const worstCoverage = p.worstDirectionPeriodCoverageHeadway?.[period];
   const directionCoverage = p.periodCoverageHeadway?.[period];
   if (worstCoverage != null || directionCoverage != null) return true;

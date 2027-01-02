@@ -13,6 +13,7 @@ const greys = (d: ShapeProperties) => render(<RouteCardHeadway
   maxHeadway={Infinity} period="amPeak" setPeriod={() => {}} directionGroups={[{ dirId: 0, realTier: [], span: [d] }]} hideSpan={false} routeIsStale={false}
   selectedRouteOutOfFilter={false} expDateStr="" hoveredBranch={null} setHoveredBranch={() => {}} />).queryAllByTestId('sparkline-trips-only').map(e => e.getAttribute('aria-label'));
 
-it('draws a booked route\'s trips', () => expect(greys(row({ onDemand: true, bookingRequired: true }))).toEqual(['2 trips', '2 trips', '1 trip']));
+it('draws a booked route\'s trips', () => expect(greys(row({ onDemand: true, bookingRequired: true, hadHourWaits: true }))).toEqual(['2 trips', '2 trips', '1 trip']));
 it('draws nothing where there are no trips to give', () => expect(greys(row({ onDemand: true, departuresByHour: undefined }))).toEqual([]));
 it('adds no chart to an ordinary route without a wait', () => expect(greys(row({}))).toEqual([]));
+it('adds no chart to a booked route whose card had none (Eastern Sierra\'s Benton-Bishop, one trip a day)', () => expect(greys(row({ onDemand: true, bookingRequired: true }))).toEqual([]));

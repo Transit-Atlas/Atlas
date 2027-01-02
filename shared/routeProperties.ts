@@ -76,6 +76,8 @@ export interface RouteProperties {
   bookingRequired?: boolean;
   /** The route runs on demand (pipeline/onDemandRoutes.ts), so no wait may be given for it: shared/onDemandRoute.ts. */
   onDemand?: boolean;
+  /** An on-demand route's rows had a wait in some hour before they were cleared, so its card keeps a chart, of trips (clearOnDemandWaits). */
+  hadHourWaits?: true;
   /** CIV-6069: this day's trips are a holiday week's or a break's, not the route's ordinary ones (pipeline/temporaryService.ts). */
   temporaryService?: boolean;
   /** CIV-6069: the last day (YYYY-MM-DD) of that temporary schedule; always there with `temporaryService`. */

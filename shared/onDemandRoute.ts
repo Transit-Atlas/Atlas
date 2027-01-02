@@ -10,7 +10,8 @@
  * - A route its agency's config lists as on demand (WVU PRT) has a made-up timetable, so it keeps no trips either.
  */
 import type { PieceReadingEntry, PieceReadings } from './pieceReadings.js';
-import { branchStretches, mainStretch, setStretches, type WithStretches } from './routeReadingFields.js';
+import { directionHourly } from './measuringStop.js';
+import { branchStretches, hourlyHeadways, mainStretch, setStretches, type WithStretches } from './routeReadingFields.js';
 
 type Props = Record<string, unknown>;
 
@@ -20,7 +21,7 @@ const KEPT = new Set([
   'day', 'directionId', 'headsign', 'endStopId', 'noRouteShape', 'isCorridor',
   'stopOrder', 'stopPositions', 'arriveOnlyStops', 'dropOffOnlyStops', 'sharedStretches', 'shortTurnVariants', 'trunkStopMask',
   'stretchRole', 'stretchIndex', 'stretchCovers',
-  'onDemand', 'bookingRequired', 'routeNoFigureReason', 'headlineNoRegular', 'headway', 'tier', 'serviceClass',
+  'onDemand', 'hadHourWaits', 'bookingRequired', 'routeNoFigureReason', 'headlineNoRegular', 'headway', 'tier', 'serviceClass',
   'temporaryService', 'temporaryUntil', 'weekdayDays', 'weekendDays', 'routeDataQualityWarning',
 ]);
 /** How many trips there are and when the first and last leave. */
@@ -56,6 +57,8 @@ export function clearOnDemandWaits(features: ReadonlyArray<{ properties?: Props 
   for (const { properties: p } of features) {
     if (!p || p.stopId != null || !isOnDemandRoute(p)) continue;
     const trips = hasRealTrips(p), pieces = (p.pieceReadings as PieceReadings | undefined)?.pieces, row = p as WithStretches<Props>, main = mainStretch(row), branches = branchStretches(row);
+    // A card has a chart exactly where it had one with the waits (Strategy, 2027-01-02): Eastern Sierra's Benton-Bishop, one trip a day, has none.
+    if (trips && [hourlyHeadways(row), directionHourly(row), ...branches.map(b => (b.rows as Props | undefined)?.hourly)].some(byHour => Object.values(byHour ?? {}).some(wait => wait != null))) p.hadHourWaits = true;
     for (const key of Object.keys(p)) {
       if (trips && TRIPS_WITHIN[key]) p[key] = Object.fromEntries(Object.entries((p[key] ?? {}) as ByStop).map(([stop, saved]) => [stop, TRIPS_WITHIN[key](saved)]));
       else if (!KEPT.has(key) && !(trips && KEPT_TRIPS.has(key))) delete p[key];

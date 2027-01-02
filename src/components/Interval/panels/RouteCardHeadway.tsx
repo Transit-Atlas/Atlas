@@ -366,7 +366,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         })) as Record<number, number>;
         const hasAny = HOURS.some(h => merged[h] != null);
         // CIV-8259: an on-demand route has no wait in any hour, so its chart is its trips alone, with no full-day view to open.
-        const onDemandTrips = currentRoute.directions.some(isOnDemandRoute) && HOURS.some(h => tripsByHour[h] > 0);
+        const onDemandTrips = currentRoute.directions.some(d => isOnDemandRoute(d) && d.hadHourWaits) && HOURS.some(h => tripsByHour[h] > 0);
         if (!hasAny && !onDemandTrips) return null;
         return (
           <>

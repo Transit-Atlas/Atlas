@@ -125,6 +125,17 @@ describe('what a booked route keeps', () => {
     const model = buildRouteCardModel({ routeShortName: route.routeShortName ?? null, routeLongName: null, directions: route.directions, directionGroups: buildDirectionGroups(route, 'late'), agencyFeatures: features, period: 'late', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
     expect(model.groups.flatMap((g, i) => cardGroupLines(g, i, model.limitedWord)).map(l => `${l.label} ${l.value}`.replaceAll('\u2060', ''))).toEqual(['to Beauharnois 1 trip from 11 PM–12 AM']);
   });
+  it('a chart where it had a wait in some hour, and none where it had none', () => {
+    const [had] = rowsOf('A400'), none = rowsOf('A400').map(p => ({ onDemand: true, bookingRequired: true, departuresByHour: p.departuresByHour }) as Row)[0];
+    clearOnDemandWaits([{ properties: had }, { properties: none }]);
+    expect([had.hadHourWaits, none.hadHourWaits]).toEqual([true, undefined]);
+  });
+  it('nothing in a list from 2 to 6 AM, as an ordinary route with no wait', () => {
+    const features = rowsOf('T-20').map(properties => ({ properties }));
+    normalizeRouteFilterFeatures(features);
+    expect(features.some(f => Object.values((f.properties.stopOwnDepartures ?? {}) as Record<string, Row>).some(stop => Number(stop.overnight) > 0))).toBe(true);
+    expect(routeListDisplay(features.map(f => f.properties) as never, 'overnight')).toEqual({ headway: null, limited: false });
+  });
   it('"Irregular" in a list where it has a trip, and nothing where the timetable is made up', () => {
     const listed = (rows: Row[]) => { const features = rows.map(properties => ({ properties })); normalizeRouteFilterFeatures(features); return routeListDisplay(rows as never, 'midday'); };
     expect(listed(rowsOf('A400'))).toMatchObject({ headway: null, noRegular: true });
