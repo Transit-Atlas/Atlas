@@ -36,7 +36,8 @@ describe('a note never contradicts the lines above it (CIV-7056)', () => {
 
   it('exo 383 weekday midday: the hours named cover both directions on the card', () => {
     const { lines, notes } = card('exo-chambly|383|Weekday' as keyof typeof data, 'midday');
-    expect(lines).toEqual(['to Terminus Chambly Irregular', 'to Île aux Lièvres Irregular']);
+    // It's an on-demand route, so its lines give trips where they gave no wait (CIV-8259).
+    expect(lines).toEqual(['to Terminus Chambly 2 trips from 9–11 AM', 'to Île aux Lièvres 2 trips from 12–3 PM']);
     expect(notes).toEqual(['This route runs only from 9–11 AM, 12–1 PM and 2–3 PM.']);
   });
 

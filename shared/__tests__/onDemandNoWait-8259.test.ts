@@ -33,7 +33,8 @@ function card(rows: Row[], load: (f: Array<{ properties: Row }>) => void = norma
     const input = { agencyFeatures: features, period, maxHeadway: Infinity, nightView: false, directionGroups };
     const model = buildRouteCardModel({ routeShortName: route.routeShortName ?? null, routeLongName: route.routeLongName ?? null, directions: route.directions, ...input, stableColors: false, hideSpan: false });
     for (const g of model.groups) {
-      if (g.shared?.headway != null) waits.push(`${period} shared ${g.shared.headway}`);
+      // A shared line with no wait to name says a word, and nothing reads its `headway` (CardSharedRow.irregular).
+      if (g.shared && !g.shared.irregular) waits.push(`${period} shared ${g.shared.headway}`);
       for (const s of g.spanRows) words.push(`${period} ${s.label}: limited`);
       for (const r of g.rows) {
         const { value } = r.display(null);
@@ -123,7 +124,7 @@ describe('what a booked route keeps', () => {
     normalizeRouteFilterFeatures(features as never);
     const route = buildCurrentRoute(`x::${features[0].properties!.routeId}`, { x: { type: 'FeatureCollection', features } }, 'Weekday', 'late')!;
     const model = buildRouteCardModel({ routeShortName: route.routeShortName ?? null, routeLongName: null, directions: route.directions, directionGroups: buildDirectionGroups(route, 'late'), agencyFeatures: features, period: 'late', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
-    expect(model.groups.flatMap((g, i) => cardGroupLines(g, i, model.limitedWord)).map(l => `${l.label} ${l.value}`.replaceAll('\u2060', ''))).toEqual(['to Beauharnois 1 trip from 11 PM–12 AM']);
+    expect(model.groups.flatMap((g, i) => cardGroupLines(g, i, model.limitedWord)).map(l => `${l.label} ${l.value}`.replace(/\u2060/g, '').replace(/[\u00a0\u202f]/g, ' '))).toEqual(['to Beauharnois 1 trip from 11 PM–12 AM']);
   });
   it('a chart where it had a wait in some hour, and none where it had none', () => {
     const [had] = rowsOf('A400'), none = rowsOf('A400').map(p => ({ onDemand: true, bookingRequired: true, departuresByHour: p.departuresByHour }) as Row)[0];
