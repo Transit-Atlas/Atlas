@@ -168,6 +168,9 @@ describe('a route with no directions listed never leaves out an earlier bus (CIV
     const list = [trip(537, { stops: 14, part: true }), trip(589, { stops: 14, part: true }), trip(700, { stops: 29 })];
     expect(noDirections(span(589, 700), list)).toEqual({ ...span(537, 700), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(14, '11:40 AM') });
   });
+  it('a first from another weekday stays (CCTA 349: 3 PM, and 2 PM on the Wednesday the timetable reads)', () => {
+    expect(noDirections(span(900, 900), [trip(840, { stops: 3 })])).toMatchObject({ first: '3 PM' });
+  });
   it('a bus of the night before is never the first, or named before it', () => {
     const list = [trip(12), trip(40, { stops: 9, part: true }), trip(360), trip(1300), trip(1410)];
     expect(noDirections(span(360, 1410), list, new Map([[0, [360, 1300, 1410, 1452, 1480]]]))).toMatchObject({ first: '6 AM' });
