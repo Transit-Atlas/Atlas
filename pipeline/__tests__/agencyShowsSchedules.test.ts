@@ -86,8 +86,11 @@ describe('(b) every public set equals what the old fields gave', () => {
   });
   it('the agency page lists for the public and the beta builds, and the MCP catalog', () => {
     const pages = (betaBuild: boolean) => AGENCY_PAGE_DATA.agencies.filter(a => known.has(a.slug) && agencyShowsOf(a, 'agencyPages', agencyPagesWhere(betaBuild))).map(a => a.slug);
-    expect(pages(false)).toEqual(main.agencyPagesPublic);
-    expect(pages(true)).toEqual(main.agencyPagesBeta);
+    // CIV-7361: a newly public agency gets its page from the first release that holds it, so it may be missing until then. Take the name out once it has one.
+    const awaitingFirstRelease = ['siskiyou'].filter(slug => !AGENCY_PAGE_DATA.agencies.some(a => a.slug === slug));
+    const due = (list: string[]) => list.filter(slug => !awaitingFirstRelease.includes(slug));
+    expect(pages(false)).toEqual(due(main.agencyPagesPublic));
+    expect(pages(true)).toEqual(due(main.agencyPagesBeta));
     expect(pick(a => agencyShows(a.slug, 'map', 'public'))).toEqual(main.mcpAgencies); // the MCP stores' catalog is the public map's agencies; which of them it answers for is the mcp setting (mcpRedistribution.test.ts)
   });
 });
