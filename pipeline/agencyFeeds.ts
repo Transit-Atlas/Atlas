@@ -1,5 +1,5 @@
 import { assertPublishFlagsSet } from './publishFlags.js';
-import { isZipBuffer } from './downloadFeed.js';
+import { feedZipProblem } from './feedZipCheck.js';
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
@@ -308,7 +308,7 @@ export function supplementalArchiveStem(slug: string, index: number): string {
 
 /**
  * Fetch every configured supplemental feed. Fails closed: if any part is
- * unavailable the caller must not publish a main-only artifact.
+ * unavailable or damaged the caller must not publish a main-only artifact.
  */
 export async function loadSupplementalFeeds(
   agency: Pick<AgencyFeedConfig, 'slug' | 'supplementalFeedUrls'>,
@@ -322,9 +322,9 @@ export async function loadSupplementalFeeds(
     } catch (error) {
       throw new Error(`supplemental feed failed for ${agency.slug} (${url}): ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (!isZipBuffer(buf)) {
-      throw new Error(`supplemental feed for ${agency.slug} was not a ZIP (${url}, ${buf.length} bytes)`);
-    }
+    // CIV-8169: the main feed's own check. A cut-off zip still starts like one, and failed only once processing began, which blocks every agency's tiles.
+    const problem = await feedZipProblem(buf);
+    if (problem) throw new Error(`supplemental feed for ${agency.slug} can't be used (${url}): ${problem}`);
     feeds.push({ url, buf });
   }
   return feeds;
