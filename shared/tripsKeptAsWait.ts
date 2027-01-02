@@ -9,14 +9,12 @@ import type { StopReads } from './stopThreeTrips';
 
 /**
  * CIV-6924 (Strategy, 2027-01-01): stop card lines, by name, that keep main's wait because the trips would be fewer than leave and the stop's file doesn't show
- * it (fileHasMoreBuses). Omaha 106 to 22nd & Cuming NE at 9599, weekday 3-7 PM: 4 leave and the line counts 3.
+ * it (fileHasMoreBuses). Riverside 8 to Wildomar & Lake Elsinore at 1041, weekday 6-9 AM: 6 leave and the line counts 3.
  * agency::short name::direction|day|part of the day|destination|stop. They go when CIV-7277 step 3.2 gives each stop one list of its buses.
  */
 const named = (lines: readonly string[], stops: readonly string[]): string[] => lines.flatMap(line => stops.map(stop => `${line}|${stop}`));
 
 export const TRIPS_KEPT_AS_WAIT: ReadonlySet<string> = new Set([
-  // 4:13, 5:48, 6:13 and 6:43 PM leave. At eleven of these stops the hours aren't saved, and at 9606 the other signs' buses are counted twice.
-  ...named(['omahametro::106::0|Weekday|pmPeak|22nd & Cuming NE'], ['9599', '9601', '9602', '9603', '9604', '9605', '9606', '9607', '9608', '9609', '9610', '9611']),
   // Six leave, and the line counts the 3 of one direction. CIV-7566's evenness test gave these trips.
   ...named(['stjoseph-mo::4::0|Weekday|amPeak|DT Transfer Center'], ['77']),
   // Six leave, and the line counts the 3 of one direction: 6:18, 6:48, 7:21, 7:53, 8:31 and 8:56 AM at 1041.
