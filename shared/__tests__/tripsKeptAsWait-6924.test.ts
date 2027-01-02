@@ -22,20 +22,23 @@ const withoutNames = <T>(read: () => T): T => {
 describe('CIV-6924: a stop card line keeps its wait where its trips may be fewer than leave', () => {
   it('LIRR to Babylon at Woodside, weekday 7-11 PM: 6 trains leave, 3 of them on a path Atlas doesn\'t draw through the stop', () => {
     expect(words('lirr', '1|Weekday|evening|Babylon')).toEqual(['every 90 min']);
-    expect(words('lirr', '1|Weekday|evening|Babylon', withoutHours)).toEqual(['3 trips from 7 – 11 PM']);
+    expect(words('lirr', '1|Weekday|evening|Babylon', withoutHours)).toEqual(['3 trips from 7–11 PM']);
   });
   it('GPTC R1 at stop 8, weekday midday: each bus passes twice, so 6 leave', () => {
     expect(words('gptc', 'R1|Weekday|midday|Roundtrip')).toEqual(['every 120 min']);
-    expect(words('gptc', 'R1|Weekday|midday|Roundtrip', withoutHours)).toEqual(['3 trips from 10 AM – 3 PM']);
+    expect(words('gptc', 'R1|Weekday|midday|Roundtrip', withoutHours)).toEqual(['3 trips from 10 AM–3 PM']);
+  });
+  it('Omaha 106 to 22nd & Cuming NE at 9606, weekday 3-7 PM: 4 leave', () => {
+    expect(words('omahametro', '106|Weekday|pmPeak|22nd & Cuming NE')).toEqual(['every 75 min']);
+    expect(words('omahametro', '106|Weekday|pmPeak|22nd & Cuming NE', withoutHours)).toEqual(['3 trips from 4–7 PM']);
   });
   it('says the trips where the stop\'s file has no more than they count: TARTA 10 at Superior & Elm, Saturday 3-7 PM', () => {
-    expect(words('tarta', '10|Saturday|pmPeak|Amazon Rossford')).toEqual(['3 trips from 3 – 7 PM']);
+    expect(words('tarta', '10|Saturday|pmPeak|Amazon Rossford')).toEqual(['3 trips from 3–7 PM']);
   });
   it.each([
-    ['omahametro', '106|Weekday|pmPeak|22nd & Cuming NE', 'every 75 min', '3 trips from 4 – 7 PM'],
-    ['riverside', '8|Weekday|amPeak|Wildomar & Lake Elsinore', 'every 64 min', '3 trips from 6 – 9 AM'],
-    ['stjoseph-mo', '4|Weekday|amPeak|DT Transfer Center', 'every 53 min', '3 trips from 6 – 8 AM'],
-    ['vvta', '64|Weekday|pmPeak|Super Target / Main + Cataba via Escondido', 'every 105 min', '3 trips from 3 – 7 PM'],
+    ['riverside', '8|Weekday|amPeak|Wildomar & Lake Elsinore', 'every 64 min', '3 trips from 6–9 AM'],
+    ['stjoseph-mo', '4|Weekday|amPeak|DT Transfer Center', 'every 53 min', '3 trips from 6–8 AM'],
+    ['vvta', '64|Weekday|pmPeak|Super Target / Main + Cataba via Escondido', 'every 105 min', '3 trips from 3–7 PM'],
   ] as const)('%s %s keeps it by name, and needs the name', (agency, line, wait, trips) => {
     expect(words(agency, line)).toEqual([wait]);
     expect(withoutNames(() => words(agency, line))).toEqual([trips]);
