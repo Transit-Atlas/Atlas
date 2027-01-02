@@ -17,6 +17,7 @@ import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { PERIOD_KEYS } from '../../shared/rules/periods';
 import { signDirection, signDirectionPair, type SignWord } from '../../shared/signDirection';
+import { r2Get } from '../../pipeline/r2';
 import { ranDirectly } from '../lib/ranDirectly.ts';
 
 /** The agencies whose list comes from their signs. `endWord`: their signs give the direction as a full word at the end (signDirection). */
@@ -80,15 +81,25 @@ export function routesToList(features: GeoJSON.Feature[], slug: string, signs: S
   return list;
 }
 
-async function read<T>(file: string): Promise<T> {
+/**
+ * From storage itself where the storage keys are set (the daily check): Cloudflare answers GitHub's machines 403 at the public
+ * address (CIV-7817). r2Get tries again by itself when storage fails, so a file costs one read.
+ */
+export async function readSaved<T>(file: string, waitMs = 5_000): Promise<T> {
+  const unread = (why: string) => new Error(`${file} couldn't be read, so the signs weren't checked: ${why}`);
+  if (process.env.R2_ACCESS_KEY_ID) {
+    const text = await r2Get(`atlas/${file}`).catch((e: Error) => { throw unread(e.message); });
+    if (text === null) throw unread("it isn't in storage");
+    return JSON.parse(text) as T;
+  }
   for (let tries = 1; ; tries++) {
     try {
       const res = await fetch(`${DATA}/${file}?atlas_internal=1`, { signal: AbortSignal.timeout(60_000) });
       if (!res.ok) throw new Error(`answered ${res.status}`);
       return await res.json() as T;
     } catch (e) {
-      if (tries === 3) throw new Error(`${file} couldn't be read, so the signs weren't checked: ${(e as Error).message}`);
-      await new Promise(done => setTimeout(done, 5_000 * tries));
+      if (tries === 3) throw unread((e as Error).message);
+      await new Promise(done => setTimeout(done, waitMs * tries));
     }
   }
 }
@@ -100,9 +111,9 @@ async function main(): Promise<void> {
   for (const slug of slugs.length ? slugs : Object.keys(SIGN_LISTED)) {
     const path = `config/agencies/${slug}.json`;
     const config = JSON.parse(readFileSync(path, 'utf8')) as { directionLabels?: Labels };
-    const timetable = await read<SignTimetable>(`${slug}-timetable.json`);
+    const timetable = await readSaved<SignTimetable>(`${slug}-timetable.json`);
     if (args.includes('--write')) {
-      const file = await read<GeoJSON.FeatureCollection>(`${slug}.json`);
+      const file = await readSaved<GeoJSON.FeatureCollection>(`${slug}.json`);
       const before = Object.keys(config.directionLabels ?? {}).length;
       config.directionLabels = { ...config.directionLabels, ...routesToList(file.features, slug, signsByRoute(timetable)) } as Labels;
       writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);
