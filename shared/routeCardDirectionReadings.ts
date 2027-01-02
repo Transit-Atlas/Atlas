@@ -3,6 +3,7 @@ import type { PeriodKey } from './config';
 import { mainStretchEdge } from './effectiveHeadway';
 import { cardStretchLine, dirIdNum, groupTrunkHeadway, sharedStretchHeadway, shouldShowTrunkSummary, stretchSharedHeadway } from './routeCardTrunk';
 import { hasStretchRoles, stretchRowFeatures } from './stretchCard';
+import { isOnDemandRoute } from './onDemandRoute';
 import { anyTrunkPieceTreatments, directionPieceTreatments } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { noServiceInPeriodText } from './noticeCopy';
@@ -66,7 +67,8 @@ function directionBranchPieces(group: RouteCardDirectionGroup, period: TimePerio
   // A branch with a feature of its own is named by it. One with none (#1636) is named by the pipeline's `to` (its terminus: a headsign, else a stop
   // name), the same "to <place>" row; a branch with neither (an origin leg, say) has no line, as today. With none that can be named, the card keeps today's rows.
   // CIV-3777 (limitedTrunk, Brampton only): a trunk with no number still lets its branches read their own lines.
-  const treatments = limitedTrunk ? anyTrunkPieceTreatments(group.directionFeatures, period) : directionPieceTreatments(group.directionFeatures, period);
+  // CIV-8259: so does an on-demand direction's, which has no wait anywhere: its card keeps a line for each destination.
+  const treatments = limitedTrunk || group.directionFeatures?.some(isOnDemandRoute) ? anyTrunkPieceTreatments(group.directionFeatures, period) : directionPieceTreatments(group.directionFeatures, period);
   const hasSlot = (index: number) => slotFeatures.some(d => (d.stretchIndex ?? 0) === index);
   const named = treatments && new Map([...treatments.branches].filter(([index]) => hasSlot(index) || treatments.names.has(index)));
   const pieces = treatments && named && named.size > 0 ? { ...treatments, branches: named } : null;

@@ -10,6 +10,7 @@ import { clearOnDemandWaits } from '../onDemandRoute';
 import { buildDirectionGroups } from '../routeCardDirectionGroups';
 import { cardChartReadings } from '../routeCardHoverRows';
 import { buildRouteCardModel } from '../routeCardModel';
+import { cardGroupLines } from '../routeCardRowHelpers';
 import { buildCurrentRoute } from '../routeCardRoute';
 import { routeListDisplay } from '../routeListDisplay';
 import { normalizeRouteFilterFeatures } from '../routeFilterNormalize';
@@ -111,6 +112,13 @@ describe('what a booked route keeps', () => {
     const midday = card(rowsOf('A400')).words.filter(w => w.startsWith('midday'));
     expect(midday).toHaveLength(4);
     for (const w of midday) expect(w).toMatch(/: (limited|irregular)$/);
+  });
+  it('the hour its one late trip leaves its own stop (exo T-20: 11:56 PM, not the shared stretch\'s 12:02 AM)', () => {
+    const features = rowsOf('T-20').map(properties => ({ type: 'Feature', geometry: null, properties })) as unknown as GeoJSON.Feature[];
+    normalizeRouteFilterFeatures(features as never);
+    const route = buildCurrentRoute(`x::${features[0].properties!.routeId}`, { x: { type: 'FeatureCollection', features } }, 'Weekday', 'late')!;
+    const model = buildRouteCardModel({ routeShortName: route.routeShortName ?? null, routeLongName: null, directions: route.directions, directionGroups: buildDirectionGroups(route, 'late'), agencyFeatures: features, period: 'late', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
+    expect(model.groups.flatMap((g, i) => cardGroupLines(g, i, model.limitedWord)).map(l => `${l.label} ${l.value}`.replaceAll('\u2060', ''))).toEqual(['to Beauharnois 1 trip from 11 PM–12 AM']);
   });
   it('"Irregular" in a list where it has a trip, and nothing where the timetable is made up', () => {
     const listed = (rows: Row[]) => { const features = rows.map(properties => ({ properties })); normalizeRouteFilterFeatures(features); return routeListDisplay(rows as never, 'midday'); };

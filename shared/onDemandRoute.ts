@@ -60,7 +60,10 @@ export function clearOnDemandWaits(features: ReadonlyArray<{ properties?: Props 
       if (trips && TRIPS_WITHIN[key]) p[key] = Object.fromEntries(Object.entries((p[key] ?? {}) as ByStop).map(([stop, saved]) => [stop, TRIPS_WITHIN[key](saved)]));
       else if (!KEPT.has(key) && !(trips && KEPT_TRIPS.has(key))) delete p[key];
     }
-    const clear = (stretch: Props): Props => Object.fromEntries(Object.entries(stretch).filter(([key]) => KEPT_STRETCH.has(key) || (trips && KEPT_STRETCH_TRIPS.has(key))));
+    // `rows` stays, emptied of its waits: having it is what says the stretch's trips are its row's own (exo T-20's one late trip, 11 PM).
+    const clear = (stretch: Props): Props => ({
+      ...Object.fromEntries(Object.entries(stretch).filter(([key]) => KEPT_STRETCH.has(key) || (trips && KEPT_STRETCH_TRIPS.has(key)))), ...(trips && stretch.rows ? { rows: {} } : {}),
+    });
     if (trips && pieces) p.pieceReadings = { pieces: pieces.map(piecePlaces) };
     if (main || branches.length) setStretches(p, { main: main ? clear(main) : null, tails: branches.map(clear) });
   }
