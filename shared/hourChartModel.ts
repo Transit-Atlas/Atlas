@@ -8,6 +8,7 @@ import { branchDisplayHourHeadway } from './routeFacts';
 import { mainStretchHour, medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
 import { HOUR_TO_PERIOD } from './sparklinePeriods';
 import { mainStretchTripsInHour } from './measuringStop';
+import { isOnDemandRoute } from './onDemandRoute';
 import type { PeriodEdge } from './periodEdge';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { directionStretch, type MainStretch } from './measuringStop';
@@ -209,7 +210,8 @@ function directionsBeforeSplit(directions: readonly ShapeProperties[]): ShapePro
  */
 export function directionHourTrips(dirId: number | null | undefined, rows: readonly ShapeProperties[], h: number, sharedIn?: SharedStretchIn): number {
   const pk = periodKeyForHour(h);
-  const onShared = pk && dirId != null && sharedIn?.(dirId, pk) ? mainStretchTripsInHour(rows, h) : 0;
+  // CIV-8259: an on-demand direction has no shared line to ask for, so its bars keep to the shared stretch, where its waits were read.
+  const onShared = (pk && dirId != null && sharedIn?.(dirId, pk)) || rows.some(isOnDemandRoute) ? mainStretchTripsInHour(rows, h) : 0;
   return onShared > 0 ? onShared : Math.max(0, ...rows.map(row => Number((row.departuresByHour as Record<string, number> | undefined)?.[h] ?? 0)));
 }
 

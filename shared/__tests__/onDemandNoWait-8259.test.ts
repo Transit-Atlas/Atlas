@@ -113,6 +113,11 @@ describe('what a booked route keeps', () => {
     expect(midday).toHaveLength(4);
     for (const w of midday) expect(w).toMatch(/: (limited|irregular)$/);
   });
+  it('bars that count the shared stretch\'s trips, where the waits were read (exo T-20: 2 at 9 AM and at 9 PM, when its branch has 1 and none)', () => {
+    const [row] = rowsOf('T-20').filter(p => p.headsign === 'Beauharnois');
+    clearOnDemandWaits([{ properties: row }]);
+    expect([9, 21].map(h => directionHourTrips(Number(row.directionId), [row] as never, h))).toEqual([2, 2]);
+  });
   it('the hour its one late trip leaves its own stop (exo T-20: 11:56 PM, not the shared stretch\'s 12:02 AM)', () => {
     const features = rowsOf('T-20').map(properties => ({ type: 'Feature', geometry: null, properties })) as unknown as GeoJSON.Feature[];
     normalizeRouteFilterFeatures(features as never);
