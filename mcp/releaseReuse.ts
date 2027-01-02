@@ -65,7 +65,7 @@ export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, ea
     const part = holderFolder && packed ? sharedPart(own, g, paths, built, holders, holderFolder) : null;
     // Not whole when the holder has a file this build doesn't make: without `share` such a group is sent, since only `ownFiles` could hide it.
     if (same && holder !== own && !part?.own.length) { plan.reuse[g] = holder; plan.kept += paths.length; continue; }
-    if (share && packed && !SHARED_WHOLE_ONLY.has(g)) {
+    if (share && packed) {
       // Only where it saves a write: files this release's own folder already holds cost nothing where they are.
       const from = part && [...part.shared].some(p => !sameInOwnFolder(p)) ? part : null;
       if (from) { plan.reuse[g] = from.holder; plan.kept += from.shared.size; }
@@ -86,12 +86,6 @@ export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, ea
   plan.send.sort();
   return plan;
 }
-
-/**
- * PLA-1303: groups shared whole or not at all. TransitStats' text bot reads the TTC's stop schedule from our storage and takes the whole folder
- * from the group's holder, so it would pair the holder's old index (each trip's days, route and sign) with today's times. Take the line out once PLA-1303 is live.
- */
-export const SHARED_WHOLE_ONLY: ReadonlySet<string> = new Set(['agencies/ttc']);
 
 /** A file in a packed group's folder that nothing reads unless the build names it: a separate file from before it was packed, or a replaced pack. */
 const unreadBesidePack = (path: string, packed: boolean): boolean => packed && (isPackFile(path) || mcpPackOf(path) != null);

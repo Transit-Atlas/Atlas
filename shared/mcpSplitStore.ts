@@ -18,6 +18,7 @@ import type { TimetableIndex, TimetableShard } from './timetable';
 import type { AgencyStopEdges } from './stopEdges';
 import type { AtlasStore, McpAgency, McpAgencyMeta, McpHistoryRoute, McpStop, McpStoppedRoute, RankAgency, RankWait, RouteLabel, RouteSummary } from './mcpStore';
 import { agencyShows } from './agencyShows';
+import { storedText } from './storedText';
 
 export type SplitRead = (path: string) => Promise<unknown | null>;
 
@@ -39,12 +40,14 @@ export const MCP_READS_REUSE = 'mcp-reuse';
 export const MCP_READS_PACKS = 'mcp-packs-by-content';
 /** CIV-7923: what /health lists once the hosted MCP reads a manifest's `ownFiles`; releases share part of a group only then. */
 export const MCP_READS_OWN_FILES = 'mcp-reuse-own-files';
-export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE, MCP_READS_PACKS, MCP_READS_OWN_FILES];
+/** CIV-7969: what /health lists once the hosted MCP reads a pack whose files are compressed (PackIndex `encoding`); releases compress only then. */
+export const MCP_READS_COMPRESSED_PACKS = 'mcp-packs-br';
+export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE, MCP_READS_PACKS, MCP_READS_OWN_FILES, MCP_READS_COMPRESSED_PACKS];
 
 /**
  * CIV-6370 fix 3 (Ryan's R2 bill: about 40.8k per-route files and 4.0k History route files a release): the files kept in
  * one pack file per agency instead of one object each, with the pack's own folder so a release's reuse groups
- * (mcpReuseGroup) are unchanged. A pack is the files' JSON texts end to end; `<pack>.json` names the pack file and gives
+ * (mcpReuseGroup) are unchanged. A pack is the files' JSON texts end to end, plain or each compressed (CIV-7969); `<pack>.json` names the pack file and gives
  * each one's byte offset and length by its name (its path below the folder the rule names). Null for a file never packed.
  * CIV-6257: the pack file is named by its content (rows-<hash>.pack), so the morning rebuild of a live release adds a new
  * pack beside the old one: a server still holding the old index keeps reading the pack that index was made for.
@@ -60,13 +63,13 @@ export function mcpPackOf(path: string): { pack: string; name: string } | null {
 }
 /** A pack's index file: the pack file beside it, and each packed file's [byte offset, byte length] by name. */
 export const packIndexPath = (pack: string) => `${pack}.json`;
-export interface PackIndex { pack: string; files: Record<string, [number, number]> }
+export interface PackIndex { pack: string; /** CIV-7969: each file in the pack is compressed on its own, and its place is that of its compressed bytes. Plain without it. */ encoding?: 'br'; files: Record<string, [number, number]> }
 /** Whether a path is a pack file itself: a release sends these first, so an index never names a pack that isn't up. */
 export const isPackFile = (path: string) => path.endsWith('.pack');
 const packFilePath = (pack: string, file: string) => pack.slice(0, pack.lastIndexOf('/') + 1) + file;
 
-/** Byte reads: the text at [offset, offset + length) of a file, or null when there is no such file. */
-export type RangeRead = (path: string, offset: number, length: number) => Promise<string | null>;
+/** Byte reads: the bytes at [offset, offset + length) of a file, or null when there is no such file. */
+export type RangeRead = (path: string, offset: number, length: number) => Promise<Uint8Array | null>;
 
 /**
  * A reader that takes a packed file from its pack when the release's manifest says it is packed (`packs`), and every other
@@ -90,30 +93,41 @@ export function packAware(read: SplitRead, readRange: RangeRead): SplitRead {
     const entry = index?.files[at.name];
     if (!index || !entry) return null;
     const pack = packFilePath(at.pack, index.pack);
-    const text = await readRange(pack, entry[0], entry[1]);
-    if (text == null) throw new Error(`Reading ${path} from ${pack} failed: the pack is missing.`);
-    return JSON.parse(text);
+    const bytes = await readRange(pack, entry[0], entry[1]);
+    if (bytes == null) throw new Error(`Reading ${path} from ${pack} failed: the pack is missing.`);
+    return JSON.parse(storedText(bytes, index.encoding));
   };
 }
 
-/** Packs a release folder's files (path → JSON text): each packed file goes into its pack, with the pack's index beside it. `hash` names a pack by its text. */
-export function packFiles(files: ReadonlyArray<readonly [string, string]>, hash: (text: string) => string): Array<[string, string]> {
-  const out: Array<[string, string]> = [];
-  const packs = new Map<string, { parts: string[]; index: PackIndex['files']; at: number }>();
+function joined(parts: readonly Uint8Array[], length: number): Uint8Array {
+  const all = new Uint8Array(length);
+  let at = 0;
+  for (const part of parts) { all.set(part, at); at += part.length; }
+  return all;
+}
+
+/**
+ * Packs a release folder's files (path → JSON text): each packed file goes into its pack, with the pack's index beside it. `hash` names a pack by
+ * its content, as stored. With `compress` (Brotli, CIV-7969) each file is compressed on its own, so one is still read without the rest.
+ */
+export function packFiles<C extends string | Uint8Array = string>(files: ReadonlyArray<readonly [string, string]>, hash: (content: NoInfer<C>) => string, compress: ((text: string) => C) | null = null): Array<[string, string | C]> {
+  const out: Array<[string, string | C]> = [];
+  const packs = new Map<string, { parts: Array<string | Uint8Array>; index: PackIndex['files']; at: number }>();
   const encoder = new TextEncoder();
   for (const [path, text] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const at = mcpPackOf(path);
     if (!at) { out.push([path, text]); continue; }
     const p = packs.get(at.pack) ?? packs.set(at.pack, { parts: [], index: {}, at: 0 }).get(at.pack)!;
-    const length = encoder.encode(text).length;
+    const part = compress ? compress(text) : text;
+    const length = typeof part === 'string' ? encoder.encode(part).length : part.length;
     p.index[at.name] = [p.at, length];
-    p.parts.push(text);
+    p.parts.push(part);
     p.at += length;
   }
   for (const [pack, p] of packs) {
-    const text = p.parts.join('');
-    const file = pack.slice(pack.lastIndexOf('/') + 1).replace(/\.pack$/, `-${hash(text)}.pack`);
-    out.push([packFilePath(pack, file), text], [packIndexPath(pack), JSON.stringify({ pack: file, files: p.index } satisfies PackIndex)]);
+    const content = (compress ? joined(p.parts as Uint8Array[], p.at) : p.parts.join('')) as C;
+    const file = pack.slice(pack.lastIndexOf('/') + 1).replace(/\.pack$/, `-${hash(content)}.pack`);
+    out.push([packFilePath(pack, file), content], [packIndexPath(pack), JSON.stringify({ pack: file, ...(compress ? { encoding: 'br' as const } : {}), files: p.index } satisfies PackIndex)]);
   }
   return out;
 }
@@ -211,7 +225,7 @@ export function urlReader(base: string, init?: RequestInit, get: typeof fetch = 
     if (!res.ok) throw new Error(`Reading ${path} failed (${res.status}).`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     // A server that ignores Range sends the whole file (200): take the range from it.
-    return new TextDecoder().decode(res.status === 206 ? bytes : bytes.subarray(offset, offset + length));
+    return res.status === 206 ? bytes : bytes.subarray(offset, offset + length);
   };
   // CIV-6370: the manifest says which file groups sit in an earlier release's folder; it is read once (again after a
   // failure) and every other read waits for it, so a reused file is never looked for where it isn't.
