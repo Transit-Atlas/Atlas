@@ -33,6 +33,7 @@ describe('CIV-6924: a stop card line keeps its wait where its trips may be fewer
   });
   it.each([
     ['omahametro', '106|Weekday|pmPeak|22nd & Cuming NE', 'every 75 min', '3 trips from 4 – 7 PM'],
+    ['riverside', '8|Weekday|amPeak|Wildomar & Lake Elsinore', 'every 64 min', '3 trips from 6 – 9 AM'],
     ['stjoseph-mo', '4|Weekday|amPeak|DT Transfer Center', 'every 53 min', '3 trips from 6 – 8 AM'],
     ['vvta', '64|Weekday|pmPeak|Super Target / Main + Cataba via Escondido', 'every 105 min', '3 trips from 3 – 7 PM'],
   ] as const)('%s %s keeps it by name, and needs the name', (agency, line, wait, trips) => {

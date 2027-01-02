@@ -19,6 +19,8 @@ export const TRIPS_KEPT_AS_WAIT: ReadonlySet<string> = new Set([
   ...named(['omahametro::106::0|Weekday|pmPeak|22nd & Cuming NE'], ['9599', '9601', '9602', '9603', '9604', '9605', '9606', '9607', '9608', '9609', '9610', '9611']),
   // Six leave, and the line counts the 3 of one direction. CIV-7566's evenness test gave these trips.
   ...named(['stjoseph-mo::4::0|Weekday|amPeak|DT Transfer Center'], ['77']),
+  // Six leave, and the line counts the 3 of one direction: 6:18, 6:48, 7:21, 7:53, 8:31 and 8:56 AM at 1041.
+  ...named(['riverside::8::1|Weekday|amPeak|Wildomar & Lake Elsinore'], ['1041', '1226', '2309']),
   // Four leave, and a bus counted under both signs hides the one the line misses.
   ...named(['vvta::64::1|Weekday|pmPeak|Super Target / Main + Cataba via Escondido'], ['3119714']),
 ]);

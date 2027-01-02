@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1369 config exceptions across 421 agencies (366 with reason, link and date); 314 in code.
+1369 config exceptions across 421 agencies (366 with reason, link and date); 315 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -139,6 +139,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | translink | `shared/fewBusesKeptAsMain.ts` | route 228 to Lonsdale Quay at 3 stops on Sundays from 11 PM to 2 AM; route 746 to Haney Place at 1 stop on weekdays from 6 to 9 AM keep the wait, though one or two of the line's own buses leave there | with trips and hours the card would leave out a bus that has no line of its own; goes when CIV-7277 step 3.1 gives every bus a line | CIV-7593 | 2026-12-31 |
 | ttc | `shared/fewBusesKeptAsMain.ts` | route 329 to Exhibition (Princes' Gates) at 1 stop on Sundays from 6 to 9 AM keeps the wait, though one or two of the line's own buses leave there | with trips and hours the card would leave out a bus that has no line of its own; goes when CIV-7277 step 3.1 gives every bus a line | CIV-7593 | 2026-12-31 |
 | omahametro | `shared/tripsKeptAsWait.ts` | route 106 to 22nd & Cuming NE at 12 stops on weekdays from 3 to 7 PM keeps the wait | with trips the card would count fewer buses than leave, and the check on the stop's own file misses it; goes when CIV-7277 step 3.2 gives each stop one list of its buses | CIV-6924 | 2027-01-01 |
+| riverside | `shared/tripsKeptAsWait.ts` | route 8 to Wildomar & Lake Elsinore at 3 stops on weekdays from 6 to 9 AM keeps the wait | with trips the card would count fewer buses than leave, and the check on the stop's own file misses it; goes when CIV-7277 step 3.2 gives each stop one list of its buses | CIV-6924 | 2027-01-01 |
 | stjoseph-mo | `shared/tripsKeptAsWait.ts` | route 4 to DT Transfer Center at 1 stop on weekdays from 6 to 9 AM keeps the wait | with trips the card would count fewer buses than leave, and the check on the stop's own file misses it; goes when CIV-7277 step 3.2 gives each stop one list of its buses | CIV-6924 | 2027-01-01 |
 | vvta | `shared/tripsKeptAsWait.ts` | route 64 to Super Target / Main + Cataba via Escondido at 1 stop on weekdays from 3 to 7 PM keeps the wait | with trips the card would count fewer buses than leave, and the check on the stop's own file misses it; goes when CIV-7277 step 3.2 gives each stop one list of its buses | CIV-6924 | 2027-01-01 |
 | ttc | `shared/liveDashboard.ts` | adds a note on route 510 that first-stop delay is less exact | streetcars report location less often in the Union Station tunnel | — | — |
