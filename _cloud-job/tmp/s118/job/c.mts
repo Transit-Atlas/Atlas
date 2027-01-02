@@ -1,0 +1,7 @@
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { basename, join, resolve } from 'node:path'; import { pathToFileURL } from 'node:url';
+const [DIR, NEW] = process.argv.slice(2), { stopCardRows, loadStopCardCode } = await import(pathToFileURL(join(resolve(NEW), 'scripts/audit/stopCardDiffs.ts')).href), C = await loadStopCardCode(resolve(NEW));
+const ix = new Map((readdirSync(DIR, { recursive: true }) as string[]).filter(f => f.endsWith('.json')).map(f => [basename(f), join(DIR, f)])), rd = (f: string) => JSON.parse(readFileSync(ix.get(f)!, 'utf8')), clean = (t: any) => String(t ?? '').replace(/\u2060/g, '').replace(/[\u00a0\u202f]/g, ' ').replace(/[\t\n]/g, ' ');
+const names = JSON.parse(readFileSync('/tmp/s118/job/names.json', 'utf8')) as string[][], want = new Map<string, Set<string>>(); for (const n of names) (want.get(n[1]) ?? want.set(n[1], new Set()).get(n[1])!).add(n[7]); let out = '', n = 0;
+for (const [s, stops] of want) { if (!ix.has(`${s}.json`) || !ix.has(`${s}-stop-edges.json`)) { console.log('NO FILES', s); continue; } const rows = stopCardRows(C, s, rd(`${s}.json`).features, rd(`${s}-stop-edges.json`)); n++;
+  for (const [key, at] of rows) { const rt = String(key).split('|')[0]; for (const [st, w] of at) if (stops.has(String(st)) || (s === 'translink' && rt === '405')) out += [s, key, st, clean((w as any)?.words) || 'blank'].join('\t') + '\n'; } }
+writeFileSync('/tmp/s118/o/cards.tsv', out); console.log('CARDS', n, 'agencies', out.split('\n').length - 1, 'lines');
