@@ -27,6 +27,16 @@ describe('same-feed calendar switch (CIV-5547)', () => {
     expect(isSameFeedCalendarSwitch({ ...passio, liveTimetableKey: '0fba669f08161fbe', nextTimetableKey: '1111111111111111' })).toBe(false);
     expect(isSameFeedCalendarSwitch({ ...passio, liveTimetableKey: null, nextTimetableKey: null })).toBe(false);
   });
+  it('is not a change to our watched-speed list alone, whose key the saved week ends with (CIV-8149)', () => {
+    const same = { liveDigest: 'a1b2c3d4e5f60718', nextDigest: 'a1b2c3d4e5f60718' };
+    const week = (live: string, next: string) => isSameFeedCalendarSwitch({ ...same, liveWeek: live, nextWeek: next });
+    expect(week('99e3540062e23929+w04456a84', '99e3540062e23929+w11111111')).toBe(false); // edited
+    expect(week('99e3540062e23929', '99e3540062e23929+w04456a84')).toBe(false); // added
+    expect(week('99e3540062e23929+w04456a84', '99e3540062e23929')).toBe(false); // removed
+    // A watched agency's own calendar moving still goes through, whether or not the list changed too.
+    expect(week('55a0d259353081a9+w670b4348', 'ab2ec083486e82a6+w670b4348')).toBe(true);
+    expect(week('55a0d259353081a9', 'ab2ec083486e82a6+w670b4348')).toBe(true);
+  });
   it('lets the headway-shift through as yellow and keeps a drop red', () => {
     const out = acceptCalendarSwitch([red('headway-shift'), red('drop')], 'ncsu-wolfline', { live: '20261207', next: '20261214' });
     expect(out.find(f => f.flag === 'headway-shift')?.level).toBe('yellow');

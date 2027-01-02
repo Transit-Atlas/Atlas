@@ -18,7 +18,7 @@ const file = { day: 'Weekday', before: { date: '20261021' }, after: { date: '202
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needPublicAgency: async () => agency, needAgency: async () => agency, validThrough: () => '2027-04-17' }));
 vi.mock('./atlasData', async orig => ({
   ...(await orig<typeof import('./atlasData')>()),
-  routeList: async () => [], scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [],
+  routeList: async () => [], scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [], comparedDaysOf: () => undefined,
   comparisonRoutes: (_f: unknown, q: string) => [{ route: q, name: null, kind: 'changed' }],
 }));
 
@@ -72,7 +72,7 @@ describe('routes_by_hours leaves all-night routes out of starts_after (F4)', () 
     expect(await data.allNightRoutesByHours(a, 'Weekday', null)).toEqual([]);
     expect(await data.allNightRoutesByHours(a, 'Weekday', 420)).toEqual([]);
     expect((await data.routesByHours(a, 'Weekday', null, 285)).map(r => r.route)).toContain('29');
-    expect(src('atlasData/routes.ts')).toMatch(/startsAfter != null && runsThroughNight\(r\.night\)\) continue/);
+    expect(src('atlasData/routesByHours.ts')).toMatch(/startsAfter != null && runsThroughNight\(r\.night\)\) continue/);
     expect(src('routeSpanTools.ts')).toMatch(/allNightRoutes: allNight, allNightNote: MCP_ANSWER_NOTES\.startsAfterAllNight/);
     expect(MCP_ANSWER_NOTES.startsAfterAllNight).toMatch(/left out of routes/);
   });

@@ -22,7 +22,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
+import { getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PutFile } from '../pipeline/r2';
 import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type ListedFile } from './uploadCheck';
 import { type ReusePlan, planReuse, reuseHolders, servedFiles, servedManifest, servedProblems, uploadBatches, type HeldFile } from './releaseReuse';
 import { hostedReads } from './hostedReads';
@@ -31,14 +31,15 @@ import { s3Text } from '../shared/storedText';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
-import { MCP_READS_OWN_FILES, MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpHolderOf, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { MCP_READS_COMPRESSED_PACKS, MCP_READS_OWN_FILES, MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpHolderOf, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { compressed, compressPacks } from '../pipeline/compressedFiles';
 import { packFolder } from './packFolder';
 import { carryServiceDates } from './serviceDatesFile';
 import type { ServiceDateTable } from '../shared/serviceDates';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
-import { releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
+import { RELEASE_POINTER_KEY, releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
 import { agencyFileKey, agencyHolder, TIMETABLE_SUFFIX } from '../shared/agencyReuse.js';
 import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../shared/releaseTimetable.js';
 import { BUILD_DIR, BUILT_RELEASE_FILE, RELEASE_AGENCIES_DIR } from '../pipeline/builtRelease.js';
@@ -60,12 +61,12 @@ const out = join(work, 'out');
 
 const manifestPath = resolve('tmp/atlas-release-manifest.json');
 // CIV-4852 (Ryan, 2026-12-09, picked 1): --live-release names the release the public pointer (atlas/release.json) serves now,
-// read from the public address with a cache-bust as publish-data-release reads it, instead of a local build's manifest. It
+// read from storage, instead of a local build's manifest. It
 // writes only that release's mcp/ folder: no pointer, tiles or GeoJSON.
 async function livePointer(): Promise<TimetablePointer> {
-  const res = await fetch(`${r2PublicUrl('atlas/release.json')}?v=${Date.now().toString(36)}`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`Could not read atlas/release.json: HTTP ${res.status}.`);
-  const live = await res.json() as Partial<ReleaseManifest>;
+  const text = await r2Get(RELEASE_POINTER_KEY); // CIV-7817: the public address can refuse GitHub's machines
+  if (text === null) throw new Error(`${RELEASE_POINTER_KEY} isn't in storage.`);
+  const live = JSON.parse(text) as Partial<ReleaseManifest>;
   if (!live.releaseId || !/^release-[a-z0-9]+$/.test(live.releaseId)) throw new Error('atlas/release.json has no valid releaseId.');
   const agencyPrefix = releaseAgenciesPrefix((live as ReleaseManifest).releaseId);
   if (live.agencyPrefix !== agencyPrefix) throw new Error(`atlas/release.json's agencyPrefix is not ${agencyPrefix}.`);
@@ -95,6 +96,7 @@ let unpackedCount = 0;
 let datesKept: Awaited<ReturnType<typeof carryServiceDates>> = null;
 const hosted = await hostedReads();
 const cannotPack = hosted.cannot(MCP_READS_PACKS, 'packs'), cannotReuse = hosted.cannot(MCP_READS_REUSE, 'reused files'), cannotShare = hosted.cannot(MCP_READS_OWN_FILES, 'a partly reused folder');
+const cannotCompress = hosted.cannot(MCP_READS_COMPRESSED_PACKS, 'compressed packs');
 
 /** Steps 0 to 3b: every file of the release's mcp/ folder, built in `out`. */
 async function buildFiles(): Promise<void> {
@@ -187,8 +189,11 @@ async function buildFiles(): Promise<void> {
   const packReason = dryRun ? null : cannotPack;
   if (packReason) console.log(`Packs: not used (${packReason}); ${unpackedCount} files.`);
   else {
-    const p = await packFolder(out);
-    console.log(`Packs: ${p.before} files became ${p.after}; all ${p.packed} packed files read back as built.`);
+    // CIV-7969: the files in the packs compressed, which takes about a sixth of the room.
+    const compress = compressPacks(cannotCompress, dryRun);
+    if (compressPacks(null, dryRun) && cannotCompress) console.log(`::warning::The MCP packs ${dryRun ? 'would go up' : 'go up'} uncompressed: ${cannotCompress}.`);
+    const p = await packFolder(out, compress ? compressed : null);
+    console.log(`Packs: ${p.before} files became ${p.after}; all ${p.packed} packed files read back as built. The packs take ${Math.round(p.packBytes / 1e6)} MB${compress ? `, ${Math.round(p.plainBytes / 1e6)} MB before compression` : ''}.`);
   }
 }
 

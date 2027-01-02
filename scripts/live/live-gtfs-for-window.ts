@@ -18,7 +18,8 @@
  *    --min-share, or another timetable that matches MORE of the day's ids than the chosen one (two TTC feeds share
  *    thousands of trip ids, so a wrong feed can still pass the share) fails the run after the report is written.
  *    A day with no positions at all is reported, not failed: the analysis leaves it out by itself.
- *    --leave-days-out 1 (CIV-8092, the trip record only): a day tripRecordDaysLeftOut.ts names passes as left out.
+ *    --leave-days-out 1 (the trip record only): a day tripRecordDaysLeftOut.ts names passes as left out (CIV-8092), and any other bad
+ *    day stops the run only when no day passes (CIV-8098): the report still names it, and the trip record never saves it.
  *    --set-routes-aside 1 (CIV-7602, the trip record only): a day below --min-share still passes when the miss is only on a few
  *    routes that fit on another day of the window (setRoutesAside, failLastingMisses); the report names them.
  *
@@ -156,7 +157,8 @@ export function failLastingMisses(rows: readonly WindowDayMatch[], routesOn: Rea
   const fits = new Set<string>();
   for (const r of rows) {
     const known = r.feed ? timetables.get(r.feed) : undefined;
-    if (!known) continue;
+    // CIV-8098: a day that fails its own check proves nothing about its routes.
+    if (!known || r.problem) continue;
     const count = new Map<string, { matched: number; total: number }>();
     for (const [id, route] of routesOn.get(r.date) ?? []) {
       const c = count.get(route) ?? { matched: 0, total: 0 };
@@ -165,12 +167,16 @@ export function failLastingMisses(rows: readonly WindowDayMatch[], routesOn: Rea
     }
     for (const [route, c] of count) if (c.matched * 2 >= c.total) fits.add(route);
   }
-  return rows.map(r => {
+  let failed = false;
+  const checked = rows.map(r => {
     const lasting = (r.routesSetAside ?? []).filter(a => !fits.has(a.route)).map(a => a.route);
     if (!lasting.length) return r;
+    failed = true;
     const { routesSetAside: _dropped, ...rest } = r;
     return { ...rest, problem: `below the share, and ${lasting.join(', ')} fits the timetable on no day of the window: the timetable does not match the live feed` };
   });
+  // A day failed here was proof for another day's route until now, so the rest are checked again without it.
+  return failed ? failLastingMisses(checked, routesOn, timetables) : checked;
 }
 
 /** An archived zip of the agency's static GTFS (gtfs/archive/<slug>/<YYYYMMDD>-<hash>.zip). */
@@ -316,6 +322,13 @@ async function main() {
   checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report);
 }
 
+/** Whether the trip record may save the day: it has positions, passes its own check and isn't left out by name. */
+const passesItsCheck = (r: WindowDayMatch): boolean => r.total > 0 && !r.problem && !r.leftOut;
+
+/** Whether the days' checks stop the run here: any bad day does, but the trip record stops only when no day passes (CIV-8098). */
+export const windowStops = (rows: readonly WindowDayMatch[], forTripRecord: boolean): boolean =>
+  rows.some(r => r.problem) && !(forTripRecord && rows.some(passesItsCheck));
+
 /** Step 3, the same for every agency: each date's match against the timetable it uses; writes --report, exits 1 on a problem. */
 function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage[], tripIds: Map<string, Set<string>>, minShare: number, report: string | undefined, clock?: WindowClock, routesAside = false, leaveOutFor?: string): void {
   const files = readdirSync(archiveDir);
@@ -341,6 +354,8 @@ function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage
     writeFileSync(resolve(report), JSON.stringify({ schema: 1, from: dates[0], to: dates.at(-1), minShare, feeds: feeds.map(f => ({ key: f.key, start: f.start, end: f.end })), days: rows, ok }, null, 2));
   }
   if (!withPositions) { console.error('live-gtfs-window: no archived positions for any date of the window'); process.exit(1); }
+  // CIV-8098: the trip record goes on with the days that pass; its script still fails, and names these (unsavedDays).
+  if (problems.length && !windowStops(rows, leaveOutFor != null)) { console.log(`live-gtfs-window: ${problems.length} day(s) can't be checked against a timetable and won't be saved; the others will`); return; }
   if (problems.length) { console.error(`live-gtfs-window: ${problems.length} day(s) cannot be analysed against the stored timetables (${describeFeeds(feeds)})`); process.exit(1); }
 }
 

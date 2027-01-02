@@ -76,21 +76,22 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
   route_history: async ({ agency: q, route, day: d, from_date, to_date }) => {
     const a = await needPublicAgency(q);
     const dayType = data.parseDay(d);
-    const h = await data.routeHistory(a, String(route ?? ''), dayType, { from_date, to_date });
+    const read = await data.routeHistory(a, String(route ?? ''), dayType, { from_date, to_date });
     // CIV-4791: said plainly, with where today's figures are (OC Transpo, Calgary: no History at all).
-    if (!h) return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryAgency(a.name), useInstead: { tool: 'route_frequency', agency: a.name, route: String(route ?? '') } };
-    if ('routes' in h) {
+    if (!read) return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryAgency(a.name), useInstead: { tool: 'route_frequency', agency: a.name, route: String(route ?? '') } };
+    if ('routes' in read) {
       // Atlas-Internal#1650 (CIV-5377): a route the latest schedule comparison names (TTC 508, removed) is said to be there,
       // so route_history and schedule_changes never seem to disagree on whether it ran.
       const file = await data.scheduleComparison(a.slug).catch(() => null);
       const inComparison = file ? data.comparisonRoutes(file, String(route)).find((m): m is typeof m & { kind: 'added' | 'removed' } => m.kind === 'removed' || m.kind === 'added') : undefined;
       const ymd = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
-      return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryRoute(h.routes, route) + (file && inComparison ? MCP_ANSWER_NOTES.historyRouteInComparison(inComparison.route, inComparison.kind, ymd(file.before.date), ymd(file.after.date)) : '') };
+      return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryRoute(read.routes, route) + (file && inComparison ? MCP_ANSWER_NOTES.historyRouteInComparison(inComparison.route, inComparison.kind, ymd(file.before.date), ymd(file.after.date)) : '') };
     }
+    const { oneDirection = '', ...h } = read as typeof read & { oneDirection?: string };
     // CIV-4539 (HD2): today's first and last trips, read as route_frequency reads them, so the answer can end on them.
     const found = await data.findRouteOn(a, String(route ?? ''), dayType);
     const today = found && !data.runsThroughNight(found.night) ? await routeServiceSpan(a.slug, found, dayType) : null;
-    return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), 'olderReading' in h && !!h.olderReading), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...noClaimOf(h), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), partsOfDay: PERIOD_KEYS.map(periodWithHours).join(', '), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
+    return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), oneDirection), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...noClaimOf(h), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), partsOfDay: PERIOD_KEYS.map(periodWithHours).join(', '), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
   },
   // CIV-4787: each route's figure, first and last trip, and pass or fail against "every N" over a span, from routes_at_frequency's own reading.
   route_standards: async (args) => {
@@ -163,10 +164,13 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // #1709 (C8): a time given but unreadable is an error, never read as not given.
     for (const [k, v] of [['ends_before', endsBefore], ['starts_after', startsAfter], ['ends_after', endsAfter]] as const) if (args[k] != null && v == null) throw inputError(MCP_ANSWER_NOTES.badArgument(k, args[k], 'a clock time, such as "22:00" or "10 PM"'));
     if (endsBefore == null && startsAfter == null && endsAfter == null) throw inputError('Give ends_before, ends_after or starts_after as a clock time, such as "22:00".');
-    const fitting = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType), endsAfter);
+    const fitting = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType), endsAfter, (r, leftBefore) => trips.routeLastArrival(a.slug, r.routeIds, dayType, leftBefore));
+    // CIV-7373: routes still running after ends_after on a trip that left before it are named apart.
+    const stillOut = fitting.filter(r => r.stillRunningUntil && !r.occasional), leaving = fitting.filter(r => !r.stillRunningUntil);
+    const unchecked = endsAfter != null && !(await trips.hasArrivals(a.slug));
     // CIV-5241: occasional routes are named apart, so school runs don't swamp the list ("Hide occasional routes" on the map).
-    const routes = fitting.filter(r => !r.occasional), occasional = fitting.flatMap(({ occasional: off, ...r }) => (off ? [r] : []));
+    const routes = leaving.filter(r => !r.occasional), occasional = fitting.flatMap(({ occasional: off, ...r }) => (off ? [r] : []));
     const allNight = await data.allNightRoutesByHours(a, dayType, startsAfter);
-    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), ...(endsAfter != null ? { endsAfter: data.serviceClock(endsAfter) } : {}), ...((list => { const none = list.filter(r => !r.bounds).length; return { routesOnDay: list.length, ...(none ? { routesWithNoTimes: none, routesWithNoTimesNote: MCP_ANSWER_NOTES.routesWithNoTimes(none) } : {}) }; })(await data.routeList(a, dayType))), count: routes.length, routes, ...(routes.some(r => r.runsAllNight) ? { runsAllNightNote: MCP_ANSWER_NOTES.runsAllNight } : {}), ...(occasional.length ? { occasionalRoutes: occasional, occasionalNote: MCP_ANSWER_NOTES.occasionalByHours } : {}), ...(allNight.length ? { allNightRoutes: allNight, allNightNote: MCP_ANSWER_NOTES.startsAfterAllNight } : {}), ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), ...(endsAfter != null ? { endsAfter: data.serviceClock(endsAfter) } : {}), ...((list => { const none = list.filter(r => !r.bounds).length; return { routesOnDay: list.length, ...(none ? { routesWithNoTimes: none, routesWithNoTimesNote: MCP_ANSWER_NOTES.routesWithNoTimes(none) } : {}) }; })(await data.routeList(a, dayType))), count: routes.length, routes, ...(routes.some(r => r.runsAllNight) ? { runsAllNightNote: MCP_ANSWER_NOTES.runsAllNight } : {}), ...(endsAfter != null ? { endsAfterNote: MCP_ANSWER_NOTES.endsAfterReads } : {}), ...(stillOut.length ? { stillRunningRoutes: stillOut, stillRunningNote: MCP_ANSWER_NOTES.stillRunningByHours(stillOut.length) } : {}), ...(unchecked ? { stillRunningNote: MCP_ANSWER_NOTES.stillRunningUnchecked } : {}), ...(occasional.length ? { occasionalRoutes: occasional, occasionalNote: occasional.some(r => r.stillRunningUntil) ? MCP_ANSWER_NOTES.occasionalStillRunning : MCP_ANSWER_NOTES.occasionalByHours } : {}), ...(allNight.length ? { allNightRoutes: allNight, allNightNote: MCP_ANSWER_NOTES.startsAfterAllNight } : {}), ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

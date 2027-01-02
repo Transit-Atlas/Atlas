@@ -137,6 +137,8 @@ env:
   TZ: America/Toronto
   # CIV-7760: 1 stores agency files and Live results compressed (pipeline/compressedFiles.ts); unset, they go up plain.
   ATLAS_STORE_COMPRESSED: ${{ vars.STORE_COMPRESSED }}
+  # CIV-7969: 1 compresses each file in the MCP's packs; unset, they stay plain.
+  ATLAS_COMPRESS_PACKS: ${{ vars.COMPRESS_PACKS }}
   # CIV-7818: the release check at publish reads the live agency files the one before the upload downloaded.
   ATLAS_RELEASE_READS: /tmp/release-reads
 
@@ -431,14 +433,13 @@ jobs:
         continue-on-error: true
         run: npx tsx scripts/audit/diff-period-figures.ts --summary=tmp/derived-reprocess --out=tmp/derived-reprocess/period-figures.json
 
-      # CIV-3130: every agency's trips file, counted (trips, trips with their last stop id, bytes against live), since
-      # the dry run uploads no agency files and a change to them would otherwise show only after publishing.
+      # CIV-3130: every agency's trips file, counted (trips, trips with their last stop id, bytes), since
+      # the dry run uploads no agency files and a change to them would otherwise show only after publishing. The comparison sets it
+      # against the base side's; --no-live, as asking storage for each live file's size cost about 650 reads a side for one log line (CIV-7818).
       - name: Summarize the trips files
         if: always()
         continue-on-error: true
-        env:
-          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
-        run: npx tsx scripts/feeds/trips-file-summary.ts --dir=tmp/derived-reprocess --out=tmp/derived-reprocess/trips-summary.json
+        run: npx tsx scripts/feeds/trips-file-summary.ts --dir=tmp/derived-reprocess --out=tmp/derived-reprocess/trips-summary.json --no-live
 
       # The settings this dry run processed with, kept beside its figures so a comparison knows which side is which.
       # (The release manifest is written by the tile build, which only the publish job runs.)
@@ -1211,7 +1212,7 @@ jobs:
       - name: Build Atlas Studio's buses-needed and schedule-change files
         if: inputs.start_at != 'promote'
         continue-on-error: true
-        run: nice -n 10 npx tsx scripts/studio/studio-builds.ts || { echo "::warning::Some Studio files failed to build; see the log."; exit 1; }
+        run: nice -n 10 npx tsx scripts/studio/studio-builds.ts ${{ vars.STUDIO_FILES_EACH_UPDATE == '1' && '--follow-map' || '' }} || { echo "::warning::Some Studio files failed to build; see the log."; exit 1; }
         env:
           # #1874: the schedule comparison reads routes as the publish job does: the same four switches from the repo
           # variables, set here, so it never calls gh (this step has no token; every comparison failed on 2026-11-26).

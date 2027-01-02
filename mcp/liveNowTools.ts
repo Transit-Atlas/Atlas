@@ -18,7 +18,7 @@ import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
 import { liveArchiveSlugsNow, liveHeldBack, recordingSlugsNow } from '../shared/liveAccess';
 import { routeIsRecorded } from '../shared/liveCoverage';
 import { bunchedText, cutoffsFrom, gappedText } from '../shared/liveCutoffs';
-import { NOW_RECENT_MIN, NOW_WINDOW_MIN, directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, type NowRouteRow } from '../shared/liveNow';
+import { NOW_RECENT_MIN, NOW_WINDOW_MIN, directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, reportsNow, routeNow, type NowRouteRow } from '../shared/liveNow';
 import { isLiveEligibleSlug } from '../shared/livePollingConfig';
 import { readLiveStop, readLiveVehicles } from './liveStopData';
 import { vehicleCardName } from '../shared/vehicleCardModel';
@@ -255,9 +255,9 @@ function scheduledLines(a: Parameters<typeof data.routeList>[0], s: { name: stri
 type NowResult = ReturnType<typeof routeNow>;
 type PlacedVehicle = NowResult['directions'][number]['lastPassedNow'][number];
 
-/** CIV-6247: whether a fresh reading has a vehicle of the route in it: then no answer says the route isn't running. */
-export const routeHasVehicleOut = (newest: { vehicles: ReadonlyArray<{ r: string }> } | undefined, routeIds: ReadonlySet<string>, stale: boolean): boolean =>
-  !stale && (newest?.vehicles ?? []).some(v => routeIds.has(v.r));
+/** CIV-6247: whether a fresh reading has a vehicle of the route in it, itself reporting now: then no answer says the route isn't running. */
+export const routeHasVehicleOut = (newest: { capturedAt: number; vehicles: ReadonlyArray<{ r: string; t?: number | null }> } | undefined, routeIds: ReadonlySet<string>, stale: boolean, nowSec: number): boolean =>
+  !stale && newest != null && newest.vehicles.some(v => routeIds.has(v.r) && reportsNow(v, newest.capturedAt, nowSec));
 
 /** A route's rows on another day type (the day whose service has begun, before 6 AM); none where it doesn't run then. */
 async function rowsOfDay(a: Parameters<typeof data.routeList>[0], day: DayType, name: string): Promise<object[]> {
@@ -500,7 +500,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const scheduledFor = scheduledLines(a, s, rows, day, period, minute);
     // CIV-6247: never with a vehicle of the route in this reading, whatever the timetable reads; and before 6 AM the new day's own
     // first trips count (notRunningLine), from that day's rows.
-    const outNow = routeHasVehicleOut(newest, ids, r.stale);
+    const outNow = routeHasVehicleOut(newest, ids, r.stale, now);
     const { newDay } = agencyNow(a, timeZone, now * 1000);
     const noTrips = period && !outNow ? notRunningLine(rows as object[], period, minute, newDay ? await rowsOfDay(a, newDay, s.name) : []) : null;
     const notRunning = noTrips ? { scheduleNow: MCP_ANSWER_NOTES.routeNoTripsNow(noTrips) } : {};

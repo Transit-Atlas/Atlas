@@ -17,7 +17,7 @@ export function folderReader(dir: string): SplitRead {
       try {
         const buf = Buffer.alloc(length);
         readSync(fd, buf, 0, length, offset);
-        return buf.toString('utf8');
+        return buf;
       } finally { closeSync(fd); }
     },
   );

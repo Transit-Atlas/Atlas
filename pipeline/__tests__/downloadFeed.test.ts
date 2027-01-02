@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { downloadFeedBuffer } from '../downloadFeed.js';
+import { downloadFeedBuffer, secondTryLine, type SecondTry } from '../downloadFeed.js';
 import { FEED_DOWNLOAD_MAX_BYTES } from '../feedSizeLimits.js';
 
 vi.mock('node:child_process', async original => ({ ...await original<typeof import('node:child_process')>(), execFileSync: vi.fn() }));
@@ -117,5 +117,39 @@ describe('an answer that is not a zip (CIV-7900)', () => {
     const picked = await pickFeedSource([{ kind: 'configured', url }], { download: u => downloadFeedBuffer(u, { waitsMs }), expiryToday: '20270104', log: () => {} });
     expect(picked.buf).toBeNull();
     expect(picked.firstCandidateError?.message).toMatch(/^not a zip file/);
+  });
+});
+
+describe('the log of a second try (CIV-8178)', () => {
+  const ZIP = 'PK\u0003\u0004zip-bytes';
+  const told = async (first: () => Promise<Response>, second: () => Buffer) => {
+    vi.stubGlobal('fetch', vi.fn(first));
+    vi.mocked(execFileSync).mockImplementation(second);
+    const tries: SecondTry[] = [];
+    await downloadFeedBuffer(url, { waitsMs: [], onSecondTry: tried => tries.push(tried) }).catch(() => null);
+    return tries;
+  };
+  const refused = async () => new Response('no', { status: 403 });
+  const fails = () => { throw new Error('curl: (22)'); };
+
+  it('says why the first try failed and whether the second got a timetable', async () => {
+    expect(await told(refused, () => Buffer.from(ZIP))).toEqual([{ why: 'HTTP 403', worked: true }]);
+    expect(await told(refused, fails)).toEqual([{ why: 'HTTP 403', worked: false }]);
+    expect(await told(refused, () => Buffer.from('<html>'))).toEqual([{ why: 'HTTP 403', worked: false }]);
+  });
+
+  it('says nothing when the first try works', async () => {
+    expect(await told(async () => chunkedResponse([ZIP]), fails)).toEqual([]);
+  });
+
+  it('gives an error by its code or its kind, never its words, which can hold an address with a key', async () => {
+    const certificate = Object.assign(new TypeError('fetch failed'), { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', message: 'https://a.example/?key=secret' } });
+    expect(await told(async () => { throw certificate; }, () => Buffer.from(ZIP))).toEqual([{ why: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', worked: true }]);
+    expect(await told(async () => { throw new TypeError('Failed to parse URL from https://a.example/?key=secret'); }, fails)).toEqual([{ why: 'TypeError', worked: false }]);
+  });
+
+  it('names only an agency on the public site', () => {
+    expect(secondTryLine('ddot', true, { why: 'HTTP 403', worked: false })).toContain('[second try] ddot: first try failed (HTTP 403); second try failed');
+    expect(secondTryLine('a-hidden-one', false, { why: 'HTTP 401', worked: true })).not.toContain('a-hidden-one');
   });
 });

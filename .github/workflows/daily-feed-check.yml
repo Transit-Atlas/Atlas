@@ -155,7 +155,47 @@ jobs:
         id: signs
         if: ${{ !cancelled() }}
         continue-on-error: true
+        env: # Read-only keys: the public address refuses GitHub's machines (CIV-7817).
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
         run: npx tsx scripts/audit/check-sign-directions.ts
+
+      # CIV-8131: an agency's own page can link a newer file at a new address while ours still says it runs for years (Saginaw's
+      # to 2035), so no end date shows it. It reads each site's robots.txt first, only flags, and switches nothing. The day's
+      # mark keeps a second run the same day from reading the pages again.
+      - name: Name today for the agency pages' once-a-day mark
+        id: page-day
+        if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+          date +%F > feed-pages-read.txt
+
+      - name: Look for today's mark
+        id: page-mark
+        if: ${{ !cancelled() && steps.page-day.outputs.day != '' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: feed-pages-read.txt
+          key: feed-pages-read-${{ steps.page-day.outputs.day }}
+          lookup-only: true
+
+      - name: Mark the agency pages as read today
+        if: ${{ !cancelled() && steps.page-day.outputs.day != '' && steps.page-mark.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: feed-pages-read.txt
+          key: feed-pages-read-${{ steps.page-day.outputs.day }}
+
+      - name: Compare the files agencies' pages link with ours
+        id: pages
+        if: ${{ !cancelled() && steps.page-day.outputs.day != '' && steps.page-mark.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: npx tsx scripts/audit/check-feed-page-links.ts
 
       # CIV-6236: the steps named below may fail without stopping the refresh above, and nobody was told. If the held ones
       # break, an agency's timetable could run out unseen. One issue, which closes itself. This step may not fail quietly.
@@ -168,4 +208,5 @@ jobs:
             ${{ steps.held.outcome }} List held agencies ending soon or held over 14 days
             ${{ steps.held-issue.outcome }} File or update the held agencies issue
             ${{ steps.signs.outcome }} Compare listed direction names with the buses' signs
+            ${{ steps.pages.outcome }} Compare the files agencies' pages link with ours
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Daily feed check"

@@ -14,9 +14,10 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { keychainKey, LINEAR_API } from './findRuleLinear';
-import { clearUnread, fetchThenClear, filesOf, keepRun, markUsed, notFound, runFolder, saveFiles, sharedRuns, zipListing, type OpenItems, type ReadRange, type ZipFile } from './dryRunFiles';
+import { clearUnread, fetchThenClear, filesOf, keepRun, markUsed, newestOfEach, notFound, runFolder, saveFiles, sharedRuns, zipListing, type OpenItems, type ReadRange, type ZipFile } from './dryRunFiles';
+import { worktreesFolder } from './worktreesFolder';
 
 const REPO = 'Transit-Atlas/Atlas';
 const PARTS: Record<string, string> = { agencies: 'rebuild-all-agency-json-', days: 'rebuild-day-files-', report: 'rebuild-report-dry-run-', compare: 'dryrun-compare-' };
@@ -25,8 +26,7 @@ const arg = (name: string) => args.find(a => a.startsWith(`--${name}=`))?.slice(
 const list = (name: string) => (arg(name) ?? '').split(',').filter(Boolean);
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`;
 
-const mainCheckout = dirname(resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim()));
-const root = process.env.ATLAS_DRY_RUN_FILES ?? join(dirname(mainCheckout), 'Atlas-worktrees', '_dry-runs');
+const root = process.env.ATLAS_DRY_RUN_FILES ?? join(worktreesFolder(), '_dry-runs');
 
 const isOpen: OpenItems = async items => {
   const key = keychainKey();
@@ -81,7 +81,7 @@ async function get(run: string): Promise<void> {
   if (!only.length && !args.includes('--all') && what.some(w => w === 'agencies' || w === 'days')) throw new Error('Name the agencies you need, --only=ttc,njt, or --all for every one.');
   if (existsSync(runFolder(root, run))) markUsed(root, run); // asked for, so never cleared below even if GitHub can't be asked
   const raw = execFileSync('gh', ['api', '--paginate', `repos/${REPO}/actions/runs/${run}/artifacts?per_page=100`, '-q', '.artifacts[] | [.id, .name, .size_in_bytes, .expired] | @tsv'], { encoding: 'utf8' });
-  const saved = raw.split('\n').filter(Boolean).map(l => l.split('\t')).map(([id, name, size, expired]) => ({ id: Number(id), name, size: Number(size), expired: expired === 'true' }));
+  const saved = newestOfEach(raw.split('\n').filter(Boolean).map(l => l.split('\t')).map(([id, name, size, expired]) => ({ id: Number(id), name, size: Number(size), expired: expired === 'true' })));
   markUsed(root, run);
   const seen: { part: string; files: ZipFile[] }[] = [];
   for (const w of what) {

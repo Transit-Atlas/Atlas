@@ -1,7 +1,8 @@
 import type { McpStop } from '../shared/mcpStore';
 import { shardFor, type TimetableIndex } from '../shared/timetable';
 import { currentStore } from './atlasData';
-import { MAX_SHARD_READS, stopPlaceOf } from './tripData';
+import { stopPlaceOf } from './oneWayStops';
+import { MAX_SHARD_READS } from './tripData';
 
 /** The stops' own visits in the timetable: each place to read once (`keys`), its visits, and the stops it stands for. Null past the shard-read limit. */
 export async function stopVisits(slug: string, at: readonly McpStop[], allStops: readonly McpStop[], index: Pick<TimetableIndex, 'shards' | 'placeShards'>) {

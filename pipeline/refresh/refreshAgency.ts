@@ -11,6 +11,7 @@ import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { noteAgencyIds } from '../leftOutAgencyIds.js';
 import { builtFeedNamed, mapHasOtherFeed, noteFeedChange } from '../feedRecord.js';
+import { secondTryLine } from '../downloadFeed.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, timetableContentKey, zipContentKey } from '../feedPeek.js';
 import { refusalSettingsKey } from '../feedExpiryCheck.js';
 import { todayUtcIsoDate } from '../utils.js';
@@ -22,6 +23,7 @@ import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
 import { historyV2Enabled } from '../historyV2.js';
 import { historyV2InputFor } from '../historyRefreshSidecar.js';
 import { historyOnlyExcludedConfig, withHistoryOnlyFeatures } from '../historyFeedConfig.js';
+import { agencyShowsPublicly } from '../../shared/agencyShows.js';
 import { agencyTodayYmd } from '../../shared/feedAvailability.js';
 import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
 import { buildFeedCandidates, type FeedCandidate } from '../feedSourceCandidates.js';
@@ -77,6 +79,8 @@ export async function refreshAgency(
     }
   };
 
+  const download = (url: string) => downloadFeed(url, { onSecondTry: tried => writeLog(secondTryLine(agency.slug, agencyShowsPublicly(agency), tried)) });
+
   // Skip processing if the feed hasn't changed since last refresh.
   // Primary key: feed_end_date. Fallback: feed_version (for agencies without feed_info expiry).
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -87,7 +91,7 @@ export async function refreshAgency(
   const mapWeekToday = [expiryToday, pipelineRunDateYmd()].sort().at(-1)!;
   const configuredFeedUrl = resolveFeedUrl(agency.feedUrl, agency.feedApiKeyEnvVar, agency.feedApiKeyParam);
   const feedCandidates = buildFeedCandidates(configuredFeedUrl, agency.mdbFeedUrl, agency.feedFallbackUrls);
-  const picked = copy ? { buf: copy.buf, peekedExpiry: copy.expiry, peekedVersion: copy.version, selectedCandidate: { kind: 'kept-copy', url: agency.feedUrl } as FeedCandidate, firstCandidateError: null } : again ? { buf: again, ...await peekFeedInfo(again).then(i => ({ peekedExpiry: i.feedExpiry, peekedVersion: i.feedVersion })), selectedCandidate: { kind: agency.lastFeedSourceKind ?? 'configured', url: agency.lastFeedSourceUrl ?? configuredFeedUrl } as FeedCandidate, firstCandidateError: null } : await pickFeedOrHeldCopy(agency, feedCandidates, { download: rehearsesFailedDownload(agency.slug) ? async () => { throw new Error('download failed (rehearsed)'); } : downloadFeed, expiryToday, log: writeLog });
+  const picked = copy ? { buf: copy.buf, peekedExpiry: copy.expiry, peekedVersion: copy.version, selectedCandidate: { kind: 'kept-copy', url: agency.feedUrl } as FeedCandidate, firstCandidateError: null } : again ? { buf: again, ...await peekFeedInfo(again).then(i => ({ peekedExpiry: i.feedExpiry, peekedVersion: i.feedVersion })), selectedCandidate: { kind: agency.lastFeedSourceKind ?? 'configured', url: agency.lastFeedSourceUrl ?? configuredFeedUrl } as FeedCandidate, firstCandidateError: null } : await pickFeedOrHeldCopy(agency, feedCandidates, { download: rehearsesFailedDownload(agency.slug) ? async () => { throw new Error('download failed (rehearsed)'); } : download, expiryToday, log: writeLog });
   const { buf, peekedExpiry, peekedVersion, selectedCandidate, firstCandidateError } = picked;
   // CIV-7983: a step that starts again reads Atlas's own copy, so it leaves this check's answer alone.
   if (!again && !copy) stampFeedRead(agency, { ownFileRead: !!buf && (selectedCandidate?.kind === 'configured' || !firstCandidateError) });
@@ -185,7 +189,7 @@ export async function refreshAgency(
   if (hasSupplementals) {
     let loaded: SupplementalFeed[];
     try {
-      loaded = await loadSupplementalFeeds(agency, downloadFeed);
+      loaded = await loadSupplementalFeeds(agency, download);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       markFeedStale(agency, { reason, todayYmd: today, problem: 'supplemental' });

@@ -135,6 +135,7 @@ pipeline/__tests__/pipelineCopies-5345.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/processStages-6459.test.ts
+pipeline/__tests__/publicLogNames-7853.test.ts
 pipeline/__tests__/publishDataRelease.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
@@ -181,6 +182,7 @@ scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/cloudCount-7308.test.ts
 scripts/__tests__/cloudJob-6880.test.ts
+scripts/__tests__/cloudPublicReads-7840.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/countReads-7818.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
@@ -262,6 +264,7 @@ scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
+scripts/__tests__/pointerReads-7817.test.ts
 scripts/__tests__/populationStudyReads-5836.test.ts
 scripts/__tests__/prFreshBase-5672.test.ts
 scripts/__tests__/prerenderLiveSummary.test.ts
@@ -297,6 +300,7 @@ scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
 scripts/__tests__/storageCounts-7876.test.ts
 scripts/__tests__/studioDrift.test.ts
+scripts/__tests__/studioFilesEachUpdate-7510.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/studioLiveSkip-5681.test.ts
@@ -306,6 +310,7 @@ scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
 scripts/__tests__/testsOwnSettings-7887.test.ts
+scripts/__tests__/tripsFileSummary.test.ts
 scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
@@ -655,3 +660,4 @@ mcp/hostedVersion-7862.test.ts
 scripts/__tests__/versionUnread-7868.test.ts
 scripts/__tests__/siteFirst-7852.test.ts
 scripts/__tests__/recorderPackages-7774.test.ts
+scripts/__tests__/tripRecordGoodDays-8098.test.ts

@@ -112,9 +112,9 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
       // An agency can print no time at a stop its buses serve (Corona's Blue: 8 of its 52 stops are timed), so no time there isn't no bus. The mark Near you goes
       // by (routePeriodBits) says it is served; the stop then stays listed with the route's own words. With no mark, the timetable is all there is to go by.
       for (const [name, s] of sides) {
-        const ids = routes.get(name)!, shows = new Set(s.filter(x => x.calls.some(inPart)).flatMap(x => x.stops));
+        const ids = routes.get(name)!, shows = new Set(s.filter(x => x.calls.some(inPart)).flatMap(x => x.stops)), leaves = new Set(s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops));
         const served = near.filter(stop => stop.routeIds.some((id, i) => ids.has(id) && stop.routePeriodBits?.[i] != null && routeStopsHereThen(stop.routePeriodBits[i], day, part ?? 'all'))).map(stop => stop.name);
-        untimed.set(name, new Set([...served.filter(stop => !shows.has(stop)), ...(hours ? near.filter(stop => countLeavesOneOut(hours, ids, [stop.id], day, part!)).map(stop => stop.name) : [])]));
+        untimed.set(name, new Set([...served.filter(stop => !shows.has(stop)), ...(hours ? near.filter(stop => leaves.has(stop.name) && countLeavesOneOut(hours, ids, [stop.id], day, part!)).map(stop => stop.name) : [])]));
       }
       return new Map([...sides].filter(([name]) => runs(name)).map(([name, s]) => [name, new Set([...s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops), ...untimed.get(name)!])]));
     },

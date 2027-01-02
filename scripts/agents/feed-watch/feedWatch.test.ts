@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GateFlag } from '../../../pipeline/releaseDiff.js';
 import { lineEvidence, lostLineIds, heldFeedTargets, type Tables } from './evidence.js';
-import { ANSWER_TOOL, FINDING_SCHEMA, feedWatchIssue, leakedField, markerFor, pauseVsLossLines, settledVerdict, type Finding } from './feed-watch.js';
+import { ANSWER_TOOL, FINDING_SCHEMA, feedWatchIssue, leakedField, markerFor, pauseVsLossLines, settledVerdict, whatFell, type Finding } from './feed-watch.js';
 
 describe('spend recording (CIV-6105)', () => {
   it('records spend in a finally, so a later agency failing does not lose earlier spend', () => {
@@ -145,6 +145,34 @@ describe('feedWatchIssue', () => {
     const f: Finding = { ...base, verdict: 'publisher-error' };
     expect(settledVerdict(f)).toBe('unclear');
     expect(feedWatchIssue('Agency A', target, ev, f).labels).toEqual(['Claude', 'Chat: Strategy']);
+  });
+
+  // Chapel Hill, 2026-12-28 (CIV-7766): held for a fall in trips and stops, with no route lost.
+  const chapelHill = 'output would drop sharply against live data (stops 523 -> 327, Weekday stopsServed 522 -> 327, Weekday departures 1307 -> 243)';
+  it('names what fell, and the allow for the check that held it, when no route is lost (CIV-8203)', () => {
+    const held = heldFeedTargets({ flags: [red('chapel-hill-transit', 'drop', chapelHill)] })[0];
+    const issue = feedWatchIssue('Chapel Hill Transit', held, lineEvidence(tables, held.lines, '20261228'), { ...base, verdict: 'unclear', lines: [] });
+    expect(issue.title).toBe('Chapel Hill Transit: weekday trips would fall from 1,307 to 243. Real loss?');
+    expect(issue.description).toContain('a refresh with allow `chapel-hill-transit:drop`');
+    expect(issue.description).not.toMatch(/line-lost|these routes|the routes leave/);
+  });
+
+  it('names every check that held the feed, as each needs its own allow (CIV-8203)', () => {
+    const held = heldFeedTargets({ flags: [red('a', 'line-lost', 'x (r10 not in the feed)'), red('a', 'day-lost', 'no route lines on Sunday now (Sunday 1 -> 0)')] })[0];
+    const issue = feedWatchIssue('Agency A', held, ev, base);
+    expect(issue.title).toBe('Agency A: 1 route would drop off the map. Real loss?');
+    expect(issue.description).toContain('a refresh with allow `a:line-lost a:day-lost`');
+  });
+
+  it.each([
+    ['drop', 'output would drop sharply against live data (lines 18 -> 11, Saturday departures 730 -> 407, Weekday departures 1369 -> 486)', 'weekday trips would fall from 1,369 to 486'],
+    ['drop', 'output would drop sharply against live data (Saturday stopsServed 416 -> 0, Saturday departures 131 -> 0)', 'Saturday trips would fall from 131 to 0'],
+    ['drop', 'output would drop sharply against live data (lines 32 -> 25)', 'routes would fall from 32 to 25'],
+    ['drop', 'output would drop sharply against live data (stops 523 -> 327)', 'stops would fall from 523 to 327'],
+    ['empty', 'live has 12 routes, the new output has none', 'routes would fall from 12 to 0'],
+    ['mode-lost', 'loses tram (live bus, tram; new bus)', 'would lose tram'],
+  ] as const)('reads what fell from the gate\'s %s message: %s', (flag, message, said) => {
+    expect(whatFell([red('a', flag, message)])).toBe(said);
   });
 
   it('files no finding as Waiting on Ryan (CIV-5883)', () => {

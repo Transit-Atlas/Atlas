@@ -3,7 +3,8 @@
  * a last trip's arrival (Calgary 9, 1:43 AM), and other buses can leave later from stops further along (AC Transit 86: 10:44 PM, then three from 10:57 PM).
  */
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from '../shared/rules/periods';
-import { DAY_BIT, firstOpenCall, noPickupOf, shardFor, tripsOfRoutes, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, firstOpenCall, shardFor, tripsOfRoutes, tripsOnDay, type TimetableIndex } from '../shared/timetable';
+import { noPickupOf } from '../shared/timetablePairs';
 import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt } from '../shared/boardableTrips';
 import type { DayType } from '../shared/dayTypes';
 import { vehiclesWordForLabels } from '../shared/modeVehicles';
@@ -181,10 +182,9 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   const tripsOfWay = async (dirId: number, ownFile: boolean) => {
     const out: Array<{ trip: number; start: number; end: number; from: string | null }> = [], openAt = new Map<string, Map<number, number>>();
     // Trips alike in every stop and time count once (CIV-6327: CDTA 805's 7:51 AM trip is listed twice).
-    const repeats = (on: DayType) => new Set((index.sameTime ?? []).flatMap((x, k, all) => (k % 2 === 0 && all[k + 1] & DAY_BIT[on] ? [x] : [])));
     // This night's trips from the next day's file, a day later, in place of the night before's.
     const night = ownFile ? null : nightOf(dirId), both: Array<[on: DayType, later: number]> = night?.tonight ? [[day, 0], [next, MINUTES_PER_DAY]] : [[day, 0]];
-    for (const [on, later] of both) { openAt.clear(); const twice = repeats(on); for (const [i, t] of index.trips.entries()) {
+    for (const [on, later] of both) { openAt.clear(); const twice = tripsOnDay(index.sameTime, on); for (const [i, t] of index.trips.entries()) {
       if (night?.tonight && (later ? !night.tonight.has(i) : night.before.has(i))) continue;
       if (twice.has(i) || index.tripDirections?.[i] !== dirId || !(t[2] & DAY_BIT[on]) || !ids.has(index.routes[t[0]]?.[0] ?? '') || opens(i) >= t[3] - 1) continue;
       const pos = opens(i), from = index.tripFrom && index.fromPlaces ? index.fromPlaces[index.tripFrom[i]] ?? null : null;

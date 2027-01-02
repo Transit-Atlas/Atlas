@@ -103,14 +103,19 @@ jobs:
           # CIV-7815: with the clean-up and the list it deletes by, so an older commit can't bring the old clean-up back.
           git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/pruneReleases.ts pipeline/releasePrune.ts pipeline/searchPrune.ts shared/releaseHistory.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts pipeline/releaseReadsOnDisk.ts shared/count-reads.mjs
           pending=$(node -p "require('./tmp/atlas-release-manifest.json').generatedAt")
-          live=$(curl -sf "${R2_PUBLIC_URL:-https://data.transitatlas.fyi}/atlas/release.json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).generatedAt||'')}catch{console.log('')}})")
-          if [ -n "$live" ] && [[ ! "$live" < "$pending" ]]; then
+          # CIV-7817: from storage, with the read-only keys. The public address can refuse GitHub's machines, and a refusal read as "not live yet".
+          live="$(npx tsx -e "import('./pipeline/r2.ts').then(async m => console.log(JSON.parse((await m.r2Get('atlas/release.json')) ?? '{}').generatedAt ?? ''))" | tail -1)"
+          [ -n "$live" ] || { echo "::error::Could not read which release is live."; exit 1; }
+          if [[ ! "$live" < "$pending" ]]; then
             echo "The live release ($live) is as new as the pending one ($pending) or newer: dropping it."
             echo "stale=true" >> "$GITHUB_OUTPUT"
           fi
         env:
           FIX_SHA: ${{ github.sha }}
-          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Publish the pending release
         if: steps.find.outputs.artifact_id != '' && steps.restore.outputs.stale != 'true'

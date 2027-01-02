@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { distinctAgencyNames } from '../../../shared/agencyName';
 import { useIntervalStats } from '../../hooks/useIntervalStats';
 import { MapAttribution } from '../../components/Interval/MapAttribution';
@@ -21,6 +21,7 @@ import Spinner from '../../components/ui/Spinner';
 import { liveUnableToLoadPill, loadingText, ON_DEMAND_AREAS_FAILED, networksFailedHint, networksFailedText, networksLoadingText, noRoutesMatchText, AGENCIES_IN_VIEW_LABEL, ROUTES_IN_VIEW_LABEL } from '../../../shared/noticeCopy';
 import { useLiveFeedsDown } from '../../context/LiveVehiclesMapOverlay';
 import { LiveStatusPill } from '../live/components/LiveStatusPill';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useRetrySeconds } from '../../hooks/useRetrySeconds';
 import { countText, percentText } from '../../../shared/numberText';
 import type { IntervalProps } from './intervalProps';
@@ -66,6 +67,13 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   setMapContextOpen: (open: boolean) => void;
   showMatchPercentage: boolean;
 }) {
+  // Escape closes the "In view" list and goes back to the count that opened it, as the filter menus do (CIV-8040).
+  const routesInViewRef = useRef<HTMLButtonElement>(null);
+  const agenciesInViewRef = useRef<HTMLButtonElement>(null);
+  useEscapeKey(() => {
+    setMapContextOpen(false);
+    (mapContextView === 'routes' ? routesInViewRef : agenciesInViewRef).current?.focus();
+  }, showMapContext && mapContextOpen);
   // CIV-1768: Live's next try while every Live feed in view is down, counted down in the loading pill's spot.
   const { retryAt: liveRetryAt, feeds: liveFeeds, listOpen: liveListOpen, setListOpen: setLiveListOpen } = useLiveFeedsDown();
   const liveRetrySeconds = useRetrySeconds(liveRetryAt);
@@ -187,12 +195,13 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
             && (showMapContext ? (mapContextRouteCount ?? 0) : stats.matching) === 0 && (
             <div className={`sm:hidden ${MAP_BADGE} ${MAP_PILL_HEIGHT}`}><span className={MAP_BADGE_LABEL}>{noRoutesMatchText()}</span></div>
           )}
-          {/* Counts come from the loaded agency data, so they wait for it (the in-view counts come from the tiles). */}
-          {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady && (
+          {/* The routes drawn on the map, with the panel or without it (CIV-8041); they wait for the agency data too. */}
+          {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady && mapContextRouteCount != null && (
               <div className="hidden sm:flex gap-2">
                 <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
                   {showMapContext ? (
                     <button
+                      ref={routesInViewRef}
                       type="button"
                       onClick={() => { setMapContextView('routes'); setMapContextOpen(true); }}
                       aria-label={`${countOf(mapContextRouteCount ?? 0, 'route')} in view`}
@@ -206,13 +215,14 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                     </button>
                   ) : (
                     <>
-                      <span className={MAP_BADGE_COUNT}>{countText(stats.matching)}</span>
-                      <span className={MAP_BADGE_LABEL}>{plural(stats.matching, 'route')}</span>
+                      <span className={MAP_BADGE_COUNT}>{countText(mapContextRouteCount)}</span>
+                      <span className={MAP_BADGE_LABEL}>{plural(mapContextRouteCount, 'route')}</span>
                     </>
                   )}
                 </div>
                 {showMapContext && (
                   <button
+                    ref={agenciesInViewRef}
                     type="button"
                     onClick={() => { setMapContextView('agencies'); setMapContextOpen(true); }}
                     aria-label={`${countOf(mapContextAgencyCount ?? 0, 'agency', 'agencies')} in view`}

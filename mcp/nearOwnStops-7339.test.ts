@@ -145,6 +145,12 @@ describe('routes_near', () => {
       two(false);
       expect((await pink()).schedule).toMatch(/^2 trips from 8[^A-Za-z]+9\s?AM, at DHMC East$/);
     });
+    it('still says none leave where the marked stop only ends their trip (Coast RTA 16 at Ivory Wilson Transfer Center, 7:55 PM)', async () => {
+      use(true, [...trips.filter(t => t[0] === 1), [0, -1, 1, [2, 485, 485, 0, 505, 505], 5]], 'DHMC West', {}, { at: 'E', blank: true });
+      const a = await ask({ period: 'AM peak' });
+      expect(a.routes.find(r => r.route === 'P')).toBeUndefined();
+      expect(a.notLeaving).toMatch(/\bP\b.*leave from these stops/);
+    });
     it('still gives them at such an agency where this stop has no mark', async () => {
       two(true, 'F');
       expect((await pink()).schedule).toMatch(/^2 trips from 8[^A-Za-z]+9\s?AM, at DHMC East$/);

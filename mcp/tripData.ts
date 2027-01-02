@@ -18,7 +18,10 @@ import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { nightStartsAfter } from '../shared/nightStarts';
-import { DAY_BIT, visitsOf, noPickupOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { noPickupOf } from '../shared/timetablePairs';
+import { oneWayStopsOf, stopPlaceOf, withAgencyRoutes, type OneWayStop } from './oneWayStops';
+import { DAY_BIT, visitsOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, shardFor, fullRouteFirstsOf, lastArrivalOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type TimetableIndex } from '../shared/timetable';
+import { serviceAmountsOf, type RouteServiceAmount } from '../shared/serviceAmounts';
 import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
@@ -205,7 +208,6 @@ export function withAgency(label: string, route: string): string {
   return route.toLowerCase().startsWith(`${last.toLowerCase()} `) ? `${label} ${route.slice(last.length + 1)}` : `${label} ${route}`;
 }
 
-export const stopPlaceOf = (s: McpStop) => s.parent ?? s.id;
 type StopMatch = (stops: McpStop[], query: string) => McpStop[];
 // #2245 (CIV-4383): a platform's "towards" clause names where its trains go, not where it is: TTC's "Union Station -
 // Northbound Platform Towards Vaughan Metropolitan Centre" matched a trip to Vaughan Metropolitan Centre.
@@ -329,6 +331,15 @@ export async function routeTripStarts(slug: string, routeIds: readonly string[],
 export async function routeTripsByEnds(slug: string, routeIds: readonly string[], day: DayType): Promise<{ trips: RouteDayTrip[]; ends: NonNullable<TimetableIndex['ends']> } | null> {
   const index = (await currentStore().timetableIndex?.(slug)) ?? null, trips = index && routeDayTrips(index, routeIds, day);
   return trips && index.ends ? { trips, ends: index.ends } : null;
+}
+
+/** CIV-7373: whether the agency's timetable says when its trips end, so routes still running at a time can be found. */
+export const hasArrivals = async (slug: string): Promise<boolean> => ((await currentStore().timetableIndex?.(slug)) ?? null)?.trips.some(t => t[5] != null) ?? false;
+
+/** CIV-7373: when the last to finish of the route's trips that left before a time reaches its last stop (lastArrivalOf), or null. */
+export async function routeLastArrival(slug: string, routeIds: readonly string[], day: DayType, leftBefore: number): Promise<number | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index ? lastArrivalOf(index, routeIds, day, leftBefore) : null;
 }
 
 /**
@@ -647,14 +658,19 @@ export async function tripTimes(agencies: readonly TripAgency[], fromQuery: stri
   try { first = await tripTimesBy(named, loaded, agencies, fromQuery, toQuery, day, routes, budget); } catch (err) {
     try { return await byWords(); } catch { throw err; }
   }
-  if (first.byRoute.size && !missingAgencies(first, agencies).length) return first;
+  // CIV-7481: where nobody can board or get off at a stop asked for by its own name, that is the answer: the word match would give another
+  // stop's trips as its own (SEPTA's D2 at Avon Rd read from Walnut St). A name that fits no stop exactly is still looked for by its words.
+  const isStop = (q: string) => loaded.some(l => l.stops.some(s => stopMatchText(s.name) === stopMatchText(q)));
+  const oneWay = first.oneWayStops.filter(r => isStop(r.only === 'letOff' ? fromQuery : toQuery)), told = first.byRoute.size > 0 || oneWay.length > 0;
+  const lacking = missingAgencies(first, agencies).filter(slug => !oneWay.some(r => r.slug === slug));
+  if (told && !lacking.length) return first;
   let retry: Awaited<ReturnType<typeof tripTimesBy>>;
   try { retry = await byWords(); } catch { return first; }
-  if (!first.byRoute.size) return retry.byRoute.size ? retry : first;
+  if (!told) return retry.byRoute.size || (retry.oneWayStops.length && !first.oneWayStops.length) ? retry : first;
   // CIV-5268 (Atlas-Internal#1627): with also_agencies, an agency whose stops the phrase found no trip for is read by every
   // word too, as it is alone: TTC's 49 from Kipling Station to Dundas St West at Aukland Rd was dropped beside MiWay's
   // nine routes, as only the agencies together fell back to the word match.
-  return withAgencyRoutes(first, retry, new Set(missingAgencies(first, agencies)));
+  return withAgencyRoutes(first, retry, new Set(lacking));
 }
 
 /** CIV-5508 (D5): the stops a trip read matched past the ones listed, said with how to read fewer; nothing when none were cut. */
@@ -678,25 +694,10 @@ export function agenciesGiven(read: Awaited<ReturnType<typeof tripTimesBy>>, age
   return agencies.filter(a => !missing.has(a.slug)).map(a => a.name);
 }
 
-/** A trip read with the routes of `slugs` added from another read (their stops and route ids too). */
-export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, more: Awaited<ReturnType<typeof tripTimesBy>>, slugs: ReadonlySet<string>): Awaited<ReturnType<typeof tripTimesBy>> {
-  const added = [...more.routeIdsOf].filter(([, r]) => slugs.has(r.slug));
-  if (!added.length) return base;
-  const byRoute = new Map(base.byRoute), routeIdsOf = new Map(base.routeIdsOf);
-  for (const [name, ids] of added) { routeIdsOf.set(name, ids); byRoute.set(name, more.byRoute.get(name) ?? []); }
-  const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
-  const fromAll = [...new Set([...base.fromAll, ...more.fromAll])], toAll = [...new Set([...base.toAll, ...more.toAll])];
-  return {
-    ...base, byRoute, routeIdsOf,
-    fromAll, toAll,
-    from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows,
-    fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),
-    scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size,
-  };
-}
-
 type LoadedAgency = { a: TripAgency; stops: McpStop[]; index: TimetableIndex | null; longNames: Map<string, string | null> };
 
+/** What one trip read holds. */
+export type TripRead = Awaited<ReturnType<typeof tripTimesBy>>;
 async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: readonly TripAgency[], fromQuery: string, toQuery: string, day: DayType, routes: readonly string[], budget: { reads: number }) {
   const store = currentStore();
   const [fromExact, toExact] = [fromQuery, toQuery].map(q => loaded.flatMap(l => l.stops.filter(s => stopMatchText(s.name) === stopMatchText(q))));
@@ -718,7 +719,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   const matchedFrom: string[] = [], matchedTo: string[] = [];
   // #1679: the matched stops' ids (and their stations), and each listed route's own short name, for the card comparison.
   const fromIds = new Set<string>(), toIds = new Set<string>();
-  const routeShortNames = new Map<string, string>();
+  const routeShortNames = new Map<string, string>(), oneWayStops: OneWayStop[] = [];
   let readOn: string | null = null;
   for (const { a, stops, index, longNames } of loaded) {
     if (!index) { noTimetable.push(a.label); continue; }
@@ -747,20 +748,21 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const visitsAt = (p: string) => loadedShards.get(shardFor(index, p))?.[p];
     const routeIds = want.size ? routeIdsNamed(index.routes, longNames, want) : undefined;
     if (routeIds && !routeIds.size) continue;
+    // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
+    const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     const runs = tripsBetween(index as TimetableIndex, visitsAt, fromPlaces, toPlaces, day, routeIds);
+    oneWayStops.push(...(await oneWayStopsOf({ index, stops, slug: a.slug, loadedShards, visitsAt, fromPlaces, toPlaces, day, routeIds, told: runs, name: route => (many ? withAgency(a.label, label(route)) : label(route)) })));
     if (!runs.length) continue;
     from.push(...f.map(s => s.name)); to.push(...t.map(s => s.name)); readOn ??= index.days[day];
     for (const st of f) { fromIds.add(st.id); if (st.parent) fromIds.add(st.parent); }
     for (const st of t) { toIds.add(st.id); if (st.parent) toIds.add(st.parent); }
     if (a.scheduleEnds) ends.push(a.scheduleEnds);
-    // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
-    const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     if (!many) for (const r of runs) routeShortNames.set(label(r.route), r.route);
     for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.estimated ? { estimated: true as const } : {}), ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
   const every = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)];
   const fromAll = every(from, matchedFrom), toAll = every(to, matchedTo);
-  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable, oneWayStops: oneWayStops.filter(r => !byRoute.has(r.route)) };
 }
 
 /**

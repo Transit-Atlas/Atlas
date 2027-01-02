@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isKnownStation, lineLeavesFromTwoPlatforms, sameStationStopIds, stationNameOf, stopCardSiblings } from '../stopStation';
+import { isKnownStation, lineLeavesFromTwoPlatforms, sameStationStopIds, stationNameOf, stopCardSiblings, type StationStop } from '../stopStation';
+import { openStop } from '../stopCard';
+import { SAME_NAME_STATION_LINK_M } from '../rules/limits';
 
-const same = (clicked: Parameters<typeof sameStationStopIds>[0], siblings: Parameters<typeof sameStationStopIds>[1]) =>
-  [...sameStationStopIds(clicked, siblings)].sort();
+/** A stop as a test writes it: with no place given, all are at one spot. */
+type Stop = Omit<StationStop, 'lat' | 'lon'> & { lat?: number; lon?: number };
+const at = <T extends Stop>(stop: T) => ({ ...stop, lat: stop.lat ?? 43.6, lon: stop.lon ?? -79.5 });
+const same = (clicked: Stop, siblings: readonly Stop[]) => [...sameStationStopIds(at(clicked), siblings.map(at))].sort();
 
 describe('stationNameOf (CIV-1305)', () => {
   it('reads the station a stop name starts with', () => {
@@ -141,8 +145,7 @@ describe('a station whose name looks like a street corner (CIV-7668)', () => {
 });
 
 describe('the decision-page stops and stations (CIV-1305)', () => {
-  const ids = (clicked: Parameters<typeof sameStationStopIds>[0], siblings: Parameters<typeof sameStationStopIds>[1]) =>
-    [...sameStationStopIds(clicked, siblings)].sort();
+  const ids = same;
 
   it('street pairs split: DRT Kingston WB @ Chapman, TTC Davisville at Cleveland, TriMet A Ave & Chandler, MiWay Erindale Station Rd', () => {
     expect(ids({ stopId: '1596', stopName: 'Kingston Westbound @ Chapman' }, [{ stopId: '2238', stopName: 'Kingston Eastbound @ Ritchie' }])).toEqual(['1596']);
@@ -170,7 +173,7 @@ describe('stopCardSiblings (CIV-1305)', () => {
     { stopId: '14708', stopName: 'Kennedy Station - Platform A', routeIds: ['43'] },
     { stopId: '14947', stopName: 'Kennedy Station - Subway Platform', routeIds: ['2'] },
     { stopId: '3539', stopName: 'Eglinton Ave East at Kennedy Station', routeIds: ['54'] },
-  ];
+  ].map(at);
 
   it("narrows only the clicked agency to its station; another agency at the station keeps the hub's stops (GO at Kennedy)", () => {
     const card = stopCardSiblings('ttc', own[0], own, hubIds, hubRoutes);
@@ -181,10 +184,65 @@ describe('stopCardSiblings (CIV-1305)', () => {
   });
 
   it("a street stop keeps only its own routes, even when the hub didn't list the clicked stop itself", () => {
-    const clicked = { stopId: '4220', stopName: 'Kingston Rd at Pine Ridge Dr', routeIds: ['102', '12'] };
-    const card = stopCardSiblings('ttc', clicked, [{ stopId: '4253', stopName: 'Kingston Rd at Pine Ridge Dr', routeIds: ['102', '86'] }],
+    const clicked = at({ stopId: '4220', stopName: 'Kingston Rd at Pine Ridge Dr', routeIds: ['102', '12'] });
+    const card = stopCardSiblings('ttc', clicked, [at({ stopId: '4253', stopName: 'Kingston Rd at Pine Ridge Dr', routeIds: ['102', '86'] })],
       { ttc: new Set(['4253']) }, { ttc: new Set(['102', '12', '86']) });
     expect([...card.siblingIdsByAgency.ttc]).toEqual(['4220']);
     expect([...card.routesByAgency.ttc].sort()).toEqual(['102', '12']);
+  });
+});
+
+describe('two stations with one name (CIV-7849)', () => {
+  const named = (stopName: string, places: Record<string, [number, number]>, parents: Record<string, string> = {}) =>
+    Object.entries(places).map(([stopId, [lat, lon]]) => ({ stopId, stopName, lat, lon, parentStation: parents[stopId], parentStationName: parents[stopId] && stopName }));
+  const from = (stops: readonly StationStop[], id: string) => same(stops.find(s => s.stopId === id)!, stops);
+  // Places from the agencies' own files.
+  const oakton = named('Oakton Station', { '220n0115': [42.02432, -87.89432], '220s0477': [42.02363, -87.89454], '270n0160': [42.02515, -87.81315], '270s0250': [42.02463, -87.8128] });
+
+  it("splits places miles apart: Pace's Oakton Station, Nashville's Thompson Station, Community Transit's 4th Ave W SB", () => {
+    expect(from(oakton, '220s0477')).toEqual(['220n0115', '220s0477']);
+    expect(from(oakton, '270s0250')).toEqual(['270n0160', '270s0250']);
+    expect(from(named('THOMPSON STATION INBOUND', { NXITHMPN: [36.11204, -86.74567], MXITHOMP: [36.12717, -86.71144] }), 'NXITHMPN')).toEqual(['NXITHMPN']);
+    expect(from(named('4th Ave W SB Station', { 2788: [47.90997, -122.23946], 3042: [47.8818, -122.23918] }), '2788')).toEqual(['2788']);
+  });
+
+  it('keeps a real station whole: 34 St-Penn, North Station, Orillia, and Oceanside, whose ends are 642 m apart with a stop between', () => {
+    const penn = named('34 St-Penn Station', { 128: [40.75037, -73.99106], A28: [40.75229, -73.99339] });
+    expect(from(penn, '128')).toEqual(['128', 'A28']);
+    const north = named('North Station', { 9070027: [42.36546, -71.05824], 'place-north': [42.36558, -71.06129], 'BNT-0000': [42.36642, -71.06233] }, { 'BNT-0000': 'place-north' });
+    for (const s of north) expect(from(north, s.stopId), s.stopId).toEqual(['9070027', 'BNT-0000', 'place-north']);
+    const oceanside = named('Oceanside Transit Center', { 27000: [33.19088, -117.37835], 28100: [33.18856, -117.37649], octc: [33.19367, -117.37971] });
+    for (const s of oceanside) expect(from(oceanside, s.stopId), s.stopId).toEqual(['27000', '28100', 'octc']);
+    // Route 8's bay is drawn at the hospital, 549 m from the nearest other one, though its buses leave from the terminal (CIV-8140).
+    const orillia = named('Downtown Terminal', { NRT: [44.60854, -79.4198], LRT: [44.60838, -79.41984], SRT: [44.60851, -79.41997], GRT: [44.608, -79.4204], WROBR: [44.60811, -79.42009], WRCR: [44.6054, -79.4263] });
+    for (const s of orillia) expect(from(orillia, s.stopId), s.stopId).toEqual(['GRT', 'LRT', 'NRT', 'SRT', 'WRCR', 'WROBR']);
+    // Without the stop between them, Oceanside's ends are too far apart.
+    expect(from(oceanside.filter(s => s.stopId !== '27000'), 'octc')).toEqual(['octc']);
+  });
+
+  it("keeps stops the agency itself puts in one station together at any distance, the station's own record too", () => {
+    const far = named('Long Station', { A: [43.6, -79.5], B: [43.61, -79.5], P: [43.62, -79.5] }, { A: 'P', B: 'P' });
+    for (const s of far) expect(from(far, s.stopId), s.stopId).toEqual(['A', 'B', 'P']);
+  });
+
+  it("goes on from a platform the agency puts in the station to a stop of its name beside that one", () => {
+    const stops = named('Long Station', { A: [43.6, -79.5], B: [43.61, -79.5], bay: [43.612, -79.5] }, { A: 'P', B: 'P' });
+    expect(from(stops, 'A')).toEqual(['A', 'B', 'bay']);
+  });
+
+  it('splits just past the limit, not just inside it', () => {
+    const apart = (metres: number) => from(named('Long Station', { A: [43.6, -79.5], B: [43.6 + metres / 111_195, -79.5] }), 'A');
+    expect(apart(SAME_NAME_STATION_LINK_M - 5)).toEqual(['A', 'B']);
+    expect(apart(SAME_NAME_STATION_LINK_M + 5)).toEqual(['A']);
+  });
+
+  it("gives the opened card only its own place's stops and routes, while the map's list stays as it was", () => {
+    const routes: Record<string, string[]> = { '220n0115': ['226', '101', '250'], '220s0477': ['101', '250'], '270n0160': ['411', '410', '100', '270'], '270s0250': ['410', '411', '270', '100'] };
+    const features = oakton.map(s => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { stopId: s.stopId, stopName: s.stopName, routeIds: routes[s.stopId] } })) as GeoJSON.Feature[];
+    const card = openStop({ 'pace-bus': { type: 'FeatureCollection', features } }, 'pace-bus::220s0477')!;
+    expect([...card.cardSiblingIdsByAgency['pace-bus']].sort()).toEqual(['220n0115', '220s0477']);
+    expect([...card.cardRoutesByAgency['pace-bus']].sort()).toEqual(['101', '226', '250']);
+    expect([...card.clicked.ownIds].sort()).toEqual(['220n0115', '220s0477']);
+    expect(card.siblingIdsByAgency['pace-bus'].size).toBe(4);
   });
 });
