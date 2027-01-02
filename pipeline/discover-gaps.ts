@@ -1,242 +1,144 @@
 #!/usr/bin/env npx tsx
 /**
- * discover-gaps.ts — find GTFS feeds in Mobility Database not yet covered by Atlas.
+ * discover-gaps.ts — list the agencies in Canada and the US with a current public timetable that Atlas doesn't carry.
  *
- * Downloads feeds_v2.csv, spatially anti-joins against index.json agencies,
- * ranks by metro population, and writes tmp/gap-candidates.json.
+ * Reads the Mobility Database's feed list and the US National Transit Database (its yearly rides and the timetable address
+ * each agency gives), matches both against config/agencies by address, id and name (agencyGaps.ts, CIV-7360), opens each
+ * leftover file, and writes those still running, busiest first, to tmp/gap-candidates.json. It adds no agency.
  *
  * Usage:
  *   npx tsx pipeline/discover-gaps.ts
- *   npx tsx pipeline/discover-gaps.ts --region Ontario
- *   npx tsx pipeline/discover-gaps.ts --limit 30 --min-pop 100000
- *   npx tsx pipeline/discover-gaps.ts --out <path>   (CIV-5834: the weekly job writes the list AGENCY_BACKLOG links to)
+ *   npx tsx pipeline/discover-gaps.ts --region Ontario --show 30
+ *   npx tsx pipeline/discover-gaps.ts --ruled-out <path>   (agencies left off for good, with the reason)
+ *   npx tsx pipeline/discover-gaps.ts --out <path>         (CIV-5834: the weekly job writes the list AGENCY_BACKLOG links to)
+ *
+ * The log has counts only, because the weekly job's log is public; --show N prints the first N names on your own machine.
  */
-
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
-import { dirname, resolve } from 'path';
-import { EARTH_RADIUS_KM } from '../shared/rules/limits.js';
+import '../shared/count-reads.mjs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { readAgencyConfigs } from './agencyConfigFiles.js';
+import { runWithConcurrency } from './utils.js';
+import { dateToYmd } from '../shared/ymdDates.js';
+import { byRidesThenTrips, enoughOpened, findGaps, gapNotes, readTimetable, type GapAgency, type GapConfig, type MdbFeed, type NtdLinkRow, type NtdServiceRow, type RuledOut, type TimetableRead } from './agencyGaps.js';
+import { downloadFeedBuffer } from './downloadFeed.js';
+import { fetchJsonWithRetry } from './fetchJsonRetry.js';
 import { MDB_FILES_ORIGIN } from './mdbApi.js';
 import { parseCsv } from './parseGtfs.js';
 
 const FEEDS_CSV = `${MDB_FILES_ORIGIN}/feeds_v2.csv`;
-const DEFAULT_RADIUS_KM = 25;
+const NTD_ORIGIN = 'https://data.transportation.gov/resource';
+/** NTD "Service (by Mode and Time Period)" and "General Transit Feed Specification Weblinks". */
+const NTD_SERVICE = `${NTD_ORIGIN}/wwdp-t4re.json`;
+const NTD_LINKS = `${NTD_ORIGIN}/2u7n-ub22.json`;
+const NTD_ROWS = 50_000;
+/** Each list holds over a thousand rows; far fewer means it came back cut short, and a short list would read as "nothing missing". */
+const FEWEST_ROWS = 800;
 
-/** Census 2020 CBSA / CMA population (thousands) for ranking. */
-const METRO_POP: Record<string, number> = {
-  'Stockton': 800, 'Modesto': 550, 'Baton Rouge': 870, 'Knoxville': 870,
-  'McAllen': 870, 'Winston-Salem': 680, 'Greensboro': 480, 'Lexington': 500,
-  'Lincoln': 340, 'Laredo': 270, 'Brownsville': 240, 'South Bend': 320,
-  'Rockford': 340, 'Evansville': 230, 'Champaign': 230, 'Augusta': 600,
-  'Anchorage': 290, 'Kalamazoo': 260, 'Racine': 200, 'Kenosha': 170,
-  'Sudbury': 160, 'Thunder Bay': 110, 'Peterborough': 85, 'Brantford': 100,
-  'Saguenay': 160, 'Manchester': 115, 'Harrisburg': 590, 'Lancaster': 550,
-  'Allentown': 860, 'Scranton': 560, 'Springfield': 470, 'Madison': 270,
-  'Sarnia': 95, 'Toledo': 270, 'Port Huron': 50,
-};
+const DOWNLOADS_AT_ONCE = 6;
+const DOWNLOAD_TIMEOUT_MS = 45_000;
+const DOWNLOAD_MAX_BYTES = 60 * 1024 * 1024;
+/** The second tries run one at a time, so they stop here and the weekly job (60 minutes) can still save its list. */
+const RETRY_MINUTES = 20;
 
-interface Agency {
-  slug: string;
-  name: string;
-  center?: [number, number];
-  bbox?: [number, number, number, number];
-  region?: string;
-  feedUrl?: string | null;
+type ReadGap = GapAgency & { feed: string; notes: string[] } & TimetableRead;
+type UnreadGap = GapAgency & { why: 'no address listed' | "the address didn't open" | "the file couldn't be read" | 'the timetable has ended or is empty'; ends?: string | null };
+
+function parseArgs(args: string[]) {
+  const value = (flag: string) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
+  return { region: value('--region')?.toLowerCase(), show: Number(value('--show') ?? 0), out: value('--out') ?? 'tmp/gap-candidates.json', ruledOut: value('--ruled-out') };
 }
 
-interface CsvFeed {
-  id: string;
-  data_type: string;
-  status: string;
-  'location.country_code': string;
-  'location.subdivision_name': string;
-  'location.municipality': string;
-  provider: string;
-  'urls.direct_download': string;
-  'urls.latest': string;
-  'location.bounding_box.minimum_latitude': string;
-  'location.bounding_box.maximum_latitude': string;
-  'location.bounding_box.minimum_longitude': string;
-  'location.bounding_box.maximum_longitude': string;
+async function ntdRows<T>(url: string, query: Record<string, string>): Promise<T[]> {
+  const rows = await fetchJsonWithRetry<T[]>(`${url}?${new URLSearchParams({ ...query, $limit: String(NTD_ROWS) })}`, { retries: 4, delayMs: i => 5_000 * (i + 1) });
+  if (!rows || rows.length < FEWEST_ROWS) throw new Error(`The federal list ${url} came back with ${rows?.length ?? 'no'} rows; the old list is kept.`);
+  return rows;
 }
 
-function feedBbox(f: CsvFeed): [number, number, number, number] | null {
-  const minLat = parseFloat(f['location.bounding_box.minimum_latitude']);
-  const maxLat = parseFloat(f['location.bounding_box.maximum_latitude']);
-  const minLon = parseFloat(f['location.bounding_box.minimum_longitude']);
-  const maxLon = parseFloat(f['location.bounding_box.maximum_longitude']);
-  if ([minLat, maxLat, minLon, maxLon].some(Number.isNaN)) return null;
-  return [minLat, minLon, maxLat, maxLon];
-}
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/** The address answered, with something that can't be a timetable. */
+const wrongAnswer = (error: unknown) => /too large|^not a zip/.test(messageOf(error));
+/** A failure worth one more try on its own: a dropped or slow connection, or a certificate only curl accepts, never a refusal. */
+const worthRetry = (error: unknown) => !/^HTTP /.test(messageOf(error)) && !wrongAnswer(error);
 
-interface Candidate {
-  mdbId: string;
-  provider: string;
-  municipality: string;
-  region: string;
-  country: string;
-  estPopK: number | null;
-  feedUrl: string;
-  hostedUrl: string;
-  suggestedSlug: string;
-  bbox: [number, number, number, number];
-  status: string;
-  processCmd: string;
-}
-
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = EARTH_RADIUS_KM;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40);
-}
-
-function bboxCenter(bbox: [number, number, number, number]): [number, number] {
-  const [s, w, n, e] = bbox;
-  return [(s + n) / 2, (w + e) / 2];
-}
-
-function bboxOverlaps(
-  a: [number, number, number, number],
-  b: [number, number, number, number],
-  padDeg = 0.15
-): boolean {
-  return !(a[2] + padDeg < b[0] - padDeg || a[0] - padDeg > b[2] + padDeg ||
-    a[3] + padDeg < b[1] - padDeg || a[1] - padDeg > b[3] + padDeg);
-}
-
-function estPop(provider: string, municipality: string): number | null {
-  for (const [key, pop] of Object.entries(METRO_POP)) {
-    if (provider.toLowerCase().includes(key.toLowerCase()) ||
-        municipality.toLowerCase().includes(key.toLowerCase())) {
-      return pop;
+/** Open an agency's addresses in turn and keep the first with service ahead. A web page isn't asked for again (`waitsMs`): many of these addresses only ever serve one. */
+async function openTimetable(gap: GapAgency, today: string, curl: boolean): Promise<{ read?: ReadGap; unread?: UnreadGap; retry: boolean }> {
+  let ended: TimetableRead | null = null;
+  let retry = false;
+  let unreadable = false;
+  for (const feed of gap.feeds) {
+    let buf: Buffer;
+    try {
+      buf = await downloadFeedBuffer(feed, { maxBytes: DOWNLOAD_MAX_BYTES, timeoutMs: DOWNLOAD_TIMEOUT_MS, curl, waitsMs: [] });
+    } catch (error) {
+      retry ||= worthRetry(error);
+      unreadable ||= wrongAnswer(error);
+      continue;
     }
+    try {
+      const read = await readTimetable(buf, today);
+      if (read.current) return { read: { ...gap, feed, notes: gapNotes(gap, feed, read, today), ...read }, retry: false };
+      ended ??= read;
+    } catch { unreadable = true; /* not a usable timetable: the next address may be */ }
   }
-  return null;
-}
-
-function isCovered(feed: CsvFeed, agencies: Agency[], radiusKm: number): boolean {
-  const bbox = feedBbox(feed);
-  if (!bbox) return false;
-
-  const [fLat, fLon] = bboxCenter(bbox);
-
-  for (const a of agencies) {
-    if (!a.feedUrl || !a.center) continue;
-    const [aLat, aLon] = a.center;
-    if (haversineKm(fLat, fLon, aLat, aLon) <= radiusKm) return true;
-    if (a.bbox && bboxOverlaps(bbox, a.bbox)) return true;
-    const prov = feed.provider.toLowerCase();
-    if (a.name && prov.includes(a.name.toLowerCase().slice(0, 12))) return true;
-  }
-  return false;
-}
-
-function parseArgs() {
-  const args = process.argv.slice(2);
-  let region: string | null = null;
-  let limit = 50;
-  let minPop = 0;
-  let out: string | null = null;
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--region' && args[i + 1]) region = args[++i];
-    else if (args[i] === '--limit' && args[i + 1]) limit = parseInt(args[++i], 10);
-    else if (args[i] === '--min-pop' && args[i + 1]) minPop = parseInt(args[++i], 10);
-    else if (args[i] === '--out' && args[i + 1]) out = args[++i];
-  }
-  return { region, limit, minPop, out };
+  const why = ended ? 'the timetable has ended or is empty' as const : unreadable ? "the file couldn't be read" as const : gap.feeds.length ? "the address didn't open" as const : 'no address listed' as const;
+  return { unread: { ...gap, why, ...(ended ? { ends: ended.ends } : {}) }, retry };
 }
 
 async function main() {
-  const { region, limit, minPop, out } = parseArgs();
+  const { region, show, out, ruledOut: ruledOutPath } = parseArgs(process.argv.slice(2));
+  const today = dateToYmd(new Date());
+  const since = String(new Date().getFullYear() - 2);
 
-  console.log(`Fetching ${FEEDS_CSV} ...`);
-  const res = await fetch(FEEDS_CSV, { signal: AbortSignal.timeout(120_000) });
-  if (!res.ok) throw new Error(`CSV fetch failed: ${res.status}`);
-  const csvText = await res.text();
-
+  const [csv, service, links] = await Promise.all([
+    downloadText(FEEDS_CSV),
+    ntdRows<NtdServiceRow>(NTD_SERVICE, {
+      $select: '_5_digit_ntd_id as ntd, agency, city, state, report_year as year, mode, sum(unlinked_passenger_trips_upt) as rides',
+      $where: `time_period='Annual Total' AND report_year>='${since}'`,
+      $group: 'ntd, agency, city, state, year, mode',
+    }),
+    ntdRows<NtdLinkRow>(NTD_LINKS, { $select: 'ntd_id, weblink' }),
+  ]);
   // CIV-5850: through the shared CSV parser, so quoted fields, the BOM and padded values read as the pipeline reads them.
-  const feeds = parseCsv<CsvFeed>(csvText).filter(f =>
-    f.data_type === 'gtfs' &&
-    (f.status === 'active' || f.status === 'inactive') &&
-    (f['location.country_code'] === 'US' || f['location.country_code'] === 'CA')
-  );
+  const mdb = parseCsv<MdbFeed>(csv);
+  if (mdb.length < FEWEST_ROWS) throw new Error(`The Mobility Database list came back with ${mdb.length} rows; the old list is kept.`);
+  const configs = readAgencyConfigs(resolve('config/agencies')) as GapConfig[];
+  const ruledOut = ruledOutPath ? JSON.parse(readFileSync(resolve(ruledOutPath), 'utf8')) as RuledOut[] : [];
 
-  const indexPath = resolve('public/data/index.json');
-  const index = JSON.parse(readFileSync(indexPath, 'utf8')) as { agencies: Agency[] };
-  const agencies = index.agencies;
+  const found = findGaps({ configs, mdb, service, links, ruledOut });
+  const gaps = region ? found.gaps.filter(g => g.region.toLowerCase().includes(region)) : found.gaps;
+  console.log(`${gaps.length} agencies aren't in Atlas by address, id or name; opening their timetables.`);
 
-  const candidates: Candidate[] = [];
-
-  for (const f of feeds) {
-    const subdivision = f['location.subdivision_name'] || '';
-    if (region && !subdivision.toLowerCase().includes(region.toLowerCase())) continue;
-    if (isCovered(f, agencies, DEFAULT_RADIUS_KM)) continue;
-
-    const hosted = f['urls.latest'] || f['urls.direct_download'];
-    if (!hosted) continue;
-
-    const bbox = feedBbox(f);
-    if (!bbox) continue;
-
-    const municipality = f['location.municipality'] || '';
-    const pop = estPop(f.provider, municipality);
-    if (minPop > 0 && (pop ?? 0) < minPop) continue;
-
-    const [cLat, cLon] = bboxCenter(bbox);
-    const slug = slugify(municipality || f.provider);
-
-    candidates.push({
-      mdbId: f.id,
-      provider: f.provider,
-      municipality,
-      region: subdivision,
-      country: f['location.country_code'],
-      estPopK: pop,
-      feedUrl: f['urls.direct_download'] || hosted,
-      hostedUrl: hosted,
-      suggestedSlug: slug,
-      bbox,
-      status: f.status,
-      processCmd: `npm run process -- "${hosted}" ${slug} "${f.provider.replace(/"/g, '')}" "${cLat.toFixed(2)},${cLon.toFixed(2)}"`,
-    });
+  const opened = await runWithConcurrency(gaps.map(gap => () => openTimetable(gap, today, false)), DOWNLOADS_AT_ONCE);
+  // One more try, one at a time, with curl: it blocks everything else while it runs, so never beside other downloads.
+  const stopAt = Date.now() + RETRY_MINUTES * 60_000;
+  let notRetried = 0;
+  for (const [i, result] of opened.entries()) {
+    if (!result.retry) continue;
+    if (Date.now() < stopAt) opened[i] = await openTimetable(gaps[i], today, true); else notRetried++;
   }
+  if (notRetried) console.log(`${notRetried} addresses weren't tried a second time: ${RETRY_MINUTES} minutes had passed.`);
+  const unopened = opened.filter(o => o.unread?.why === "the address didn't open").length;
+  const tried = gaps.filter(g => g.feeds.length).length;
+  if (!enoughOpened(tried, unopened)) throw new Error(`${unopened} of ${tried} addresses didn't open; the old list is kept.`);
 
-  candidates.sort((a, b) => (b.estPopK ?? 0) - (a.estPopK ?? 0) || a.provider.localeCompare(b.provider));
-  const top = candidates.slice(0, limit);
+  const missing = opened.flatMap(o => (o.read ? [o.read] : [])).sort(byRidesThenTrips);
+  const noUsableTimetable = opened.flatMap(o => (o.unread ? [o.unread] : [])).sort(byRidesThenTrips);
+  const outPath = resolve(out);
+  if (!existsSync(dirname(outPath))) mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, `${JSON.stringify({ missing, noUsableTimetable, matchedByNameOnly: found.nameOnly, sharesAFile: found.sharesFile, onDemand: found.onDemand }, null, 1)}\n`);
 
-  const outPath = resolve(out ?? 'tmp/gap-candidates.json');
-  const outDir = dirname(outPath);
-  if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
-  writeFileSync(outPath, JSON.stringify(top, null, 2));
+  console.log(`${missing.length} have a current timetable, ${missing.filter(m => !m.notes.length).length} of them with nothing to check first.`);
+  for (const why of new Set(noUsableTimetable.map(u => u.why))) console.log(`${noUsableTimetable.filter(u => u.why === why).length} left off: ${why}.`);
+  console.log(`${found.nameOnly.length} counted as in Atlas by name alone (in the file, to check); ${found.ruledOut} ruled out by hand.`);
+  console.log(`${found.sharesFile.length} give a file another agency on the list gives, ${found.onDemand.length} are named as on-demand service (both in the file); ${found.inactive} rows are marked inactive.`);
+  for (const m of missing.slice(0, show)) console.log([m.ridesAYear ?? '-', m.weekdayTrips, m.name, m.place, m.notes.join('; ')].join(' | '));
+}
 
-  console.log(`\n${candidates.length} uncovered feeds found; showing top ${top.length}.\n`);
-  console.log(
-    'Pop'.padStart(5),
-    'Status'.padEnd(10),
-    'Region'.padEnd(16),
-    'Provider'
-  );
-  console.log('-'.repeat(80));
-  for (const c of top) {
-    console.log(
-      String(c.estPopK ?? '?').padStart(5),
-      c.status.padEnd(10),
-      c.region.slice(0, 15).padEnd(16),
-      c.provider.slice(0, 40)
-    );
-  }
-  console.log(`\nWrote ${outPath}`);
-  console.log('Triage into docs/AGENCY_BACKLOG.md, then run processCmd for each todo row.');
+async function downloadText(url: string): Promise<string> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) throw new Error(`CSV fetch failed: ${res.status}`);
+  return res.text();
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

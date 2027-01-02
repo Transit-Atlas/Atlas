@@ -9,15 +9,19 @@
  * - one issue in the private issues repo (scripts/ops/oneIssue.ts), read by the manager's hourly check-in, says when the
  *   Cloudflare cron has started nothing for CRON_QUIET_HOURS (no uptime check run, which it starts every 15 minutes) or
  *   when this watch had to start a job. It closes on the next check with neither.
+ * - CIV-7965: it covers the cron Worker's own jobs too (OWN_JOBS: the morning deploy, the deploy between mornings, the
+ *   Monday refresh, the MCP question bank). A missed job that is switched off in GitHub, or whose start GitHub refuses, is
+ *   named in the issue until it runs; it never stops the watch from checking the others.
  *
  *   npx tsx scripts/ops/schedule-watch.ts [--dry-run]   (--dry-run: print what it would start and post; do nothing)
  *
  * Tokens: GITHUB_TOKEN (the run's own: actions read and write on this repo) and ISSUES_TOKEN (the existing issues secret).
  * Neither is printed.
  */
-import { pathToFileURL } from 'node:url';
 import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { OWN_JOBS } from '../../workers/daily-deploy-cron/src/index.ts';
 import { TIMED_JOBS, lastDue, type TimedJob } from '../../workers/daily-deploy-cron/src/timedJobs.ts';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 /** The cron starts the uptime check every 15 minutes; this long with none means the cron has stopped. */
@@ -27,12 +31,18 @@ export const CRON_HEARTBEAT = 'uptime-check.yml';
 export const MISSED_GRACE_MINUTES = 30;
 /** A run this long before a job's time counts for it (a GitHub-scheduled run from before the move started on :00). */
 export const EARLY_MINUTES = 60;
+/** Any other run counts only from the job's own time, give or take a clock (CIV-7965): the deploy between mornings is asked
+ * hourly, and last hour's run must not hide this hour's missed one. */
+const CLOCK_MINUTES = 2;
 /** A job missed by more than this waits for its next time. */
 export const CATCH_UP_HOURS = 72;
 export const SCHEDULE_ISSUE_TITLE = 'Timed jobs did not start on time';
 const CRON_NAME = 'Cloudflare cron';
 /** CIV-6347's issue, from when this watched GitHub's scheduler: closed on the first check. */
 const OLD_ISSUE_TITLE = 'GitHub scheduled runs have stopped';
+
+/** Every job the watch covers. */
+export const WATCHED_JOBS: readonly TimedJob[] = [...TIMED_JOBS, ...OWN_JOBS];
 
 /** Studio Live reads the day's Live report. */
 export const AFTER: Readonly<Record<string, string>> = { 'studio-live-refresh.yml': 'live-report-refresh.yml' };
@@ -48,28 +58,47 @@ export function cronQuiet(lastHeartbeat: string | null, now: number): boolean {
 
 /** The jobs to start now: past their latest time plus the grace, within the catch-up window, with no run since that time. */
 export function jobsToStart(jobs: readonly TimedJob[], runs: ReadonlyMap<string, readonly Run[]>, now: number): TimedJob[] {
-  const since = (workflow: string, at: number) => (runs.get(workflow) ?? []).filter(r => counts(r) && Date.parse(r.created_at) >= at - EARLY_MINUTES * 60_000);
+  const since = (workflow: string, at: number) => (runs.get(workflow) ?? []).filter(r => counts(r) && Date.parse(r.created_at) >= at - (r.event === 'schedule' ? EARLY_MINUTES : CLOCK_MINUTES) * 60_000);
   return jobs.filter(job => {
     const due = lastDue(job, now);
-    if (now < due + MISSED_GRACE_MINUTES * 60_000 || now - due > CATCH_UP_HOURS * 3_600_000) return false;
+    if (now < due + MISSED_GRACE_MINUTES * 60_000 || now - due > (job.catchUpHours ?? CATCH_UP_HOURS) * 3_600_000) return false;
     if (since(job.workflow, due).length) return false;
     const after = AFTER[job.workflow] ? jobs.find(j => j.workflow === AFTER[job.workflow]) : undefined;
     return !after || since(after.workflow, lastDue(after, now)).some(r => r.status === 'completed');
   });
 }
 
-/** What the issue's marker records: the cron when it is quiet, and the jobs this check started. */
-export const watchMarks = (quiet: boolean, started: readonly string[]): string[] => [...(quiet ? [CRON_NAME] : []), ...started].sort();
+/** A missed job this check could not start, and why, in plain words. */
+export interface NotStarted { workflow: string; why: string }
 
-export function scheduleIssueBody(quiet: { lastHeartbeat: string | null } | null, started: readonly string[], runUrl?: string): string {
+/** Starts each missed job. One that is switched off or refused is returned with the reason, and the rest still start. */
+export async function startMissed(due: readonly TimedJob[], github: typeof actions): Promise<{ started: string[]; notStarted: NotStarted[] }> {
+  const started: string[] = [], notStarted: NotStarted[] = [];
+  for (const { workflow, inputs } of due) {
+    try {
+      const { state } = (await (await github(`/actions/workflows/${workflow}`)).json()) as { state: string };
+      if (state !== 'active') { notStarted.push({ workflow, why: `switched off in GitHub (${state})` }); continue; }
+      await github(`/actions/workflows/${workflow}/dispatches`, { method: 'POST', body: JSON.stringify(inputs ? { ref: 'main', inputs } : { ref: 'main' }) });
+      started.push(workflow);
+    } catch (error) { notStarted.push({ workflow, why: error instanceof Error ? error.message : String(error) }); }
+  }
+  return { started, notStarted };
+}
+
+/** What the issue's marker records: the cron when it is quiet, the jobs this check started, and those it could not. */
+export const watchMarks = (quiet: boolean, started: readonly string[], notStarted: readonly NotStarted[] = []): string[] =>
+  [...(quiet ? [CRON_NAME] : []), ...started, ...notStarted.map(n => `${n.workflow} not started`)].sort();
+
+export function scheduleIssueBody(quiet: { lastHeartbeat: string | null } | null, started: readonly string[], runUrl?: string, notStarted: readonly NotStarted[] = []): string {
   return [
     quiet
       ? `The Cloudflare cron (workers/daily-deploy-cron) has started no ${CRON_HEARTBEAT} run since ${quiet.lastHeartbeat ?? 'any run on record'} (UTC), over ${CRON_QUIET_HOURS} hours: it starts every timed job, the daily deploy and this watch. GitHub's own schedule for this watch still runs it.`
       : 'The Cloudflare cron is starting runs.',
     '',
     started.length ? `Started once by this watch, missed at their time: ${started.join(', ')}.` : 'No missed job needed starting on this check.',
+    ...(notStarted.length ? ['', 'Missed, and this watch could not start them:', ...notStarted.map(n => `- ${n.workflow}: ${n.why}`)] : []),
     runUrl ? `\nCheck run: ${runUrl}` : '',
-    `\n<!-- schedule-watch: ${watchMarks(quiet !== null, started).join(',')} -->`,
+    `\n<!-- schedule-watch: ${watchMarks(quiet !== null, started, notStarted).join(',')} -->`,
   ].join('\n');
 }
 
@@ -98,7 +127,7 @@ async function main(): Promise<void> {
 
   const runs = new Map<string, Run[]>();
   const readable: TimedJob[] = [];
-  for (const job of TIMED_JOBS) {
+  for (const job of WATCHED_JOBS) {
     // A job whose runs can't be read (a workflow not on main yet) is never started blind.
     try {
       runs.set(job.workflow, await runsOf(job.workflow, new Date(lastDue(job, now) - EARLY_MINUTES * 60_000).toISOString()));
@@ -106,28 +135,27 @@ async function main(): Promise<void> {
     } catch (error) { console.log(`::warning::${job.workflow}: ${error instanceof Error ? error.message : error}; not checked.`); }
   }
   const due = jobsToStart(readable, runs, now);
-  for (const job of due) {
-    if (!dryRun) await actions(`/actions/workflows/${job.workflow}/dispatches`, { method: 'POST', body: JSON.stringify(job.inputs ? { ref: 'main', inputs: job.inputs } : { ref: 'main' }) });
-    console.log(`${dryRun ? 'Would start' : 'Started'} ${job.workflow}${job.inputs ? ` (${Object.entries(job.inputs).map(([k, v]) => `${k}=${v}`).join(', ')})` : ''}.`);
-  }
-  const started = due.map(j => j.workflow);
+  if (dryRun) for (const job of due) console.log(`Would start ${job.workflow}.`);
+  const { started, notStarted } = dryRun ? { started: due.map(j => j.workflow), notStarted: [] } : await startMissed(due, actions);
+  for (const workflow of dryRun ? [] : started) console.log(`Started ${workflow}.`);
+  for (const n of notStarted) console.log(`::warning::${n.workflow} was missed and not started: ${n.why}.`);
 
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-  const marks = watchMarks(quiet, started);
+  const marks = watchMarks(quiet, started, notStarted);
   const open = dryRun ? null : await findOpenIssueByTitle(SCHEDULE_ISSUE_TITLE);
   const before = open ? (/<!-- schedule-watch: ([^>]*) -->/.exec(open.body ?? '')?.[1].split(',').filter(Boolean) ?? []) : null;
   const action = oneIssueAction(marks, before);
-  const body = scheduleIssueBody(quiet ? { lastHeartbeat } : null, started, runUrl);
+  const body = scheduleIssueBody(quiet ? { lastHeartbeat } : null, started, runUrl, notStarted);
   const old = dryRun ? null : await findOpenIssueByTitle(OLD_ISSUE_TITLE);
   if (old) await applyIssueAction('close', { title: OLD_ISSUE_TITLE, body: '', open: old, updateNote: '', closeNote: `Timed jobs now start from the Cloudflare cron, with this watch as the backstop (CIV-6370); "${SCHEDULE_ISSUE_TITLE}" takes over.` });
   if (dryRun) { console.log(`Would ${action === 'none' ? 'do nothing to' : action} the issue.${marks.length ? `\n\n${body}` : ''}`); return; }
   await applyIssueAction(action, {
     title: SCHEDULE_ISSUE_TITLE, body, open,
-    updateNote: started.length ? `Started once: ${started.join(', ')}.${runUrl ? ` Run: ${runUrl}` : ''}` : `Updated.${runUrl ? ` Run: ${runUrl}` : ''}`,
+    updateNote: started.length || notStarted.length ? `${[started.length ? `Started once: ${started.join(', ')}.` : '', ...notStarted.map(n => `Not started: ${n.workflow}, ${n.why}.`)].filter(Boolean).join(' ')}${runUrl ? ` Run: ${runUrl}` : ''}` : `Updated.${runUrl ? ` Run: ${runUrl}` : ''}`,
     closeNote: `Every timed job started on time.${runUrl ? ` Run: ${runUrl}` : ''}`,
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (ranDirectly(import.meta.url)) {
   main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });
 }

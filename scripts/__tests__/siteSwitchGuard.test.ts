@@ -14,7 +14,7 @@ for (const tool of ['curl', 'dig', 'npx', 'vercel', 'openssl']) {
 }
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const run = (...args: string[]) => spawnSync('bash', [resolve('scripts/ops/site-switch.sh'), ...args], {
-  encoding: 'utf8', env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}`, SITE_SWITCH_SAVED: join(dir, 'dns.json') },
+  encoding: 'utf8', env: { ...process.env, HOME: dir, PATH: `${dir}${delimiter}${process.env.PATH}`, SITE_SWITCH_SAVED: join(dir, 'dns.json') },
 });
 
 describe('the site switch script leaves the live names alone (CIV-6012)', () => {

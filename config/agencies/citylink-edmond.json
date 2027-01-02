@@ -18,7 +18,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/edmond/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,26 +41,32 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
-  "lastRawArchiveKey": "20270120-ddad7ed59cd7e499",
-  "lastFeedContentKey": "22c69ca2ad7f06cc",
+  "lastRawArchiveKey": "20270127-83ab35c7dd10365b",
+  "lastFeedContentKey": "de969681479a8740",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261220",
+  "lastFeedStart": "20261227",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "02ee72758d1ed1d7",
-  "feedObtainedAt": "20261221",
+  "feedObtainedAt": "20261228",
   "lastTimetableKey": "a114c9686058bdc4",
   "timetableChangedAt": "20261208",
+  "preprocess": "interpolate-untimed-stops",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "exceptionNotes": {
+    "preprocess": {
+      "reason": "The feed times only some of each trip's stops, so most stops between them had no frequency. Embark's copy of the same trips times them all.",
+      "issue": "CIV-7517",
+      "date": "2026-12-25"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
@@ -72,5 +78,6 @@
     "Edmond, Oklahoma",
     "Oklahoma City, Oklahoma"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20250101"
 }

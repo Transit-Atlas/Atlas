@@ -23,7 +23,7 @@ const FILES: Record<string, string> = {
   '/assets/index-AbCdEf12.js': 'js', '/robots.txt': 'robots',
 };
 const served: string[] = [];
-const assets = { fetch: async (r: Request) => { const p = new URL(r.url).pathname; served.push(p); return p in FILES ? new Response(FILES[p]) : new Response('no', { status: 404 }); } };
+const assets = { fetch: async (r: Request) => { const p = new URL(r.url).pathname; served.push(p); if (!(p in FILES)) return new Response('no', { status: 404 }); return r.method === 'GET' || r.method === 'HEAD' ? new Response(FILES[p]) : new Response(null, { status: 405 }); } };
 const env = { ASSETS: assets, ATLAS_DATA: bucket } as unknown as Parameters<typeof worker.fetch>[1];
 const ask = (path: string, init?: RequestInit) => worker.fetch(new Request(`${SITE_TEST_ORIGIN}${path}`, init), env);
 const FILE_PATH = `${SITE_TEST_DATA_PATH}/atlas/a%20b.pmtiles`;
@@ -94,6 +94,14 @@ describe('every other address is answered as Vercel answers it, from vercel.json
     expect(region.status).toBe(200);
   });
 
+  it('answers a post to an address the site does not have with the 404 page, and one to a real file with 405 (CIV-7616)', async () => {
+    for (const path of ['/_vercel/insights/view', '/no/such/page', '/api/none']) {
+      const res = await ask(path, { method: 'POST', body: '{"o":"x"}', headers: { 'Content-Type': 'application/json' } });
+      expect([path, res.status, await res.text()]).toEqual([path, 404, 'missing']);
+    }
+    expect((await ask('/robots.txt', { method: 'POST', body: 'x' })).status).toBe(405);
+  });
+
   it("adds vercel.json's headers, the year-long cache only on hashed files, and 404s with the 404 page", async () => {
     const js = await ask('/assets/index-AbCdEf12.js');
     expect(js.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
@@ -102,6 +110,18 @@ describe('every other address is answered as Vercel answers it, from vercel.json
     const missing = await ask('/no/such/page');
     expect([missing.status, await missing.text()]).toEqual([404, 'missing']);
     expect(missing.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+  });
+
+  it("forwards a short link for now, not for good, with the map's settings and the visitor's own; an unknown name gets the 404 page (CIV-8249)", async () => {
+    const opens = '/?agencies=cta&h=10&p=midday&day=Weekday&lat=41.87&lon=-87.70&z=10.2';
+    for (const [asks, goes] of [['/go/chicago', opens], ['/go/chicago/', opens], ['/go/chicago?atlas_internal=1', `${opens}&atlas_internal=1`], ['/go/chicago/?atlas_internal=1', `${opens}&atlas_internal=1`]]) {
+      const res = await ask(asks);
+      expect([asks, res.status, new URL(res.headers.get('Location')!, SITE_TEST_ORIGIN).href]).toEqual([asks, 307, `${SITE_TEST_ORIGIN}${goes}`]);
+    }
+    for (const path of ['/go/nowhere', '/go/', '/go', '/go/chicago/x']) {
+      const res = await ask(path);
+      expect([path, res.status, await res.text()]).toEqual([path, 404, 'missing']);
+    }
   });
 
   it('never lets an error be kept, on the test copy, beta or the live copy: a missing code file, a page, a function or a bad method (CIV-7179)', async () => {

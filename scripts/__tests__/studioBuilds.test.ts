@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mdbUrl, passVehiclesFile, sideArg } from '../studio/studio-builds';
+import { fetchMdb, mdbSavedAt, mdbUrl } from '../studio/mdbFeed';
+import { buildLanes, passVehiclesFile, sideArg } from '../studio/studio-builds';
 
 const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, Record<string, { feed: Record<string, string>; date?: string; anchor?: string }> & { dryRunOnly?: boolean }> };
 
@@ -39,6 +40,20 @@ describe('Studio builds config (CIV-1974)', () => {
   it("reads a MobilityDatabase dataset from its public file", () => {
     expect(mdbUrl('mdb-2618-202606160002')).toBe('https://files.mobilitydatabase.org/mdb-2618/mdb-2618-202606160002/mdb-2618-202606160002.zip');
   });
+
+  it('knows when MobilityDatabase saved a dataset, to sort it among our own files (CIV-7510)', () => {
+    expect(new Date(mdbSavedAt('mdb-3140-202605111616')).toISOString()).toBe('2026-05-11T16:16:00.000Z');
+    expect(mdbSavedAt('mdb-3140')).toBe(0);
+  });
+
+  it('asks MobilityDatabase three times before giving a file up', async () => {
+    let asked = 0;
+    const answers = (ok: number) => (async () => { if (++asked === 1) throw new Error('reset'); return asked === ok ? new Response('zip') : new Response('', { status: 503 }); }) as typeof fetch;
+    expect((await fetchMdb('mdb-1-202605111616', { ask: answers(3), waitMs: 0 }))?.toString()).toBe('zip');
+    asked = 0;
+    expect(await fetchMdb('mdb-1-202605111616', { ask: answers(9), waitMs: 0 })).toBeNull();
+    expect(asked).toBe(3);
+  });
 });
 
 describe("Buses needed from the reprocess's own pass (CIV-3176)", () => {
@@ -56,5 +71,18 @@ describe("Buses needed from the reprocess's own pass (CIV-3176)", () => {
 
   it('keeps a pinned build on its pinned feed', () => {
     expect(passVehiclesFile('guelph', { vehicles: { feed, anchor: '20261121', pinned: true } }, dir)).toBeNull();
+  });
+});
+
+describe('Studio builds two at a time (CIV-7191)', () => {
+  const slugs = ['guelph', 'mbta', 'ttc', 'yrt'];
+
+  it('keeps the config order in one lane by default', () => {
+    expect(buildLanes(slugs, 1)).toEqual([slugs]);
+  });
+
+  it('gives the heavy agencies their own lane, so two of them never build at once', () => {
+    expect(buildLanes([...slugs, 'cta'], 2)).toEqual([['ttc', 'cta'], ['guelph', 'mbta', 'yrt']]);
+    expect(buildLanes(['guelph'], 2)).toEqual([['guelph']]);
   });
 });

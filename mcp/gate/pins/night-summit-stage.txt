@@ -11,34 +11,39 @@ ok: true
  "routesOnDay": 13,
  "routes": [],
  "routesNotMeetingGrade": 5,
- "routesWithSomeTripsNoRegularFrequency": [
+ "routesWithOnlyMorningTrips": [
   {
    "route": "Blue River Commuter",
    "name": "Blue River Commuter",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:52 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "Lake County Commuter",
    "name": "Lake County Commuter",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:20 AM; Atlas has no frequency for it."
   },
   {
    "route": "Park County Commuter",
    "name": "Park County Commuter",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:47 AM; Atlas has no frequency for it."
   },
   {
    "route": "Silverthorne - Dillon - Keystone",
    "name": "Silverthorne - Dillon - Keystone",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:32 AM; Atlas has no frequency for it."
   },
   {
    "route": "Silverthorne Loop",
    "name": "Silverthorne Loop",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:58 AM; Atlas has no frequency for it."
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 5 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTripsNote": "No route at this agency runs through the night on this day. The trips listed are the first of the morning.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 8 routes have no Overnight service.",
  "note": "No Summit Stage route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2027-04-17",

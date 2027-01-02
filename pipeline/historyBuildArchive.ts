@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { r2ListArchive, r2GetArchive } from './r2.js';
+import { storageArchive, type HistoryArchive } from './historyArchivePack.js';
 import { runWithConcurrency } from './utils.js';
 import { getPeriodKeySortValue, isRefreshRunPeriodKey } from './historyPeriods.js';
 import { isPeriodExcluded, type HistoryPeriodExcludes } from './historyRouteConfig.js';
@@ -47,10 +47,10 @@ export function newReadFailures(): ReadFailures {
 }
 
 /** 1b. Trip-duration files: trip-duration/{slug}/{routeKey}/{periodKey}.json, each route's sorted by period. */
-export async function readTripDurationRoutes(): Promise<Record<string, Record<string, TripDurationEntry[]>>> {
+export async function readTripDurationRoutes(archive: HistoryArchive = storageArchive): Promise<Record<string, Record<string, TripDurationEntry[]>>> {
   // (separate prefix from history/ so this can never collide with or overwrite
   // a headway snapshot file — see pipeline/backfill-bart-trip-duration.ts)
-  const tripDurationKeys = (await r2ListArchive('trip-duration/')).sort();
+  const tripDurationKeys = (await archive.list('trip-duration/')).sort();
   console.log(`Found ${tripDurationKeys.length} files in atlas-archive/trip-duration/`);
   const tripDurationRoutes: Record<string, Record<string, TripDurationEntry[]>> = {};
   const tripDurationTasks: (() => Promise<{ slug: string; routeKey: string; entry: TripDurationEntry } | undefined>)[] = [];
@@ -61,7 +61,7 @@ export async function readTripDurationRoutes(): Promise<Record<string, Record<st
     const periodKey = filename.replace('.json', '');
     tripDurationTasks.push(async () => {
       try {
-        const raw = await r2GetArchive(key);
+        const raw = await archive.get(key);
         if (!raw) return undefined;
         const data = JSON.parse(raw);
         if (typeof data.durationMinutes !== 'number' || !Array.isArray(data.stopSequence)) return undefined;
@@ -94,7 +94,7 @@ export async function readTripDurationRoutes(): Promise<Record<string, Record<st
 }
 
 /** 1. The per-route change files and coverage metadata under history/ (keys already listed and sorted). */
-export async function readArchiveChanges(keys: string[], failures: ReadFailures) {
+export async function readArchiveChanges(keys: string[], failures: ReadFailures, archive: HistoryArchive = storageArchive) {
   const archiveRoutes: Record<string, Record<string, ArchiveChange[]>> = {};
   const rereadList = loadGradeRereadList();
   const coverageBySlug: Record<string, Coverage> = {};
@@ -105,7 +105,7 @@ export async function readArchiveChanges(keys: string[], failures: ReadFailures)
     if (parts.length === 3 && parts[0] === 'history' && parts[2] === 'coverage.json') {
       tasks.push(async () => {
         try {
-          const raw = await r2GetArchive(key);
+          const raw = await archive.get(key);
           const metadata = JSON.parse(raw ?? '{}');
           const years = metadata.coverageYears;
           if (!Array.isArray(years)) return undefined;
@@ -136,7 +136,7 @@ export async function readArchiveChanges(keys: string[], failures: ReadFailures)
 
     tasks.push(async () => {
       try {
-        const raw = await r2GetArchive(key);
+        const raw = await archive.get(key);
         if (!raw) {
           console.error(`Failed to read: ${key} (object missing)`);
           return { kind: 'failed', key };

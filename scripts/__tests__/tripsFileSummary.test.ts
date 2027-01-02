@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { countTrips, tripsFileTotals } from '../feeds/trips-file-summary';
 
@@ -14,4 +15,9 @@ describe('trips-file summary (CIV-3130)', () => {
     expect(both).toMatchObject({ agencies: 2, trips: 14, withLastStop: 13, bytes: 1200, liveBytes: null });
     expect(both.rows.map(r => r.slug)).toEqual(['go', 'ttc']);
   });
+});
+
+it('a dry run never asks storage for each live file (CIV-7818)', () => {
+  const line = readFileSync('.github/workflows/rebuild-release.yml', 'utf8').split('\n').find(l => l.includes('trips-file-summary.ts'))!;
+  expect(line).toContain('--no-live');
 });

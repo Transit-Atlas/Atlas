@@ -18,13 +18,13 @@ import {
 import CardDirectionRow from '../RouteDirectionRow';
 import { reportDetails } from '../../../utils/reportIssue';
 import StopRouteGroup from './StopRouteGroup';
-import { stopRouteListed } from './stopRouteListed';
+import { stopRouteListed } from '../../../../shared/stopCardLines';
 import RouteRowName from '../../RouteRowName';
 import { stopRouteBestHeadway, type StopRoute } from '../../../../shared/stopRoutes';
 import { compareHeadwayThenNumber } from '../../../utils/sortCompare';
-import { listEdgeText, routeListHeadwayText } from '../../../../shared/effectiveHeadway';
+import { listEdgeText, routeListHeadwayText, routeListNoNumberText } from '../../../../shared/effectiveHeadway';
 import type { RouteLabel } from '../../../../shared/routeFacts';
-import { BACK_TO_MAP_LABEL, stopNoRoutesNotice, stopNoRoutesOnDayNotice, NEARBY_ROUTES_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from '../../../../shared/noticeCopy';
+import { BACK_TO_MAP_LABEL, stopNoPickupsNotice, stopNoRoutesNotice, stopNoRoutesOnDayNotice, NEARBY_ROUTES_LABEL } from '../../../../shared/noticeCopy';
 import { formatPeriodRangeLong, TIME_PERIODS } from '../../../../shared/config';
 import { metresText } from '../../../../shared/unitText';
 import ModeFilterPillRow from '../../ui/ModeFilterPillRow';
@@ -48,6 +48,8 @@ export interface NearbyConnection {
   wideRange?: true;
   colorHeadway?: number;
   edgeText?: string;
+  /** CIV-6775: the card's trips in place of "Irregular" (routeListDisplay). */
+  tripsText?: string;
   /** CIV-6903: edgeText's clock times Atlas worked out, marked "about". */
   estimated?: readonly number[];
   nearestStopName: string;
@@ -80,6 +82,8 @@ export interface StopCardProps {
   /** Every route at the stop, before the agency filter: each agency pill counts its own routes from these, so picking one
    *  never turns the others' counts to 0 (CIV-3320). */
   stopRoutes: StopRoute[];
+  /** No route is listed because the buses that come pick no one up here (CIV-6818: their trips end at the stop). */
+  noPickups?: boolean;
   period: TimePeriod;
   /** The day the card's routes were built for, named in the empty state when none run that day. */
   day?: string;
@@ -116,6 +120,7 @@ export const StopCard: React.FC<StopCardProps> = ({
   setStopAgencyFilter,
   filteredStopRoutes,
   stopRoutes,
+  noPickups,
   period,
   day,
   nearbyConnections,
@@ -231,13 +236,15 @@ export const StopCard: React.FC<StopCardProps> = ({
         {/* N35 (Ryan): none of the stop's routes run in the chosen time of day, or that day at all. stopRoutes is
             before the agency pill, so a pill filtering every route out never reads as no service that day. */}
         {sortedRoutes.length === 0 && stopRoutes.length === 0 && (stopPeriod || day) && (
-          <div className="-mx-4"><PanelEmpty>{stopPeriod ? stopNoRoutesNotice(formatPeriodRangeLong(stopPeriod.startHour, stopPeriod.endHour)) : stopNoRoutesOnDayNotice(day!)}</PanelEmpty></div>
+          <div className="-mx-4"><PanelEmpty>{stopPeriod
+            ? (noPickups ? stopNoPickupsNotice : stopNoRoutesNotice)(formatPeriodRangeLong(stopPeriod.startHour, stopPeriod.endHour))
+            : stopNoRoutesOnDayNotice(day!)}</PanelEmpty></div>
         )}
       </SidebarCardList>
 
       {nearbyConnections.length > 0 && (
         <SidebarCardSection label={NEARBY_ROUTES_LABEL}>
-          {nearbyConnections.map(({ rKey, label: route, headway, sharedHeadway, wideRange, colorHeadway, edgeText, estimated, nearestStopName, distanceMeters }) => {
+          {nearbyConnections.map(({ rKey, label: route, headway, sharedHeadway, wideRange, colorHeadway, edgeText, estimated, tripsText, nearestStopName, distanceMeters }) => {
             // Hovering shows the whole route on the map, as the stop's own route lines do (CIV-1053).
             const hovered = !!hoveredBranch && hoveredBranch.routeKey === rKey && hoveredBranch.directionId == null;
             return (
@@ -254,7 +261,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                 colorHeadway={colorHeadway}
                 // CIV-3338: a route that runs in the period with no number reads "Irregular", as every list does ("61, 68 and ONTC").
                 limited={headway == null}
-                limitedLabel={IRREGULAR_PERIOD_SHORT_LABEL}
+                limitedLabel={routeListNoNumberText({ tripsText })}
                 headwayLabel={headway != null ? listEdgeText(edgeText, estimated) ?? routeListHeadwayText(headway, sharedHeadway, false, { wideRange }) : undefined}
                 onClick={() => openRoute(rKey)}
                 {...(setHoveredBranch ? {

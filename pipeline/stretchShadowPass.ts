@@ -4,6 +4,7 @@
  * flags, then annotates shared stretches. Moved verbatim; the pass takes what it reads from the caller's scope through
  * one context object.
  */
+import { dropBareEndTimes, dropMarksBeforeLaterPass, laterPasses } from './bareEndTimes.js';
 import type { GtfsData } from '../types/gtfs.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { TIER_MAXES } from '../shared/rules/frequency.js';
@@ -16,6 +17,8 @@ import type { SharedStretchPattern } from './sharedStretch.js';
 import { OVERSTATED_HEADLINE_MARGIN } from './routeGrading.js';
 import { applyBranchReadCorrections, correctionsFor } from './branchReadCorrections.js';
 import { endTailKeys } from './endTailRows.js';
+import { stretchWithNoRow } from './stretchWithNoRow.js';
+import { readsOwnLateStart } from './lateStartStops.js';
 import { withQuietTails } from './quietTails.js';
 import { mainStretchRuleFor } from './mainStretchByVisits.js';
 import { endSectionKeys, endSectionTrips } from './endSectionRows.js';
@@ -23,16 +26,22 @@ import { type NightHandover, type NextMorning, type DirectionStretches, type Tri
 import { rollupDirection } from './tripSetRollups.js';
 import { clearRouteStretchFigures, stampStretchShadow } from './tripSetShadow.js';
 import { nightOnlyTrips } from './stretchNight.js';
-import { rowStretch } from '../shared/measuringStop.js';
-import { branchReadingsFromEnv, headlineFromTrunkFromEnv } from './pieces.js';
+import { stampNightPart } from './nightPartStops.js';
+import { rowOwnStop } from '../shared/measuringStop.js';
+import { branchReadingsFromEnv, headlineFromTrunkFromEnv, pieceSpacingTreatment } from './pieces.js';
 import { noOwnServicePeriods } from './noOwnService.js';
 import { gatedRiderWait, ownEdgesAtStop } from './stretchPeriods.js';
 import { annotateEstimatedEdges, type EstimatedDeps } from './estimatedEdges.js';
+import { boardingsByStop, stampOffPace } from './stopOwnPace.js';
+import { departuresInWindow } from './headway/windows.js';
+import { PERIOD_MINUTES } from '../shared/rules/periods.js';
+import type { PieceReadings } from '../shared/pieceReadings.js';
 import { stopPeriodEdges, substituteMeasuringEdges } from './stopDeparturesToward.js';
 import { ownDeparturesInPeriod } from '../shared/ownDepartures.js';
 import { directionStretches } from './stretchDirections.js';
 import { originRowWithoutNight } from './convergingOrigins.js';
 import type { ProcessOptions } from './process-core.js';
+import type { StopDepIndex } from './stopDepartureIndex.js';
 
 /** What the pass reads from processGtfs's scope (read-only except headlineBeforeRiderWait, which it fills, and the rows). */
 export interface StretchShadowContext {
@@ -42,6 +51,7 @@ export interface StretchShadowContext {
   featureStopHeadwaySlots: Map<GeoJsonFeature, { shortName: string; dirId: string; day: string }>;
   stretchVisitsByGroup: Map<string, Map<string, Array<TripVisit & { seq: number }>>>;
   stopsById: Map<string, { lat: number; lon: number }>;
+  stretchTripHeadsign: ReadonlyMap<string, ReadonlyMap<string, string | null>>;
   stopDepsByGroup: Map<string, Map<string, number[]>>;
   stopDepsByHeadsignGroup: Map<string, Map<string, number[]>>;
   stopDepsBySharedMember: Map<string, Map<string, number[]>>;
@@ -63,11 +73,16 @@ export interface StretchShadowContext {
   partialWeekdayFeatures: Set<GeoJsonFeature>;
   rowNightStops: Map<GeoJsonFeature, string[]>;
   rowRunsAtNight: Map<GeoJsonFeature, boolean>;
+  rowShapeStops: Map<GeoJsonFeature, ReadonlyArray<{ stopId: string; t: number }>>;
+  /** CIV-7356: the mornings nextDaysAt reads, as group keys, and Monday's own night trips. */
+  nextDayGroups: (route: string, dirId: string | number, day: string) => Array<{ key: string; monday: boolean } | null>;
+  mondayNightVisitsByGroup: ReadonlyMap<string, Map<string, Array<{ stopId: string; minutes: number }>>>;
   headlineBeforeRiderWait: Map<GeoJsonFeature, number>;
   sharedPatternKey: (routeId: string, headsign: string | null, shapeId: string | null | undefined) => string | null;
   featureShapeId: Map<GeoJsonFeature, string>;
   sharedPatternsOf: (poolKey: string) => SharedStretchPattern[];
   childToParent: Map<string, string>;
+  stopTimesByTripId: StopDepIndex['stopTimesByTripId'];
   /** CIV-3943: a row's own stops before its absorbed patterns' stops joined its stop values; the stretch stamp reads these. */
   ownCoverageStopsOf: Map<GeoJsonFeature, string[]>;
 }
@@ -83,11 +98,11 @@ export function staleRefStopOverrides<O extends { routeShortName: string; direct
 
 export function runStretchShadowPass(ctx: StretchShadowContext): void {
   const {
-    gtfs, options, features, featureStopHeadwaySlots, stretchVisitsByGroup, stopsById, stopDepsByGroup, stopDepsByHeadsignGroup,
+    gtfs, options, features, featureStopHeadwaySlots, stretchVisitsByGroup, stretchTripHeadsign, stopsById, stopDepsByGroup, stopDepsByHeadsignGroup,
     stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign, branchIndex,
     firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
-    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
-    sharedPatternsOf, childToParent, ownCoverageStopsOf, estimatedDeps,
+    partialWeekdayFeatures, rowNightStops, rowRunsAtNight, rowShapeStops, nextDayGroups, mondayNightVisitsByGroup, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
+    sharedPatternsOf, childToParent, stopTimesByTripId, ownCoverageStopsOf, estimatedDeps,
   } = ctx;
   // Frequency focus step 3, shadow only: the stretch selector's values beside today's, for the
   // report. Nothing reads them, and tiles leave them out. Routes with no direction_id in the feed
@@ -152,7 +167,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       }
     }
     options?.onStretches?.({ stretches: stretchesByKey, stopDepsByGroup });
-    stampStretchShadow(features, stretchesByKey, feature => {
+    const onlySomePaths = stampStretchShadow(features, stretchesByKey, feature => {
       const slot = featureStopHeadwaySlots.get(feature as GeoJsonFeature);
       return slot ? { group: slot.shortName, dirId: slot.dirId, day: slot.day } : null;
     }, feature => ownCoverageStopsOf.get(feature as GeoJsonFeature) ?? Object.keys((feature.properties.stopPeriodCoverageHeadways as Record<string, unknown> | undefined) ?? {}), feature => {
@@ -173,7 +188,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       return ids ? { ids, span, frequencyTrip: id => frequencyTemplateTripIds.has(id) } : null;
     }, stopId => (gtfs.stops ?? []).find(s => s.stop_id === stopId)?.stop_name, process.env.ATLAS_PIECE_NAMING_LOG === '1'
       ? info => console.log('PIECENAME\t' + JSON.stringify({ agency: options?.slug, ...info }))
-      : undefined, endTailKeys(options?.endTailRows), endSectionKeys(options?.endSectionRows), endSectionTrips(options?.endSectionRows), nextMorningAt);
+      : undefined, endTailKeys(options?.endTailRows), endSectionKeys(options?.endSectionRows), endSectionTrips(options?.endSectionRows), nextMorningAt, stretchWithNoRow(options?.slug));
     // CIV-3745 (#2078): a main or tail row's own late start or early end read at its measuring stop (shared/measuringStop.ts),
     // by the same rule as rowPeriodEdge (which reads the row's last stop), for the stop card and the MCP's stop_frequency. KCM 7
     // toward Downtown, weekday PM peak: 9 of its 32 buses end before the last stop, which read "every 11 min until 5:51 PM, then
@@ -185,7 +200,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         delete p.rowSubstituteEdge;
         delete p.stopPeriodEdges;
         if (p.stretchRole !== 'main' && p.stretchRole !== 'tail') continue;
-        const refStop = rowStretch<{ refStop: string }, { refStop: string }>(p as Parameters<typeof rowStretch<{ refStop: string }, { refStop: string }>>[0])?.refStop;
+        const refStop = rowOwnStop(p as Parameters<typeof rowOwnStop>[0]);
         const slot = featureStopHeadwaySlots.get(feature as GeoJsonFeature);
         const headsign = featureMetricHeadsign(feature as GeoJsonFeature);
         if (!refStop || !slot || !headsign) continue;
@@ -195,11 +210,41 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         const measuringEdges = ownEdgesAtStop(own);
         p.rowMeasuringStopEdge = measuringEdges;
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
-        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}));
-        if (edges) p.stopPeriodEdges = edges;
+        const rowTripsIn = (pk: PeriodKey) => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk);
+        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, stopId => onlySomePaths.get(feature)?.(stopId) === true || readsOwnLateStart(options?.slug, slot.shortName, slot.dirId, slot.day, stopId), p.stretchRole === 'tail' ? rowTripsIn : undefined);
+        if (edges && Object.values(edges).some(e => e.same)) {
+          const trips = branchIndex().tripsByHsKey.get(`${slot.shortName}::${slot.dirId}::${slot.day}::${headsign}`) ?? [];
+          dropMarksBeforeLaterPass(edges, measuringEdges, laterPasses(trips.map(id => stopTimesByTripId.get(id)), childToParent));
+        }
+        const kept = edges && dropBareEndTimes(edges, options?.bareEndTimes, String(p.routeShortName || p.routeId), slot.day);
+        if (kept) p.stopPeriodEdges = kept;
         // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
-        const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], pk => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk));
+        const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], rowTripsIn);
         if (Object.keys(substitute).length > 0) p.rowSubstituteEdge = substitute;
+      }
+      // CIV-7588: the stops where a slowdown those words name is not what the line's own buses do.
+      const platforms = new Map<string, string[]>();
+      for (const [child, parent] of childToParent) (platforms.get(parent) ?? platforms.set(parent, [parent]).get(parent)!).push(child);
+      const platformsOf = (stopId: string) => platforms.get(childToParent.get(stopId) ?? stopId) ?? [stopId];
+      const groupOf = (feature: GeoJsonFeature) => {
+        const slot = featureStopHeadwaySlots.get(feature);
+        return slot && feature.properties.stopId == null ? `${slot.shortName}::${slot.dirId}::${slot.day}` : null;
+      };
+      const piecesByGroup = new Map<string, Array<PieceReadings | undefined>>();
+      for (const feature of features) {
+        const group = groupOf(feature);
+        if (group) (piecesByGroup.get(group) ?? piecesByGroup.set(group, []).get(group)!).push(feature.properties.pieceReadings as PieceReadings | undefined);
+      }
+      const boardings = new Map<string, ReturnType<typeof boardingsByStop>>();
+      for (const feature of features) {
+        const group = groupOf(feature), headsign = featureMetricHeadsign(feature);
+        if (!group || !headsign) continue;
+        const buses = boardings.get(group) ?? boardings.set(group, boardingsByStop(stretchVisitsByGroup.get(group), stretchTripHeadsign.get(group))).get(group)!;
+        stampOffPace(feature.properties, piecesByGroup.get(group) ?? [], buses.own.get(headsign), buses.all, platformsOf, (refStop, pk, value) => {
+          const { start, end } = PERIOD_MINUTES[pk];
+          const pooled = departuresInWindow(stopDepsByGroup.get(group)?.get(refStop) ?? [], start, end, false);
+          return pooled.length > 0 ? pieceSpacingTreatment(pooled, start, end, value) : null;
+        });
       }
     }
     // CIV-6221: which clock times in those edges and in the stop edges are ones Atlas worked out (a feed that times only some stops).
@@ -342,8 +387,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       if (!featureStopHeadwaySlots.has(feature)) continue;
       const p = feature.properties;
       // A route that qualifies only on its night version (part of the route, or a night path)
-      // lights every row its night service runs on, and lists the stops it runs at, so the map
-      // draws and the card names only that part.
+      // lights every row its night service runs on.
       const nightStops = rowNightStops.get(feature) ?? [];
       // CIV-1329: the loosest grade the route passes decides whether it runs on part of the route.
       const partial = p.stretchNight60 === true ? p.stretchNightPartial60 === true : p.stretchNightPartial90 === true;
@@ -353,14 +397,14 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       p.nightService60 = p.stretchNight60 === true && runs;
       p.nightService90 = p.stretchNight90 === true && runs;
       p.nightService = p.nightService60;
-      if (p.nightService90 && partial) {
-        p.nightServicePartOfRoute = true;
-        p.nightServiceStops = nightStops;
-      } else {
-        delete p.nightServicePartOfRoute;
-        delete p.nightServiceStops;
-      }
     }
+    // CIV-7356: the part of the route the night buses run on, for the card's words and the lines the map draws.
+    stampNightPart(features, {
+      slotOf: feature => featureStopHeadwaySlots.get(feature) ?? null,
+      shapeStopsOf: feature => rowShapeStops.get(feature) ?? [],
+      stretchesOf: key => stretchesByKey.get(key),
+      morningsOf: ({ shortName, dirId, day }) => nextDayGroups(shortName, dirId, day).map(next => (next == null ? undefined : (next.monday ? mondayNightVisitsByGroup : stretchVisitsByGroup).get(next.key))),
+    });
   }
 
   annotateSharedStretches(features, {

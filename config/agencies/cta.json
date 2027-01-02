@@ -1,5 +1,9 @@
 {
   "slug": "cta",
+  "searchAliases": [
+    "The L",
+    "The El"
+  ],
   "officialName": "Chicago Transit Authority",
   "commonName": "CTA",
   "shortName": "CTA",
@@ -113,6 +117,143 @@
     "credit": "Data provided by Chicago Transit Authority",
     "checkedOn": "2026-12-09"
   },
+  "bareEndTimes": [
+    {
+      "route": "3",
+      "day": "Saturday",
+      "period": "late",
+      "stopIds": [
+        "2220"
+      ],
+      "reason": "The time would be 12:50 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "3",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "2218"
+      ],
+      "reason": "The time would be 12:59 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "151",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "1067"
+      ],
+      "reason": "The time would be 12:56 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "12",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "351"
+      ],
+      "reason": "The time would be 12:57 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "8",
+      "day": "Saturday",
+      "period": "late",
+      "stopIds": [
+        "18215"
+      ],
+      "reason": "The time would be 12:53 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "155",
+      "day": "Saturday",
+      "period": "late",
+      "stopIds": [
+        "17197"
+      ],
+      "reason": "The time would be 12:51 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "155",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "17197"
+      ],
+      "reason": "The time would be 12:54 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "95",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "2105"
+      ],
+      "reason": "The time would be 12:31 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "119",
+      "day": "Saturday",
+      "period": "late",
+      "stopIds": [
+        "7550",
+        "7602"
+      ],
+      "reason": "The time would be 12:46 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "119",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "7549",
+        "7550",
+        "17233"
+      ],
+      "reason": "The time would be 12:40 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "54",
+      "day": "Saturday",
+      "period": "late",
+      "stopIds": [
+        "10306"
+      ],
+      "reason": "The time would be 12:52 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    },
+    {
+      "route": "54",
+      "day": "Sunday",
+      "period": "late",
+      "stopIds": [
+        "10308"
+      ],
+      "reason": "The time would be 12:57 AM, but that bus runs in the early hours of the same date, at the end of the night before; the agency lists it under the next date.",
+      "issue": "CIV-7829",
+      "date": "2026-12-28"
+    }
+  ],
   "lastProcessConfigKey": "42a44d72fedac821",
   "historyWaiting": "holiday"
 }

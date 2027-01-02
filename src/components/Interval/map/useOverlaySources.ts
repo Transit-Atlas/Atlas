@@ -4,8 +4,8 @@ import * as maplibregl from 'maplibre-gl';
 import type { DayType } from '../../../../shared/dayTypes';
 import { frequentServiceBand, frequentServiceFeatureKey, frequentServiceQueryKey, type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../../shared/frequentService';
 import { effectiveMode } from '../../../../shared/modes';
-import { clipToStopIds } from '../../../../shared/lineClip';
-import { NIGHT_GRADE_STRICTEST, rowNightGrade, rowPassesNightGrade, type NightServiceFrequency } from '../../../../shared/nightService';
+import { nightDrawnParts } from '../../../utils/nightDrawnParts';
+import { rowPassesNightGrade, type NightServiceFrequency } from '../../../../shared/nightService';
 
 type MapRef = React.RefObject<maplibregl.Map | null>;
 
@@ -56,15 +56,10 @@ export function selectNightServiceFeatures(
     const properties = feature.properties as Record<string, any> | null;
     return feature.geometry.type === 'LineString' && rowPassesNightGrade(properties, nightServiceFrequency);
   }).flatMap((source): GeoJSON.Feature[] => {
-    // CIV-1329: the row's own grade colours it (30 darker, 90 lighter).
-    const feature = { ...source, properties: { ...source.properties, nightGrade: rowNightGrade(source.properties) } };
-    // A route that runs at night on only part of it draws just the stops it serves (the part is set at the
-    // loosest grade the route passes, 60 or 90).
-    const p = feature.properties as Record<string, any> | null;
-    if (nightServiceFrequency === NIGHT_GRADE_STRICTEST || p?.nightServicePartOfRoute !== true || !Array.isArray(p.nightServiceStops)) return [feature];
-    const pieces = clipToStopIds((feature.geometry as GeoJSON.LineString).coordinates, p.stopOrder, p.stopPositions, p.nightServiceStops);
-    if (!pieces) return [feature];
-    return pieces.map(coordinates => ({ ...feature, geometry: { type: 'LineString', coordinates } }));
+    // CIV-1329: the grade colours it (30 darker, 90 lighter).
+    return nightDrawnParts(source as GeoJSON.Feature<GeoJSON.LineString>, nightServiceFrequency).map(({ grade, coordinates }) => ({
+      ...source, properties: { ...source.properties, nightGrade: grade }, geometry: { type: 'LineString', coordinates },
+    }));
   }));
 }
 

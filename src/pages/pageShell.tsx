@@ -14,15 +14,15 @@ const pagesRead = new Map<string, unknown>();
  * page's own numbers read from the JSON embedded next to the app root. CIV-6157: a page reached by a link inside Atlas isn't
  * the one this document was loaded for, so its numbers are read from its own HTML, fetched from the site; when that can't be
  * read (an address that redirects, a refused request, a newer deploy) the browser loads the page in full, which settles all
- * of those. On the dev server, which has no prerendered HTML, a page with neither loads from `loadDev` (dead code in
- * production builds). `lookedUp` turns true once the lookup has finished. The route gives each address its own page
+ * of those. On the dev server, which has no prerendered HTML, a page with neither loads from `loadDev`. A page passes
+ * none in a production build, or its files would ship: the one it reads is the whole agency list (CIV-7753). `lookedUp` turns true once the lookup has finished. The route gives each address its own page
  * (PagePerAddress), so `slug` never changes under this.
  */
 export function useEmbeddedPageData<T>(
   dataProp: T | undefined,
   slug: string | undefined,
   readEmbedded: (slug: string | undefined, from?: Document) => T | null,
-  loadDev: (slug: string | undefined) => Promise<T | null>,
+  loadDev: ((slug: string | undefined) => Promise<T | null>) | undefined,
 ): { data: T | null; lookedUp: boolean } {
   const [data, setData] = useState<T | null>(() => dataProp ?? readEmbedded(slug) ?? (typeof window === 'undefined' ? null : pagesRead.get(window.location.pathname) as T | undefined) ?? null);
   // Not found is only shown once the lookup has finished; until then the page is blank, never a 404 flash.
@@ -30,7 +30,7 @@ export function useEmbeddedPageData<T>(
   useEffect(() => {
     if (data || lookedUp) return;
     if (import.meta.env.DEV) {
-      void loadDev(slug).then(found => { setData(found); setLookedUp(true); });
+      void loadDev?.(slug).then(found => { setData(found); setLookedUp(true); });
       return;
     }
     let left = false;

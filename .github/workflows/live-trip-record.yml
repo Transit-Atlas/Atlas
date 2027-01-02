@@ -76,6 +76,12 @@ jobs:
       AGENCIES_INPUT: ${{ inputs.agencies }}
       DAYS_INPUT: ${{ inputs.days }}
       BACKFILL: ${{ inputs.backfill && '1' || '0' }}
+      # Which agency failed and why, for the private issue only: this file is never printed or uploaded (CIV-7602).
+      TRIP_RECORD_REASONS: /tmp/trip-record-reasons.txt
+      # Days saved with a route set aside, kept private the same way.
+      TRIP_RECORD_NOTES: /tmp/trip-record-notes.txt
+      # Days that failed their timetable check and so aren't saved, private too (CIV-8098).
+      TRIP_RECORD_UNSAVED: /tmp/trip-record-unsaved.txt
     steps:
       - name: Check the keys
         run: |
@@ -116,7 +122,26 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEPS: |
             ${{ steps.record.outcome }} Record the trips
+          REASONS_FILE: ${{ env.TRIP_RECORD_REASONS }}
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Live trip record, other agencies"
+
+      # CIV-7602: a saved day is never written again, so a day saved with a route set aside is said once. Nothing failed.
+      - name: Note the days saved with a route set aside
+        if: ${{ !cancelled() && (inputs.scheduled || inputs.mode == 'write') }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NOTES_FILE: ${{ env.TRIP_RECORD_NOTES }}
+        run: npx tsx scripts/ops/tell-private-note.ts "Live trip record, days saved with a route set aside"
+
+      # CIV-8098: the alert above closes itself once a bad day is out of the window, saved or not. This one is opened once per day and closed by hand.
+      - name: Note the days that were not saved
+        if: ${{ !cancelled() && (inputs.scheduled || inputs.mode == 'write') }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NOTES_FILE: ${{ env.TRIP_RECORD_UNSAVED }}
+        run: npx tsx scripts/ops/tell-private-note.ts "Live trip record, day not saved" --each
 
       - name: Fail when the trips were not recorded
         if: ${{ !cancelled() && steps.record.outcome != 'success' }}

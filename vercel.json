@@ -295,6 +295,16 @@
       "source": "/studio/schedule/",
       "destination": "/studio/schedules",
       "permanent": true
+    },
+    {
+      "source": "/go/chicago",
+      "destination": "/?agencies=cta&h=10&p=midday&day=Weekday&lat=41.87&lon=-87.70&z=10.2",
+      "permanent": false
+    },
+    {
+      "source": "/go/chicago/",
+      "destination": "/?agencies=cta&h=10&p=midday&day=Weekday&lat=41.87&lon=-87.70&z=10.2",
+      "permanent": false
     }
   ],
   "rewrites": [

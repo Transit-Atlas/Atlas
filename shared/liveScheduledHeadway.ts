@@ -12,7 +12,7 @@ import { routeRuns } from './routeRuns';
 import { clockTime } from './timeText';
 import { ownDeparturesInPeriod } from './ownDepartures';
 import { liveNotRunningText, noServiceInPeriodText } from './noticeCopy';
-import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from './routeCardRows';
+import { buildRouteCardModel, cardGroupLines, sharedRowNumber, type RouteCardModel } from './routeCardRows';
 import { rowDirectionKey, type CardRowKey } from './liveGrouping';
 import { directionBranchFallback } from './headsignDisplay';
 import { lineCoords } from './directionLabel';
@@ -97,7 +97,7 @@ export function liveScheduledRows(
   const rest = lines.filter(l => !l.shared);
   // The card's lines come shared first, then one per row in order, then span rows.
   return [
-    ...shared.map(l => ({ key: 'shared', label: l.label, value: l.value, headsign: null, headwayMin: group.shared?.headway ?? null, coordinates: null, cardDirId: group.dirId })),
+    ...shared.map(l => ({ key: 'shared', label: l.label, value: l.value, headsign: null, headwayMin: sharedRowNumber(group.shared), coordinates: null, cardDirId: group.dirId })),
     ...rest.map((l, i) => {
       const row = group.rows[i];
       const v = row && !row.night ? row.display(null).value : null;
@@ -133,7 +133,7 @@ export function liveScheduledHeadway(
       .map(row => row.display(null).value)
       .filter(value => !value.isLimited && value.headway != null)
       .map(value => value.headway as number);
-    const value = group.shared?.headway ?? (rowValues.length > 0 ? Math.min(...rowValues) : null);
+    const value = sharedRowNumber(group.shared) ?? (rowValues.length > 0 ? Math.min(...rowValues) : null);
     if (value != null && (best == null || value < best)) best = value;
   }
   return best;
@@ -311,9 +311,9 @@ export function liveCardModelAt(
 export function liveCardRowKeys(model: RouteCardModel | null, routeShortName: string): CardRowKey[] {
   return (model?.groups ?? []).flatMap(g => {
     const rows = [...g.rows, ...g.spanRows];
-    // #1916: a row with no destination stands for its whole direction when it is the only one, and for both directions when
-    // the card folds them into one row (collapseGroups: no destinations, the same frequency both ways).
-    if (rows.length === 1 && !rowDirectionKey(rows[0].feature?.headsign, routeShortName)) return [{ key: directionBranchFallback(g.dirId), directionId: g.dirId, ...(model!.collapseGroups ? { bothDirections: true } : {}) }];
+    // #1916: a row with no destination stands for its whole direction when it is the only one, and for both directions when it is the
+    // card's only line (CIV-7056: the other direction would say the same, or has no bus its data counts).
+    if (rows.length === 1 && !rowDirectionKey(rows[0].feature?.headsign, routeShortName)) return [{ key: directionBranchFallback(g.dirId), directionId: g.dirId, ...(model!.unnamedRows && model!.groups.length === 1 ? { bothDirections: true } : {}) }];
     return rows.flatMap(r => { const k = rowDirectionKey(r.feature?.headsign, routeShortName); return k ? [{ key: k, directionId: g.dirId }] : []; });
   });
 }

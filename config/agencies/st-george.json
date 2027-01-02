@@ -8,7 +8,7 @@
     37.1,
     -113.58
   ],
-  "feedUrl": "https://apps.sgcityutah.gov/GTFS_2025-10-13.zip",
+  "feedUrl": "https://apps.sgcityutah.gov/SunTranGTFS.zip",
   "preprocess": "st-george-labels",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20251013",
@@ -32,7 +32,7 @@
     "Virgin, Utah",
     "Saint George, Utah"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -59,7 +59,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "scoredAt": "2026-12-28"
   },
   "lastPeekedExpiry": "20271231",
   "feedRefreshStatus": "current",

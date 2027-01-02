@@ -64,6 +64,14 @@ The ask: "scheduled vehicle-hours, km, trips and span by day type, per route and
 
 `python3 mcp/run-round.py --app claude|codex|agy --server hosted|local --questions <round>-questions.txt --out <reports dir>/<round>` asks each question in a fresh chat, logs every app's tool calls, and writes the round's log, meta and scores files for `score-round.ts` and the tally. After a quota stop (exit code 3), rerun with `--resume`. A blank answer is asked up to 3 times, then fails loudly (BLANK ANSWER, exit code 4) and isn't logged, so `--resume` asks it again. `--dry-run` prints the plan without running anything. The hosted tester link is read from `~/.config/atlas-studio/mcp-chat.json` and never goes on a command line or into a log. `--help` lists the rest.
 
+**Grade the tools as well as the answer (CIV-8183).** An app can work around a wrong tool result, so a right answer can hide a fault. Each round gets `<round>.tools.json`, with a mark for every tool result: right, wrong, or not checked. A result that gives another day's service for the day asked is marked wrong by itself. The grader marks the rest:
+
+- `npx tsx mcp/mark-tools.ts <round> 6=route_frequency` says which tool question 6's figure came from (`none` and `"can't tell"` are allowed; nobody guesses).
+- `npx tsx mcp/mark-tools.ts <round> "6.1=wrong:<why>" 6.2=right` marks its first and second results. `6.1=CIV-8100` adds the fault's item, and `6.planned=routes_near` the tool the question was written for.
+- Every wrong result without an item is listed as a fault to file, even when the answer was right.
+
+`npx tsx mcp/score-tools.ts` works out each tool's result from all saved rounds against Ryan's rule (CIV-7364). Strategy still checks Linear for open faults that overstate service.
+
 ## Generated questions (CIV-6875)
 
 `gh workflow run mcp-question-generator.yml -f questions=40` draws random agencies, routes, stops and hours for Strategy's 20 templates and works each answer out from the agency's own timetable, so a wrong Atlas figure shows. The artifact `generated-questions` holds the questions with their answers and the grading rules (`generated.md`), every time behind them (`generated.json`), and the two files `run-round.py` reads. `-f seed=N` starts from the same draw again; it gives the same questions only while the release and the date are the same. They are asked beside the bank, never instead of it, and their IDs never count in the bank's tally. The answers use none of Atlas's frequency code on purpose (`scripts/question-generator/feed.ts`).

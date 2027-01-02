@@ -3,7 +3,7 @@
  * day's archived vehicle positions match the timetable that day uses.
  *
  *   npx tsx scripts/live/live-gtfs-for-window.ts --days 15 --feeds-dir <dir> --surface <dir> --archive <dir>
- *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9] [--keep-new <dir>]
+ *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9] [--keep-new <dir>] [--set-routes-aside 1] [--leave-days-out 1]
  *
  * 1. The window is the last --days Toronto service dates before today (the dates scripts/live/live-fetch-archive.ts --days fetches).
  * 2. For each date it picks the stored surface zip with the rule scripts/live/live-gtfs-for-date.ts uses (surfaceKeyForDate),
@@ -18,6 +18,10 @@
  *    --min-share, or another timetable that matches MORE of the day's ids than the chosen one (two TTC feeds share
  *    thousands of trip ids, so a wrong feed can still pass the share) fails the run after the report is written.
  *    A day with no positions at all is reported, not failed: the analysis leaves it out by itself.
+ *    --leave-days-out 1 (the trip record only): a day tripRecordDaysLeftOut.ts names passes as left out (CIV-8092), and any other bad
+ *    day stops the run only when no day passes (CIV-8098): the report still names it, and the trip record never saves it.
+ *    --set-routes-aside 1 (CIV-7602, the trip record only): a day below --min-share still passes when the miss is only on a few
+ *    routes that fit on another day of the window (setRoutesAside, failLastingMisses); the report names them.
  *
  * --agency <slug> (default ttc; CIV-1686): any other agency has no stored surface timetable, so step 2 uses the agency's
  * own static GTFS from the reprocess's archive (gtfs/archive/<slug>/, the zips the pipeline built the map from): newest
@@ -32,6 +36,8 @@ import { basename, join, resolve } from 'node:path';
 import { readCsv } from './live-agency-summary.js';
 import { torontoDate, torontoServiceStart } from './live-fetch-archive.js';
 import { LIVE_ARCHIVE_KEPT_DAYS } from '../../shared/rules/live.js';
+import type { RouteSetAside } from '../../shared/liveTripRecord.js';
+import { leaveDaysOut } from './tripRecordDaysLeftOut.js';
 import { localDate, localServiceStart } from '../../shared/liveAgencyConfig.js';
 import { daysAfter } from '../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
@@ -69,17 +75,23 @@ export function windowServiceDates(n: number, nowMs: number, clock?: WindowClock
  * early part of the next one. `files` is the archive folder's file names; `read` returns one file's text.
  */
 export function serviceDateTripIds(files: readonly string[], read: (file: string) => string, date: string, clock?: WindowClock): Set<string> {
+  return new Set(serviceDateTripRoutes(files, read, date, clock).keys());
+}
+
+/** The same trip ids, each with the route it was reported on: the archive keeps one file per route and UTC day (<route>-<date>.jsonl). */
+export function serviceDateTripRoutes(files: readonly string[], read: (file: string) => string, date: string, clock?: WindowClock): Map<string, string> {
   const start = (d: string) => clock ? localServiceStart(d, clock.timeZone, clock.serviceDayEndHour) : torontoServiceStart(d);
   const from = start(date), to = start(daysAfter(date, 1));
-  const ids = new Set<string>();
+  const ids = new Map<string, string>();
   for (const day of [date, daysAfter(date, 1)]) {
     for (const f of files) {
       if (!f.endsWith(`-${day}.jsonl`)) continue;
+      const route = f.slice(0, -`-${day}.jsonl`.length);
       for (const line of read(f).split('\n')) {
         if (!line) continue;
         const snap = JSON.parse(line) as { ts?: number; v: unknown[][] };
         if (typeof snap.ts !== 'number' || snap.ts < from || snap.ts >= to) continue;
-        for (const v of snap.v) if (typeof v[1] === 'string' && v[1] && !clock?.unscheduledTripId?.test(v[1])) ids.add(v[1]);
+        for (const v of snap.v) if (typeof v[1] === 'string' && v[1] && !clock?.unscheduledTripId?.test(v[1]) && !ids.has(v[1])) ids.set(v[1], route);
       }
     }
   }
@@ -90,22 +102,81 @@ export interface WindowDayMatch {
   date: string; feed: string | null; matched: number; total: number; share: number | null; problem: string | null;
   /** The same day against every other unpacked timetable. */
   others: Array<{ feed: string; matched: number; share: number }>;
+  /** CIV-7602: the routes left out of the match (setRoutesAside); absent when none were. */
+  routesSetAside?: RouteSetAside[];
+  /** CIV-8092: why the trip record leaves this day out (tripRecordDaysLeftOut.ts); absent on every other day. */
+  leftOut?: string;
+}
+
+/**
+ * CIV-7602: the routes to leave out of a day's match, or null when leaving routes out doesn't explain the miss. A route is left
+ * out when most of its trips aren't in the timetable (GRT's December 25: 52 trips on one route in no timetable, every other
+ * route's 140 all in it). The other routes together must still reach `minShare`, and the ones left out must carry less than half
+ * of the day's trips: a wrong timetable misses on most routes, so it still fails.
+ */
+export function setRoutesAside(live: ReadonlyMap<string, string>, timetable: ReadonlySet<string>, minShare: number): RouteSetAside[] | null {
+  const byRoute = new Map<string, RouteSetAside>();
+  for (const [id, route] of live) {
+    const r = byRoute.get(route) ?? { route, matched: 0, total: 0 };
+    r.total++; if (timetable.has(id)) r.matched++;
+    byRoute.set(route, r);
+  }
+  const mostlyMissing = (r: RouteSetAside) => r.matched * 2 < r.total;
+  const aside = [...byRoute.values()].filter(mostlyMissing).sort((a, b) => (a.route < b.route ? -1 : 1));
+  const kept = [...byRoute.values()].filter(r => !mostlyMissing(r));
+  const sum = (rows: RouteSetAside[], k: 'matched' | 'total') => rows.reduce((n, r) => n + r[k], 0);
+  if (!aside.length || !kept.length || sum(aside, 'total') * 2 >= live.size || sum(kept, 'matched') < minShare * sum(kept, 'total')) return null;
+  return aside;
 }
 
 /**
  * One day's line of the report: the timetable it uses, the share of its live trip ids found there, and the same count
- * for every other timetable. `timetables` is feed key -> its trip ids.
+ * for every other timetable. `timetables` is feed key -> its trip ids. With `routeOf` (each trip's route), a day below
+ * `minShare` passes when setRoutesAside explains it; another timetable matching more of the day still fails it.
  */
-export function dayMatch(date: string, live: Set<string>, feed: FeedCoverage | null, timetables: ReadonlyMap<string, Set<string>>, minShare: number): WindowDayMatch {
+export function dayMatch(date: string, live: Set<string>, feed: FeedCoverage | null, timetables: ReadonlyMap<string, Set<string>>, minShare: number, routeOf?: ReadonlyMap<string, string>): WindowDayMatch {
   const others = [...timetables].filter(([key]) => key !== feed?.key).map(([key, ids]) => { const m = matchShare(live, ids); return { feed: key, matched: m.matched, share: m.share }; });
   if (live.size === 0) return { date, feed: feed?.key ?? null, matched: 0, total: 0, share: null, problem: null, others: [] };
   const chosen = feed ? timetables.get(feed.key) : undefined;
   if (!feed || !chosen) return { date, feed: null, matched: 0, total: live.size, share: null, problem: 'no stored timetable covers this date', others };
   const { matched, total, share } = matchShare(live, chosen);
   const better = others.filter(o => o.matched > matched).sort((a, b) => b.matched - a.matched)[0];
+  const aside = routeOf && !better && share < minShare ? setRoutesAside(routeOf, chosen, minShare) : null;
+  if (aside) return { date, feed: feed.key, matched, total, share, problem: null, others, routesSetAside: aside };
   const problem = better ? `timetable ${better.feed} matches more of this day (${(better.share * 100).toFixed(1)}%) than the one chosen: wrong timetable for the date`
     : share < minShare ? `below ${(minShare * 100).toFixed(0)}%: the timetable does not match the live feed` : null;
   return { date, feed: feed.key, matched, total, share, problem, others };
+}
+
+/**
+ * CIV-7602: a route set aside must run service of its own on some days only. One that fits its timetable on no day of the window
+ * points to a wrong or missing timetable (a second timetable that never joined), so those days fail as before. `routesOn`: each
+ * date's trip ids with their routes.
+ */
+export function failLastingMisses(rows: readonly WindowDayMatch[], routesOn: ReadonlyMap<string, ReadonlyMap<string, string>>, timetables: ReadonlyMap<string, ReadonlySet<string>>): WindowDayMatch[] {
+  const fits = new Set<string>();
+  for (const r of rows) {
+    const known = r.feed ? timetables.get(r.feed) : undefined;
+    // CIV-8098: a day that fails its own check proves nothing about its routes.
+    if (!known || r.problem) continue;
+    const count = new Map<string, { matched: number; total: number }>();
+    for (const [id, route] of routesOn.get(r.date) ?? []) {
+      const c = count.get(route) ?? { matched: 0, total: 0 };
+      c.total++; if (known.has(id)) c.matched++;
+      count.set(route, c);
+    }
+    for (const [route, c] of count) if (c.matched * 2 >= c.total) fits.add(route);
+  }
+  let failed = false;
+  const checked = rows.map(r => {
+    const lasting = (r.routesSetAside ?? []).filter(a => !fits.has(a.route)).map(a => a.route);
+    if (!lasting.length) return r;
+    failed = true;
+    const { routesSetAside: _dropped, ...rest } = r;
+    return { ...rest, problem: `below the share, and ${lasting.join(', ')} fits the timetable on no day of the window: the timetable does not match the live feed` };
+  });
+  // A day failed here was proof for another day's route until now, so the rest are checked again without it.
+  return failed ? failLastingMisses(checked, routesOn, timetables) : checked;
 }
 
 /** An archived zip of the agency's static GTFS (gtfs/archive/<slug>/<YYYYMMDD>-<hash>.zip). */
@@ -251,18 +322,29 @@ async function main() {
   checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report);
 }
 
+/** Whether the trip record may save the day: it has positions, passes its own check and isn't left out by name. */
+const passesItsCheck = (r: WindowDayMatch): boolean => r.total > 0 && !r.problem && !r.leftOut;
+
+/** Whether the days' checks stop the run here: any bad day does, but the trip record stops only when no day passes (CIV-8098). */
+export const windowStops = (rows: readonly WindowDayMatch[], forTripRecord: boolean): boolean =>
+  rows.some(r => r.problem) && !(forTripRecord && rows.some(passesItsCheck));
+
 /** Step 3, the same for every agency: each date's match against the timetable it uses; writes --report, exits 1 on a problem. */
-function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage[], tripIds: Map<string, Set<string>>, minShare: number, report: string | undefined, clock?: WindowClock): void {
+function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage[], tripIds: Map<string, Set<string>>, minShare: number, report: string | undefined, clock?: WindowClock, routesAside = false, leaveOutFor?: string): void {
   const files = readdirSync(archiveDir);
   const read = (f: string) => readFileSync(join(archiveDir, f), 'utf8');
-  const rows = dates.map(date => {
+  const routesOn = new Map<string, Map<string, string>>();
+  const checked = failLastingMisses(dates.map(date => {
     const feed = feedForDate(feeds, date);
-    return dayMatch(date, serviceDateTripIds(files, read, date, clock), feed, tripIds, minShare);
-  });
+    const live = serviceDateTripRoutes(files, read, date, clock);
+    routesOn.set(date, live);
+    return dayMatch(date, new Set(live.keys()), feed, tripIds, minShare, routesAside ? live : undefined);
+  }), routesOn, tripIds);
+  const rows = leaveOutFor ? leaveDaysOut(leaveOutFor, checked) : checked;
   for (const r of rows) {
     const share = r.share == null ? (r.total ? 'no timetable' : 'no positions') : `${(r.share * 100).toFixed(1)}%`;
     const rest = r.others.map(o => `${o.feed} ${(o.share * 100).toFixed(1)}%`).join(', ');
-    console.log(`live-gtfs-window: ${r.date} ${r.feed ?? '-'} ${r.matched}/${r.total} ${share}${rest ? ` (other: ${rest})` : ''}${r.problem ? `  <-- ${r.problem}` : ''}`);
+    console.log(`live-gtfs-window: ${r.date} ${r.feed ?? '-'} ${r.matched}/${r.total} ${share}${rest ? ` (other: ${rest})` : ''}${r.problem ? `  <-- ${r.problem}` : ''}${r.leftOut ? `  (left out: ${r.leftOut})` : ''}${r.routesSetAside ? `  (set aside: ${r.routesSetAside.map(a => `${a.route} ${a.matched}/${a.total}`).join(', ')})` : ''}`);
   }
   const problems = rows.filter(r => r.problem);
   const withPositions = rows.filter(r => r.total > 0).length;
@@ -272,6 +354,8 @@ function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage
     writeFileSync(resolve(report), JSON.stringify({ schema: 1, from: dates[0], to: dates.at(-1), minShare, feeds: feeds.map(f => ({ key: f.key, start: f.start, end: f.end })), days: rows, ok }, null, 2));
   }
   if (!withPositions) { console.error('live-gtfs-window: no archived positions for any date of the window'); process.exit(1); }
+  // CIV-8098: the trip record goes on with the days that pass; its script still fails, and names these (unsavedDays).
+  if (problems.length && !windowStops(rows, leaveOutFor != null)) { console.log(`live-gtfs-window: ${problems.length} day(s) can't be checked against a timetable and won't be saved; the others will`); return; }
   if (problems.length) { console.error(`live-gtfs-window: ${problems.length} day(s) cannot be analysed against the stored timetables (${describeFeeds(feeds)})`); process.exit(1); }
 }
 
@@ -329,7 +413,7 @@ async function otherAgency(agency: string, days: number, minShare: number, args:
   }
   // After the join, so the second timetable's routes have files of their own too.
   for (const f of feeds) cutStopTimesByRoute(f.dir);
-  checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report, clock);
+  checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report, clock, args['set-routes-aside'] === '1', args['leave-days-out'] === '1' ? agency : undefined);
 }
 
 if (process.argv[1] && resolve(process.argv[1]).endsWith('live-gtfs-for-window.ts')) {

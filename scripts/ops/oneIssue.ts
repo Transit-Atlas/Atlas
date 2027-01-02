@@ -12,12 +12,21 @@ export interface OpenIssue { number: number; body: string | null }
  * The hidden line each of these alarms writes in its issue. An issue with one opens and closes itself with the check, so it
  * isn't a bug anyone traces (CIV-7185).
  */
-export const ALARM_MARKER = /<!-- (?:uptime-down|health-problems|schedule-watch|r2-ops-check|failed-steps): /;
+export const ALARM_MARKER = /<!-- (?:uptime-down|health-problems|schedule-watch|r2-ops-check|failed-steps|lines-back-check|named-cards-check|rebuild-waits|private-note|feed-page-links): /;
 
 /** The open issue with this title, or null. */
 export async function findOpenIssueByTitle(title: string): Promise<OpenIssue | null> {
   const issues = (await (await githubRepoFetch('/issues?state=open&per_page=100')).json()) as { number: number; title: string; body: string | null; pull_request?: unknown }[];
   return issues.find(i => !i.pull_request && i.title === title) ?? null;
+}
+
+/** Whether an issue with this title was ever opened since `since` (YYYY-MM-DD), open or closed (CIV-8098). */
+export async function issueTitleUsed(title: string, since: string, read: (path: string) => Promise<Response> = githubRepoFetch): Promise<boolean> {
+  for (let page = 1; ; page++) {
+    const issues = (await (await read(`/issues?state=all&since=${since}T00:00:00Z&per_page=100&page=${page}`)).json()) as { title: string; pull_request?: unknown }[];
+    if (issues.some(i => !i.pull_request && i.title === title)) return true;
+    if (issues.length < 100) return false;
+  }
 }
 
 /**

@@ -13,6 +13,8 @@ import { MCP_TEST_TALLY_DEV_URL } from './shared/mcpTestTally.ts';
 import { BUILD_STATS_DEV_URL } from './shared/buildStats.ts';
 import { featuresForEnv, pickSwitches, type FlagsFile } from './scripts/featureFlags.ts';
 import { writeAgencyIndexAndCatalogs } from './scripts/agencyIndexGeneration.ts';
+import { devOnlyData } from './scripts/devOnlyData.ts';
+import { devReleaseFiles } from './scripts/devReleaseFiles.ts';
 import { editorialDrafts } from './scripts/editorialDrafts.ts';
 import { REVIEW_CONTENT_TYPES, reviewBlockedPage, reviewFilePath, reviewIndexAction } from './scripts/reviewIndexPath.ts';
 
@@ -428,6 +430,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     plugins: [
       // CIV-5082: research drafts come from the Atlas-Editorial checkout, on the dev server only.
       editorialDrafts(command),
+      devOnlyData,
       react(),
       tailwindcss(),
       earlyDataUrl,
@@ -441,10 +444,13 @@ export default defineConfig(({ mode, command, isPreview }) => {
       buildStats,
       contextLayerFixture,
       ...(useLocalPreviews ? [localPmtilesPreview, localAgencyDataPreview] : []),
+      // CIV-7770: after the previews, which stand in for the release's own files.
+      devReleaseFiles(r2Target, DEFAULT_R2_PUBLIC_URL),
     ],
     // MapLibre spawns its worker as `type: 'module'` (see src/lib/mapStyle.ts).
     worker: {
       format: 'es',
+      plugins: () => [devOnlyData],
     },
     build: {
       rollupOptions: {
@@ -456,8 +462,12 @@ export default defineConfig(({ mode, command, isPreview }) => {
           // files; small shared app modules are grouped.
           codeSplitting: {
             groups: [
+              // CIV-7914: deck.gl loads parts of itself on demand, so Vite's own loader would land in its file, and every page would
+              // then load all of deck.gl. Only a build with Live has that file.
+              ...(env.VITE_LIVE_ENABLED === 'true' ? [{ name: 'preload', test: /vite[\\/]preload-helper/, priority: 40 }] : []),
               { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/, priority: 30 },
-              { name: 'deck', test: /node_modules[\\/]@deck\.gl/, priority: 30 },
+              // CIV-7914: with the libraries only deck.gl uses, so no other page loads them once Live is switched on.
+              { name: 'deck', test: /node_modules[\\/](@(deck|luma|math|loaders|probe)\.gl|probe\.gl|mjolnir\.js|apache-arrow|flatbuffers|astronomy-engine|cdt2d|robust-|two-(sum|product)|splaytree|binary-search-bounds|@mapbox[\\/]martini)/, priority: 30 },
               // #1697: only map code reads tiles; kept out of vendor so other pages don't load them before first paint.
               { name: 'pmtiles', test: /node_modules[\\/](pmtiles|fflate)[\\/]/, priority: 30 },
               // CIV-3836: Sentry loads only where error reports are on (production with a DSN), so it stays out of vendor.
@@ -465,6 +475,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
               { name: 'vendor', test: /node_modules/, priority: 20 },
               // Small modules (under 10 kB each) shared by two or more chunks: one file instead of a dozen 1-2 kB ones.
               // Bigger shared modules keep their own chunks, so a page never downloads another page's code.
+              // CIV-7753: the limit is on the module itself, not on what it imports, which comes along whatever its size (devOnlyData.ts checks).
               // Map code stays out: it imports maplibre, and grouping it would load the map library on every page.
               { name: 'shared', test: (id: string) => /[\\/](src|shared)[\\/]/.test(id) && !MAP_MODULE.test(id), minShareCount: 3, maxModuleSize: 10000, priority: 10 },
             ],

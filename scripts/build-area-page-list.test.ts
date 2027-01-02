@@ -19,6 +19,12 @@ describe('build-area-page-list vercel.json writer', () => {
     expect(Object.keys(out)).toEqual(Object.keys(config));
   });
 
+  it('keeps the short links, which are added by hand (CIV-8249)', () => {
+    const go = (json: string) => (JSON.parse(json) as { redirects: { source: string }[] }).redirects.filter(r => r.source.startsWith('/go/'));
+    expect(go(text).map(r => r.source)).toEqual(['/go/chicago', '/go/chicago/']);
+    expect(go(nextVercelJson(text, summaries, readFormerSlugs()))).toEqual(go(text));
+  });
+
   it('a file with no redirects gets them just before rewrites', () => {
     const { redirects: _r, ...rest } = JSON.parse(text) as Record<string, unknown>;
     const out = JSON.parse(nextVercelJson(JSON.stringify(rest), summaries, readFormerSlugs())) as Record<string, unknown>;

@@ -17,6 +17,8 @@ export function useMediaQuery(query: string): boolean {
 
 /** Phone-width screens (below Tailwind's sm breakpoint). */
 export const PHONE_MEDIA_QUERY = '(max-width: 639px)';
+/** A tablet or small window at very large browser text, as `narrow-large-text` in index.css (768px at 32px). */
+export const LARGE_TEXT_TABLET_QUERY = '(min-width: 640px) and (width < 30rem)';
 /** CIV-5586: a narrow phone, where Live's strips and dashboard tighten (was typed in three Live components). */
 export const NARROW_PHONE_MEDIA_QUERY = '(max-width: 479px)';
 /** Tailwind's md and up: wide enough for the on-demand failed notice in the map's footer row (CIV-1057). */

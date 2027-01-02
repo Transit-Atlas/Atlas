@@ -23,7 +23,7 @@ import { capitalizeFirst } from '../../../shared/headwayText';
 import { dateRange, shortDate } from '../../../shared/dateText';
 import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
-import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
+import { pairedStudioFile, studioBeforeAfterDevUrl, comparedSeasons, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
 import { agencyScheduledByHour, fleetChartDay, studioVehiclesDevUrl, type StudioDay, type StudioVehiclesFile } from '../../../shared/studioVehicles';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, scheduledVehiclesNote } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
@@ -324,14 +324,15 @@ export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, o
   const periods = PERIOD_KEYS.filter(k => (vehicles && vehicles !== 'missing' && vehicles.periods[k]?.length)
     || (ready && ready.changes.some(c => c.before?.headway[k] != null || c.after?.headway[k] != null)));
   const fallbackPeriod = periods.includes(DEFAULT_PERIOD) || !periods.length ? DEFAULT_PERIOD : periods[0];
-  const period = useNowPeriodWithin(periodSetting, periods.length ? periods : [DEFAULT_PERIOD], fallbackPeriod, agencies.find(a => a.slug === slug)?.timezone);
+  const timezone = agencies.find(a => a.slug === slug)?.timezone;
+  const period = useNowPeriodWithin(periodSetting, periods.length ? periods : [DEFAULT_PERIOD], fallbackPeriod, timezone);
   useEffect(() => {
     if (periodSetting !== NOW_PERIOD && periods.length && !periods.includes(periodSetting)) setPeriod(fallbackPeriod);
   }, [periods.join(), periodSetting]); // eslint-disable-line react-hooks/exhaustive-deps
   const menus: (StudioMenu | null)[] = [
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx).
-    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), face: timeChipContent(periodSetting === NOW_PERIOD, period), picked: timeChipValue(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, period), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
+    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), face: timeChipContent(periodSetting === NOW_PERIOD, period), picked: timeChipValue(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, { timezone, within: { keys: periods, fallback: fallbackPeriod } }), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
   ];
   return (
     <>
@@ -420,8 +421,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   const change = openRoute ? file.changes.find(c => c.route === openRoute) ?? null : null;
   const intro = file.day ? C.intro(agency, dayInSentence(file.day), shortDate(file.before.date) ?? file.before.date, shortDate(file.after.date) ?? file.after.date) : C.noDay;
   // CIV-2058: when no earlier schedule from the same season exists, the page names the two seasons compared.
-  const seasons = [studioSeason(file.before.date), studioSeason(file.after.date)] as const;
-  const seasonNote = seasons[0] && seasons[1] && seasons[0] !== seasons[1] ? C.seasons(seasons[0], seasons[1]) : '';
+  const seasons = comparedSeasons(file);
+  const seasonNote = seasons ? C.seasons(...seasons) : '';
   const leftOut = (['after', 'before'] as const).map(side => {
     const days = file.leftOut.filter(l => l.sides.includes(side)).map(l => capitalizeFirst(dayPlural(l.day)));
     return days.length ? C.leftOut(joinList(days), side === 'after') : null;

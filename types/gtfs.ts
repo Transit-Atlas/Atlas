@@ -95,6 +95,8 @@ export interface GtfsShapePoint {
 export interface GtfsShape {
     id: string;
     points: [number, number][];
+    /** CIV-7637: the shapes a trip joined at a stated stop (joinSplitTripWaits) was made of. Shape selection reads the longest as its length. */
+    joinedFrom?: string[];
 }
 
 export interface GtfsFrequency {
@@ -164,6 +166,8 @@ export interface GtfsData {
     skipClosedLastStops?: boolean;
     /** CIV-6277 (route-level, the agency's `keepBlankDirections`): routes whose trips with no direction_id aren't placed by their stops. Set by the pipeline. */
     keepBlankDirections?: readonly string[];
+    /** CIV-6327 (the agency's `sameTimeTrips`): trips at another trip's exact stops and times are the same bus listed again. Set by the pipeline. */
+    sameTimeTrips?: 'repeats' | readonly string[];
     /** Routes whose direction_id was synthesized from shapes/headsigns (no direction_id in the feed). */
     synthesizedDirectionRouteIds?: Set<string>;
     /** CIV-5490: letter-suffix branch routes folded into their parent (mergeLetterSuffixBranches), by route id, so the agency file can say where each went. */
@@ -251,6 +255,8 @@ export interface RawRouteDepartures {
   lone?: true;
   /** CIV-4537: the trips of a lone group, so the stops they serve can be read from stop_times. */
   loneTripIds?: string[];
+  /** CIV-6822: on a weekday row that may be part-week, the periods in which one of its trips leaves a stop (tripsLeavingPeriods.ts). */
+  leavesInPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
 
     /** Every departure time in minutes from midnight, sorted ascending, deduplicated */
     departureTimes: number[];
@@ -323,6 +329,8 @@ export interface AnalysisResult {
     rushHourOnly?: boolean;
     /** For a partial-weekday rollup: periods with departures on the weekdays it does run. */
     partialWeekdayPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
+    /** CIV-6822: periods in which one of the row's trips leaves a stop, a trip that started in the period before included. */
+    leavesInPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
     /** Weekdays this route direction runs on, Weekday rollup only, set only below five (#710): the card, agency page and MCP name them. */
     weekdayDays?: DayName[];
     /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, for the same label. */

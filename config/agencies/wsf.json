@@ -3,14 +3,6 @@
   "officialName": "Washington State Ferries",
   "displayArea": "Washington State",
   "websiteUrl": "https://www.wsdot.wa.gov/ferries/",
-  "anchorWeekWhenRoutesDrop": true,
-  "exceptionNotes": {
-    "anchorWeekWhenRoutesDrop": {
-      "reason": "WSF lists its central Sound routes only about 2 weeks ahead (one-day calendars) and the islands about 7 weeks, so the voted week of a later month has none of the central routes; the map reads the week after the run date whenever the voted week would leave out routes that run then.",
-      "issue": "CIV-5563",
-      "date": "2026-12-13"
-    }
-  },
   "center": [
     47.9248,
     -122.5928
@@ -23,11 +15,11 @@
     48.6,
     -122.3
   ],
-  "feedUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
+  "feedUrl": "https://business.wsdot.wa.gov/Transit/csv_files/wsf/google_transit.zip",
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": "PST: 11-Dec-2026 12:02",
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedCheckAt": "20261221",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -52,7 +44,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,7 +53,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
   "lastPeekedExpiry": "20270131",
-  "lastServiceWeek": "021afceb2329ad61",
+  "lastServiceWeek": "c40efa15b02cb00a",
   "feedObtainedAt": "20261213",
   "lastFeedStart": "20261208",
   "lastRawArchiveKey": "20270131-8b7b6856f1243c18",
@@ -69,10 +61,11 @@
   "lastTimetableKey": "259fbe5a74037329",
   "timetableChangedAt": "20261213",
   "dataLicense": {
-    "url": "https://www.soundtransit.org/help-contacts/business-information/open-transit-data-otd/transit-data-terms-use",
-    "attribution": "none",
-    "name": "Transit Data Terms of Use",
-    "checkedOn": "2026-12-09"
+    "url": "https://wsdot.wa.gov/about/policies/use-travel-information",
+    "attribution": "required",
+    "name": "Use of Travel Information",
+    "credit": "Data provided by WSDOT",
+    "checkedOn": "2026-12-28"
   },
   "lastProcessConfigKey": "c795d6714a8f46e4",
   "cities": [
@@ -96,5 +89,5 @@
     "Bellingham, Washington",
     "Marysville, Washington"
   ],
-  "listingEndedOn": "20261224"
+  "lastServiceStart": "20261208"
 }

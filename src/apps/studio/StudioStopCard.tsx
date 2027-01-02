@@ -54,7 +54,6 @@ export function StudioStopCard({ slug, stopId, geo, mapLayers, agencies, day, pe
       back={back}
       setSelectedStop={s => { if (s == null) back.onClick(); }}
       setSelectedRoute={openRoute}
-      stopAgencyFilter={stopAgencyFilter}
       setStopAgencyFilter={setStopAgencyFilter}
       period={period}
       day={day}

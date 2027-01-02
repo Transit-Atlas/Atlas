@@ -2,19 +2,22 @@
  * CIV-1223: the daily check for feeds about to run out. It picks the agencies whose recorded schedule (main or
  * supplemental feed) ends within a few days, plus every agency with a rolling feed (nextServiceDatesFeedUrls), peeks
  * each feed's end date the way refresh does (pickFeedSource for the main feed) and names only the agencies whose new
- * zip ends later than the recorded one, or whose set-aside timetable has just started (#2414). It reads and downloads only: no R2 writes, no dispatch.
+ * zip ends later than the recorded one, whose set-aside timetable has just started (#2414), or whose ended timetable had a
+ * placeholder end date and whose zip has changed (CIV-8109). It reads and downloads only: no R2 writes, no dispatch.
  */
 import { agencyTodayYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
 import { addDaysYmd } from '../shared/ymdDates.js';
 import { createHash } from 'node:crypto';
-import { isZipBuffer, processConfigKey, type AgencyFeedConfig } from './agencyFeeds.js';
+import { processConfigKey, type AgencyFeedConfig } from './agencyFeeds.js';
 import { readGateApprovals, type GateApproval } from './releaseDiffOverrides.js';
 import { isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
-import { feedSetSha256, peekFeedInfo, pickFeedSource } from './feedPeek.js';
+import { peekFeedDates } from './feedDates.js';
+import { feedSetSha256, peekFeedInfo, pickFeedSource, zipContentKey, zipSha256 } from './feedPeek.js';
+import { isZipBuffer } from './downloadFeed.js';
 import { buildFeedCandidates, type FeedCandidate } from './feedSourceCandidates.js';
 import { heldFeedsDue } from './futureFeedHold.js';
 import { resolveFeedUrl } from './feedUrl.js';
-import { isFeedExpired } from './refreshMeta.js';
+import { addYearsYmd, feedContentsChanged, feedServiceEnd, isFeedExpired, isNewFeedFile, PLACEHOLDER_EXPIRY_YEARS } from './refreshMeta.js';
 
 export interface ExpiryCheckAgency extends AgencyCountrySource {
   slug: string;
@@ -27,6 +30,12 @@ export interface ExpiryCheckAgency extends AgencyCountrySource {
   lastFeedExpiry?: string | null;
   /** The main feed's end date as refresh last peeked it (the same reading as peekFeedInfo). */
   lastPeekedExpiry?: string | null;
+  /** What refresh recorded of the last zip it processed: its version, contents and archive key (isNewFeedFile). */
+  lastFeedVersion?: string | null;
+  lastFeedContentKey?: string | null;
+  lastRawArchiveKey?: string | null;
+  excludeRouteShortNames?: string[];
+  endDateWithoutRoutes?: string[];
   supplementalFeedUrls?: string[];
   lastSupplementalFeeds?: SupplementalFeedMeta[];
   nextServiceDatesFeedUrls?: string[];
@@ -46,6 +55,12 @@ export interface FeedToPeek {
   candidates: FeedCandidate[];
   /** The recorded end date this feed is compared against (YYYYMMDD), or null when none is recorded. */
   recorded: string | null;
+  /**
+   * CIV-8109: set when `recorded` is a placeholder (Mountain Line: 20301231) and the timetable shown has ended or soon will.
+   * No real end date is later than a placeholder, so this feed also counts as newer when its zip has changed since the last
+   * one refresh processed and its service ends after the shown timetable does.
+   */
+  placeholder?: { shownEnd: string; last: ExpiryCheckAgency; refused: boolean };
 }
 
 export interface ExpiryCandidate {
@@ -99,6 +114,7 @@ export function expiringFeedCandidates(
     const mainRecorded = later(agency.lastPeekedExpiry ?? agency.lastFeedExpiry, pending?.lastPeekedExpiry ?? pending?.lastFeedExpiry);
     const supplementalRecorded = (agency.supplementalFeedUrls ?? []).map((_, i) =>
       later(agency.lastSupplementalFeeds?.[i]?.feedExpiry, pending?.lastSupplementalFeeds?.[i]?.feedExpiry));
+    const shownEnd = later(agency.lastFeedExpiry, pending?.lastFeedExpiry);
     const reasons: string[] = [];
     if (heldDue) reasons.push(`held timetable starts ${heldFeedStart}`);
     if ((agency.nextServiceDatesFeedUrls?.length ?? 0) > 0) reasons.push('rolling feed');
@@ -106,10 +122,8 @@ export function expiringFeedCandidates(
     // CIV-4159: the shown timetable ending counts too. After the release gate refused a newer zip, lastPeekedExpiry holds
     // that zip's later end, so the check judged Snowmass current while its shown timetable had ended. The newer-than test
     // still compares against mainRecorded, so the refused zip (or any unchanged one) is never named again.
-    else {
-      const shownEnd = later(agency.lastFeedExpiry, pending?.lastFeedExpiry);
-      if (shownEnd && shownEnd <= horizon) reasons.push(`shown timetable ends ${shownEnd}`);
-    }
+    // CIV-8109: unless mainRecorded is a placeholder, which no real end date is newer than (see `placeholder` below).
+    else if (shownEnd && shownEnd <= horizon) reasons.push(`shown timetable ends ${shownEnd}`);
     supplementalRecorded.forEach((end, i) => { if (end && end <= horizon) reasons.push(`supplemental ${i + 1} ends ${end}`); });
     if (reasons.length === 0) continue;
     let mainCandidates: FeedCandidate[];
@@ -120,11 +134,13 @@ export function expiringFeedCandidates(
       // A missing API key: the supplementals can still be peeked; the main feed is left to the weekly run.
       mainCandidates = [];
     }
+    const refusal = pending ?? agency;
+    const placeholder = shownEnd && shownEnd <= horizon && mainRecorded && mainRecorded > addYearsYmd(opts.todayYmd, PLACEHOLDER_EXPIRY_YEARS)
+      ? { shownEnd, last: pending ?? agency, refused: !!refusal.refusedFeedSha256 } : undefined;
     const feeds: FeedToPeek[] = [];
-    if (mainCandidates.length > 0) feeds.push({ kind: 'main', candidates: mainCandidates, recorded: mainRecorded });
+    if (mainCandidates.length > 0) feeds.push({ kind: 'main', candidates: mainCandidates, recorded: mainRecorded, ...(placeholder ? { placeholder } : {}) });
     (agency.supplementalFeedUrls ?? []).forEach((url, i) =>
       feeds.push({ kind: 'supplemental', candidates: [{ kind: 'configured', url }], recorded: supplementalRecorded[i] }));
-    const refusal = pending ?? agency;
     // CIV-5960: a refusal holds only under the settings it was refused with. Once a config fix merges (or for a refusal
     // recorded before the key was), the same zips are tried again the next day instead of waiting for the weekly refresh.
     const refusedFeedSha256 = refusal.refusedFeedSha256 && refusal.refusedConfigKey === refusalSettingsKey(agency as unknown as AgencyFeedConfig, approvals)
@@ -137,7 +153,7 @@ export function expiringFeedCandidates(
   return out;
 }
 
-export interface PeekedFeed extends FeedToPeek { peeked: string | null; url: string | null; error?: string }
+export interface PeekedFeed extends FeedToPeek { peeked: string | null; url: string | null; error?: string; /** CIV-8109: a changed zip after a placeholder end, and when its service ends. */ changedTo?: string }
 export interface CheckResult { slug: string; reason: string; newer: boolean; feeds: PeekedFeed[]; refusedAgain?: boolean }
 
 /**
@@ -147,6 +163,23 @@ export interface CheckResult { slug: string; reason: string; newer: boolean; fee
  */
 export function feedIsNewer(peeked: string | null, recorded: string | null, expiryToday: string): boolean {
   return peeked != null && recorded != null && peeked > recorded && !isFeedExpired(peeked, expiryToday);
+}
+
+/**
+ * CIV-8109: the day a changed zip's service ends, when the last one's recorded end was a placeholder and the shown timetable
+ * ends sooner; else null. An unchanged zip is never named, whatever its end date. Nor, while a refusal stands, is one with the
+ * refused zip's own end date: a publisher that re-zips the same files each day would start a refresh every day.
+ */
+async function changedAfterPlaceholder(feed: FeedToPeek, buf: Buffer, peeked: string | null, version: string | null, expiryToday: string): Promise<string | null> {
+  const { placeholder } = feed;
+  if (!placeholder || (placeholder.refused && peeked === feed.recorded)) return null;
+  const { last, shownEnd } = placeholder;
+  const contents = feedContentsChanged({
+    contentKey: zipContentKey(buf), lastFeedContentKey: last.lastFeedContentKey, zipDigest: zipSha256(buf).slice(0, 16), lastRawArchiveKey: last.lastRawArchiveKey,
+  });
+  if (!isNewFeedFile(last, peeked, version, contents?.changed ?? null)) return null;
+  const end = feedServiceEnd(await peekFeedDates(buf, last.excludeRouteShortNames, { withoutRoutes: last.endDateWithoutRoutes, todayYmd: expiryToday }), expiryToday);
+  return feedIsNewer(end, shownEnd, expiryToday) ? end : null;
 }
 
 /**
@@ -166,10 +199,12 @@ export async function checkCandidate(
     if (feed.kind === 'main') {
       const picked = await pickFeedSource(feed.candidates, { download, expiryToday, log: () => {} });
       if (picked.buf) bufs.push(picked.buf);
+      const changedTo = picked.buf ? await changedAfterPlaceholder(feed, picked.buf, picked.peekedExpiry, picked.peekedVersion, expiryToday) : null;
       feeds.push({
         ...feed,
         url: picked.selectedCandidate?.url ?? null,
         peeked: picked.peekedExpiry,
+        ...(changedTo ? { changedTo } : {}),
         ...(picked.selectedCandidate ? {} : { error: picked.firstCandidateError?.message ?? 'no usable source' }),
       });
       continue;
@@ -184,7 +219,7 @@ export async function checkCandidate(
       feeds.push({ ...feed, url: null, peeked: null, error: e instanceof Error ? e.message : String(e) });
     }
   }
-  const newer = candidate.heldUntried === true || feeds.some(f => feedIsNewer(f.peeked, f.recorded, expiryToday));
+  const newer = candidate.heldUntried === true || feeds.some(f => f.changedTo != null || feedIsNewer(f.peeked, f.recorded, expiryToday));
   const refusedAgain = newer && candidate.refusedFeedSha256 != null && bufs.length === candidate.feeds.length
     && feedSetSha256(bufs) === candidate.refusedFeedSha256;
   return { slug: candidate.slug, reason: candidate.reason, newer: newer && !refusedAgain, feeds, ...(refusedAgain ? { refusedAgain } : {}) };

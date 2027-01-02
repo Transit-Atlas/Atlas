@@ -39,4 +39,15 @@ describe('split store reads (multi-tool chain test, 2026-11-21)', () => {
     await store.rankAgencies!();
     expect(calls).toBe(2);
   });
+
+  it('keeps nothing of a file read through unkept, and uses the kept one where there is one (CIV-7338, a Worker\'s 128 MB)', async () => {
+    let calls = 0;
+    const store = splitStore(async () => { calls++; return { rows: [{ directionId: 0 }] }; });
+    await store.unkept!.routeRows('ttc', 'Weekday', '1');
+    await store.unkept!.routeRows('ttc', 'Weekday', '1');
+    expect(calls).toBe(2);
+    await store.routeRows!('ttc', 'Weekday', '1');
+    await expect(store.unkept!.routeRows('ttc', 'Weekday', '1')).resolves.toEqual([{ directionId: 0 }]);
+    expect(calls).toBe(3);
+  });
 });

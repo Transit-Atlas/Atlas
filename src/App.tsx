@@ -16,7 +16,7 @@ import { PageTitle } from './components/ui/PageTitle';
 const Interval = React.lazy(() => import('./apps/Interval'));
 import { useTopBarPanels } from './hooks/useTopBarPanels';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
-import { PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
+import { LARGE_TEXT_TABLET_QUERY, PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
 // CIV-5082: the Overnight and Bustang connections panels are drafts in Atlas-Editorial, drawn only on the dev server.
 const NightService = draftMapPanel('night');
 const BustangConnections = draftMapPanel('bustang');
@@ -37,6 +37,7 @@ import type { HistoryAgencyList } from '../shared/historyEligibility';
 import { preloadHistory } from './utils/historyConfig';
 import { historyAgencyToOpen, historyRouteSearchPlaceholder } from './utils/historyOpen';
 import { useHistoryRouteLink } from './hooks/useHistoryRouteLink';
+import { dropKeptMapLink, readKeptMapLink } from './utils/mapLinkAfterReload';
 import { type HistoryView } from '../shared/historyYearMap';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultView, historyEffectiveView, historyPeriodSetting, parseHistoryView } from './utils/historyViewUrl';
 import { NOW_PERIOD, nowPeriodOrAll, useNowDay, useNowPeriod } from './utils/nowPeriod';
@@ -88,9 +89,12 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
 
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // CIV-7210: the map's link, kept when the page loaded itself again for History's missing code file; null on any other load.
+  const [keptMapLink] = useState(readKeptMapLink);
+  useEffect(() => dropKeptMapLink(keptMapLink), [keptMapLink]);
   // The on-demand service a shared link opens (?ondemand=<slug>[::zone]), read once: its zones load
   // wherever the map starts, so the link opens the same card a click does and the map moves to it.
-  const [linkedOnDemandSlug] = useState(() => readUrlParam(currentSearch(), MAP_URL.onDemand)?.split('::', 1)[0] || null);
+  const [linkedOnDemandSlug] = useState(() => readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.onDemand)?.split('::', 1)[0] || null);
   // The map route is the map regardless of which map-state parameters are in the URL.
   // Requiring one of the filter parameters made links such as ?p=overnight render the
   // normal frequency controls and left the research controls out of the header.
@@ -161,7 +165,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     openInfo, closeInfo, toggleInfo, aboutLiveAsk,
   } = useInfoPanel();
   // The agency card opens from a link's ?operator= (CIV-919); in History the same address opens History on that agency (CIV-2008).
-  const [selectedAgencySlug, setSelectedAgencySlug] = useState<string | null>(() => parseAgencyCardParam(window.location.search));
+  const [selectedAgencySlug, setSelectedAgencySlug] = useState<string | null>(() => parseAgencyCardParam(keptMapLink ?? window.location.search));
   const [selectedMapAgencySlug, setSelectedMapAgencySlug] = useState<string | null>(null);
   const [pendingLiveRoute, setPendingLiveRoute] = useState<{ slug: string; routeShortName: string } | null>(null);
   const [pendingNightRoute, setPendingNightRoute] = useState<{ slug: string; routeId: string; frequency: NightServiceFrequency } | null>(null);
@@ -183,7 +187,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
 
   const headerLeftRef = useRef<HTMLDivElement>(null);
   // CIV-3883 (#2136): on a phone too narrow for the whole left group, the wordmark steps aside (the logo disc stays) so More never runs under the search button.
-  const topBarSqueezed = useGroupSqueezed(headerLeftRef, isPhone);
+  const phoneBarSqueezed = useGroupSqueezed(headerLeftRef, isPhone);
+  const topBarSqueezed = useMediaQuery(LARGE_TEXT_TABLET_QUERY) || phoneBarSqueezed; // CIV-7578: so does a tablet's at very large text
   const appLinksRef = useRef<HTMLDivElement>(null);
   const searchBarRef = useRef<HTMLDivElement>(null);
   const searchEnterRef = useRef<(() => void) | null>(null);
@@ -280,7 +285,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [intervalSelectionActive, setIntervalSelectionActive] = useState(false);
   const [compareActive, setCompareActive] = useState(false);
   const [dayLink] = useState<DayType | null | undefined>(() => {
-    try { return readUrlParam(currentSearch(), MAP_URL.day); } catch { return undefined; }
+    try { return readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.day); } catch { return undefined; }
   });
   const [day, setDay] = useState<DayType>(() => openingDay(dayLink));
   // The day is claimed when it came from the link or the saved day (CIV-1433: both stay), or once picked this
@@ -344,7 +349,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     setHistoryFollowsNow(false);
     setHistoryViewSavingDay({ ...historyView, period });
   }, [historyView, setHistoryViewSavingDay]);
-  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true), disabled: agencies.length > 0 && !historyNowTimezone }), [historyFollowsNow, agencies.length, historyNowTimezone]);
+  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true), disabled: agencies.length > 0 && !historyNowTimezone, clock: { timezone: historyNowTimezone, needsZone: true } }), [historyFollowsNow, agencies.length, historyNowTimezone]);
   const historyViewControl = useMemo(() => ({ view: historyViewShown, setView: setHistoryViewSavingDay, dayShown: historyDayShown, setPeriod: setHistoryPeriod, periodNow: historyPeriodNow }), [historyViewShown, setHistoryViewSavingDay, historyDayShown, setHistoryPeriod, historyPeriodNow]);
   const handleUserMoveMap = useCallback(() => setUserMovedMap(true), []);
   const [frequentLink] = useState(() => readLink(currentSearch(), FREQUENT_URL));
@@ -472,7 +477,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     if (activeApp === 'live') setLiveMounted(true);
   }, [activeApp]);
 
-  const { noteHistorySwitch } = useHistoryRouteLink({ inHistory, layers, openRoute: setPendingHistoryRoute });
+  const { noteHistorySwitch } = useHistoryRouteLink({ inHistory, layers, openRoute: setPendingHistoryRoute, keptMapLink });
 
   // Clear history-specific pending state when leaving history mode
   // (prevents lingering state after idle + exit, e.g. back arrow or panels)
@@ -586,7 +591,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         inLive={inLive} inHistory={inHistory} inNight={inNight} inStudio={inStudio} setActiveApp={setActiveApp} onGoHome={onGoHome}
         navigate={navigate} inResearch={inResearch} searchBarRef={searchBarRef} isPhone={isPhone} phoneSearchCollapsed={phoneSearchCollapsed}
         compareActive={compareActive} sidebarLeft={sidebarLeft} searchInputRef={searchInputRef} query={query} setQuery={setQuery}
-        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused}
+        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused} searchFocused={searchFocused}
         searchEnterRef={searchEnterRef} handleSearchClear={handleSearchClear} showLiveControl={showLiveControl}
         liveAgencyCount={liveAgencyCount} liveTabOn={liveTabOn} liveHere={liveHere} noteFor={noteFor}
         showHistoryControl={showHistoryControl} historyExploreAgencyCount={historyExploreAgencyCount} historyHere={historyHere}
@@ -614,6 +619,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               showRouteLayers={inFrequency || inLive || inHistory || inNight || inBustang || inFrequentService || studioNoPage}
               focusAgencySlugs={studioFocusSlugs}
               liveRoutesOnly={inLive}
+              keptMapLink={inHistory ? keptMapLink : null}
               nightServiceView={inNight}
               nightServiceFrequency={nightServiceFrequency}
               setNightServiceFrequency={setNightServiceFrequency}
@@ -754,7 +760,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         {(agenciesLoadState === 'loading' || modeCatchingUp) && <ViewLoadingPill what="map" />}
         {agenciesLoadState === 'error' && (
           <div className={`${MAP_STATUS_SLOT} ${Z_PANEL} flex items-center gap-3 rounded-full bg-[var(--bg-panel)]/95 px-3 py-1.5 text-xs text-[var(--text-dim)]`} data-map-overlay="status">
-            <span>{loadErrorText('the list of agencies')}</span>
+            <span role="alert">{loadErrorText('the list of agencies')}</span>
             <button
               type="button"
               className="font-bold text-[var(--text-primary)] hover:text-[var(--accent)]"

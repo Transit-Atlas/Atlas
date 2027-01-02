@@ -7,7 +7,7 @@ import type { Agency } from '../../App';
 import { FEATURES } from '../../../shared/config';
 import { routeKeyForShortName, splitRouteKey } from '../../../shared/routeKey';
 import { localDateIn } from '../../../shared/onDemandAvailability';
-import { resolveRouteSelectionForDay, routeBackOn, routeOnAnyDay, type MissingRoute } from '../../utils/routeSelection';
+import { isMovedRoute, isMovedStop, movedRouteKeys, resolveRouteSelectionForDay, routeBackOn, routeOnAnyDay, type MissingRoute } from '../../utils/routeSelection';
 import { parseStopBackTarget, resolveStopBack, STOP_BACK_PARAM, stopBackTarget, type StopBackRoute, type StopBackSnapshot, type StopBackTarget } from '../../utils/stopBack';
 import { linkValueUnknown } from '../../utils/linkSelection';
 import { useMissingLinkCard } from '../../hooks/useMissingLinkCard';
@@ -139,7 +139,7 @@ export function useStopCardBack({ stopBackTargetState, agencies, layers, setSele
   return stopCardBack;
 }
 
-export function useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setOnDemandStopAgencySlug }: {
+export function useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setSelectedStop, setOnDemandStopAgencySlug, onMovedRoute }: {
   agencies: Agency[];
   allAgencies: Agency[] | undefined;
   selectedRoute: string | null;
@@ -153,10 +153,15 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
   onLiveRouteSelected: IntervalProps['onLiveRouteSelected'];
   setSelectedRoute: (route: string | null) => void;
   setOnDemandStopAgencySlug: (slug: string | null) => void;
+  setSelectedStop: (stop: string | null) => void;
+  /** A link's route or stop was found under another agency (CIV-7897). */
+  onMovedRoute: (agencySlug: string) => void;
 }) {
   // A route the card can't show (no service on this day, or not in the agency's data) says why in the card's place
   // (N17, N18) instead of the card vanishing; picking that route's day again brings the card back.
   const [missingRoute, setMissingRoute] = useState<MissingRoute | null>(null);
+  // CIV-7897: a link's route that its agency no longer shows, being looked for under the agencies it shares routes with.
+  const moved = useRef<{ from: string; at: string; next: string[] } | null>(null);
   // Links whose route, stop or on-demand value names no agency Atlas has, or isn't in the agency::id form (#1191).
   const linkCatalog = allAgencies ?? agencies;
   const onDemandSlugs = useOnDemandServiceSlugs();
@@ -177,17 +182,41 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
       const byShortName = routeKeyForShortName(slug, fc.features, splitRouteKey(selectedRoute).routeId, day);
       if (byShortName && byShortName !== selectedRoute) { setSelectedRoute(byShortName); return; }
     }
-    const resolvedRoute = resolveRouteSelectionForDay(selectedRoute, slug, fc.features, day);
+    const looking = moved.current?.at === selectedRoute ? moved.current : null;
+    const wrongRoute = !!looking && !isMovedRoute(looking.from, selectedRoute, linkCatalog, fc.features);
+    const resolvedRoute = wrongRoute ? null : resolveRouteSelectionForDay(selectedRoute, slug, fc.features, day);
+    if (looking && !wrongRoute) { moved.current = null; onMovedRoute(slug); }
     if (resolvedRoute && resolvedRoute !== selectedRoute) {
       setSelectedRoute(resolvedRoute);
     } else if (!resolvedRoute) {
       const { stoppedRoutes } = fc as { stoppedRoutes?: Parameters<typeof routeBackOn>[1] };
       const today = localDateIn(linkCatalog.find(a => a.slug === slug)?.timezone);
-      const missing = { key: selectedRoute, found: routeOnAnyDay(selectedRoute, fc.features), backOn: routeBackOn(selectedRoute, stoppedRoutes, today) };
+      const missing = wrongRoute ? { key: looking.from, found: false }
+        : { key: selectedRoute, found: routeOnAnyDay(selectedRoute, fc.features), backOn: routeBackOn(selectedRoute, stoppedRoutes, today) };
+      if (!missing.found && !missing.backOn) {
+        const [at, ...next] = looking ? looking.next : movedRouteKeys(selectedRoute, linkCatalog);
+        if (at) { moved.current = { from: looking?.from ?? selectedRoute, at, next }; setSelectedRoute(at); return; }
+        if (looking) missing.key = looking.from;
+      }
+      moved.current = null; // the search is over: picking the other agency's own route next is not part of it
       clearMapSelection();
       setMissingRoute(missing);
     }
-  }, [selectedRoute, layers, day, clearMapSelection, linkCatalog, onLiveRouteSelected, setSelectedRoute]);
+  }, [selectedRoute, layers, day, clearMapSelection, linkCatalog, onLiveRouteSelected, setSelectedRoute, onMovedRoute]);
+  // CIV-7897: a link to a stop its agency no longer shows, because only a moved route used it, opens the same stop under the other agency.
+  const movedStop = useRef<{ from: string; at: string; next: string[] } | null>(null);
+  useEffect(() => {
+    const [slug, stopId] = selectedStop?.split('::') ?? [];
+    const fc = slug ? layers[slug] : undefined;
+    if (!selectedStop || !stopId || !fc) return;
+    const looking = movedStop.current?.at === selectedStop ? movedStop.current : null;
+    if (looking && isMovedStop(looking.from, selectedStop, linkCatalog, fc.features)) { movedStop.current = null; onMovedRoute(slug); return; }
+    if (!looking && (movedStop.current?.from === selectedStop || fc.features.some(f => (f.properties as { stopId?: string } | null)?.stopId === stopId))) return;
+    const [at, ...next] = looking ? looking.next : movedRouteKeys(selectedStop, linkCatalog);
+    const from = looking?.from ?? selectedStop;
+    // Not there either: back to the link's own stop, whose card says it couldn't be found.
+    if (at || looking) { movedStop.current = { from, at: at ?? '', next }; setSelectedStop(at ?? from); }
+  }, [selectedStop, layers, linkCatalog, setSelectedStop, onMovedRoute]);
   // The same for a stop (N36) or an on-demand service: the note shows and the value leaves the address bar (#1191).
   const clearOnDemandLink = useCallback(() => setOnDemandStopAgencySlug(null), [setOnDemandStopAgencySlug]);
   const { missing: missingLinkCard, dismiss: dismissMissingLinkCard } = useMissingLinkCard({
@@ -222,19 +251,21 @@ export function useSelectionClearing({ setSelectedRoute, setSelectedStop, setDis
   clearUserLocation: () => void;
   onMapDismiss: IntervalProps['onMapDismiss'];
 }) {
-  const clearMapSelection = useCallback(() => {
+  const closeRouteAndStopCards = useCallback(() => {
     setSelectedRoute(null);
     setSelectedStop(null);
     setDisambiguationRoutes(null);
     setHoveredBranch(null);
-    setOnDemandStopAgencySlug(null);
-    onAgencyCardClose?.();
-  }, [onAgencyCardClose, setDisambiguationRoutes, setHoveredBranch, setOnDemandStopAgencySlug, setSelectedRoute, setSelectedStop]);
+  }, [setDisambiguationRoutes, setHoveredBranch, setSelectedRoute, setSelectedStop]);
   // An agency or on-demand card's "← Map" (CIV-929): closes the card, as a click on the map outside it does.
   const closeAgencyCard = useCallback(() => {
     setOnDemandStopAgencySlug(null);
     onAgencyCardClose?.();
   }, [onAgencyCardClose, setOnDemandStopAgencySlug]);
+  const clearMapSelection = useCallback(() => {
+    closeRouteAndStopCards();
+    closeAgencyCard();
+  }, [closeRouteAndStopCards, closeAgencyCard]);
   // The user dismissing the map's selection (empty-map click, Escape): clears it and tells any other
   // view's panel over the map to close the same way (History, #1031). Data-driven clears don't.
   const dismissMapSelection = useCallback(() => {
@@ -243,7 +274,29 @@ export function useSelectionClearing({ setSelectedRoute, setSelectedStop, setDis
     clearUserLocation();
     onMapDismiss?.();
   }, [clearMapSelection, clearUserLocation, onMapDismiss]);
-  return { clearMapSelection, closeAgencyCard, dismissMapSelection };
+  return { closeRouteAndStopCards, clearMapSelection, closeAgencyCard, dismissMapSelection };
+}
+
+/** Runs `onOpened` each time a panel goes from closed to open, not while it stays open. */
+export function useWhenOpened(open: boolean, onOpened: () => void) {
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current) onOpened();
+    wasOpen.current = open;
+  }, [open, onOpened]);
+}
+
+/** The "In view" list opening closes whatever is in its place: a card, or the note saying a card can't be shown (CIV-8040). */
+export function useListClosesCards(open: boolean, { clearMapSelection, setMissingRoute, dismissMissingLinkCard }: {
+  clearMapSelection: () => void;
+  setMissingRoute: (missing: MissingRoute | null) => void;
+  dismissMissingLinkCard: () => void;
+}) {
+  useWhenOpened(open, () => {
+    clearMapSelection();
+    setMissingRoute(null);
+    dismissMissingLinkCard();
+  });
 }
 
 export function useSelectionDismissEffects({ selectedRoute, selectedStop, disambiguationRoutes, selectedAgencySlug, onDemandStopAgencySlug, externalPanelOpen, setSearchFocused, dismissMapSelection }: {

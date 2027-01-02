@@ -1,7 +1,9 @@
 /** CIV-5667: one agency's page numbers from its release route file, for the agency-page build (build-agency-page-summaries.ts). */
 import { effectiveMode } from '../../shared/modes';
+import { isRouteFeature } from '../../shared/routeGeometry';
 import { routeGroupKey } from '../../shared/routeGroupKey';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
+import { withListAgency } from '../../shared/listsKeptAsMain';
 import { routeReading } from '../../shared/routeReading';
 import { hourlyHeadways, type WithHours } from '../../shared/routeReadingFields';
 import type { RouteProperties as ShapeProperties } from '../../shared/routeProperties';
@@ -33,7 +35,12 @@ export function agencyPageSummary(
   resumingRoutes: Record<string, string> = {},
   todayYmd?: string,
 ): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun' | 'resumesOn'> {
-  const lines = features.filter(f => f.geometry?.type === 'LineString' && f.properties.day === 'Weekday');
+  // CIV-7924: a route with no line to draw (Kansas City's 11, Pittsburgh's inclines) runs like any other. Where a route has
+  // lines, its undrawn rows stay out, as before.
+  const keyOf = (f: Feature) => routeGroupKey(f.properties.routeShortName, f.properties.routeId);
+  const weekday = features.filter(f => isRouteFeature(f) && f.properties.day === 'Weekday');
+  const drawn = new Set(weekday.filter(f => f.geometry?.type === 'LineString').map(keyOf));
+  const lines = weekday.filter(f => f.geometry?.type === 'LineString' || !drawn.has(keyOf(f)));
   normalizeRouteFilterFeatures(lines);
   const routes = new Map<string, AgencyPageRoute>();
   let first = Infinity;
@@ -44,7 +51,7 @@ export function agencyPageSummary(
   const keyOfRouteId = new Map<string, string>();
   for (const f of lines) {
     const p = f.properties;
-    const key = routeGroupKey(p.routeShortName, p.routeId);
+    const key = keyOf(f);
     if (p.routeId != null) keyOfRouteId.set(String(p.routeId), key);
     const shortName = typeof p.routeShortName === 'string' ? p.routeShortName.trim() : '';
     const longName = typeof p.routeLongName === 'string' && p.routeLongName.trim() ? p.routeLongName.trim() : null;
@@ -56,7 +63,7 @@ export function agencyPageSummary(
       mode: prev?.mode ?? effectiveMode({ routeType: p.routeType as number, routeLongName: longName, routeShortName: shortName, agencySlug: slug, bookingRequired: p.bookingRequired === true }),
       midday: null, am: null, pm: null, evening: null, overnight: null,
     });
-    (rows.get(key) ?? rows.set(key, []).get(key)!).push(p as unknown as ShapeProperties);
+    (rows.get(key) ?? rows.set(key, []).get(key)!).push(withListAgency(p as unknown as ShapeProperties, slug));
     const hours = hourlyHeadways(p as WithHours) as Record<string, number | null> | undefined;
     for (const [h, v] of Object.entries(hours ?? {})) {
       if (v == null) continue;
@@ -69,6 +76,7 @@ export function agencyPageSummary(
     const cols = [['midday', 'midday'], ['am', 'amPeak'], ['pm', 'pmPeak'], ['evening', 'evening'], ['overnight', 'overnight']] as const;
     const limited: NonNullable<AgencyPageRoute['limited']> = [];
     const noRegular: NonNullable<AgencyPageRoute['noRegular']> = [];
+    const fewTrips: NonNullable<AgencyPageRoute['fewTrips']> = [];
     const shared: NonNullable<AgencyPageRoute['shared']> = {};
     const edge: NonNullable<AgencyPageRoute['edge']> = {};
     const text: NonNullable<AgencyPageRoute['text']> = {};
@@ -80,6 +88,7 @@ export function agencyPageSummary(
       r[col] = d.headway;
       if (d.limited) limited.push(col);
       if (d.noRegular) noRegular.push(col);
+      if (d.tripsOnly) fewTrips.push(col);
       if (d.sharedHeadway != null) shared[col] = d.sharedHeadway;
       if (d.edge) edge[col] = d.edge;
       // CIV-1300: the page reads what the map's lists read (the route card), where that differs from the filter's number.
@@ -91,6 +100,7 @@ export function agencyPageSummary(
     const runDays = routeRunDays(ps);
     if (runDays) r.runDays = runDays;
     if (noRegular.length) r.noRegular = noRegular;
+    if (fewTrips.length) r.fewTrips = fewTrips;
     if (Object.keys(shared).length) r.shared = shared;
     if (Object.keys(edge).length) r.edge = edge;
     if (Object.keys(text).length) r.text = text;
@@ -110,10 +120,10 @@ export function agencyPageSummary(
       if (regionBoundaries) r.regions = areasForStops(stopsOf.get(key) ?? [], regionBoundaries);
     }
   }
-  const hasDay = (day: string) => features.some(f => f.geometry?.type === 'LineString' && f.properties.day === day
+  const hasDay = (day: string) => features.some(f => isRouteFeature(f) && f.properties.day === day
     && Object.values((hourlyHeadways(f.properties as WithHours) as Record<string, number | null> | undefined) ?? {}).some(v => v != null));
   const list = [...routes.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
-  const stopped = !features.some(f => f.geometry?.type === 'LineString') && !hasOnDemandRunning(slug, todayYmd);
+  const stopped = !features.some(isRouteFeature) && !hasOnDemandRunning(slug, todayYmd);
   const resumesOn = stopped ? Object.values(resumingRoutes).sort()[0] : undefined;
   return {
     routeCount: list.length,

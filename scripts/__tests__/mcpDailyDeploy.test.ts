@@ -35,16 +35,33 @@ describe('the hosted MCP deploys with the site (CIV-3258)', () => {
     expect(wf).toMatch(/wrangler@[\d.]+ deploy -c wrangler\.jsonc/);
   });
 
-  it('smoke-checks the MCP and warns when it and the site run different commits', () => {
+  it('smoke-checks the MCP', () => {
     expect(wf).toMatch(/- name: Smoke check the live MCP/);
-    expect(wf).toMatch(/- name: Check the hosted MCP, atlas-live-read and the site run the same commit/);
+  });
+
+  // CIV-7579: the log said "The hosted MCP, atlas-live-read and the site all run <sha>" while www had stayed on the old commit.
+  it('never says what the site runs without asking it', () => {
+    expect(wf).not.toMatch(/echo .*the site.* runs? /i);
+    expect(wf).not.toContain('stands in for it');
+  });
+
+  it('asks every address once the site, beta and the MCP are out, and holds nothing up', () => {
+    const job = wf.slice(at('\n  what-runs:'), at('\n  mcp-files:'));
+    expect(job).toContain('needs: [deploy, cloudflare-live, cloudflare-beta, worker-routes]');
+    expect(job).toContain('if: ${{ !cancelled() &&');
+    expect(job).toContain('run: npx tsx scripts/ops/deployed-commits.ts --sha "$SITE_SHA"');
+    expect(job).toMatch(/^ {4}continue-on-error: true$/m);
+    // CIV-7700: no commit handed over from another job, which GitHub reads as outside code with the shared cache in reach.
+    expect(job).toContain('uses: actions/checkout@');
+    expect(job).not.toMatch(/^\s+ref:/m);
   });
 
   it('the failure reporter judges the beta hook by its own outcome, without failing the deploy', () => {
     expect(wf).toContain('id: beta');
     // The step must fail when the hook does: a swallowed failure would leave its outcome "success".
     expect(wf).toMatch(/curl -fsS -X POST "\$HOOK" .*\|\| \{ echo "::error::.*; exit 1; \}/);
-    expect(wf).toContain("BETA_OUTCOME: ${{ steps.beta.outcome }}");
+    expect(wf).toContain("BETA_OUTCOME: ${{ needs.deploy.outputs.beta }}");
+    expect(wf).toContain('      beta: ${{ steps.beta.outcome }}\n');
     const reporter = wf.slice(at('Report a failed daily deploy'));
     expect(reporter).toContain('[ "$BETA_OUTCOME" = "failure" ]');
     expect(reporter).toContain('[ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]');

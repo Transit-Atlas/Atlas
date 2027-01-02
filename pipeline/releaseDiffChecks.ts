@@ -3,6 +3,7 @@ import { calendarNameOutlivesEnd, type EndedRoute } from './seasonalPause.js';
 import { TIER_RANK } from './headway-utils.js';
 import { weekEvidence, withOutLines } from './releaseDiffWeek.js';
 import { type GateFlag, halvesOrDoubles, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, publicTier, ROUTE_SHIFT_MAX_LISTED, routeIdOfSignature, RENAME_END_METERS, RENAME_GENERIC_WORDS, LIVE_END_GAP_DAYS, GATE_DAYS, DAY_SHRUNK_RATIO, DAY_SHRUNK_MIN_LIVE } from './releaseDiffRules.js';
+import { lineNumber } from './lineNumber.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
 import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
@@ -166,7 +167,9 @@ export function isSameFeedCalendarSwitch(opts: {
 }): boolean {
   const sameFile = !!opts.liveDigest && opts.liveDigest === opts.nextDigest;
   const sameTimetable = !!opts.liveTimetableKey && opts.liveTimetableKey === opts.nextTimetableKey;
-  return Boolean((sameFile || sameTimetable) && opts.liveWeek && opts.nextWeek && opts.liveWeek !== opts.nextWeek);
+  // CIV-8149: the week alone. '+w...' names our watched-speed entries (watchKeyForSlug), so a change to that list is not a new week.
+  const week = (key: string | null | undefined) => key?.split('+')[0];
+  return Boolean((sameFile || sameTimetable) && week(opts.liveWeek) && week(opts.nextWeek) && week(opts.liveWeek) !== week(opts.nextWeek));
 }
 
 /** CIV-5547: the live and new service weeks behind a calendar switch (the refresh's week keys). */
@@ -357,7 +360,7 @@ export interface LostLine {
    * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal');
    * CIV-6064: or it runs again later in this feed ('later'; CIV-6050: in an ordinary week, about as live has it); CIV-6050: or
    * the live file itself has none of its trips this week ('same-file'), or it was out already and this file ends too soon to
-   * say ('still-out').
+   * say ('still-out'); CIV-7883: or it is one of two agencies' shared routes and the other shows it ('shown-elsewhere').
    * Listed, not held.
    */
   pass?: string;
@@ -465,6 +468,8 @@ export function lostLines(liveOutput: ArtifactSummary, next: ArtifactSummary, se
     out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week or the ordinary weeks around it`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
   };
   for (const line of missing) {
+    const elsewhere = service?.shownElsewhere?.[lineNumber(live, line)];
+    if (elsewhere) { out.push({ line, text: `${line} left out here on purpose, shown under ${elsewhere}`, pass: 'shown-elsewhere' }); continue; }
     const ids = live.lineRouteIds?.[line] ?? [line];
     const sameId = ids.find(id => newLineByRouteId.has(id));
     if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }

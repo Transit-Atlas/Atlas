@@ -13,7 +13,7 @@
   "ntdId": "50005",
   "lastFeedExpiry": "20270306",
   "lastFeedVersion": "S074_202612081558",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Madison, Wisconsin",
     "Fitchburg, Wisconsin",
@@ -24,7 +24,7 @@
     "Verona, Wisconsin",
     "Maple Bluff, Wisconsin"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -47,7 +47,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "US/Central",
   "lastFeedSourceKind": "configured",
@@ -57,7 +57,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "179607c7a3770723",
+  "lastServiceWeek": "6cb8dd822e0dc602",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261206",
   "lastTimetableKey": "d65dcd921daae538",
@@ -73,5 +73,6 @@
   },
   "lastProcessConfigKey": "ba6c9fd45c5f7ff3",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261206"
 }

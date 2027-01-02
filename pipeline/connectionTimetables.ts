@@ -7,6 +7,7 @@
  * A service counts on a date only when GTFS says it runs that exact date (servicesRunningOn:
  * calendar range and weekday flag, plus calendar_dates additions, minus removals).
  */
+import { publishedRouteNumber } from '../shared/publishedRouteNumber.js';
 import JSZip from 'jszip';
 import { agencyIdMatches, type AgencyIdPick } from './filterGtfs.js';
 import { parseCsv } from './parseGtfs.js';
@@ -66,7 +67,8 @@ export interface ConnectionFeed {
   eventsOn(date: string, stopIds: ReadonlySet<string>): StopEvent[];
 }
 
-async function readRows(zip: JSZip, name: string): Promise<Row[]> {
+/** Every line of one of a timetable's files, by column; none where it has no such file. */
+export async function readRows(zip: JSZip, name: string): Promise<Row[]> {
   const entry = zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`) && !zip.files[f].dir) ?? '');
   return entry ? parseCsv<Row>(await entry.async('text')) : [];
 }
@@ -82,7 +84,7 @@ export async function loadConnectionFeed(buf: Buffer, filter: FeedFilter = {}): 
   const routes = new Map<string, string>();
   for (const r of routesRows) {
     if (filter.agencyId && !agencyIdMatches(filter.agencyId, r.agency_id ?? '')) continue;
-    if (excluded.has(r.route_short_name ?? '')) continue;
+    if (excluded.has(publishedRouteNumber(r))) continue;
     routes.set(r.route_id, (r.route_short_name || r.route_long_name || r.route_id).trim());
   }
   const trips = new Map<string, { routeId: string; routeName: string; serviceId: string; headsign: string | null }>();

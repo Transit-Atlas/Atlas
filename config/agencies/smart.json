@@ -89,10 +89,10 @@
     "Shelby, Michigan"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-414/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20270101",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270418",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -111,7 +111,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "scoredAt": "2027-01-01"
   },
   "timezone": "America/Detroit",
   "lastFeedSourceKind": "configured",
@@ -126,5 +126,6 @@
   "lastFeedStart": "20260907",
   "lastTimetableKey": "3622d439ecea7b40",
   "timetableChangedAt": "20260826",
-  "lastProcessConfigKey": "d13711a4fa2dd153"
+  "lastProcessConfigKey": "d13711a4fa2dd153",
+  "heldFeedStart": "20270104"
 }

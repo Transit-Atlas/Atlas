@@ -43,7 +43,7 @@ import ArrowLink from '../components/ui/ArrowLink';
 import { SubsectionTitle, PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { MissingPage, useEmbeddedPageData } from './pageShell';
 import DataTable, { mutedCellNote } from '../components/ui/DataTable';
-import ScrollX from '../components/ui/ScrollX';
+import ScrollX, { useScrollGroup } from '../components/ui/ScrollX';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
 import { readEmbeddedJson } from '../lib/embeddedData';
 import { LINK, UNDERLINED_LINK } from './pageStyles';
@@ -146,7 +146,7 @@ function cell(col: AgencyPageColumn, r: AgencyPageRoute): string {
 }
 
 /** Dev server only: no prerendered HTML there, so the page's numbers come from the full summary file. */
-const loadDevData = (slug: string | undefined) => import('./agencyPageDevData').then(m => m.devAgencyPageData(slug));
+const loadDevData = import.meta.env.DEV ? (slug: string | undefined) => import('./agencyPageDevData').then(m => m.devAgencyPageData(slug)) : undefined;
 
 /**
  * One agency's frequency summary, written to be read and crawled as plain text. The prerender
@@ -159,6 +159,8 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
   const { data, lookedUp } = useEmbeddedPageData(dataProp, slug, readEmbeddedData, loadDevData);
   const agency = data?.agency;
   const words = data && agencyPageWords(data);
+  // CIV-7916 (Ryan, 2026-12-29): the mode tables scroll sideways as one, with Route in place at the left of each.
+  const modeTables = useScrollGroup();
 
   useEffect(() => {
     if (!agency) return;
@@ -200,7 +202,7 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
             // CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no frequencies, only that it ended; the agency stays listed.
             <section className="mt-14" aria-labelledby="routes-heading">
               <SectionTitle id="routes-heading">{ROUTES_FREQUENCY_HEADING}</SectionTitle>
-              <p className="mt-3 text-base leading-7 text-[var(--text-muted)]" data-testid="agency-schedule-ended">{scheduleEndedNoFiguresNotice(agency.name, shortDate(agency.validThrough) ?? undefined)}</p>
+              <p className="mt-3 text-base leading-7 text-[var(--text-muted)]" data-testid="agency-schedule-ended">{scheduleEndedNoFiguresNotice(agency.name, shortDate(agency.validThrough) ?? undefined, agency.mayHaveNewerFile)}</p>
             </section>
           ) : agency.routes.length > 0 ? (
           <section className="mt-14" aria-labelledby="routes-heading">
@@ -211,10 +213,11 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
             {stats.byMode.map(group => (
               <div key={group.mode} className="mt-4">
                 <SubsectionTitle className="pb-2" ariaHidden>{group.label} <span className="ml-1 font-normal text-[var(--text-muted)]">{countText(group.routes.length)}</span></SubsectionTitle>
-                <ScrollX>
+                <ScrollX together={modeTables}>
                   <DataTable
                     caption={`${group.label} ${countText(group.routes.length)}`}
                     layout="page"
+                    pinFirst
                     rows={group.routes}
                     rowKey={r => `${r.name}-${r.longName ?? ''}`}
                     columns={[

@@ -5,6 +5,7 @@
  * the local file before upload; this is the post-upload transport smoke test.
  */
 
+import '../shared/count-reads.mjs';
 import fs from 'node:fs';
 import { PMTiles } from 'pmtiles';
 import { PbfReader } from 'pbf';

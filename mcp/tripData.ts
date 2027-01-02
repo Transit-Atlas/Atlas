@@ -5,12 +5,24 @@
  * else, on another agency, stops within SAME_PLACE_METRES of the stops matched elsewhere.
  */
 import type { DayType } from '../shared/rules/days';
+import type { DirectionSpan } from './atlasData/cardLines';
+import { mostStartAt, nightTrips, timedAtOneStop, type OriginTrip } from './atlasData/directionStop';
+import { cardRows } from './atlasData/cardRows';
+import type { BranchStart } from './atlasData/branches';
+import type { RouteRows } from './atlasData/routes';
 import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
+import { commonStopNames } from './atlasData/commonStopNames';
 import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
+import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, type FullRouteFirsts, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { nightStartsAfter } from '../shared/nightStarts';
+import { noPickupOf } from '../shared/timetablePairs';
+import { oneWayStopsOf, stopPlaceOf, withAgencyRoutes, type OneWayStop } from './oneWayStops';
+import { DAY_BIT, visitsOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, shardFor, fullRouteFirstsOf, lastArrivalOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type TimetableIndex } from '../shared/timetable';
+import { serviceAmountsOf, type RouteServiceAmount } from '../shared/serviceAmounts';
+import { partRouteTrips } from '../shared/partRouteTrips';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -18,9 +30,10 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { departuresInWindow } from '../pipeline/headway/windows';
-import { closePairs, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
+import { departuresInWindow, forCrossMidnightWindow, keepingStartUpTrips } from '../pipeline/headway/windows';
+import { closePairs, collapseBunched, departureMerge, gapFitsValue, heldToBestPart, pooledListIsEven, rangeLowEnd } from '../shared/combinedService';
 import { middleOrAverageWait } from '../shared/segmentStats';
+import { isRiderMeaningfulGap } from '../shared/unevenGap';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -30,6 +43,7 @@ import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlas
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
 import { cutList } from './toolHelpers.js';
+import { isNightBreak } from './windowEdges';
 
 export { runningTimeSummary, runsRange };
 /** How near a stop on another agency must be to the matched stops to count as the same place: a short walk. */
@@ -49,6 +63,18 @@ function waitWhileRunning(all: readonly number[], list: readonly number[], start
   const own = inside(list), merged = inside(all), first = own[0], last = own[own.length - 1];
   const longest = Math.max(0, ...merged.slice(1).map((t, i) => merged[i] >= first && t <= last ? 0 : t - merged[i]));
   return gapFitsValue(longest, wait) ? wait : null;
+}
+
+/**
+ * CIV-7296: the waits between the trips counted in a window, in order. Never the one before the first of them (CIV-4372). The one from the last to the
+ * first bus after these hours is among them only where the reading's own words name a wait longer than the rest, since that is the one they name
+ * (Strategy, 2026-12-27): TTC 8693 read "waits up to 85 min" beside a longest wait of 30. An early bus Overnight's figure leaves out (withoutStartUpTrips) still counts: it runs.
+ */
+function waitsBetweenTrips(starts: number[], start: number, end: number, words = ''): Array<{ minutes: number; from: number; to: number }> {
+  const read = (withNext: boolean) => keepingStartUpTrips(() => departuresInWindow(starts, start, end, withNext));
+  const list = read(false), last = list[list.length - 1], waits = list.slice(1).map((to, i) => ({ minutes: Math.round(to - list[i]), from: list[i], to }));
+  const named = Math.max(0, ...[...words.matchAll(/(\d+) min/g)].map(m => Number(m[1]))), next = read(true).find(t => t > last && t >= end);
+  return next != null && named > Math.max(0, ...waits.map(w => w.minutes)) ? [...waits, { minutes: Math.round(next - last), from: last, to: next }] : waits;
 }
 
 /**
@@ -79,7 +105,15 @@ export function combinedReading(starts: number[], start: number, end: number, pa
     // CIV-6859 (Strategy, 2026-12-23): where that leaves a real wait too long for the usual one unsaid, give both, neither held: Vail's Golden Peak,
     // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM. CIV-6918: also where a range's held end hides one
     // (CTA Halsted & Madison, weekday late: "every 12–18" with a 29 min wait).
-    if (usual != null && usual <= best && r.worstWait != null && (!fits(best) || (!fits(usual) && !(ranged(low) && ranged(usual))))) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? usual, r.worstWait) };
+    if (usual != null && usual <= best && r.worstWait != null && (!fits(best) || (!fits(usual) && !(ranged(low) && ranged(usual))))) {
+      // CIV-7043 (Strategy, 2026-12-24): "usually" only where most waits are close to that one, by the shared uneven-gap test read either way: STO's
+      // de la Cité-des-Jeunes / du Quartz, weekday 3 to 7 PM, waits 44, 26, 5, 25, 4, 29, 22 and 6 min and read "usually every 24".
+      const typical = middleOrAverageWait(list) ?? usual, kept = collapseBunched(list), waits = kept.slice(1).map((t, i) => t - kept[i]);
+      if (waits.filter(w => !isRiderMeaningfulGap(Math.max(w, typical), Math.min(w, typical))).length * 2 > waits.length) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(typical, r.worstWait) };
+      // Overnight's trips counted as its waits read them: a 5:10 AM bus is among them.
+      const counted = departureMerge(forCrossMidnightWindow(starts, end), start, end), between = waitsBetweenTrips(starts, start, end).map(w => w.minutes);
+      return { trips: counted.trips, departures: counted.departures, every: MCP_ANSWER_NOTES.waitsFromTo(MCP_ANSWER_NOTES.tripsOrDepartures(counted.trips, counted.departures), Math.min(...between), Math.max(...between)) };
+    }
     // CIV-6918 (Strategy, 2026-12-23): where the new low end shows no range, the line reads from the usual wait, never the held one alone:
     // TTC McCowan at Milner, weekday PM peak, comes every 4 min, and the held route alone every 8.
     const every = ranged(low) ? frequencyText(low, best) : usual != null && usual < best ? frequencyText(usual, best) : headwayEvery(best);
@@ -96,6 +130,68 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   return { trips, departures: n, every: r.value != null ? headwayEvery(Math.round(r.value)) : uneven ?? (n ? 'too few trips for a regular frequency' : 'no trips'), ...(pairs ? { note: MCP_ANSWER_NOTES.closePairs } : {}) };
 }
 export { departureMerge };
+/**
+ * CIV-7296 (Strategy, 2026-12-24): the longest real wait between two trips in a window, with the times it runs between, whether or not
+ * the reading is held to one route: Tahoe 50 and 51 read "every 30" with nothing from 8:52 to 9:38 PM.
+ * One that may be the night (buses at 5:55 and 7:30 AM are a real 95-minute wait too) is named, and the next longest never given in its place.
+ */
+export function longestWaitIn(starts: number[], start: number, end: number, words = ''): { longestWaitMinutes?: number; longestWaitBetween?: string; nightBreak?: string } {
+  const [longest] = waitsBetweenTrips(starts, start, end, words).sort((a, b) => b.minutes - a.minutes);
+  const clock = (t: number) => clockTime(t % MINUTES_PER_DAY);
+  if (longest && isNightBreak(longest.from, longest.to)) return { nightBreak: MCP_ANSWER_NOTES.nightBreak(clock(longest.from), clock(longest.to)) };
+  return longest ? { longestWaitMinutes: longest.minutes, longestWaitBetween: `${clock(longest.from)} and ${clock(longest.to)}` } : {};
+}
+/**
+ * Strategy, 2026-12-25: beside a gap named as what may be the night break, the wait's words come from the other gaps only: OC Transpo 1174 read "waits
+ * up to 139 min", the night itself. "Usually" only where they pass the settled evenness test
+ * (Strategy, 2026-12-27: LA Metro's Wilshire/Western, 7 PM to 8 AM, read "usually every 7 min" with evening trains every 20), else the trips and those waits.
+ */
+function besideNightBreak(starts: number[], start: number, end: number, words: string): ReturnType<typeof combinedReading> {
+  // Only the one gap named is left out: a second long one near the night (5:50 to 7:40 AM, after 1:00 to 5:50) is a wait like the others.
+  const all = waitsBetweenTrips(starts, start, end, words), night = Math.max(...all.map(w => w.minutes)), named = all.findIndex(w => w.minutes === night);
+  const others = all.filter((_, i) => i !== named).map(w => w.minutes), waits = [...others].sort((a, b) => a - b);
+  const { trips, departures } = departureMerge(forCrossMidnightWindow(starts, end), start, end);
+  if (waits.length < 2) return { trips, departures, every: 'too few trips for a regular frequency' };
+  // The two sides of the night joined, so the usual wait is the shared one (the middle or the average, whichever is longer): buses 1 and 14 min apart in turn aren't every 1.
+  const joined = others.reduce((times, w) => [...times, times[times.length - 1] + w], [0]);
+  const typical = middleOrAverageWait(joined)!, longest = waits[waits.length - 1];
+  const usual = pooledListIsEven(longest, waits.reduce((sum, w) => sum + w, 0) / waits.length, typical);
+  return { trips, departures, every: usual ? MCP_ANSWER_NOTES.usualWait(typical) : MCP_ANSWER_NOTES.waitsBesideNight(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), waits[0], longest) };
+}
+const withLongest = (starts: number[], start: number, end: number, parts?: ReadonlyMap<string, number[]>) => {
+  const reading = combinedReading(starts, start, end, parts), longest = longestWaitIn(starts, start, end, reading.every);
+  if (longest.nightBreak) return { reading: besideNightBreak(starts, start, end, reading.every), longest };
+  // Two trips have one wait, which their times say already: KATS, 7 to 8 AM, gave "longest wait 5 min" with the next bus 55 minutes on.
+  if (reading.departures === 2) return { reading, longest: {} as ReturnType<typeof longestWaitIn>, apart: longest.longestWaitMinutes };
+  return { reading: rangeToLongest(reading, starts, start, end, longest.longestWaitMinutes), longest };
+};
+/**
+ * Strategy, 2026-12-27: a range ends at the longest wait (Ryan's #1667), never at a route's own where the reading is held to one: KATS 2 and 5, 9 AM to 3 PM,
+ * read "every 34–75 min" beside a longest wait of 115. Too wide a range, by the range rule, gives the trips and their waits. Nothing is held then, so no route is named.
+ */
+function rangeToLongest(reading: ReturnType<typeof combinedReading>, starts: number[], start: number, end: number, longest: number | undefined): ReturnType<typeof combinedReading> {
+  const range = 'heldToRoute' in reading ? /^every (\d+)\u2013(\d+) min$/.exec(reading.every) : null;
+  if (!range || longest == null || longest <= Number(range[2])) return reading;
+  const { trips, departures } = reading, low = Number(range[1]);
+  const shortest = Math.min(...waitsBetweenTrips(starts, start, end).map(w => w.minutes));
+  return { trips, departures, every: frequencyShown(low, longest)?.top != null ? frequencyText(low, longest) : MCP_ANSWER_NOTES.waitsFromTo(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), shortest, longest) };
+}
+/** Every route's trips read together, with the longest real wait and its times (CIV-7296): what combined_frequency gives. */
+export const combinedWithLongest: typeof combinedReading = (starts, start, end, parts) => {
+  const { reading, longest } = withLongest(starts, start, end, parts);
+  return { ...reading, ...longest };
+};
+/** One route's own reading: as combinedReading, but a gap that may be its night break is named as that, never as its wait (OC Transpo 12, midnight to 6 AM: "waits up to 139 min"). */
+export const routeReading: typeof combinedReading = (starts, start, end) => {
+  const { reading, longest: { nightBreak } } = withLongest(starts, start, end);
+  return nightBreak ? { ...reading, nightBreak } : reading;
+};
+/** The same for a stop, whose answer lists every side and part of the day: the minutes only, as the times grew it by 8%, not 4%. */
+const stopReading: typeof combinedReading = (starts, start, end, parts) => {
+  const { reading, longest: { longestWaitMinutes, nightBreak }, apart } = withLongest(starts, start, end, parts);
+  if (apart != null && reading.every.startsWith('too few')) return { ...reading, every: MCP_ANSWER_NOTES.twoTripsApart(MCP_ANSWER_NOTES.tripsOrDepartures(reading.trips, reading.departures), apart) };
+  return { ...reading, ...(longestWaitMinutes != null ? { longestWaitMinutes } : {}), ...(nightBreak ? { nightBreak } : {}) };
+};
 /** #2026: the leaveTogether line for one window, whose counts add up: tripsListed − departuresCountedAsOne = departures. */
 export function leaveTogether(window: string, starts: number[], start: number, end: number) {
   const m = departureMerge(starts, start, end);
@@ -111,7 +207,6 @@ export function withAgency(label: string, route: string): string {
   return route.toLowerCase().startsWith(`${last.toLowerCase()} `) ? `${label} ${route.slice(last.length + 1)}` : `${label} ${route}`;
 }
 
-const placeOf = (s: McpStop) => s.parent ?? s.id;
 type StopMatch = (stops: McpStop[], query: string) => McpStop[];
 // #2245 (CIV-4383): a platform's "towards" clause names where its trains go, not where it is: TTC's "Union Station -
 // Northbound Platform Towards Vaughan Metropolitan Centre" matched a trip to Vaughan Metropolitan Centre.
@@ -134,7 +229,9 @@ export const named: StopMatch = (stops, query) => {
 // Station", which the phrase match misses (it found only a bus stop "S. of Brentwood Station", with no CTrain trip).
 export const namedByWords: StopMatch = (stops, query) => {
   const words = stopMatchText(query).split(' ').filter(Boolean);
-  return words.length ? stops.filter(s => { const n = placeText(s.name); return words.every(w => n.includes(` ${w} `)); }) : [];
+  const hits = words.length ? stops.filter(s => { const n = placeText(s.name); return words.every(w => n.includes(` ${w} `)); }) : [];
+  // CIV-7436: the names people use that differ by a word, as the other stop tools read them.
+  return hits.length ? hits : commonStopNames(stops, query);
 };
 /** The stops nearer to `own` points than to `other` points (the other end of a trip). */
 export const nearerTo = (stops: McpStop[], own: ReadonlyArray<{ lat: number; lon: number }>, other: ReadonlyArray<{ lat: number; lon: number }>) => {
@@ -229,6 +326,21 @@ export async function routeTripStarts(slug: string, routeIds: readonly string[],
   return index ? dayStartsOf(index, routeIds, day).sort((a, b) => a - b) : null;
 }
 
+/** CIV-7471: a route's trips on a day with their direction, length and ends (routeDayTrips), and the places the ends stand for; null without a timetable that holds them. */
+export async function routeTripsByEnds(slug: string, routeIds: readonly string[], day: DayType): Promise<{ trips: RouteDayTrip[]; ends: NonNullable<TimetableIndex['ends']> } | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null, trips = index && routeDayTrips(index, routeIds, day);
+  return trips && index.ends ? { trips, ends: index.ends } : null;
+}
+
+/** CIV-7373: whether the agency's timetable says when its trips end, so routes still running at a time can be found. */
+export const hasArrivals = async (slug: string): Promise<boolean> => ((await currentStore().timetableIndex?.(slug)) ?? null)?.trips.some(t => t[5] != null) ?? false;
+
+/** CIV-7373: when the last to finish of the route's trips that left before a time reaches its last stop (lastArrivalOf), or null. */
+export async function routeLastArrival(slug: string, routeIds: readonly string[], day: DayType, leftBefore: number): Promise<number | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index ? lastArrivalOf(index, routeIds, day, leftBefore) : null;
+}
+
 /**
  * CIV-3264 (#1971): every departure from the stops with this exact name, one entry per place (a side of the street, or a
  * station), from the published timetable, so both servers give stop_frequency's every-route reading. Null when the agency
@@ -276,7 +388,7 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   const ids = stopIds?.length ? new Set(stopIds) : null;
   const allStops = (await store.stops(slug)) ?? [];
   const at = allStops.filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
-  const places = [...new Set(at.map(placeOf))];
+  const places = [...new Set(at.map(stopPlaceOf))];
   // #2227: a place is the parent station, which can hold other platforms (TTC Union's streetcar platform sits under the
   // station with the subway), so only the matched stops' own routes count; #2228: with a route asked for, only that route.
   // #2330: a route asked for that doesn't stop here reads nothing, never every route at the stop.
@@ -288,7 +400,7 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   const loaded = new Map(await Promise.all(shards.map(async n => [n, (await store.timetableShard!(slug, n)) ?? {}] as const)));
   // CIV-4513 (#2315): where the station has several child stops, a matched stop reads its own visits (its bay or platform,
   // filed in the station's shard under its stop id), so Ossington's northbound Bay 2 never pools the southbound bays.
-  const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : placeOf(s));
+  const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : stopPlaceOf(s));
   // CIV-5928 (Atlas-Internal#1786): where the station's stops are filed one by one, a stop with no visits of its own (OC Transpo's old
   // "HURDMAN D" id beside the one in use) has no departures; read as the whole station it counted the route a second time.
   const filedByStop = new Set(allStops.filter(s => s.parent && loaded.get(shardFor(index, s.parent))?.[s.id]).map(s => s.parent));
@@ -300,6 +412,100 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   const visitsAt = (k: string) => { const s = at.find(x => x.id === k && x.parent); return loaded.get(shardFor(index, s ? s.parent! : k))?.[k]; };
   const out = keys.map(p => departuresFrom(index, visitsAt, [p], day, routeIds)).filter(deps => deps.length);
   return out.length ? out : null;
+}
+
+/** CIV-7070: the routes' trips that day someone can board, each with its direction and the place it is first boarded at, and a reader of names and visits. */
+async function originsOf(slug: string, routeIds: readonly string[], day: DayType, nameOf: (stopId: string) => string | null) {
+  const store = currentStore(), index = (await store.timetableIndex?.(slug)) ?? null;
+  const { tripDirections, tripFrom, fromPlaces } = index ?? {};
+  if (!index || !tripDirections || !tripFrom || !fromPlaces || !store.timetableShard) return null;
+  const stops = (await store.stops(slug)) ?? [], shut = noPickupOf(index);
+  return {
+    index,
+    trips: index.trips.flatMap((t, i) => (t[2] & DAY_BIT[day] && routeIds.includes(index.routes[t[0]][0]) && tripFrom[i] >= 0 ? [{ i, dir: tripDirections[i], from: fromPlaces[tripFrom[i]] }] : [])),
+    // A place is a station or a stop of its own; the route's own stop names may hold only the station's bays, or neither.
+    placeName: (place: string): string | null => nameOf(place)
+      ?? stops.find(s => s.id === place)?.name ?? stops.filter(s => s.parent === place).map(s => nameOf(s.id) ?? s.name)[0] ?? null,
+    placeOf: (stopId: string): string => stops.find(s => s.id === stopId)?.parent ?? stopId,
+    // Each trip's calls there that someone can board: its last stop, and one that only lets people off, are no departure.
+    visitsAt: async (place: string) => visitsOf(((await store.timetableShard!(slug, shardFor(index, place))) ?? {})[place]).filter(v => v.pos < index.trips[v.trip][3] - 1 && !shut?.get(v.trip)?.has(v.pos)),
+  };
+}
+
+/** CIV-7752: the day whose file holds a day's buses after midnight, where they are written as 0:xx: a weekday stands for its own next morning (CIV-7522). */
+export const dayAfter = (day: DayType): DayType => (day === 'Saturday' ? 'Sunday' : 'Weekday');
+
+/** When each direction's trips set off the day before, whose last buses this day's file starts with; null where the timetable has no service that day. */
+export async function startsDayBefore(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<number, number[]> | null> {
+  const before = day === 'Sunday' ? 'Saturday' : 'Weekday', index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index?.trips.some(t => t[2] & DAY_BIT[before]) ? routeStartsByDirection(slug, routeIds, before) : null;
+}
+
+/** CIV-7752: the routes' trips on the day after; null where the timetable has no service that day. */
+async function nextNightOf(slug: string, routeIds: readonly string[], day: DayType, index: TimetableIndex) {
+  if (!index.trips.some(t => t[2] & DAY_BIT[dayAfter(day)])) return null;
+  return (await originsOf(slug, routeIds, dayAfter(day), () => null))?.trips ?? [];
+}
+
+/** These trips, each with its call at every place one of them starts. */
+async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf>>>, trips: ReadonlyArray<{ i: number; dir: number; from: string; next?: boolean }>): Promise<Array<OriginTrip & { dir: number; i: number; next?: boolean }>> {
+  const at = new Map<number, Map<string, { pos: number; dep: number }>>(trips.map(t => [t.i, new Map()]));
+  for (const [place, visits] of await Promise.all([...new Set(trips.map(t => t.from))].map(async p => [p, await read.visitsAt(p)] as const))) for (const v of visits) {
+    const own = at.get(v.trip), seen = own?.get(place);
+    // Its own first place: the first visit there is the boarding one (tripOrigins).
+    if (own && (!seen || v.pos < seen.pos)) own.set(place, { pos: v.pos, dep: v.dep });
+  }
+  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ ...t, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
+}
+
+/** CIV-7740: a trip as the line's hours read it: when it leaves the first stop people can board at, when it ends, its stops, and whether it runs only part of the route or the whole of it (a short branch does neither). */
+export interface BoardableTrip { dir: number; start: number; end: number; stops: number; part: boolean; whole: boolean }
+
+/** CIV-7740: the routes' trips that day someone can board, and when every trip runs, one that takes no riders too; null where the timetable can't say, or files some of the route's trips that day under another of its IDs. */
+export async function boardableTrips(slug: string, routeIds: readonly string[], day: DayType): Promise<{ boardable: BoardableTrip[]; runs: Array<[start: number, end: number]> } | null> {
+  const read = await originsOf(slug, routeIds, day, () => null);
+  if (!read?.trips.length) return null;
+  const { routes, trips } = read.index, names = new Set(routes.filter(([id]) => routeIds.includes(id)).map(([, name]) => name));
+  const elsewhere = new Set(routes.flatMap(([id, name], i) => (names.has(name) && !routeIds.includes(id) ? [i] : [])));
+  if (elsewhere.size && trips.some(t => t[2] & DAY_BIT[day] && elsewhere.has(t[0]))) return null;
+  const kinds = partRouteTrips(read.index, routeIds, day);
+  const runs = trips.flatMap(([route, , mask, , start, end]): Array<[number, number]> => (mask & DAY_BIT[day] && routeIds.includes(routes[route][0]) && start != null && end != null ? [[start, end]] : []));
+  return { runs, boardable: (await originTrips(read, read.trips)).map(t => ({ dir: t.dir, start: t.at.get(t.from)!.dep, end: trips[t.i][5] ?? t.at.get(t.from)!.dep, stops: t.stops, part: kinds?.part.has(t.i) ?? false, whole: kinds?.whole.has(t.i) ?? false })) };
+}
+
+/** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */
+export async function spansAtOneStop(slug: string, routeIds: readonly string[], day: DayType, rows: RouteRows['rows'], spans: DirectionSpan[], nameOf: (stopId: string) => string | null, fullFirsts: FullRouteFirsts | null): Promise<DirectionSpan[]> {
+  const read = spans.length ? await originsOf(slug, routeIds, day, nameOf) : null;
+  if (!read) return spans;
+  const next = await nextNightOf(slug, routeIds, day, read.index), calls = await originTrips(read, [...read.trips, ...(next ?? []).map(t => ({ ...t, next: true }))]);
+  const trips = calls.filter(t => !t.next), early = next && calls.filter(t => t.next);
+  // directionSpansFor's own order: the card rows' directions, by id.
+  const dirs = [...new Set(cardRows(rows).map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
+  const beforeStarts = await startsDayBefore(slug, routeIds, day);
+  return spans.map((span, k) => {
+    const own = trips.filter(t => t.dir === dirs[k]), before = beforeStarts && nightStartsAfter(beforeStarts.get(dirs[k]) ?? [], own.map(t => t.at.get(t.from)!.dep));
+    return timedAtOneStop(span, own, read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null, day === 'Weekday', early && nightTrips(own, early.filter(t => t.dir === dirs[k])), before);
+  });
+}
+
+/**
+ * CIV-7070: BranchStart from the timetable. Only where the trips that way ending at the branch's end are as many as the branch counts, so they are its own.
+ * A trip that starts further back but calls at the stop named leaves it too: people can board there.
+ */
+export function branchStartsReader(slug: string, routeIds: readonly string[], day: DayType, nameOf: (stopId: string) => string | null): BranchStart {
+  let origins: ReturnType<typeof originsOf> | undefined;
+  return async (direction, end, count, kept) => {
+    const read = await (origins ??= originsOf(slug, routeIds, day, nameOf)), { ends, tripEnds } = read?.index ?? {};
+    if (!read || !ends || !tripEnds) return null;
+    const place = read.placeOf(end), own = read.trips.filter(t => t.dir === direction && ends[tripEnds[t.i]]?.[1] === place);
+    if (own.length !== count) return null;
+    const trips = await originTrips(read, own), stop = kept ? read.placeOf(kept) : mostStartAt(trips), from = read.placeName(stop);
+    if (!from) return null;
+    const placeText = (n: string | null) => n && feedPlaceName(n);
+    const call = new Set((await read.visitsAt(stop)).map(v => v.trip)), others = own.filter(t => !call.has(t.i));
+    const starts = [...new Set(others.map(t => t.from))].map(p => ({ p, n: others.filter(t => t.from === p).length })).sort((a, b) => b.n - a.n);
+    return { from, ...(others.length ? { startsNote: MCP_ANSWER_NOTES.branchStarts({ stop: feedPlaceName(from), leave: own.length - others.length, others: others.length, most: starts[0].n, at: placeText(read.placeName(starts[0].p)), tied: starts[1]?.n === starts[0].n }) } : {}) };
+  };
 }
 
 /** CIV-6873: a reader of one route's trips at a stop, by direction, each stop read once; null with no timetable or no trip directions in it. */
@@ -351,8 +557,8 @@ export function destinationsWithoutRow(routes: readonly { destinations: readonly
 export const onPeriodClock = (start: number): number => (start < PERIOD_MINUTES[PERIOD_KEYS[0]].start ? start + MINUTES_PER_DAY : start);
 
 /** CIV-5339: a stop side's combined reading in each part of the day it has departures in, by the part's label with its hours, on the period clock (onPeriodClock). */
-const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string, number[]>) => TIME_PERIODS
-  .map(p => [periodWithHours(p.key), combinedReading(starts.map(onPeriodClock), PERIOD_MINUTES[p.key].start, PERIOD_MINUTES[p.key].end,
+const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string, number[]>, read = combinedReading) => TIME_PERIODS
+  .map(p => [periodWithHours(p.key), read(starts.map(onPeriodClock), PERIOD_MINUTES[p.key].start, PERIOD_MINUTES[p.key].end,
     byRoute ? new Map([...byRoute].map(([r, list]) => [r, list.map(onPeriodClock)])) : undefined)] as const)
   .filter(([, r]) => r.departures > 0);
 
@@ -407,10 +613,10 @@ export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = fa
       ...stopSideSpan(s.starts),
       // #1686 (CIV-5404): every route together is held to the best route's own departures at this stop (never its card row,
       // which may be read at the route's measuring stop: Queen/Spadina's 501 row says 9, its departures here read 10).
-      periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined)),
+      periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined, oneRoute ? combinedReading : stopReading)),
     })),
     // #2228: with a route asked for, the reading is that route's alone, and says so.
-    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with ${MCP_ANSWER_NOTES.stopSideSpan}.`,
+    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed.${oneRoute ? '' : ` ${MCP_ANSWER_NOTES.longestWait}`} One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with ${MCP_ANSWER_NOTES.stopSideSpan}.`,
   };
 }
 
@@ -465,14 +671,19 @@ export async function tripTimes(agencies: readonly TripAgency[], fromQuery: stri
   try { first = await tripTimesBy(named, loaded, agencies, fromQuery, toQuery, day, routes, budget); } catch (err) {
     try { return await byWords(); } catch { throw err; }
   }
-  if (first.byRoute.size && !missingAgencies(first, agencies).length) return first;
+  // CIV-7481: where nobody can board or get off at a stop asked for by its own name, that is the answer: the word match would give another
+  // stop's trips as its own (SEPTA's D2 at Avon Rd read from Walnut St). A name that fits no stop exactly is still looked for by its words.
+  const isStop = (q: string) => loaded.some(l => l.stops.some(s => stopMatchText(s.name) === stopMatchText(q)));
+  const oneWay = first.oneWayStops.filter(r => isStop(r.only === 'letOff' ? fromQuery : toQuery)), told = first.byRoute.size > 0 || oneWay.length > 0;
+  const lacking = missingAgencies(first, agencies).filter(slug => !oneWay.some(r => r.slug === slug));
+  if (told && !lacking.length) return first;
   let retry: Awaited<ReturnType<typeof tripTimesBy>>;
   try { retry = await byWords(); } catch { return first; }
-  if (!first.byRoute.size) return retry.byRoute.size ? retry : first;
+  if (!told) return retry.byRoute.size || (retry.oneWayStops.length && !first.oneWayStops.length) ? retry : first;
   // CIV-5268 (Atlas-Internal#1627): with also_agencies, an agency whose stops the phrase found no trip for is read by every
   // word too, as it is alone: TTC's 49 from Kipling Station to Dundas St West at Aukland Rd was dropped beside MiWay's
   // nine routes, as only the agencies together fell back to the word match.
-  return withAgencyRoutes(first, retry, new Set(missingAgencies(first, agencies)));
+  return withAgencyRoutes(first, retry, new Set(lacking));
 }
 
 /** CIV-5508 (D5): the stops a trip read matched past the ones listed, said with how to read fewer; nothing when none were cut. */
@@ -490,25 +701,16 @@ export function missingAgencies(read: Awaited<ReturnType<typeof tripTimesBy>>, a
   return agencies.length > 1 ? agencies.map(a => a.slug).filter(slug => !found.has(slug)) : [];
 }
 
-/** A trip read with the routes of `slugs` added from another read (their stops and route ids too). */
-export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, more: Awaited<ReturnType<typeof tripTimesBy>>, slugs: ReadonlySet<string>): Awaited<ReturnType<typeof tripTimesBy>> {
-  const added = [...more.routeIdsOf].filter(([, r]) => slugs.has(r.slug));
-  if (!added.length) return base;
-  const byRoute = new Map(base.byRoute), routeIdsOf = new Map(base.routeIdsOf);
-  for (const [name, ids] of added) { routeIdsOf.set(name, ids); byRoute.set(name, more.byRoute.get(name) ?? []); }
-  const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
-  const fromAll = [...new Set([...base.fromAll, ...more.fromAll])], toAll = [...new Set([...base.toAll, ...more.toAll])];
-  return {
-    ...base, byRoute, routeIdsOf,
-    fromAll, toAll,
-    from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows,
-    fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),
-    scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size,
-  };
+/** CIV-7346: the names of the agencies whose trips a read gives, for their credits: one asked also that runs no trip here isn't among them. */
+export function agenciesGiven(read: Awaited<ReturnType<typeof tripTimesBy>>, agencies: readonly TripAgency[]): string[] {
+  const missing = new Set(read.byRoute.size ? missingAgencies(read, agencies) : []);
+  return agencies.filter(a => !missing.has(a.slug)).map(a => a.name);
 }
 
 type LoadedAgency = { a: TripAgency; stops: McpStop[]; index: TimetableIndex | null; longNames: Map<string, string | null> };
 
+/** What one trip read holds. */
+export type TripRead = Awaited<ReturnType<typeof tripTimesBy>>;
 async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: readonly TripAgency[], fromQuery: string, toQuery: string, day: DayType, routes: readonly string[], budget: { reads: number }) {
   const store = currentStore();
   const [fromExact, toExact] = [fromQuery, toQuery].map(q => loaded.flatMap(l => l.stops.filter(s => stopMatchText(s.name) === stopMatchText(q))));
@@ -530,7 +732,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   const matchedFrom: string[] = [], matchedTo: string[] = [];
   // #1679: the matched stops' ids (and their stations), and each listed route's own short name, for the card comparison.
   const fromIds = new Set<string>(), toIds = new Set<string>();
-  const routeShortNames = new Map<string, string>();
+  const routeShortNames = new Map<string, string>(), oneWayStops: OneWayStop[] = [];
   let readOn: string | null = null;
   for (const { a, stops, index, longNames } of loaded) {
     if (!index) { noTimetable.push(a.label); continue; }
@@ -551,7 +753,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     }
     if (!f.length || !t.length) continue;
     matchedFrom.push(...f.map(s => s.name)); matchedTo.push(...t.map(s => s.name));
-    const fromPlaces = new Set(f.map(placeOf)), toPlaces = new Set(t.map(placeOf));
+    const fromPlaces = new Set(f.map(stopPlaceOf)), toPlaces = new Set(t.map(stopPlaceOf));
     const shards = [...new Set([...fromPlaces, ...toPlaces].map(p => shardFor(index, p)))];
     budget.reads += shards.length;
     if (budget.reads > MAX_SHARD_READS) throw inputError(`"${fromQuery}" or "${toQuery}" matches too many stops in ${a.label}. Name a station or a stop as the agency writes it.`);
@@ -559,20 +761,21 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const visitsAt = (p: string) => loadedShards.get(shardFor(index, p))?.[p];
     const routeIds = want.size ? routeIdsNamed(index.routes, longNames, want) : undefined;
     if (routeIds && !routeIds.size) continue;
+    // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
+    const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     const runs = tripsBetween(index as TimetableIndex, visitsAt, fromPlaces, toPlaces, day, routeIds);
+    oneWayStops.push(...(await oneWayStopsOf({ index, stops, slug: a.slug, loadedShards, visitsAt, fromPlaces, toPlaces, day, routeIds, told: runs, name: route => (many ? withAgency(a.label, label(route)) : label(route)) })));
     if (!runs.length) continue;
     from.push(...f.map(s => s.name)); to.push(...t.map(s => s.name)); readOn ??= index.days[day];
     for (const st of f) { fromIds.add(st.id); if (st.parent) fromIds.add(st.parent); }
     for (const st of t) { toIds.add(st.id); if (st.parent) toIds.add(st.parent); }
     if (a.scheduleEnds) ends.push(a.scheduleEnds);
-    // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
-    const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     if (!many) for (const r of runs) routeShortNames.set(label(r.route), r.route);
     for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.estimated ? { estimated: true as const } : {}), ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
   const every = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)];
   const fromAll = every(from, matchedFrom), toAll = every(to, matchedTo);
-  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable, oneWayStops: oneWayStops.filter(r => !byRoute.has(r.route)) };
 }
 
 /**

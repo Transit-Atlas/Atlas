@@ -73,5 +73,26 @@
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "8d2da8909c174060",
   "timetableChangedAt": "20261221",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "cities": [
+    "Chelsea, Quebec",
+    "Cantley, Quebec",
+    "Pontiac, Quebec",
+    "Gatineau, Quebec",
+    "La Pêche, Quebec",
+    "Val-des-Monts, Quebec",
+    "Litchfield, Quebec",
+    "Waltham, Quebec",
+    "Mansfield-et-Pontefract, Quebec",
+    "Clarendon, Quebec",
+    "Bristol, Quebec",
+    "Chichester, Quebec",
+    "Shawville, Quebec",
+    "Bryson, Quebec",
+    "Campbell's Bay, Quebec",
+    "L'Isle-aux-Allumettes, Quebec",
+    "Aylmer, Quebec",
+    "Hull, Quebec",
+    "Kanata, Ontario"
+  ]
 }

@@ -1,10 +1,10 @@
 import type * as maplibregl from 'maplibre-gl';
-import type { MapboxOverlay } from '@deck.gl/mapbox';
+import type { MapLibreOverlay } from '@deck.gl/maplibre';
 import { useLiveVehiclesLayer } from './useLiveVehiclesLayer';
 
 interface LiveVehiclesLayerProps {
   mapRef: React.RefObject<maplibregl.Map | null>;
-  deckOverlayRef: React.RefObject<MapboxOverlay | null>;
+  deckOverlayRef: React.RefObject<MapLibreOverlay | null>;
   mapLoaded: boolean;
 }
 

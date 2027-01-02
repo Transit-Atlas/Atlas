@@ -216,9 +216,9 @@ export const MCP_DOCS = {
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.
   calls: {
-    intro: 'Every tool call to the hosted server and to this Mac’s local server, all time, by the app that made it, then the busier tools by calls and average time, with every tool in the full list.',
+    intro: 'Every tool call to the hosted server and to this Mac’s local server, all time, by the app that made it, then the busier tools by calls and average time, with every tool’s figures in the table below.',
     /** CIV-5775: Analytics' calls, hosted only. */
-    introHosted: 'Every tool call to the hosted server, all time, by the app that made it, then the busier tools by calls and average time, with every tool in the full list.',
+    introHosted: 'Every tool call to the hosted server, all time, by the app that made it, then the busier tools by calls and average time, with every tool’s figures in the table below.',
     unavailable: 'Call logs couldn’t load. The admin token isn’t on this Mac or the hosted server didn’t answer, and this Mac has no local log yet.',
     partial: (which: 'hosted' | 'local') => (which === 'hosted' ? 'Only this Mac’s local calls are counted, as the hosted log couldn’t load.' : 'Only the hosted server’s calls are counted, as this Mac has no local log yet.'),
     /** Ryan ("What is t", picked 1): the row for apps with only one or two calls. */
@@ -319,7 +319,7 @@ export const MCP_SETUP = {
       // CIV-4998: Ryan's own steps, from his screenshots in the Admin chat (2026-12-05, Free plan, claude.ai): "in the
       // sidebar theyre called Plugins now", "It asks for permissions for each tool", and the Permissions tab's
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
-      who: 'Any Claude plan, Free included, on claude.ai.',
+      who: 'Works on claude.ai with any Claude plan, including Free.',
       steps: [
         { text: `Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as ${MCP_SERVER_TITLE} and the sign-in method as No sign-in. Select Add. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: in Plugins, open ${MCP_SERVER_TITLE} and its Permissions tab, then set the menu beside Read-only tools to Always allow.` },
@@ -333,7 +333,7 @@ export const MCP_SETUP = {
     // ChatGPT Free), labels as their screens showed them. Neither asked before each tool. Not asked for: these words.
     {
       id: 'chatgpt-web', label: MCP_APP_LABELS.chatgptWeb, tested: true,
-      who: 'Any ChatGPT plan, Free included, on chatgpt.com.',
+      who: 'Works on chatgpt.com with any ChatGPT plan, including Free.',
       steps: [
         { text: `Add the connection: on chatgpt.com, select Plugins in the sidebar, then Add, then Add custom MCP server. Name it ${MCP_SERVER_TITLE}, paste your private link under Connection (Server URL), set Authentication to No authentication, tick I understand and want to continue, and select Create as a plugin. Then select Connect ${MCP_SERVER_TITLE}. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: nothing to set. ChatGPT’s default, Allow low-risk tools, covers them, as all of ${MCP_SERVER_TITLE}’s tools only read.` },

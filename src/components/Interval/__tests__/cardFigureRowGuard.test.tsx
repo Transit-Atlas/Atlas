@@ -34,8 +34,8 @@ describe('CIV-3973: one row layout for every route card row', () => {
   it('the stop card draws its Shared stretch row and its destination rows with CardFigureRow too', () => {
     const stop = read('components/Interval/panels/StopRouteGroup.tsx');
     expect(stop).not.toMatch(/<CardDirectionRow\b/);
-    expect(stop).toMatch(/<CardFigureRow[^>]*label=\{SHARED_STRETCH_LABEL\}/);
-    expect(stop).toMatch(/<CardFigureRow[^>]*label=\{item\.label\}/);
+    expect(stop.match(/<CardFigureRow\b/g)).toHaveLength(1);
+    expect(stop).toMatch(/lines\.map\([\s\S]*<CardFigureRow[^>]*label=\{line\.label\}/);
   });
 
   it('no caller sets a row layout of its own: the wrap side is set in CardFigureRow only', () => {

@@ -83,10 +83,14 @@ export const FIND_ROUTE_NUMBER_SHOWN = 10;
 export const MCP_RECENT_QUESTIONS_SHOWN = 10;
 /** CIV-5773 (Ryan picked: the last 5 versions by default, then "Show all versions"). */
 export const MCP_VERSIONS_SHOWN = 5;
+/** CIV-7289: how many of the most-called tools the MCP pages' Calls table shows before "Show more results". */
+export const MCP_TOOLS_SHOWN = 10;
 /** The most routes find_route lists for a route word several of an agency's routes share (CIV-4980: Brampton's five Zum routes); past FIND_ROUTE_SHOWN, so a family isn't cut to its first three. */
 export const FIND_ROUTE_FAMILY_MAX = 12;
 /** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */
 export const STATION_STOPS_MAX_APART_M = 400;
+/** CIV-7849 (Strategy): on a stop card, stops with the same station name are one station only within this distance of each other, or linked by others of that name each this close to the next. 10 names of two places 827 m to 6.8 km apart split; 34 St-Penn (290 m), Oceanside (links of 273 and 308 m) and Orillia's Downtown Terminal (549 m, as one bay is drawn at the hospital: CIV-8140) stay whole. */
+export const SAME_NAME_STATION_LINK_M = 600;
 /** CIV-6368: the farthest apart two stops whose names differ only by letter case may be and still be read as one stop written two ways ("McCaul St", "Mccaul St"); 47 such pairs are farther apart, on other corners or other streets. */
 export const CASE_TWIN_MAX_APART_M = 150;
 /** CIV-6763: how far apart two stop records of one name can be and still be the same stop under two ids (STL's running and next timetables). */
@@ -136,6 +140,15 @@ export const LONE_LONG_TRIP_DAY_TRIPS = 10;
  * One number for both (it was typed twice).
  */
 export const SHORT_TURN_LEN_RATIO = 0.75;
+
+/**
+ * CIV-7471 (Strategy, 2026-12-27; a judgement, not a measured gap): in a route standard check, the whole route is the longest trip that at
+ * least this share of a direction's trips that day match in stops. A longer trip is a rare one (MBTA 32 has 2 of 151).
+ */
+export const WHOLE_ROUTE_TRIP_SHARE = 0.25;
+
+/** CIV-7471: from this share of trips up to WHOLE_ROUTE_TRIP_SHARE, longer trips are checked too: the route may pass on its main part only (TransLink 9). */
+export const LONGER_TRIP_SHARE = 0.1;
 
 /** #1518: how close another agency's stop must be to one of a route's stops for the MCP to name that agency beside the route. */
 export const ALONG_ROUTE_METRES = 400;

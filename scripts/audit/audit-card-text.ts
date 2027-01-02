@@ -13,6 +13,7 @@ import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { releaseAgenciesPrefix } from '../../shared/rules/paths.js';
 import { r2Get } from '../../pipeline/r2.js';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
+import { forgetSavedMarks } from '../../shared/steadyCardRows';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { cardTextFindings, type CardTextFinding } from './cardTextCheck';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
@@ -72,6 +73,7 @@ export async function runCardTextAudit(): Promise<{ findings: CardTextFinding[];
     if (!j?.features) { failed.push({ slug, reason: 'no agency file' }); continue; }
     agencies++;
     try {
+      forgetSavedMarks(j.features as never); // CIV-7730: this audits today's card code, not the marks the release saved
       normalizeRouteFilterFeatures(j.features as never);
       findings.push(...cardTextFindings(slug, j.features.map(f => f.properties as ShapeProperties), j.features));
     } catch (error) {

@@ -13,16 +13,18 @@
  * anywhere in the sampled tiles.
  */
 
+import '../shared/count-reads.mjs';
 import fs from 'fs';
 import path from 'path';
 import { PMTiles, type Source } from 'pmtiles';
 import { PbfReader } from 'pbf';
 import { VectorTile } from '@mapbox/vector-tile';
 import { getAgencyArtifactUrls, R2_PUBLIC_URL } from '../shared/config.js';
-import { isScheduleOnlyRouteArtifact, isSeasonalPauseRouteArtifact, mustAppearInTiles, tilesForAgency, type TileInclusionAgency } from './pmtilesCoverage.js';
+import { isScheduleOnlyRouteArtifact, isSeasonalPauseRouteArtifact, agencyLines, mustAppearInTiles, tilesForAgency, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { runWithConcurrency } from './utils.js';
 import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
 import { livePmtilesUrl } from './livePmtiles.js';
+import { builtTilesOf, uploadedIsAsBuilt } from './uploadedTiles.js';
 import { agencyTodayYmd, earliestFeedExpiry, type SupplementalFeedExpiryEntry } from '../shared/feedAvailability.js';
 import { agencyFileKey } from '../shared/agencyReuse.js';
 
@@ -90,9 +92,15 @@ async function main() {
     ?? (localManifest?.pmtilesKey ? `${R2_PUBLIC_URL}/${localManifest.pmtilesKey}` : await livePmtilesUrl());
   // CIV-2995: with no local manifest, the live release's tiles (the legacy root atlas.pmtiles is retired).
   console.log(`Opening PMTiles archive: ${pmtilesUrl}`);
+  // CIV-7818: right after an upload the built file is still here. Once one read shows the uploaded one is the same, byte for
+  // byte, the tiles are read from the built one; if it can't be read whole, they're read from the uploaded one as before.
+  const built = process.env.PMTILES_LOCAL_PATH || process.env.PMTILES_URL ? null : builtTilesOf(localManifest?.releaseId);
+  const sameAsBuilt = built !== null && await uploadedIsAsBuilt(pmtilesUrl, built);
+  if (sameAsBuilt) console.log('The uploaded map file is the same as the built one, byte for byte. Reading the tiles from the built one.');
+  const tilesPath = process.env.PMTILES_LOCAL_PATH ?? (sameAsBuilt ? built : undefined);
   const localPmtilesPath = process.env.PMTILES_LOCAL_PATH;
-  const pmtiles = localPmtilesPath
-    ? new PMTiles(new NodeFileSource(path.resolve(localPmtilesPath)))
+  const pmtiles = tilesPath
+    ? new PMTiles(new NodeFileSource(path.resolve(tilesPath)))
     : new PMTiles(pmtilesUrl);
 
   const header = await pmtiles.getHeader();
@@ -224,25 +232,25 @@ async function main() {
   }
   if (scheduleOnly.length > 0) {
     console.log(`\n${scheduleOnly.length} agenc${scheduleOnly.length === 1 ? 'y has' : 'ies have'} schedules but no drawable route lines (feed has no usable shapes — not counted as a failure):`);
-    for (const a of scheduleOnly) console.log(`  - ${a.slug} (${a.name})`);
+    for (const line of agencyLines(scheduleOnly)) console.log(line);
   }
   // CIV-1082: between seasons (Telluride, Mountain Village) a current feed has no route lines this week but
   // every route runs again later in it, the same signal the release diff gate reads (CIV-1076).
   if (seasonalPause.length > 0) {
     console.log(`\n${seasonalPause.length} agenc${seasonalPause.length === 1 ? 'y is' : 'ies are'} in a seasonal pause (no routes this week, every route runs again later in the current feed — not counted as a failure):`);
-    for (const a of seasonalPause) console.log(`  - ${a.slug} (${a.name})`);
+    for (const line of agencyLines(seasonalPause)) console.log(line);
   }
   const stillPending = allMissing.filter(a => a.pmtilesPending && a.lastFeedExpiry);
   const resolvedPending = agencies.filter(a => a.pmtilesPending && foundSlugs.has(a.slug));
 
   if (resolvedPending.length > 0) {
     console.log(`\nNote: ${resolvedPending.length} agenc${resolvedPending.length === 1 ? 'y' : 'ies'} marked "pmtilesPending" now ${resolvedPending.length === 1 ? 'has' : 'have'} route features in the archive — the flag can likely be removed:`);
-    for (const a of resolvedPending) console.log(`  - ${a.slug} (${a.name})`);
+    for (const line of agencyLines(resolvedPending)) console.log(line);
   }
 
   if (stillPending.length > 0) {
     console.log(`\n${stillPending.length} agenc${stillPending.length === 1 ? 'y' : 'ies'} still missing but marked "pmtilesPending" (known, tracked gap — not counted as a failure):`);
-    for (const a of stillPending) console.log(`  - ${a.slug} (${a.name})`);
+    for (const line of agencyLines(stillPending)) console.log(line);
   }
 
   if (missing.length === 0) {
@@ -251,9 +259,7 @@ async function main() {
   }
 
   console.error(`\nFAIL — ${missing.length} agenc${missing.length === 1 ? 'y is' : 'ies are'} missing from the PMTiles archive (present in index.json, zero route features found in atlas.pmtiles):\n`);
-  for (const a of missing) {
-    console.error(`  - ${a.slug} (${a.name})`);
-  }
+  for (const line of agencyLines(missing)) console.error(line);
   console.error(`\nLikely cause: \`npm run build-pmtiles\` + upload never ran after these agencies were added to index.json. Rebuild and upload atlas.pmtiles (see CLAUDE.md "Refreshing Data"). If this is a known, separately-tracked issue (bad upstream data, a missing pipeline feature, etc.), mark it \`"pmtilesPending": true\` in its config/agencies/{slug}.json instead of leaving this check red.`);
   process.exitCode = 1;
 }

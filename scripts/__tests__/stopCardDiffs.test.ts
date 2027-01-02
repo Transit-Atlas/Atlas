@@ -3,32 +3,50 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compareSides, readSide, renderSummary } from '../audit/compare-dry-runs.js';
-import { diffStopCards, loadStopCardCode, STOP_CARD_PERIODS, stopCardRows, type StopCardCode } from '../audit/stopCardDiffs.js';
+import { stopCardLineText } from '../../shared/stopCardLines.js';
+import { DAY_TYPES } from '../../shared/rules/days.js';
+import { diffStopCards, loadStopCardCode, STOP_CARD_PERIODS, stopCardRows, stopRowKeyParts, type StopCardCode } from '../audit/stopCardDiffs.js';
 
 // One route on a Weekday with two stops, and a stand-in card that gives each stop one row to Downtown.
 const ROW = { routeId: '110', routeShortName: '110', day: 'Weekday', directionId: 0, headsign: 'Downtown', stopOrder: ['s1', 's2'] };
-const collection = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: ROW, geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } }] };
+const point = (stopId: string) => ({ type: 'Feature', properties: { stopId }, geometry: { type: 'Point', coordinates: [0, 0] } });
+const collection = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: ROW, geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } }, point('s1'), point('s2')] };
 type Read = { every: number | null; trips?: string };
-const card = (at: (stop: string) => Read): StopCardCode => ({
-  build: (({ siblingIdsByAgency, period }) => {
-    const stop = [...Object.values(siblingIdsByAgency)[0]][0];
-    if (period !== 'midday') return [];
-    const r = at(stop);
-    return [{ shortName: '110', branches: [{ headsign: 'Downtown', rowHeadway: r.every, tripsText: r.trips }] }];
-  }) as unknown as StopCardCode['build'],
-  rowHeadway: ((b: { rowHeadway: number | null }) => b.rowHeadway) as unknown as StopCardCode['rowHeadway'],
+const card = (at: (stop: string) => Read, asked: string[] = []): StopCardCode => ({
+  open: (_layers: unknown, selected: string) => ({ id: selected.split('::')[1], cardSiblingIdsByAgency: {} }),
+  reader: (_layers: unknown, stop: { id: string }) => (day: string, period: string) => { asked.push(`${stop.id}|${day}|${period}`); return { day }; },
+  lines: (stop: { id: string }, card: { day: string }, period: string) => {
+    if (card.day !== 'Weekday' || period !== 'midday') return [];
+    const { every, trips } = at(stop.id);
+    return [{ route: { shortName: '110' }, lines: [{ kind: 'destination', label: 'Downtown', directionId: 0, headway: every, limited: every == null, limitedLabel: trips, estimated: false, branch: { headsign: 'Downtown' } }] }];
+  },
+  text: stopCardLineText,
   normalize: () => undefined,
-});
+}) as unknown as StopCardCode;
 const same = card(() => ({ every: 30, trips: '6 trips from 7–10 PM' }));
 // CIV-6452: trip words show only on a row with no number (stopRowWords), so a words-only change is one there.
 const sameWords = card(() => ({ every: null, trips: '6 trips from 7–10 PM' }));
 const rows = (code: StopCardCode) => stopCardRows(code, 'rtcsnv', collection.features as never, null);
 
 describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
-  it('builds every stop on the route in every period', () => {
+  it('opens every stop on the map in every part of every day', () => {
     const asked: string[] = [];
-    stopCardRows({ ...same, build: ((a: { siblingIdsByAgency: Record<string, Set<string>>; period: string }) => { asked.push(`${[...a.siblingIdsByAgency.rtcsnv][0]}|${a.period}`); return []; }) as unknown as StopCardCode['build'] }, 'rtcsnv', collection.features as never, null);
-    expect(asked).toHaveLength(2 * STOP_CARD_PERIODS.length);
+    rows(card(() => ({ every: 30 }), asked));
+    expect(asked).toHaveLength(2 * DAY_TYPES.length * STOP_CARD_PERIODS.length);
+  });
+
+  it('counts a label that changed as words, and shows both labels', () => {
+    const named = (label: string) => new Map([['110|Weekday|midday|Downtown', new Map([['s1', { figure: 30, words: 'every 30 min', label }]])]]);
+    expect(diffStopCards('rtcsnv', named('Downtown'), named('City Hall')).diffs).toEqual([expect.objectContaining({ kind: 'stop cards', base: 'Downtown: every 30 min', change: 'City Hall: every 30 min' })]);
+  });
+
+  it('CIV-7684: refuses a checkout without the shared card code, and says what to do', async () => {
+    await expect(loadStopCardCode(mkdtempSync(join(tmpdir(), 'old-side-')))).rejects.toThrow(/merge main into it first/);
+  });
+
+  it('CIV-7684: reads a key whose route number holds a "|" (YRT 098|099)', () => {
+    expect(stopRowKeyParts('098|099|Sunday|late|Finch GO Bus Terminal')).toEqual(['098|099', 'Sunday', 'late', 'Finch GO Bus Terminal']);
+    expect(stopRowKeyParts('10|Weekday|midday|A|B')).toEqual(['10', 'Weekday', 'midday', 'A|B']);
   });
 
   it('reports nothing when the rows are the same', () => {
@@ -55,7 +73,7 @@ describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
     // A group with both kinds of change lists one row of each kind, and still counts every changed stop row.
     const mixed = diffStopCards('rtcsnv', rows(sameWords), rows(card(stop => stop === 's2' ? { every: 25, trips: '6 trips from 7–10 PM' } : { every: null, trips: '8 trips from 7–11 PM' })));
     expect(mixed.diffs.map(d => [d.kind, d.what, d.base, d.change])).toEqual([
-      ['stop figures', '1 stop figure (e.g. stop s2)', '6 trips from 7–10 PM', 'every 25'],
+      ['stop figures', '1 stop figure (e.g. stop s2)', '6 trips from 7–10 PM', 'every 25 min'],
       ['stop cards', '1 stop words only (e.g. stop s1)', '6 trips from 7–10 PM', '8 trips from 7–11 PM'],
     ]);
     expect(mixed.rows).toBe(2);
@@ -63,7 +81,7 @@ describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
 
   it('CIV-6792: a figure that gains its hours shows both card texts, never "no figure"', () => {
     const hours = diffStopCards('cta', rows(card(() => ({ every: 10 }))), rows(card(() => ({ every: null, trips: 'every 10 min until 7:50 AM' }))));
-    expect(hours.diffs.map(d => [d.base, d.change])).toEqual([['every 10', 'every 10 min until 7:50 AM']]);
+    expect(hours.diffs.map(d => [d.base, d.change])).toEqual([['every 10 min', 'every 10 min until 7:50 AM']]);
   });
 
   it('builds each side with its own code, and says so when both use this checkout\'s', () => {

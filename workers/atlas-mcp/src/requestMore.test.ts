@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LinearClient } from '../../../shared/linearClient';
-import { deleteAnsweredEmails, EMAIL_COMMENT_PREFIX, fileRequest, parseRequest, REQUEST_ISSUE, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, requestDescription, requestIssueTitle, requestPage, requestToolText, submitRequest } from './requestMore';
+import { deleteAnsweredEmails, EMAIL_COMMENT_PREFIX, fileRequest, NOT_A_REQUEST_SQL, parseRequest, REQUEST_ISSUE, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, requestDescription, requestIssueTitle, requestPage, requestToolText, submitRequest } from './requestMore';
 
 const fields = (f: Record<string, unknown>) => (k: string) => f[k];
 const link = { name: 'Jane Tester', cap: 300, used: 300 };
@@ -92,6 +92,13 @@ describe('asking for more Atlas Studio use (CIV-4354)', () => {
     expect(mutations.map(m => [m.query.match(/(commentDelete|commentUpdate|issueUpdate)/)![1], m.variables.id])).toEqual([['commentDelete', 'held'], ['commentUpdate', 'copy'], ['issueUpdate', 'a']]);
     expect(mutations[1].variables.body).toBe('Sent the reply to (email deleted) today.');
     expect(mutations[2].variables.d).toBe('Ryan replied to (email deleted)');
+  });
+
+  it('a request for more use never counts toward the daily limit, in the count or in when it frees up (CIV-7394)', () => {
+    expect(NOT_A_REQUEST_SQL).toBe(`tool <> '${REQUEST_MORE_TOOL.name}'`);
+    const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+    expect(index).toContain("${countedCall()} AND c.${NOT_A_REQUEST_SQL}) AS used`");
+    expect(index).toContain("${countedCall('')} AND ${NOT_A_REQUEST_SQL} ORDER BY at LIMIT 1 OFFSET ?`");
   });
 
   it('runs the email cleanup from the daily cron, so it never waits on anyone', () => {

@@ -9,7 +9,7 @@
 import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../shared/config.js';
 import { periodHeadwayInWindow } from './headway-utils.js';
 import { departuresInWindow } from './headway/windows.js';
-import type { PeriodEdge } from '../shared/periodEdge.js';
+import { edgeHasTimes, type PeriodEdge } from '../shared/periodEdge.js';
 import type { StopEdgesByPeriod, StopPeriodEdge } from '../shared/stopEdges.js';
 import { ownEdgesAtStop } from './stretchPeriods.js';
 import type { TripVisit } from './tripSets.js';
@@ -98,6 +98,22 @@ function periodSpans(departures: readonly number[]): Partial<Record<PeriodKey, S
   return out;
 }
 
+/**
+ * CIV-7591: where some of a row's own buses end at a stop (`served` holds them, `leaving` doesn't), the first and last that leave and how many,
+ * with their own late start or early end, for each part of the day that loses one. Null where none does. Overnight is left as it is.
+ */
+export function leavingEdges(served: readonly number[], leaving: readonly number[]): StopEdgesByPeriod | null {
+  const all = periodSpans(served), left = periodSpans(leaving), out: StopEdgesByPeriod = {};
+  let own: ReturnType<typeof ownEdgesAtStop> | undefined;
+  for (const pk of Object.keys(all) as PeriodKey[]) {
+    if (pk === 'overnight' || (left[pk]?.[2] ?? 0) === all[pk]![2]) continue;
+    out[pk] = left[pk] ?? [0, 0, 0];
+    const edge = left[pk] ? (own ??= ownEdgesAtStop(leaving))[pk] : undefined;
+    if (edge) (out.ownEdge ??= {})[pk] = edge;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /** Whether the stop card's words at a stop would differ from the measuring stop's: the trip count, the hours the trips run in, or a plain late start's first bus or early end's last bus. */
 function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge: PeriodEdge | undefined): boolean {
   if (!ref || span[2] !== ref[2]) return true;
@@ -106,6 +122,11 @@ function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge
   if (!edge || edge.then != null || edge.before != null) return false;
   return (edge.from != null && span[0] !== ref[0]) || (edge.until != null && span[1] !== ref[1]);
 }
+
+/** CIV-7590: whether a stop's own late start or early end gives exactly the measuring stop's words: the same wait and the same times (slowdowns have ownEdge). */
+const sameEdgeWords = (here: PeriodEdge | undefined, ref: PeriodEdge): boolean =>
+  here != null && here.every === ref.every && here.from === ref.from && here.until === ref.until
+  && here.then == null && here.before == null;
 
 /**
  * CIV-4437 (#2272): per stop and period, the row's own departures there (first, last, count), for the stop card's and the
@@ -117,31 +138,53 @@ function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge
  * 5102268, one at 23:01 at the measuring stop, and the card read "1 trip"). A stop with no departures of its own at all (a
  * parent station whose platforms hold them) gets none. CIV-5413: a period whose measuring-stop edge is a slowdown or slow
  * start gets the stop's own such edge (ownEdge), read from its own trips.
+ * CIV-6520: `everyStop` for a row read on its own path (splitPathStop): its measuring stop sees only some of its buses, so nothing at another stop
+ * may be taken from there. Each stop gets its own departures, and its own edge where the measuring stop has none (Citilink 41 at stop 90, weekday
+ * PM peak: "every 30 min until 4:38 PM, then every 60 min", not a bare "every 30"). The measuring stop gets its departures too: the row's hours are
+ * its buses' first stop's (COLTS 52 at 2496, weekday AM peak, 6:03 and 7:03, read "2 trips from 7–9 AM").
+ * CIV-7587: a stop on only some of the paths a row reads together (`onlySomePaths`) gets its own edge too: the measuring stop,
+ * which every path passes, can start later or end earlier than it.
+ * CIV-7590: `same` marks a period where the stop's own times give exactly the measuring stop's from / until words. Same hours and count but
+ * another wait: nothing is written, so the card keeps its number and never pairs this stop's time with the measuring stop's wait.
+ * CIV-7670: a tail row can be measured at a stop only some of its buses reach (`rowTripsIn`, the row's own trips in a period). Where it has more
+ * than that stop, the measuring stop gets its departures too, or its card has no hours to give: Yuma's 5 at 509, "1 trip from 7–8 AM".
  */
 export function stopPeriodEdges(
   depsAtStop: ReadonlyMap<string, readonly number[]>,
   measuringStop: string,
   measuringEdges: Partial<Record<PeriodKey, PeriodEdge>>,
   stopIds: readonly string[],
+  everyStop = false,
+  onlySomePaths: (stopId: string) => boolean = () => false,
+  rowTripsIn?: (period: PeriodKey) => number,
 ): Record<string, StopEdgesByPeriod> | null {
   const atMeasuring = periodSpans(depsAtStop.get(measuringStop) ?? []);
   const out: Record<string, StopEdgesByPeriod> = {};
   for (const stopId of stopIds) {
-    if (stopId === measuringStop) continue;
+    if (stopId === measuringStop && !everyStop) {
+      for (const [pk, span] of Object.entries(atMeasuring) as [PeriodKey, StopPeriodEdge][]) if (rowTripsIn && rowTripsIn(pk) > span[2]) (out[stopId] ??= {})[pk] = span;
+      continue;
+    }
     const deps = depsAtStop.get(stopId);
     if (!deps || deps.length === 0) continue;
     const spans = periodSpans(deps);
     let own: ReturnType<typeof ownEdgesAtStop> | undefined;
     for (const [pk, span] of Object.entries(spans) as [PeriodKey, StopPeriodEdge][]) {
-      if (wordsDiffer(span, atMeasuring[pk], measuringEdges[pk])) (out[stopId] ??= {})[pk] = span;
+      const refEdge = measuringEdges[pk];
+      if (everyStop || wordsDiffer(span, atMeasuring[pk], refEdge)) (out[stopId] ??= {})[pk] = span;
+      else if (refEdge && edgeHasTimes(refEdge) && refEdge.then == null && refEdge.before == null
+        && sameEdgeWords((own ??= ownEdgesAtStop(deps))[pk], refEdge)) ((out[stopId] ??= {}).same ??= []).push(pk);
       // CIV-5390: no trips at the measuring stop in this period, so no edge was read for it there; read it here, by the same rule.
       // CIV-5413 (#1647): the measuring stop's edge is a slowdown or a slow start ("every 31 min until 8:54 PM, then every 60
       // min"), whose time is that stop's clock, not this one's; read this stop's own by the same rule, so the stop card and the
       // MCP keep the slowdown with this stop's time (OC Transpo 19 at Hurdman read a bare "every 31").
       const slowEdge = measuringEdges[pk]?.then != null || measuringEdges[pk]?.before != null;
-      if (!atMeasuring[pk] || slowEdge) {
+      // CIV-7587: the route changes path partway through the day, so this stop's first or last bus isn't the measuring stop's:
+      // Lexington 1 at stop 1630, weekday Midday, every 35 min until 12:12 PM, where its other path runs on.
+      const noneRead = everyStop || !atMeasuring[pk] || onlySomePaths(stopId);
+      if (noneRead || slowEdge) {
         const edge = (own ??= ownEdgesAtStop(deps))[pk];
-        if (edge && (!atMeasuring[pk] || edge.then != null || edge.before != null)) ((out[stopId] ??= {}).ownEdge ??= {})[pk] = edge;
+        if (edge && (noneRead || edge.then != null || edge.before != null)) ((out[stopId] ??= {}).ownEdge ??= {})[pk] = edge;
       }
     }
     for (const pk of Object.keys(atMeasuring) as PeriodKey[]) if (!spans[pk]) (out[stopId] ??= {})[pk] = [0, 0, 0];

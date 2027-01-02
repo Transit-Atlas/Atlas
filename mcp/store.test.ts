@@ -2,6 +2,7 @@
  * CIV-1840: the same agency read through the disk store and the in-memory store must give equal tool results, so a
  * hosted store (R2) can be swapped in without the answers changing.
  */
+import '../src/test/savedReads';
 import { NEARBY_SEARCH_METERS } from '../shared/rules/limits';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

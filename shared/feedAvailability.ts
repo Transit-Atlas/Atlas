@@ -64,7 +64,7 @@ export function slugsWithFigures<A extends SupplementalFeedExpiryEntry & { slug:
 
 /**
  * CIV-4830 (accuracy first, 2026-12-12): the agencies that still belong on the map, its search, the lists and the agency
- * pages: every one but those over ENDED_SCHEDULE_HIDE_DAYS days ended (scheduleEndedLong, CIV-4443's cut-off). History
+ * pages: every one but those over ENDED_SCHEDULE_HIDE_DAYS days ended (scheduleEndedLong, CIV-4443's cutoff). History
  * keeps them; an agency returns by itself once a renewed feed moves its end date.
  */
 export function withoutLongEnded<A extends SupplementalFeedExpiryEntry & { timezone?: string | null }>(agencies: readonly A[], now: Date = runNow()): A[] {
@@ -88,6 +88,9 @@ export function isCurrentFeedExpiry(expiry: string | null | undefined, today = t
 export function isExpiredFeedExpiry(expiry: string | null | undefined, today = todayUtcYmd()): boolean {
   return isYmd(expiry) && expiry < today;
 }
+
+/** CIV-7694: the last day (YYYY-MM-DD) of an agency's temporary Saturday and Sunday schedules; a day that isn't on one is absent. */
+export type TemporaryWeekend = Partial<Record<'Saturday' | 'Sunday', string>>;
 
 /**
  * CIV-6069: the last day of the temporary schedule a route or agency is on today, or null when it isn't on one. Only a schedule
