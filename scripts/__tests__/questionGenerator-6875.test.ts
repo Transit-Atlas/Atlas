@@ -203,7 +203,7 @@ describe('the templates', () => {
     it('T17 answers each way by itself, never "half its trips" (Suffolk 6)', () => {
       const g = gtfs([...every('6', '0', ['A', 'B', 'C', 'D'], [360, 420, 480]), ...every('6', '1', ['D', 'E', 'B', 'A'], [390, 450])]);
       const got = Array.from({ length: 400 }, (_, s) => TEMPLATES.find(t => t.id === 'T17')!.draw(ctx(g, s + 1))).find(d => d?.question === "Does Test Transit's route 6 from B St stop at C St?");
-      expect(got!.answer).toBe('It depends on the way: toward D St, all 3 trips; toward A St, none of 2 trips.');
+      expect(got!.answer).toBe('It depends on the way: toward D St, all 3 trips; toward A St, none of 2 trips (the counts on most days).');
     });
     it('T8 reads every pass of a stop (Athens OWL drives its loop twice a trip)', () => {
       // Leaves Congress & Washington (C) at 1:48 AM, and again 30 min later on the same trip.
