@@ -18,6 +18,8 @@ scripts/audit/*
 !scripts/build/
 scripts/build/*
 !scripts/build/build-history-agency-list.ts
+# CIV-7362: the build leaves out agencies no data release holds yet.
+!scripts/build/hide-awaiting-release.ts
 # CIV-7925: the page build marks agencies that may have a newer schedule file.
 !scripts/build/mayHaveNewerFile.ts
 # prebuild generates public/data/index.json from config/agencies (CIV-2975).
