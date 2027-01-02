@@ -86,6 +86,8 @@ export interface RouteSummary {
   weekdayDays?: DayName[];
   /** CIV-5241: true where the map's "Hide occasional routes" setting hides every row of the route. Absent on other routes and in files built before it. */
   occasional?: true;
+  /** CIV-8259: it runs on demand (shared/onDemandRoute.ts), so no tool gives a wait for it. */
+  onDemand?: true;
 }
 
 /** One agency in the ranking list: what the size and kind filters read, without its routes. */

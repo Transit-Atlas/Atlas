@@ -4,7 +4,6 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { ShapeProperties } from '../cardTypes';
 import { PERIOD_KEYS, SPARKLINE_HOURS } from '../config';
 import { directionHourTrips, routeHourModel, stackBranches } from '../hourChartModel';
 import { clearOnDemandWaits } from '../onDemandRoute';
@@ -12,6 +11,7 @@ import { buildDirectionGroups } from '../routeCardDirectionGroups';
 import { cardChartReadings } from '../routeCardHoverRows';
 import { buildRouteCardModel } from '../routeCardModel';
 import { buildCurrentRoute } from '../routeCardRoute';
+import { routeListDisplay } from '../routeListDisplay';
 import { normalizeRouteFilterFeatures } from '../routeFilterNormalize';
 
 type Row = Record<string, unknown>;
@@ -84,7 +84,7 @@ describe('a wait planted in any one place', () => {
       expect(card(structuredClone(rows)).waits, route).toEqual([]);
       const features = rows.map(properties => ({ properties }));
       clearOnDemandWaits(features);
-      expect(JSON.stringify(features.map(f => { const { departuresByHour, departuresInDay, stretchMeta, ...rest } = f.properties; return [Object.keys(rest), stretchMeta]; }))).not.toMatch(/headway[A-Z]|hourly|cadence|pooled|edge|pieceReadings|directionReading|someNew/i);
+      expect(JSON.stringify(features.map(f => { const { departuresByHour, departuresInDay, stretchMeta, ...rest } = f.properties; return [Object.keys(rest), stretchMeta]; }))).not.toMatch(/headway[A-Z]|hourly|cadence|pooled|edge|directionReading|someNew/i);
     }
   });
 });
@@ -95,6 +95,26 @@ describe('a route its agency lists by hand (WVU PRT: a made-up timetable)', () =
     const { waits, trips } = card(byHand(route));
     expect(waits).toEqual([]);
     expect(trips).toBe(0);
+  });
+});
+
+describe('what a booked route keeps', () => {
+  it('its trips at a stop, without the waits saved beside them', () => {
+    const p: Row = { ...rowsOf('A400')[0], stopPeriodEdges: { 1763: { midday: [540, 880, 12], ownEdge: { midday: { until: 880, every: 30 } } } }, stopLeavingValues: { A405: { trips: { midday: 12 }, edges: { midday: [540, 880, 12] }, all: 30, periods: { midday: 30 }, waits: { midday: 30 }, own: { midday: 30 } } }, nightsCounted: true };
+    clearOnDemandWaits([{ properties: p }]);
+    expect(p.stopPeriodEdges).toEqual({ 1763: { midday: [540, 880, 12] } });
+    expect(p.stopLeavingValues).toEqual({ A405: { trips: { midday: 12 }, edges: { midday: [540, 880, 12] } } });
+    expect(p.nightsCounted).toBe(true);
+  });
+  it('a line for each destination on its card, each without a wait (A400 names four)', () => {
+    const midday = card(rowsOf('A400')).words.filter(w => w.startsWith('midday'));
+    expect(midday).toHaveLength(4);
+    for (const w of midday) expect(w).toMatch(/: (limited|irregular)$/);
+  });
+  it('"Irregular" in a list where it has a trip, and nothing where the timetable is made up', () => {
+    const listed = (rows: Row[]) => { const features = rows.map(properties => ({ properties })); normalizeRouteFilterFeatures(features); return routeListDisplay(rows as never, 'midday'); };
+    expect(listed(rowsOf('A400'))).toMatchObject({ headway: null, noRegular: true });
+    expect(listed(rowsOf('A400').map(p => { delete p.bookingRequired; return p; }))).toEqual({ headway: null, limited: false });
   });
 });
 

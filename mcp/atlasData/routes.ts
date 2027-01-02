@@ -12,6 +12,7 @@ import { MCP_ANSWER_NOTES as N } from '../answerNotes';
 import { DAY_TYPES, routeWeekdayDays, type DayType } from '../../shared/rules/days';
 import { routeGroupKey } from '../../shared/routeGroupKey';
 import { readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { isOnDemandRoute } from '../../shared/onDemandRoute';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { isOccasionalRoute } from '../../shared/irregularRoutes';
 import { compareRouteNumber } from '../../shared/sortCompare';
@@ -151,6 +152,7 @@ export function summarize(r: RouteRows, slug: string, buses?: LastBuses): RouteS
     // #710: the weekdays it runs on, below five; Saturday/Sunday rows carry none.
     ...(() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })(),
     ...(isOccasionalRoute(r.rows) ? { occasional: true as const } : {}),
+    ...(r.rows.some(isOnDemandRoute) ? { onDemand: true as const } : {}),
   };
 }
 

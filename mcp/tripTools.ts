@@ -16,7 +16,8 @@ import { distinctAgencyNames } from '../shared/agencyName';
 import { HEADLINE_MIN_DEPARTURES } from '../pipeline/headway/windows';
 import { serviceClock } from './atlasData/serviceSpan';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { routesPartway, runHours, withRunHours } from './windowEdges';
+import { onDemandRouteIds, tripsWithoutWait } from './onDemandRoutes';
+import { routesPartway, runHours, withRunHours, type RunHours } from './windowEdges';
 import { cutList, needAgency, window, withAlso, windowOrNow, nowAt, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, usingAgencies, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
@@ -54,6 +55,11 @@ async function routeModes(args: Args, routeIdsOf: ReadonlyMap<string, { slug: st
     }
   }
   return out;
+}
+/** CIV-8259: which of the routes read run on demand, by the names they have in the answer. */
+async function onDemandRoutes(args: Args, routeIdsOf: ReadonlyMap<string, { slug: string; ids: ReadonlySet<string> }>, day: DayType): Promise<ReadonlySet<string>> {
+  const bySlug = new Map(await Promise.all((await withAlso(await needAgency(args.agency), args)).map(async a => [a.slug, await onDemandRouteIds(a, day)] as const)));
+  return new Set([...routeIdsOf].filter(([, { slug, ids }]) => [...ids].some(id => bySlug.get(slug)?.has(id))).map(([route]) => route));
 }
 /** CIV-153: a mode as asked ("subway", "streetcar") matches the mode's label ("Subway/Metro", "Streetcar"). */
 export const modeMatches = (mode: string, asked: string) => {
@@ -339,6 +345,9 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const leftOutByMode = asked ? [...read.byRoute.keys()].filter(r => !kept.has(r)) : [];
     const windows = w ? [{ name: w.label, start: w.start, end: w.end }] : PERIOD_KEYS.map(k => ({ name: periodWithHours(k), start: PERIOD_MINUTES[k].start, end: PERIOD_MINUTES[k].end }));
     const all = [...c.byRoute.values()].flat().map(x => x.start);
+    // CIV-8259: a route that runs on demand gives its trips and no wait, and its trips are in no combined wait.
+    const noWait = await onDemandRoutes(args, read.routeIdsOf, dayType), timedRoutes = [...c.byRoute].filter(([route]) => !noWait.has(route)), timed = timedRoutes.flatMap(([, runs]) => runs.map(x => x.start));
+    const onDemandReading = (starts: number[], start: number, end: number, hours: RunHours | null) => ({ ...tripsWithoutWait(trips.combinedReading(starts, start, end)), ...(hours ? { first: hours.first, last: hours.last } : {}) });
     // A window that starts after midnight (12 AM–3 AM) is also read as the late night of the service day (24:00–27:00).
     // CIV-7437: with no hours asked, each part of the day is read on the period clock, as a stop's are: AVTA 786's trips at 4:00 to 5:20 AM, written as
     // 4:00 and not 28:00, were in no part, and the answer was that no trip runs between its stops.
@@ -354,14 +363,16 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     // CIV-7335: each wait only for the hours it holds, with the first and last trip.
     const hoursOf = (starts: number[], win: { start: number; end: number }) => runHours(inWin(starts, win), starts, win.start, win.end);
     const byWindow = windows.flatMap(win => {
-      const together = withRunHours(trips.combinedWithLongest(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))), hoursOf(all, win));
+      const together = inWin(timed, win).length || !noWait.size
+        ? withRunHours(trips.combinedWithLongest(inWin(timed, win), win.start, win.end, new Map(timedRoutes.map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))), hoursOf(timed, win))
+        : onDemandReading(inWin(all, win), win.start, win.end, hoursOf(all, win));
       return !together.departures ? [] : [{
         window: win.name,
         [alone ? 'oneAgency' : 'combined']: together,
-        eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, withRunHours(withStretchRange(trips.routeReading(inWin(runs.map(x => x.start), win), win.start, win.end), ranges.get(win.name)?.get(route)), hoursOf(runs.map(x => x.start), win))]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+        eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, noWait.has(route) ? onDemandReading(inWin(runs.map(x => x.start), win), win.start, win.end, hoursOf(runs.map(x => x.start), win)) : withRunHours(withStretchRange(trips.routeReading(inWin(runs.map(x => x.start), win), win.start, win.end), ranges.get(win.name)?.get(route)), hoursOf(runs.map(x => x.start), win))]).filter(([, r]) => (r as { departures: number }).departures > 0)),
         ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
         // CIV-7404: in the hours asked about, a route that stops or starts while the others run is said, with the waits without it.
-        ...(w ? partwayNotes(routesPartway(new Map([...c.byRoute].map(([route, runs]) => [route, { shown: inWin(runs.map(x => x.start), win), all: runs.map(x => x.start) }])), win), win, read.fromAll.length === 1 ? read.fromAll[0] : String(args.from_stop)) : {}),
+        ...(w ? partwayNotes(routesPartway(new Map(timedRoutes.map(([route, runs]) => [route, { shown: inWin(runs.map(x => x.start), win), all: runs.map(x => x.start) }])), win), win, read.fromAll.length === 1 ? read.fromAll[0] : String(args.from_stop)) : {}),
       }];
     });
     // CIV-5509 (#1711 E2): a window with no trip says so, and where the nearest trip is, instead of an empty list.
@@ -373,11 +384,12 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const nd = await between(day, named);
       const runs = [...nd.byRoute].filter(([route]) => !outOn('morning', route, nd.routeIdsOf, gone)).filter(([route]) => !asked || (modes.has(route) && modeMatches(modes.get(route)!, asked)))
         .map(([route, rs]) => [route, rs.map(x => x.start).filter(t => dayStartHas(t, { start, end })), rs.map(x => x.start)] as const);
-      const starts = runs.flatMap(([, s]) => s), allStarts = runs.flatMap(([, , s]) => s);
+      const newNoWait = await onDemandRoutes(args, nd.routeIdsOf, day), ran = runs.filter(([, s]) => s.length), waited = ran.filter(([route]) => !newNoWait.has(route));
+      const counted = waited.length ? waited : ran, starts = counted.flatMap(([, s]) => s), allStarts = (waited.length ? runs.filter(([route]) => !newNoWait.has(route)) : runs).flatMap(([, , s]) => s);
       return starts.length ? { newDay: {
         day, window: timeRange(start, end),
-        [ags.length > 1 && ags.length - gone.size === 1 ? 'oneAgency' : 'combined']: withRunHours(trips.combinedWithLongest(starts, start, end, new Map(runs.map(([route, s]) => [route, s]))), runHours(starts, allStarts, start, end)),
-        eachRoute: Object.fromEntries(runs.filter(([, s]) => s.length).map(([route, s, dayStarts]) => [route, withRunHours(trips.routeReading(s, start, end), runHours(s, dayStarts, start, end))])),
+        [ags.length > 1 && ags.length - gone.size === 1 ? 'oneAgency' : 'combined']: waited.length ? withRunHours(trips.combinedWithLongest(starts, start, end, new Map(waited.map(([route, s]) => [route, s]))), runHours(starts, allStarts, start, end)) : onDemandReading(starts, start, end, runHours(starts, allStarts, start, end)),
+        eachRoute: Object.fromEntries(ran.map(([route, s, dayStarts]) => [route, newNoWait.has(route) ? onDemandReading(s, start, end, runHours(s, dayStarts, start, end)) : withRunHours(trips.routeReading(s, start, end), runHours(s, dayStarts, start, end))])),
         ...(gone.size ? { notCounted: goneSay(gone, day) } : {}), note: MCP_ANSWER_NOTES.newDay(day, 'newDay'),
       } } : {};
     })() : {};
@@ -394,6 +406,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...(pairs ? { pairsNote: pairs } : {}),
       ...(asked ? { mode: asked, ...(leftOutByMode.length ? { leftOutOtherModes: leftOutByMode } : {}), ...(!kept.size && read.byRoute.size && !c.oneWayStops.length ? { answer: `No route of that mode goes between these stops; ${[...read.byRoute.keys()].join(', ')} ${read.byRoute.size === 1 ? 'does' : 'do'}.` } : {}) } : {}),
       byWindow,
+      ...(listedRoutes.some(r => noWait.has(r)) ? { onDemandRoutes: { routes: listedRoutes.filter(r => noWait.has(r)), note: MCP_ANSWER_NOTES.onDemandNoWait } } : {}),
       ...(w && !byWindow.length && all.length ? { answer: MCP_ANSWER_NOTES.combinedNoTripsInWindow(w.label, listedRoutes, { word: nearest.word, at: clockTime(nearest.at % MINUTES_PER_DAY) }) } : {}),
       ...(w ? { windowNote: windowNote(w) } : {}),
       // CIV-6221: the trips counted in the parts of the day listed (or the window asked) include a time Atlas worked out.
