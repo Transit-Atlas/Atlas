@@ -359,14 +359,16 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         });
         // CIV-4882 (Strategy, 2026-12-09): an hour with trips but no gap figure draws a grey "n trips" bar. The trips are each
         // direction's at the stop the card reads (its rows read at the map's stop); where the directions differ, the fewer.
-        const tripsInHour = (group: DirectionGroup, h: number) => directionHourTrips(group.dirId, stackBranches(group), h, readings.headlineIn);
+        // CIV-8259: an on-demand card for a part of the day it doesn't run has no rows, and keeps the day's chart as it did with waits.
+        const onDemandCard = currentRoute.directions.some(d => isOnDemandRoute(d) && d.hadHourWaits);
+        const tripsInHour = (group: DirectionGroup, h: number) => directionHourTrips(group.dirId, onDemandCard ? featuresOf(group) : stackBranches(group), h, readings.headlineIn);
         const tripsByHour = Object.fromEntries(HOURS.filter(h => merged[h] == null).map(h => {
           const counts = perDirection.map(({ group }) => tripsInHour(group, h)).filter(n => n > 0);
           return [h, counts.length ? Math.min(...counts) : 0];
         })) as Record<number, number>;
         const hasAny = HOURS.some(h => merged[h] != null);
         // CIV-8259: an on-demand route has no wait in any hour, so its chart is its trips alone, with no full-day view to open.
-        const onDemandTrips = currentRoute.directions.some(d => isOnDemandRoute(d) && d.hadHourWaits) && HOURS.some(h => tripsByHour[h] > 0);
+        const onDemandTrips = onDemandCard && HOURS.some(h => tripsByHour[h] > 0);
         if (!hasAny && !onDemandTrips) return null;
         return (
           <>
