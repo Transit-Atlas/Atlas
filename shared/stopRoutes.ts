@@ -37,7 +37,7 @@ import { estimatedMinutesOfWords, isOffPace, lateStartInstead, keepsLineWithoutW
 import { leavingWhereOthersEnd, ownBusesLeave, rowLeavingFrom } from './stopLeavingValues';
 import { keepTodaysNumbers, layersWithEveryBus } from './stopLeavingRows';
 import { type StopBranch } from './stopRowFigures';
-import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, hidesNightBuses, keepsCardWords, keepSharedTrips, keepsSharedLine, keepsTripCount, loneBusesOnce, namesFewerTrips, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteHeads, type RouteMap } from './stopRowStages';
+import { addOwnTimes, applyBranchReadings, dropNumbersThatDontFit, dropPooledRanges, dropUnevenSharedLines, dropUnservedRows, guardBroughtRows, hidesNightBuses, keepsCardWords, keepSharedTrips, keepsSharedLine, keepsTripCount, loneBusesOnce, namesFewerTrips, offPaceByName, offPaceTripWords, outlastsNumber, poolOneDestinationRows, type Branch, type RouteHeads, type RouteMap } from './stopRowStages';
 
 export { stopOwnTripsFigure } from './stopOwnTripsRows';
 export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
@@ -543,7 +543,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       const msEdge = period === 'all' ? undefined : measuringStopEdges(p)?.[period as PeriodKey];
       const measuringStopTime = periodText != null && edgeHasTimes(msEdge);
       // CIV-7588: a change of pace this row's own buses don't run at this stop is left out of its words.
-      const stopEntry = p.stopPeriodEdges?.[matchingStopId], offPace = period === 'all' || keepsCardWords(slug, facts.shortName, p, matchingStopId, siblingIds, period) ? undefined : stopEntry?.offPace?.[period as PeriodKey], offPaceWaits = offPace && stopEntry?.offPaceWaits?.[period as PeriodKey];
+      const stopEntry = p.stopPeriodEdges?.[matchingStopId], offPace = period === 'all' || keepsCardWords(slug, facts.shortName, p, matchingStopId, siblingIds, period) ? undefined : offPaceByName(slug, facts.shortName, p, matchingStopId, period, stopEntry?.offPace?.[period as PeriodKey]), offPaceWaits = offPace && stopEntry?.offPaceWaits?.[period as PeriodKey];
       const keptTrips = period !== 'all' && keepsTripCount(slug, facts.shortName, p, matchingStopId, period, siblingIds), offPaceTrips = offPace && !keptTrips ? offPaceTripWords(p, matchingStopId, period as PeriodKey, lone.get(loneKey(slug, p))?.byStop, id => stationsHere(slug).get(id)) : undefined;
       const wordsHere = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
       const words = isOffPace(offPace, wordsHere) ? undefined : wordsHere;

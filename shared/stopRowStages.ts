@@ -351,9 +351,7 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal': ['GRNGWN:8'],
   'rtl::8::0|Weekday|amPeak|Promenades St-Bruno': ['3704'],
   'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview': ['9994'],
-  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN': ['1385'],  // CIV-8242 takes these out: without its own words the line would say "every 30 min from 7:10 AM" over a wait of 37 (7:40 to 8:17).
-  'translink::405::1|Weekday|amPeak|Five Road via Vulcan Way': ['10112', '11564', '6772', '6773', '6774', '6775', '6776'],
-};
+  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN': ['1385'],};
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
 export const keepsSiteWords = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
@@ -392,6 +390,19 @@ export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = {
   'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['19441', '40941'],
   'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal': ['9789'],
 };
+
+/**
+ * CIV-7593 (Strategy, 2027-01-02): lines, by name and stop, that give their own trips where a change of pace is left out, as no wait there is true. TransLink 405
+ * to Five Road via Vulcan Way at 10112, weekday AM peak, leaves at 7:10, 7:40, 8:17 and 8:47: "every 30 min from 7:10 AM" is short of its wait of 37, and the
+ * words it had count the 6:09 bus, which is signed Five Road and has its own line. CIV-8242 takes these out.
+ */
+export const GIVES_OWN_TRIPS: Readonly<Record<string, readonly string[]>> = {
+  'translink::405::1|Weekday|amPeak|Five Road via Vulcan Way': ['10112', '11564', '6772', '6773', '6774', '6775', '6776'],
+};
+
+/** The changes of pace left out at a stop, with nothing to say in their place where GIVES_OWN_TRIPS names the line. */
+export const offPaceByName = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod, offPace: StopOffPace[] | undefined): StopOffPace[] | undefined =>
+  offPace && GIVES_OWN_TRIPS[`${cardKey(slug, shortName, p, period)}|${p.headsign ?? ''}`]?.includes(stopId) ? offPace.map(({ instead: _reads, ...pace }) => ({ ...pace, late: true as const })) : offPace;
 
 /** Whether KEPT_TRIP_COUNTS names this line at this stop, or on a card of these stops. */
 export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod, stops: ReadonlySet<string> = new Set()): boolean => {

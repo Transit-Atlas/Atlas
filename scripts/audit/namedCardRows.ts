@@ -20,7 +20,7 @@ import { isNamedRow, LATE_START_ROWS, NO_BUS_ROWS, WRONG_COUNT_ROWS } from '../.
 import { LIST_READS_DIRECTION } from '../../shared/routeListRange';
 import { READ_WITHOUT_LINE, ROWS_KEPT_AS_MAIN } from '../../shared/rowsKeptAsMain';
 import { KEEPS_FIRST_PLATFORM } from '../../shared/stopRoutes';
-import { KEPT_ON_THE_CARD, KEPT_PACE_LINES, KEPT_SHARED_LINES, KEPT_TRIP_COUNTS, KEPT_WHOLE_CARDS, nameWithoutTimetable, NO_SHARED_TRIPS, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
+import { GIVES_OWN_TRIPS, KEPT_ON_THE_CARD, KEPT_PACE_LINES, KEPT_SHARED_LINES, KEPT_TRIP_COUNTS, KEPT_WHOLE_CARDS, nameWithoutTimetable, NO_SHARED_TRIPS, UNEVEN_SHARED_LINES } from '../../shared/stopRowStages';
 import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
 import { STOP_ROWS_KEPT_AS_MAIN } from '../../shared/stopCardsKeptAsMain';
 
@@ -88,6 +88,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'KEPT_SHARED_LINES', kind: 'card', names: new Set(Object.keys(KEPT_SHARED_LINES)), file: 'shared/stopRowStages.ts' },
   { list: 'NO_SHARED_TRIPS', kind: 'card', names: new Set(Object.keys(NO_SHARED_TRIPS)), file: 'shared/stopRowStages.ts' },
   { list: 'KEPT_PACE_LINES', kind: 'signStop', names: new Set(Object.entries(KEPT_PACE_LINES).flatMap(([line, stops]) => stops.map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
+  { list: 'GIVES_OWN_TRIPS', kind: 'signStop', names: new Set(Object.entries(GIVES_OWN_TRIPS).flatMap(([line, stops]) => stops.map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
   { list: 'KEPT_TRIP_COUNTS', kind: 'signStop', names: new Set(Object.entries(KEPT_TRIP_COUNTS).flatMap(([line, stops]) => stops.map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
   { list: 'KEPT_WHOLE_CARDS', kind: 'card', names: KEPT_WHOLE_CARDS, file: 'shared/stopRowStages.ts' },
   { list: 'KEPT_ON_THE_CARD', kind: 'signStop', names: new Set([...KEPT_ON_THE_CARD].flatMap(line => (KEPT_PACE_LINES[line] ?? KEPT_TRIP_COUNTS[line] ?? []).map(stop => `${line}|${stop}`))), file: 'shared/stopRowStages.ts' },
