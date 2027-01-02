@@ -16,7 +16,7 @@ import { exactRouteMatches, routeAskedFor } from './atlasData/routes';
 import { cutList, needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
-import { onDemandRouteIds } from './onDemandRoutes';
+import { ON_DEMAND_NO_WAIT, onDemandRouteIds } from './onDemandRoutes';
 import { MAX_SHARD_READS } from './tripData';
 import { inputError } from '../shared/mcpInputError';
 import { metresBetween } from '../shared/geoDistance';
@@ -214,7 +214,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const base = { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a), ...(cross ? { toScheduleValidThrough: validThrough(toA) } : {}) };
     // CIV-8259: a route that runs on demand has no wait to give, arriving or leaving.
     const [fromAsked, toAsked] = await Promise.all([onDemandRouteIds(a, day), onDemandRouteIds(toA, day)]);
-    if (from!.routeIds.some(id => fromAsked.has(id)) || to!.routeIds.some(id => toAsked.has(id))) return { ...base, noWaits: N.onDemandNoWait };
+    if (from!.routeIds.some(id => fromAsked.has(id)) || to!.routeIds.some(id => toAsked.has(id))) return { ...base, noWaits: ON_DEMAND_NO_WAIT };
     // Both routes' visits at their stops' places (a stop's station counts as one place), from each agency's timetable shards.
     const [inRead, outRead] = await Promise.all([timetableAt(a, fromAt), cross || oneStation ? timetableAt(toA, toAt) : null]);
     const out = outRead ?? inRead;

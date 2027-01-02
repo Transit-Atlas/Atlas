@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitTimetable, type Timetable } from '../shared/timetable';
 import * as data from './atlasData';
-import { MCP_ANSWER_NOTES } from './answerNotes';
+import { ON_DEMAND_NO_WAIT } from './onDemandRoutes';
 import { handlers } from './tools';
 
 type Out = Record<string, any>;
@@ -53,7 +53,7 @@ describe('the tools that read the timetable', () => {
     expect(am(mixed).combined).toMatchObject({ trips: 6, every: expect.stringContaining('every 20 min') });
     expect(the(mixed, '20')).toEqual({ trips: 6, departures: 6, first: '7 AM', last: '8:40 AM' });
     expect(the(mixed, '943')).toMatchObject({ every: expect.stringContaining('every 20 min') });
-    expect(mixed.onDemandRoutes).toMatchObject({ routes: [expect.stringMatching(/^20/)], note: MCP_ANSWER_NOTES.onDemandNoWait });
+    expect(mixed.onDemandRoutes).toMatchObject({ routes: [expect.stringMatching(/^20/)], note: ON_DEMAND_NO_WAIT });
     use(['20', '943']);
     const both = await ask('combined_frequency', BETWEEN);
     expect(am(both).combined).toEqual({ trips: 12, departures: 12, first: '7 AM', last: '8:50 AM' });
@@ -66,7 +66,7 @@ describe('the tools that read the timetable', () => {
     for (const one of ['20', '943']) {
       use([one]);
       const a = await ask('transfer_waits', change);
-      expect(a.noWaits).toBe(MCP_ANSWER_NOTES.onDemandNoWait);
+      expect(a.noWaits).toBe(ON_DEMAND_NO_WAIT);
       expect(JSON.stringify(a)).not.toMatch(WAIT);
     }
   });
@@ -77,7 +77,7 @@ describe('the tools that read the timetable', () => {
     expect(JSON.stringify(await ask('stop_frequency', { stop: 'Stop A', route: '20' }))).not.toMatch(WAIT);
     const whole = await ask('stop_frequency', { stop: 'Stop A' });
     expect(JSON.stringify(whole.routes.filter((r: Out) => r.route === '20'))).not.toMatch(WAIT);
-    expect(whole.onDemandNote).toBe(MCP_ANSWER_NOTES.onDemandNoWait);
+    expect(whole.onDemandNote).toBe(ON_DEMAND_NO_WAIT);
     use(['20', '943']);
     expect(JSON.stringify(await ask('stop_frequency', { stop: 'Stop A' }))).not.toMatch(WAIT);
   });

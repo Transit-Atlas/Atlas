@@ -6,7 +6,7 @@
  */
 import { PERIOD_KEYS, periodWithHours, type PeriodKey } from '../shared/config';
 import { PERIOD_WORD } from '../shared/periodWords';
-import { DAY_TYPES, type DayType } from '../shared/rules/days';
+import { DAY_TYPES, dayInSentence, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
@@ -34,9 +34,8 @@ import * as trips from './tripData';
 import { routesMeetingWithTimetable } from './timetableOnly';
 import { splitByNow } from './nowWaits';
 import { longDate } from '../shared/dateText';
-import { dayInSentence } from '../shared/rules/days';
 import { stopOwnTrips } from './stopOwnTrips';
-import { onDemandRouteIds } from './onDemandRoutes';
+import { ON_DEMAND_NO_WAIT, timedAtStop } from './onDemandRoutes';
 import { withStopLongestWaits } from './stopLongestWaits';
 import { addSameTime, sameTimeField, type SameTime } from './sameTimeTrips';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
@@ -735,15 +734,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const nights = dayType === 'Weekday' || !departures ? null : await Promise.all([readOn(dayType === 'Sunday' ? 'Saturday' : 'Weekday'), readOn(trips.dayAfter(dayType))]).then(([before, next]) => ({ before, next }), () => 'unread' as const);
     // CIV-6045 (Atlas-Internal#1868): a part of the day with no number counts the trips that leave this stop, not the route's.
     const timetableNames = await trips.timetableRouteNames(a.slug).catch(() => null);
-    // CIV-8259: a wait is read only from the routes that don't run on demand.
-    const onDemand = await onDemandRouteIds(a, dayType), timed = routeIdsRead?.filter(id => !onDemand.has(id)), anyOnDemand = timed != null && timed.length < routeIdsRead.length;
-    const waited = anyOnDemand && departures ? await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, timed, stopIdsRead) : departures;
+    const { waited, onDemandNote } = await timedAtStop(a, dayType, routeIdsRead, departures, ids => trips.departuresAtStop(a.slug, res.matched!, dayType, stopId, ids, stopIdsRead));
     const shown = withStopLongestWaits(stopOwnTrips(card, noNumber, departures, noNumber.length ? timetableNames : null, stopIdsRead.length === 1), waited, timetableNames, nights);
     const oneRoute = route != null && String(route).trim() !== '';
     // #2300 (CIV-4486): a one-route reading goes out as thisRoute, never under the every-route key.
     // #1558: with the card's own row for the route here, the reading gives counts only (the card's figure is the frequency).
-    const reading = departures && !waited && !oneRoute ? MCP_ANSWER_NOTES.onDemandNoWait
-      : departures ? trips.allRoutesReading(oneRoute ? departures : waited!, oneRoute, oneRoute && (!waited || (!('servedWithoutDepartures' in shown) && !('routeNotHereNote' in res && res.routeNotHereNote))))
+    const reading = departures && !waited && !oneRoute ? ON_DEMAND_NO_WAIT : departures ? trips.allRoutesReading(oneRoute ? departures : waited!, oneRoute, oneRoute && (!waited || (!('servedWithoutDepartures' in shown) && !('routeNotHereNote' in res && res.routeNotHereNote))))
       : 'routeNotHereNote' in res && res.routeNotHereNote ? res.routeNotHereNote
       : oneRoute ? 'Atlas has no departure times yet for this route at this stop. Give the route\'s figures above.'
       : 'Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route\'s own figure and don\'t add them up.';
@@ -772,7 +768,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     if (oneRoute && departures && 'servedWithoutDepartures' in shown) {
       const { servedWithoutDepartures: _without, servedWithoutDeparturesNote: _note, ...rest } = shown;
-      return { agency: a.name, day: dayType, ...today, ...estimatedTimesField(!!departures.some(d => d.estimated)), ...rest, noCardRowNote: MCP_ANSWER_NOTES.noCardRowHere(String(route).trim()), [trips.stopReadingKey(oneRoute)]: reading, ...(anyOnDemand && departures && waited ? { onDemandNote: MCP_ANSWER_NOTES.onDemandNoWait } : {}), ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+      return { agency: a.name, day: dayType, ...today, ...estimatedTimesField(!!departures.some(d => d.estimated)), ...rest, noCardRowNote: MCP_ANSWER_NOTES.noCardRowHere(String(route).trim()), [trips.stopReadingKey(oneRoute)]: reading, ...onDemandNote, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
     }
     // CIV-4719: with no route asked, a route the card has no row for but the timetable has leaving here is named as such,
     // never as "no trip leaves from this stop" beside an every-route reading that counts its departures.
@@ -793,7 +789,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     // CIV-4720: a stop name that names a different stop from stop_id's is said, never silently dropped.
     const nameNote = stopIdNameNote(stopId, String(res.matched), stop);
-    return { agency: a.name, day: dayType, ...today, ...estimatedTimesField(!!departures?.some(d => d.estimated)), ...kept, ...served, ...nameNote, [trips.stopReadingKey(oneRoute)]: reading, ...(anyOnDemand && departures && waited ? { onDemandNote: MCP_ANSWER_NOTES.onDemandNoWait } : {}), ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, day: dayType, ...today, ...estimatedTimesField(!!departures?.some(d => d.estimated)), ...kept, ...served, ...nameNote, [trips.stopReadingKey(oneRoute)]: reading, ...onDemandNote, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };
 

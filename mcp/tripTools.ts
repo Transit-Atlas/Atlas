@@ -16,7 +16,7 @@ import { distinctAgencyNames } from '../shared/agencyName';
 import { HEADLINE_MIN_DEPARTURES } from '../pipeline/headway/windows';
 import { serviceClock } from './atlasData/serviceSpan';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { onDemandRouteIds, tripsWithoutWait } from './onDemandRoutes';
+import { ON_DEMAND_NO_WAIT, onDemandRouteIds, tripsWithoutWait } from './onDemandRoutes';
 import { routesPartway, runHours, withRunHours, type RunHours } from './windowEdges';
 import { cutList, needAgency, window, withAlso, windowOrNow, nowAt, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, usingAgencies, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -406,7 +406,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...(pairs ? { pairsNote: pairs } : {}),
       ...(asked ? { mode: asked, ...(leftOutByMode.length ? { leftOutOtherModes: leftOutByMode } : {}), ...(!kept.size && read.byRoute.size && !c.oneWayStops.length ? { answer: `No route of that mode goes between these stops; ${[...read.byRoute.keys()].join(', ')} ${read.byRoute.size === 1 ? 'does' : 'do'}.` } : {}) } : {}),
       byWindow,
-      ...(listedRoutes.some(r => noWait.has(r)) ? { onDemandRoutes: { routes: listedRoutes.filter(r => noWait.has(r)), note: MCP_ANSWER_NOTES.onDemandNoWait } } : {}),
+      ...(listedRoutes.some(r => noWait.has(r)) ? { onDemandRoutes: { routes: listedRoutes.filter(r => noWait.has(r)), note: ON_DEMAND_NO_WAIT } } : {}),
       ...(w && !byWindow.length && all.length ? { answer: MCP_ANSWER_NOTES.combinedNoTripsInWindow(w.label, listedRoutes, { word: nearest.word, at: clockTime(nearest.at % MINUTES_PER_DAY) }) } : {}),
       ...(w ? { windowNote: windowNote(w) } : {}),
       // CIV-6221: the trips counted in the parts of the day listed (or the window asked) include a time Atlas worked out.
