@@ -67,15 +67,33 @@ function notAZipMessage(buf: Buffer, url: string): string {
   return `not a zip file (${buf.length} bytes${words ? `, starting "${words}"` : ''})`;
 }
 
+/** CIV-8178: why the first try failed and whether the second got a timetable, for the caller's log. */
+export interface SecondTry { why: string; worked: boolean }
+
+/** The status or the error's code only: an error's own words can hold the address, and with it an API key. */
+function failureWords(error: unknown): string {
+  const { message = '', name = 'error', cause } = (error ?? {}) as { message?: string; name?: string; cause?: { code?: unknown } };
+  if (/^HTTP \d+$/.test(message)) return message;
+  return typeof cause?.code === 'string' ? cause.code : name;
+}
+
+/** The refresh log's line for it. The log is public, so an agency that isn't on the public site isn't named in it. */
+export function secondTryLine(slug: string, isPublic: boolean, { why, worked }: SecondTry): string {
+  return `\n  [second try] ${isPublic ? slug : 'an agency not on the public site'}: first try failed (${why}); second try ${worked ? 'worked' : 'failed'}\n`;
+}
+
 /** One request, falling back to curl for hosts whose TLS chain Node rejects (e.g. NFTA; curl uses the system trust store). */
-async function downloadOnce(url: string, maxBytes: number, timeoutMs: number, curl: boolean): Promise<Buffer> {
+async function downloadOnce(url: string, maxBytes: number, timeoutMs: number, curl: boolean, onSecondTry?: (tried: SecondTry) => void): Promise<Buffer> {
   try {
     return await downloadViaFetch(url, maxBytes, timeoutMs);
   } catch (fetchError) {
     if (isTooLarge(fetchError) || !curl) throw fetchError;
     try {
-      return downloadViaCurl(url, maxBytes, timeoutMs);
+      const buf = downloadViaCurl(url, maxBytes, timeoutMs);
+      onSecondTry?.({ why: failureWords(fetchError), worked: isZipBuffer(buf) });
+      return buf;
     } catch (curlError) {
+      onSecondTry?.({ why: failureWords(fetchError), worked: false });
       if (isCurlTooLarge(curlError)) throw new Error(tooLargeMessage(maxBytes));
       throw fetchError instanceof Error ? fetchError : new Error(String(fetchError));
     }
@@ -88,13 +106,14 @@ async function downloadOnce(url: string, maxBytes: number, timeoutMs: number, cu
  * CIV-7900: an answer that isn't a zip is asked for again, twice at most, then refused. An agency's server can answer
  * with a web page one moment and the timetable the next (CAT Savannah).
  * `curl: false` skips the fallback, for a caller with many downloads at once: curl holds up all of them while it runs (CIV-7360).
+ * `onSecondTry` is told of each curl try (CIV-8178).
  */
-export async function downloadFeedBuffer(url: string, options: { maxBytes?: number; timeoutMs?: number; curl?: boolean; waitsMs?: readonly number[] } = {}): Promise<Buffer> {
+export async function downloadFeedBuffer(url: string, options: { maxBytes?: number; timeoutMs?: number; curl?: boolean; waitsMs?: readonly number[]; onSecondTry?: (tried: SecondTry) => void } = {}): Promise<Buffer> {
   const maxBytes = options.maxBytes ?? FEED_DOWNLOAD_MAX_BYTES;
   const timeoutMs = options.timeoutMs ?? FEED_DOWNLOAD_TIMEOUT_MS;
   const waits = options.waitsMs ?? NOT_A_ZIP_WAITS_MS;
   for (let tries = 0; ; tries++) {
-    const buf = await downloadOnce(url, maxBytes, timeoutMs, options.curl ?? true);
+    const buf = await downloadOnce(url, maxBytes, timeoutMs, options.curl ?? true, options.onSecondTry);
     if (isZipBuffer(buf)) return buf;
     if (tries >= waits.length) throw new Error(notAZipMessage(buf, url));
     await new Promise(resolve => setTimeout(resolve, waits[tries]));
