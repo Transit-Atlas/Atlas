@@ -1,3 +1,4 @@
+import { agencyCount } from './agencyGroups';
 import awaiting from './data/awaiting-first-release.json';
 
 /**
@@ -10,8 +11,8 @@ export function awaitingFirstRelease(pages: ReadonlyArray<{ slug: string }>, lis
   return listed.filter(slug => !released.has(slug));
 }
 
-/** A catalog without these agencies, its count with it. */
-export function withoutAgencies<A extends { slug: string }, C extends { agencyCount: number; agencies: A[] }>(catalog: C, slugs: ReadonlySet<string>): C {
+/** A catalog without these agencies, its count with it (a parent agency's feeds count once, as in shared/agencyCatalog.ts). */
+export function withoutAgencies<A extends { slug: string; parentAgency?: string | null }, C extends { agencyCount: number; agencies: A[] }>(catalog: C, slugs: ReadonlySet<string>): C {
   const agencies = catalog.agencies.filter(a => !slugs.has(a.slug));
-  return { ...catalog, agencyCount: agencies.length, agencies };
+  return { ...catalog, agencyCount: agencyCount(agencies), agencies };
 }

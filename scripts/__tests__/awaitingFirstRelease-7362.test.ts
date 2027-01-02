@@ -13,6 +13,8 @@ describe('an agency waiting for its first data release', () => {
   it('leaves the site\'s catalog, and the count follows', () => {
     const catalog = { mode: 'public', agencyCount: 2, agencies: [{ slug: 'ttc', name: 'TTC' }, { slug: 'siskiyou', name: 'Siskiyou' }] };
     expect(withoutAgencies(catalog, new Set(['siskiyou']))).toEqual({ mode: 'public', agencyCount: 1, agencies: [{ slug: 'ttc', name: 'TTC' }] });
+    const feeds = ['exo', 'exo-laurentides', 'exo-sainte-julie'].map(slug => ({ slug, parentAgency: 'exo' }));
+    expect(withoutAgencies({ agencyCount: 1, agencies: feeds }, new Set(['exo-sainte-julie'])).agencyCount).toBe(1);
   });
   it('is left out by both site builds, before vite copies the catalogs, and never by the map update', () => {
     const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
