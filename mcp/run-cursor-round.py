@@ -71,6 +71,7 @@ def main() -> None:
                 print(f'{i} BLANK: {tail}', flush=True); continue
             log.write(json.dumps({'q': i, 'question': q, 'app': 'cursor', 'tools': tools, 'answer': answer, 'secs': round(time.time() - t), 'stderr': err[-800:]}) + '\n'); log.flush()
             print(f'{i}/{len(qs)} {round(time.time() - t)}s tools={[x.get("name") for x in tools]}', flush=True)
+    subprocess.run(['npx', 'tsx', 'mcp/mark-tools.ts', os.path.abspath(out)], cwd=rr.REPO)  # CIV-8183: a mark for each tool result
     print('DONE', flush=True)
 
 

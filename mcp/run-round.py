@@ -18,7 +18,7 @@ app are logged, and a round stopped by an app's quota picks up where it left off
 --no-tally        skip rebuilding the test tally at the end
 
 Writes <out>.jsonl (one line per answered question: q, question, app, tools, answer, secs, stderr), <out>.meta.json (what
-was tested) and <out>.scores.json (every question unscored, for score-round.ts), then rebuilds the test tally. A question
+was tested) and <out>.scores.json (every question unscored, for score-round.ts) and <out>.tools.json (a mark for each tool result, for mark-tools.ts), then rebuilds the test tally. A question
 an app refuses for quota isn't written, so --resume asks it again; the run stops there with exit code 3.
 A blank answer with no quota message is asked up to 3 times; if it stays blank it isn't written either, the run
 goes on, prints BLANK ANSWER for it and ends with exit code 4, and --resume asks just those (CIV-4506, #2311).
@@ -318,6 +318,8 @@ def run(args) -> int:
                 print(f'{i}/{len(qs)} {round(time.time() - t)}s tools={[x.get("name") for x in tools]}', flush=True)
     finally:
         for c in cleanups: c()
+    # CIV-8183: a mark for each tool result, in <out>.tools.json, for whoever grades the answers.
+    if os.path.exists(log_path): subprocess.run(['npx', 'tsx', 'mcp/mark-tools.ts', os.path.abspath(out)], cwd=REPO)
     if not args.no_tally: subprocess.run(['npx', 'tsx', 'mcp/build-test-tally.ts'], cwd=REPO)
     if blanks:
         print(f'FAILED: {len(blanks)} blank answer(s), questions {blanks}. Rerun with --resume to ask only those.', file=sys.stderr, flush=True)

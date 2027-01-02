@@ -23,6 +23,8 @@ export const API_ROUND_CLIENT = 'anthropic-api';
  * "it can be asked in different rounds but only on different versions of the MCP").
  */
 export const MCP_APP_NAMING_BAR = { questions: 300, rightShare: 0.9 } as const;
+/** CIV-7364 (Ryan, 2026-12-25): a tool is offered to the public once this many of its checked answers from the last `months` are at least this share right, with no unfixed fault that overstates service. */
+export const MCP_TOOL_BAR = { questions: 30, rightShare: 0.9, months: 3 } as const;
 
 /**
  * One app's rounds together. `scored` = passed + failed (every graded answer); 0 means no round of this app recorded a
