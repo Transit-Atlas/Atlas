@@ -85,7 +85,28 @@
   "lastFeedStart": "20180831",
   "lastTimetableKey": "292643f52a84d5b7",
   "timetableChangedAt": "20261115",
+  "sameTimeTrips": [
+    "26",
+    "15",
+    "43",
+    "48",
+    "53",
+    "135_53",
+    "33",
+    "60",
+    "50",
+    "31",
+    "1",
+    "138_45",
+    "56",
+    "142"
+  ],
   "exceptionNotes": {
+    "sameTimeTrips": {
+      "reason": "The file lists most weekday buses two or more times at the same minutes and stops, each on its own vehicle block. The county's own Monday to Saturday sheets (2025) for routes A, B, C, D, F, G, J, K, L, M and P, and the Amazon express, give each bus once. So does Route G's Sunday sheet. Route E isn't listed here: its weekday sheet has two or three buses leaving together at five times, and its Sunday sheet has two at 9 AM.",
+      "issue": "CIV-6327",
+      "date": "2026-12-25"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
