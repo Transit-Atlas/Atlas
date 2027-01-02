@@ -251,7 +251,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     }
     const geometry = await geometryOf(r, entry);
     const timeZone = (catalogAgency as { timezone?: string } | null)?.timezone ?? (entry.agency?.timezone as string | undefined);
-    const service = onDemandZonesInEffect({ ...(entry.area as Omit<OnDemandServiceDetails, 'features'>), features: geometry.features, stopFeatures: geometry.stopFeatures }, localDateIn(timeZone)) as OnDemandServiceDetails & { features: GeoJSON.Feature[]; sourceUrl?: string };
+    const service = onDemandZonesInEffect({ ...(entry.area as Omit<OnDemandServiceDetails, 'features'>), features: geometry.features, stopFeatures: geometry.stopFeatures }, localDateIn(timeZone)) as OnDemandServiceDetails & { features: GeoJSON.Feature[]; stopFeatures?: GeoJSON.Feature[]; sourceUrl?: string };
     const zones = service.features as GeoJSON.Feature[];
     const base = { agency: name, ...(entry.public ? {} : { beta: BETA_SERVICE_ROLLOUT_NOTICE }), riderRulesNote: MCP_ANSWER_NOTES.onDemandNoRiderRules, mappedOnlyNote: MCP_ANSWER_NOTES.onDemandMappedOnly, source: SOURCE };  // #2307 (CIV-1784): no link to the agency's page, which is where riders book
     // #2240 (CIV-4378): a service with no zone outline is either drawn as its stops alone (Ride CK), answered with the

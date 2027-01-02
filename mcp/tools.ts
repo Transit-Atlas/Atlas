@@ -328,7 +328,6 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const cutoff = counted.length > given ? counted[given - 1] : null;
     const cut = cutList(counted, limit); const tiedAtCutoff = cutoff ? cutList(counted, given, metric).tiedAtCut : []; const tiedAtCutoffRank = cutoff ? placeOf(metric(cutoff)).rank : 0;
     const shareOf = (n: number, base: number) => shareOfDay(n, base, dayType, key);
-    const selfAt = selfSlug ? counted.findIndex(c => c.a.slug === selfSlug) : -1;
     const selfEntry = selfSlug ? entries.find(x => x.slug === selfSlug) : null;
     // Atlas-Internal#2129: an agency with no route that has a figure then (Ontario Northland's coaches) read as 0 routes running.
     const runningOf = (running: number) => (running ? { routesRunningInPeriod: running } : { noFigureInPeriod: true as const });
