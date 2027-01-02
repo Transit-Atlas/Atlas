@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+const [root, slug, out] = process.argv.slice(2), here = process.cwd(); process.chdir(root);
+for (const k of ['ATLAS_HEADLINE_FROM_TRUNK', 'ATLAS_PIECE_READING', 'ATLAS_BRANCH_READINGS', 'ATLAS_PIECES_BY_TRIPS']) process.env[k] = '1';
+const log = console.log; console.log = () => {}; console.warn = () => {};
+const { processAgencyFeeds } = await import(`${root}/pipeline/agencyFeeds.ts`), cfg = { ...JSON.parse(readFileSync(`${here}/config/agencies/${slug}.json`, 'utf8')), slug };
+const s1 = `${here}/tmp/feeds/${slug}--supplemental-1.zip`;
+const r: any = await processAgencyFeeds(readFileSync(`${here}/tmp/feeds/${slug}.zip`), existsSync(s1) ? [1, 2, 3].filter(i => existsSync(s1.replace('-1.zip', `-${i}.zip`))).map(i => ({ url: (cfg.supplementalFeedUrls ?? [])[i - 1], buf: readFileSync(s1.replace('-1.zip', `-${i}.zip`)) })) : [], cfg, { serviceAnchor: existsSync(`${here}/tmp/anchor/${slug}`) ? readFileSync(`${here}/tmp/anchor/${slug}`, 'utf8') : '20270104', riderWeek: true });
+mkdirSync(`${out}/stop-edges`, { recursive: true }); writeFileSync(`${out}/${slug}.json`, r.geojson); if (r.stopEdgesJson) writeFileSync(`${out}/${slug}-stop-edges.json`, r.stopEdgesJson);
+if (r.timetableJson) writeFileSync(`${out}/${slug}-timetable.json`, r.timetableJson);
+log(slug, root.slice(-10), r.geojson.length, r.stopEdgesJson?.length);
