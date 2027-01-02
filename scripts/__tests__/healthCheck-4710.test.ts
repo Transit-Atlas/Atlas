@@ -2,9 +2,9 @@ import { FULL_REFRESH_TITLE, WEEK_LEAD_MS, isFullRefresh } from '../../.github/s
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  credentialProblem, dailyDueAt, daysLeft, errorSpike, EXPIRY_WARN_DAYS, isoDay, loadCredentials, markerProblems,
-  liveNotListed, missedLine, missedStartProblem, parseMetrics, problemMarker, RECORD_GRACE_MS, recordLine, REFRESH_START_GRACE_MS,
-  releasesWithoutRecord, reportBody, SPIKE_MIN_ERRORS, START_GRACE_MS, weeklyDueAt, type CredentialResult,
+  credentialProblem, dailyDueAt, daysLeft, errorLine, errorProblems, errorSpike, EXPIRY_WARN_DAYS, isoDay, loadCredentials, markerProblems,
+  liveNotListed, missedLine, missedStartProblem, problemMarker, RECORD_GRACE_MS, recordLine, REFRESH_START_GRACE_MS,
+  releasesWithoutRecord, reportBody, siteErrors, SPIKE_MIN_ERRORS, START_GRACE_MS, weeklyDueAt, type CredentialResult,
 } from '../ops/health-check';
 import { oneIssueAction } from '../ops/oneIssue';
 import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
@@ -25,9 +25,21 @@ describe('site errors', () => {
     expect(errorSpike([hour(2, SPIKE_MIN_ERRORS - 1)], NOW).spike).toBe(false);
     expect(errorSpike([hour(2, SPIKE_MIN_ERRORS)], NOW).spike).toBe(true);
   });
-  it('reads the Vercel CLI answer', () => {
-    const json = JSON.stringify({ data: [{ timestamp: '2026-12-09T00:00:00.000Z', vercel_function_invocation_count_count: 3 }] });
-    expect(parseMetrics(json)).toEqual([{ timestamp: '2026-12-09T00:00:00.000Z', count: 3 }]);
+  // CIV-8274: both sites are on Cloudflare; the check read Vercel's count, and passed while it couldn't.
+  const at = (hoursAgo: number, host: string, status: number, requests: number) => ({ host, hour: new Date(NOW - hoursAgo * 3_600_000).toISOString(), status, requests });
+  const WWW = 'www.transitatlas.fyi', BARE = 'transitatlas.fyi', BETA = 'beta.transitatlas.fyi';
+  it('counts 500 and over, for www with the bare address, and for beta apart', () => {
+    const got = siteErrors([at(1, WWW, 200, 9000), at(1, WWW, 404, 300), at(2, WWW, 500, 15), at(3, BARE, 503, 10), at(30, WWW, 502, 7), at(1, BETA, 200, 50), at(1, 'data.transitatlas.fyi', 500, 99)], NOW);
+    expect(got).toEqual([{ site: 'www', last24h: 25, priorDailyAverage: 1, spike: true }, { site: 'beta', last24h: 0, priorDailyAverage: 0, spike: false }]);
+    expect(errorProblems(got)).toEqual(['Server errors on www spiked: 25 in the last 24 hours, against 1.0 a day the week before']);
+    expect(errorLine(got)).toContain('www 25 against 1.0 (spike); beta 0 against 0.0.');
+  });
+  it('a count that is missing or refused is a problem, never a pass', () => {
+    expect(() => siteErrors([at(1, WWW, 200, 9)], NOW)).toThrow('no requests for beta');
+    expect(() => siteErrors([at(40, WWW, 200, 9), at(1, BETA, 200, 9)], NOW)).toThrow('no requests for www');
+    expect(errorProblems('HTTP 403')).toEqual(["Not checked: the site's server errors couldn't be read (HTTP 403)"]);
+    const source = readFileSync('scripts/ops/health-check.ts', 'utf8');
+    expect(source).toContain("if (typeof errors === 'string') process.exitCode = 1;");
   });
 });
 

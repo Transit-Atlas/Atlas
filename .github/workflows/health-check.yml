@@ -1,7 +1,7 @@
 name: "Monitor: daily health check"
 
-# CIV-4710 (agreed with Ryan 2026-12-09, in place of hourly chat checks): once a day, read-only. Compares the site's
-# server errors over the last 24 hours with the 7 days before, and lists the tokens and keys Atlas relies on with their
+# CIV-4710 (agreed with Ryan 2026-12-09, in place of hourly chat checks): once a day, read-only. Compares www's and
+# beta's server errors over the last 24 hours (Cloudflare's count, CIV-8274; unread, the run fails) with the 7 days before, and lists the tokens and keys Atlas relies on with their
 # expiry (read live where an API tells it, else config/credential-expiries.json) and whether each still works. A spike,
 # a refused token, a required one that isn't set, a published release with no change record (CIV-6026), a token
 # within 30 days of expiry, or the daily deploy or Monday refresh never starting (read from the run lists under
@@ -59,8 +59,6 @@ jobs:
           ATLAS_INTERNAL_ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           ATLAS_INTERNAL_RECORDS_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
           ATLAS_INTERNAL_READ_TOKEN: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
