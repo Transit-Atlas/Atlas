@@ -67,8 +67,6 @@ interface Props extends AgencyCardFilters {
   live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. A mode with none of them keeps its pill, greyed (CIV-6094). */ listed: ReadonlySet<string>; /** Every short name Live has data for, in view or not: recorded this week, or with a vehicle out now. A greyed pill's reason reads it. */ sent: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode; /** Told the routes of the picked mode pill, null for all (and when the card goes), so the map keeps to them too (CIV-6094). Keep it stable. */ onModeRoutes?: (only: ReadonlySet<string> | null) => void };
   /** The agency's route data failed to load (N27). */
   loadFailed?: boolean;
-  /** CIV-6048: Studio's Live card keeps one notice line, the first that applies; the main map shows every notice. */
-  oneNotice?: boolean;
   /** #1899: a hidden agency whose route file was never published; its card shows the hidden-agency note. */
   unpublished?: boolean;
 }
@@ -93,7 +91,6 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   onSelectOnDemandZone,
   onClose,
   live,
-  oneNotice = false,
   loadFailed = false,
   unpublished = false,
 }, ref) {
@@ -147,40 +144,6 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   // Zone not on the map yet: an "On-Demand" pill beside the mode pills instead of a notice block.
   const hasOnDemandPill = !agency.onDemandOnly && coverageNote?.kind === 'not-mapped';
   const onDemandOn = onDemandPillSelected({ hasPill: hasOnDemandPill, choice: onDemandChoice, routeCount: routes.length });
-
-  // The card's notices in order: N2/N3 (CIV-6428), N148 (CIV-6069), the hidden-agency note (CIV-1060, no Learn more, so it shows
-  // even where the card has no info panel), then the rollout, new-schedule and corrected-data notices (Learn more only where the
-  // card has an info panel). CIV-6048 (Ryan: "this is sitll so messy 4 different notices"): `oneNotice` keeps the first only.
-  const notices: { key: 'expired' | 'temporary' | 'group'; el: React.ReactNode }[] = [];
-  if (feedExpired) notices.push({ key: 'expired', el: (
-    <CardHelpNotice
-      message={expiredFeedNotice(agency.name, expDateStr, agency.manualFeedSource)}
-      onLearnMore={onInfoOpen && (() => onInfoOpen('about', routeNoticeLearnMore(expiredCode, { routeAgency: agency, expDateStr })))}
-    />
-  ) });
-  if (temporaryUntil) notices.push({ key: 'temporary', el: (
-    <CardHelpNotice
-      message={temporaryScheduleNotice('agency', temporaryUntil)}
-      onLearnMore={onInfoOpen && (() => onInfoOpen('about', { helpTopic: explainerFor('N148'), agencyName: agency.name }))}
-    />
-  ) });
-  if (hiddenNote) notices.push({ key: 'group', el: <CardHelpNotice message={hiddenNote} /> });
-  if (onInfoOpen && rolloutNotice) notices.push({ key: 'group', el: rolloutNotice === BETA_SERVICE_ROLLOUT_NOTICE || rolloutNotice === BETA_ROLLOUT_NOTICE ? (
-    // N20 and N108 (Ryan): a beta-only agency or service points to the same page on beta, never preview; on beta itself, no link.
-    <CardHelpNotice
-      message={rolloutNotice}
-      {...(ATLAS_MODE === 'beta' ? {} : { actionLabel: VIEW_ON_BETA, onLearnMore: () => window.location.assign(`${BETA_SITE_URL}${window.location.pathname}${window.location.search}`) })}
-    />
-  ) : (
-    <CardHelpNotice
-      message={rolloutNotice}
-      onLearnMore={() => onInfoOpen('about', { helpTopic: explainerFor('N19'), agencyName: agency.name, rolloutNotice })}
-    />
-  ) });
-  if (onInfoOpen && agency.feedReviewStatus === 'review' && !agency.overrideNote) notices.push({ key: 'group', el: <NewScheduleDataNotice on="agency" agency={agency} onInfoOpen={onInfoOpen} /> });
-  if (onInfoOpen && agency.overrideNote) notices.push({ key: 'group', el: <CorrectedDataNotice on="agency" agency={agency} overrideNote={agency.overrideNote} onInfoOpen={onInfoOpen} /> });
-  const shownNotices = oneNotice ? notices.slice(0, 1) : notices;
-  const groupNotices = shownNotices.filter(n => n.key === 'group');
 
   // A link's on-demand card waits for the service's zones instead of flashing the routes card (CIV-929).
   if (onDemandFocus && agency.onDemandServiceArea) {
@@ -266,9 +229,57 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
               )}
             </ModeFilterPillRow>
           )}
-          {shownNotices.filter(n => n.key === 'expired').map(n => <div key="expired" className={CARD_NOTICE_FOOTER} data-testid="agency-card-feed-expired">{n.el}</div>)}
-          {shownNotices.filter(n => n.key === 'temporary').map(n => <div key="temporary" className={CARD_NOTICE_FOOTER}>{n.el}</div>)}
-          {groupNotices.length > 0 && <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>{groupNotices.map((n, i) => <div key={i}>{n.el}</div>)}</div>}
+          {/* N2/N3 (CIV-6428): shows without its Learn more where the card has no info panel. */}
+          {feedExpired && (
+            <div className={CARD_NOTICE_FOOTER} data-testid="agency-card-feed-expired">
+              <CardHelpNotice
+                message={expiredFeedNotice(agency.name, expDateStr, agency.manualFeedSource)}
+                onLearnMore={onInfoOpen && (() => onInfoOpen('about', routeNoticeLearnMore(expiredCode, { routeAgency: agency, expDateStr })))}
+              />
+            </div>
+          )}
+          {/* N148 (CIV-6069): shows without its Learn more where the card has no info panel. */}
+          {temporaryUntil && (
+            <div className={CARD_NOTICE_FOOTER}>
+              <CardHelpNotice
+                message={temporaryScheduleNotice('agency', temporaryUntil)}
+                onLearnMore={onInfoOpen && (() => onInfoOpen('about', { helpTopic: explainerFor('N148'), agencyName: agency.name }))}
+              />
+            </div>
+          )}
+          {/* CIV-1060: the hidden-agency note has no Learn more, so it shows even where the card has no info panel. */}
+          {hiddenNote && !onInfoOpen && (
+            <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
+              <CardHelpNotice message={hiddenNote} />
+            </div>
+          )}
+          {(agency.feedReviewStatus === 'review' || agency.overrideNote || rolloutNotice || hiddenNote) && onInfoOpen && (
+            <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
+              {hiddenNote && <CardHelpNotice message={hiddenNote} />}
+              {rolloutNotice && (rolloutNotice === BETA_SERVICE_ROLLOUT_NOTICE || rolloutNotice === BETA_ROLLOUT_NOTICE ? (
+                // N20 and N108 (Ryan): a beta-only agency or service points to the same page on beta, never preview; on beta itself, no link.
+                <CardHelpNotice
+                  message={rolloutNotice}
+                  {...(ATLAS_MODE === 'beta' ? {} : { actionLabel: VIEW_ON_BETA, onLearnMore: () => window.location.assign(`${BETA_SITE_URL}${window.location.pathname}${window.location.search}`) })}
+                />
+              ) : (
+                <CardHelpNotice
+                  message={rolloutNotice}
+                  onLearnMore={() => onInfoOpen('about', {
+                    helpTopic: explainerFor('N19'),
+                    agencyName: agency.name,
+                    rolloutNotice,
+                  })}
+                />
+              ))}
+              {agency.feedReviewStatus === 'review' && !agency.overrideNote && (
+                <NewScheduleDataNotice on="agency" agency={agency} onInfoOpen={onInfoOpen} />
+              )}
+              {agency.overrideNote && (
+                <CorrectedDataNotice on="agency" agency={agency} overrideNote={agency.overrideNote} onInfoOpen={onInfoOpen} />
+              )}
+            </div>
+          )}
       </AgencyCardHeader>
 
       <PanelBody>
