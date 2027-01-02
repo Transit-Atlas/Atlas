@@ -48,7 +48,7 @@ describe('a count taken from a dry run names every public agency the run did not
   it('knows the public agencies from config, and counts the rest apart', () => {
     const { onSite: real, others } = agencyList();
     expect(real.has('ttc') && real.has('coast-transit-ms')).toBe(true);
-    expect(real.has('siskiyou')).toBe(false);
+    expect(real.has('metz')).toBe(false);
     expect(others).toBeGreaterThan(0);
   });
 
