@@ -47,7 +47,8 @@ describe('list_agencies keeps history and live', () => {
   it('near with history lists only the History agencies near there', async () => {
     use();
     const out = await handlers.list_agencies({ near: 'Alpha Transit', km: 20, history: true }) as Out;
-    expect(out.agencies).toEqual(['Beta Bus | Ontario | 2021']);
+    expect(out.agencies).toEqual(['Beta Bus | Ontario | 1 km | 2021']);
+    expect(out.columns).toContain("distance from the centre of Alpha Transit's area");
     expect(out.within).toBe('20 km');
   });
 
@@ -55,6 +56,7 @@ describe('list_agencies keeps history and live', () => {
     use();
     const out = await handlers.list_agencies({ near: 'Alpha Transit', km: 20, live: true }) as Out;
     expect(out.liveAgencies).toBe(1);
+    expect(out.agencies[0]).toMatch(/^Alpha Transit \| Ontario \| 0 km \| /);
   });
 
   it('live with history gives both lists', async () => {

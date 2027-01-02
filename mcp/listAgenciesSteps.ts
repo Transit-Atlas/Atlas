@@ -18,13 +18,16 @@ import { productLists, type Products } from './agencyLists';
 /** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
 export const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } => { const cut = cutList(held, 8); return cut.shown ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${cut.rows.map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {}; };
 
+/** What the distance beside an agency near a place is measured to. */
+export const distanceColumn = (centredOn: string) => `distance from ${centredOn} to each agency's nearest stop or route end (its area centre where Atlas has no stops for it)`;
+
 /** CIV-5488: History's or Live's list near a place, so neither filter is dropped for the other. */
 export async function productListsNear(near: string, km: number, products: Products) {
   const res = await agenciesNearOrThrow(near, km);
-  const nearby = new Set(res.agencies.flatMap(x => x.members.map(m => m.slug)));
+  const at = new Map(res.agencies.flatMap((x, order) => x.members.map(m => [m.slug, { km: x.km, order }] as const)));
   return {
     near: res.centredOn, within: `${res.km} km`, ...(res.note ? { nearNote: res.note } : {}),
-    ...(await productLists(await data.availableAgencies(), g => g.members.some(m => nearby.has(m.slug)), products)),
+    ...(await productLists(await data.availableAgencies(), g => g.members.some(m => at.has(m.slug)), products, { at, column: distanceColumn(res.centredOn) })),
     ...heldNote(res.held, 'Also nearby'),
   };
 }

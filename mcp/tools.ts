@@ -43,7 +43,7 @@ import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeri
 import { countedToday, notCounted, otherDayLead, outToday, todayLine, todaySay, type NowService } from './todayService';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
-import { agenciesNearOrThrow, endedNotes, heldNote, listNotes, matchAgencies, noHitAnswer, productListsNear } from './listAgenciesSteps';
+import { agenciesNearOrThrow, distanceColumn, endedNotes, heldNote, listNotes, matchAgencies, noHitAnswer, productListsNear } from './listAgenciesSteps';
 import { totalDepartures } from '../shared/combinedService';
 import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
@@ -94,7 +94,7 @@ async function agenciesNearAnswer(near: string, km: number) {
   return {
     ...rest, ...(pilotNote ? { note: [rest.note, pilotNote].filter(Boolean).join(' ') } : {}),
     agencies: nearCut.rows.map(a => `${a.name} | ${a.region ?? ''} | ${a.km} km${partial && !a.here ? ' | not on this server' : ''}`),
-    columns: `name | region | distance from ${res.centredOn} to each agency's nearest stop or route end (its area centre where Atlas has no stops for it)${partial ? ' | "not on this server" where this server has no schedules for it' : ''}`,
+    columns: `name | region | ${distanceColumn(res.centredOn)}${partial ? ' | "not on this server" where this server has no schedules for it' : ''}`,
     // CIV-5440 (Atlas-Internal#1691): the agencies nearby left out by their data terms, in the name search's words (#2135).
     ...heldNote(held, 'Also nearby'),
     ...((n: ReturnType<typeof endedNotes>) => ({ ...n.endedNote, ...n.endedRecentlyNote }))(endedNotes(nearCut.rows.filter(a => a.here).map(a => ({ name: a.name, slug: a.members[0].slug, timezone: a.members[0].timezone, end: a.members.map(m => validThrough(m)).filter((x): x is string => !!x).sort()[0] ?? null })))),
