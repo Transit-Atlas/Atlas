@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **On-demand routes no longer show a wait**: Drummondville's A400 said “every 30 min”, though its shared taxis run only when booked. Their cards say “On-demand” and give trips, and lists say “Irregular”.
 - **Atlas Studio answers about one route come faster**: finding the other agencies beside the route took most of the work, 3 to 4 seconds of it on the busiest routes in our test and now mostly under 1.
 - **Atlas Studio will count a trip once where an agency's file lists it twice, as each agency's timetable is rebuilt**: Dutchess's weekday total reads 721 trips where 384 are different. Copies that could be extra buses will be given beside the total.
 - **The route count in the corner of the map is the number of routes drawn**: typing “504” in Toronto drew one route while the corner still said “105 routes”.
