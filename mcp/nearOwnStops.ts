@@ -86,9 +86,11 @@ export function ownScheduleWhereLonger(sides: ReadonlyArray<{ stops: string[]; s
   const busiest = [...sides].sort((a, b) => inPart(b) - inPart(a))[0];
   if (!busiest || !inPart(busiest)) return null;
   const own = stopSchedule(busiest.starts, part), answer = { words: own.words, ends: own.ends, stop: busiest.stops[0] };
-  // Words that leave out the stop's longest wait never take the place of a route's that name a longer one: MiWay 9 at Creditview & Rathkeale, weekday late, waits
-  // 25, 25, 26, 41 and 43, and "every 32 min" stood in for "every 26 min, with gaps of 41 and 43 min".
-  if (own.wait != null && own.longest > own.wait && Math.max(slowest, namedEarlyWait(shown)) > own.wait) return null;
+  // Strategy, 2027-01-02: a wait takes the place of the route's only where it names the stop's longest, in every direction there; trips always may. MiWay 9 at
+  // Creditview & Rathkeale, weekday late, waits 25, 25, 26, 41 and 43: "every 32 min" stood in for "every 26 min, with gaps of 41 and 43 min". Niagara 408 at Welland Ave &
+  // Page St, Sunday midday: "every 30 min" one way, where the other way waits 60.
+  const longest = Math.max(...sides.filter(s => s.stops.includes(busiest.stops[0])).map(s => stopSchedule(s.starts, part).longest));
+  if (own.wait != null && longest > own.wait) return null;
   // The two numbers as printed, with no allowance (Strategy, 2026-12-25): every 20 at the stop on a route at every 15 says 20.
   // The wait after an early bus is held to the route's own, so the same buses at the stop and on the route are never a longer wait.
   if (own.wait == null || Math.round(own.regular) > slowest || own.early > Math.max(slowest, namedEarlyWait(shown))) return answer;

@@ -63,9 +63,9 @@ describe('a stop\'s own schedule', () => {
   });
   it('never hides a long wait the route\'s words name', () => {
     const from = (start: number, gaps: number[]) => gaps.reduce((t, g) => [...t, t[t.length - 1] + g], [start]);
-    const at = (starts: number[], shown: string, part: 'late' | 'evening' | 'amPeak') => ownScheduleWhereLonger([side('Rathkeale', starts)], shown, part);
+    const at = (starts: number[], shown: string, part: 'late' | 'evening' | 'amPeak' | 'pmPeak' | 'midday') => ownScheduleWhereLonger([side('Rathkeale', starts)], shown, part);
     // The timetables' own times, read January 2, 2027. In order: MiWay 9 at Creditview & Rathkeale, Vail GC at Hanson Ranch Road, Whistler 10 at Hwy 99 & Alpine Way,
-    // Kelowna 1 at Lequime & Gordon, Omnitrans 3 at Highland & Arrowhead, and Hamilton 44 at 2110 Rymal, whose last wait is 20 (named since the route's 25 is longer).
+    // Kelowna 1 at Lequime & Gordon, Omnitrans 3 at Highland & Arrowhead, and Hamilton 44 at 2110 Rymal, whose last wait is 20.
     expect(at(from(1383, [25, 25, 26, 41, 43]), 'every 26 min, with gaps of 41 and 43 min', 'late')).toBeNull();
     expect(at([406, 406, 466, 496, 526], 'every 30 min, with one 60 min gap', 'amPeak')).toBeNull();
     expect(at(from(1146, [24, 28, 28, 24, 25, 30, 44]), 'every 29 min, with one 44 min gap', 'evening')).toBeNull();
@@ -73,10 +73,14 @@ describe('a stop\'s own schedule', () => {
     expect(at(from(374, [19, 27, 28, 23, 16, 15, 15, 18]), 'every 17 min, with gaps of 27 and 28 min', 'amPeak')).toBeNull();
     expect(at([...every(902, 1097, 15), 1117], 'every 15 min, with one 25 min gap', 'pmPeak')).toBeNull();
     // The same stop without that last wait still says when its last bus is.
-    expect(at(every(902, 1097, 15), 'every 15 min, with one 25 min gap', 'pmPeak')?.ends.until).toBe(1097);
-    // A stop with no such wait still gives its own, and so does one whose route names none.
+    expect(at(every(902, 1097, 15), 'every 15 min, with one 25 min gap', 'pmPeak')?.words).toBe('every 15 min until 6:17 PM');
+    // Niagara 408 at Welland & Page, Sunday midday: one stop name, two directions, and the quieter one waits 60.
+    const ways = [side('Welland', every(588, 888, 30)), side('Welland', [572, 632, 662, 692, 722])];
+    expect(ownScheduleWhereLonger(ways, 'every 30–60 min', 'midday')).toBeNull();
+    expect(ownScheduleWhereLonger([ways[0], side('Another stop', ways[1].starts)], 'every 30–60 min', 'midday')).not.toBeNull();
+    // A stop with no such wait still gives its own; one that leaves it out doesn't, though the route names none.
     expect(at(every(1140, 1200, 20), 'every 15 min, with one 45 min gap', 'evening')).not.toBeNull();
-    expect(at(from(1380, [25, 25, 26, 41, 43]), 'every 20 min', 'late')?.words).toMatch(/^every /);
+    expect(at(from(1380, [25, 25, 26, 41, 43]), 'every 20 min', 'late')).toBeNull();
   });
   it('is the busiest listed stop\'s, and none where the route gives no wait', () => {
     expect(longer(every(360, 540, 60), 'every 15 min', [side('Main St', every(360, 540, 30))])).toMatchObject({ stop: 'Main St', words: 'every 30 min' });
@@ -95,9 +99,9 @@ describe('routes_near', () => {
     ...every(1140, 1200, 15).map(t => [1, -1, 1, [1, t, t, 2, t + 20, t + 20], 5]),
   ];
   const timetable = { v: 1, referenceDate: '20261202', days: { Weekday: 'Wednesday', Saturday: null, Sunday: null }, places: ['E', 'W', 'F', 'X'], routes: [['P', 'P'], ['Q', 'Q']], headsigns: [], trips, tripDirections: trips.map(() => 0) } as unknown as Timetable;
-  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West', bits: Record<string, number[]> = {}, left: { at: string; blank: boolean; fails?: true } | null = null) => {
+  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West', bits: Record<string, number[]> = {}, left: { at: string; blank: boolean; fails?: true } | null = null, estimated: number[] = []) => {
     const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231', ...(left?.blank ? { blankStopTimes: true } : {}) }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: files.fixture.map(f => ('stopName' in f.properties && f.properties.stopName === 'DHMC West' ? { ...f, properties: { ...f.properties, stopName: west } } : f)) } as never, index: [] });
-    const { index, shards } = splitTimetable({ ...timetable, trips: rides, tripDirections: rides.map(() => 0) } as never);
+    const { index, shards } = splitTimetable({ ...timetable, trips: rides, tripDirections: rides.map(() => 0), ...(estimated.length ? { estimated } : {}) } as never);
     data.useStore({ ...base, ...(left ? { stopEdges: async () => { if (left.fails) throw new Error('no file'); return ({ version: 1, edges: {}, leaving: { P: { [left.at]: ['', '', '', stopRoutePeriodBit('Weekday', 'amPeak').toString(36)] } } }) as never; } } : {}), stops: async slug => (await base.stops(slug))?.map(s => ({ ...s, ...(bits[s.id] ? { routePeriodBits: bits[s.id] } : {}) })) ?? null, timetableIndex: async () => index, timetableShard: async (_s, n) => (shardsLoad ? shards[n]?.places ?? null : null) });
   };
   type Out = { routes: Array<{ route: string; stops: string[]; closestStop: string; schedule?: string }>; notLeaving?: string; atStopNote?: string; routesTotal: number };
@@ -126,6 +130,17 @@ describe('routes_near', () => {
   it('says the stop\'s own hours in the line: five buses from 7 to 8 AM aren\'t every 15 to 9', async () => {
     use(true, [...trips, ...every(360, 540, 5).map(t => [0, -1, 1, [3, t, t, 2, t + 20, t + 20], 5])].filter(t => t[0] !== 0 || (t[3] as number[])[0] === 3).concat([420, 435, 450, 465, 480].map(t => [0, -1, 1, [0, t, t, 2, t + 20, t + 20], 5])));
     expect((await ask({ period: 'AM peak' })).routes.find(r => r.route === 'P')?.schedule).toMatch(/every 15 min from 7 AM to 8 AM, at DHMC East$/i);
+  });
+  it('says a time in the line is one Atlas worked out, only where the line names it', async () => {
+    const rides = [...trips.filter(t => t[0] === 1), ...[420, 435, 450, 465, 480].map(t => [0, -1, 1, [0, t, t, 2, t + 20, t + 20], 5])], first = rides.length - 5;
+    use(true, rides, 'DHMC West', {}, null, [first, 0]);
+    expect(await ask({ period: 'AM peak' })).toHaveProperty('estimatedTimesNote');
+    use(true, rides, 'DHMC West', {}, null, [first + 1, 0]);
+    expect(await ask({ period: 'AM peak' })).not.toHaveProperty('estimatedTimesNote');
+  });
+  it('names no route as not leaving in a part of the day it runs nowhere', async () => {
+    use();
+    expect((await ask({ period: 'Overnight' })).notLeaving).toBeUndefined();
   });
   // Corona's Blue: 8 of its 52 stops have a time, so the timetable holds nothing at the others, where 19 buses a day stop.
   describe('a stop the agency prints no time for', () => {
