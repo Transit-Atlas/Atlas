@@ -59,8 +59,9 @@ function ownHoursWords(own: OwnRead, period: Exclude<TimePeriod, 'all'>): string
  * own buses at the stop says its trips instead: "3 trips from 3–7 PM" (TARTA 10 at Superior & Elm, Saturday PM peak), whichever count of the
  * destination gave the wait. A row keeps its number where it has words (a start or end time, part-period words), where its trips count
  * more buses than these, and where the hours of these buses at the stop aren't known (ownHoursWords).
+ * `mayMiss`: whether the stop may have more of its buses than these (fileHasMoreBuses): it then reads exactly as before, so no other test changes it.
  */
-export function stopRowsSayThreeTrips(rows: Array<StopBranch & { ownRead?: OwnRead; stopReads?: StopReads }>, period: TimePeriod): void {
+export function stopRowsSayThreeTrips<R extends StopBranch & { ownRead?: OwnRead; stopReads?: StopReads; keepsWait?: true }>(rows: readonly R[], period: TimePeriod, mayMiss?: (row: R) => boolean): void {
   if (period === 'all' || period === 'overnight') return;
   for (const row of rows) {
     const own = row.ownRead;
@@ -75,6 +76,7 @@ export function stopRowsSayThreeTrips(rows: Array<StopBranch & { ownRead?: OwnRe
     if (stopsMayHoldMore(row.stopReads, own.buses)) continue;
     const words = ownHoursWords(own, period);
     if (!words) continue;
+    if (mayMiss?.(row)) { row.keepsWait = true; continue; }
     // A number its own waits don't fit is left out, as without these words, so no live gap is judged against it (NJ Transit's trains to Dover at
     // stop 37, weekday evening: 7:00, 7:57 and 10:37 PM read 109, a wait nobody has).
     const leftOut = dropNumberThatDoesntFit(row, period);

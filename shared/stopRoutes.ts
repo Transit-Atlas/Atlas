@@ -33,6 +33,7 @@ import { dropMarkedTimes } from './stopMarkedTimes';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, ownTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
 import { ownReadAt, stopOwnTripsFigure } from './stopOwnReads';
 import { joinOwnReads, joinStopReads, stopRowsSayThreeTrips } from './stopThreeTrips';
+import { fileHasMoreBuses, tripsKeptByName } from './tripsKeptAsWait';
 import { edgeHasTimes } from './periodEdge';
 import { dropWaitsOfFewBuses, stationsOfPoints, type StationOfStop } from './stopFewBuses';
 import { estimatedMinutesOfWords, isOffPace, lateStartInstead, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, nearPeriodEdge, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, substituteBesideFigure, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
@@ -715,7 +716,11 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
     dropMarkedTimes(routeMap, directionFeaturesByKey, read, siblingIdsByAgency, period as PeriodKey);
     addOwnTimes(routeMap, period);
     // CIV-6924: after the times, so a row with one keeps its number; before the numbers that don't fit go, so its words count its own buses.
-    stopRowsSayThreeTrips([...routeMap.values()].flatMap(entry => [...entry.branches.values()]), period);
+    for (const { agencySlug: slug, shortName, branches } of routeMap.values()) {
+      const buses = { leavingByAgency, directionFeaturesByKey, siblingIds: siblingIdsByAgency[slug] ?? new Set<string>(), slug, shortName, day: day as DayType, period: period as PeriodKey }, rows = [...branches.values()];
+      for (const b of rows) if (tripsKeptByName(b, buses, period)) b.keepsWait = true;
+      stopRowsSayThreeTrips(rows, period, b => b.keepsWait || fileHasMoreBuses(b, buses));
+    }
     dropNumbersThatDontFit(routeMap, period);
     dropWaitsOfFewBuses(routeMap, { layers, siblingIdsByAgency, stationsByAgency, directionFeaturesByKey, lone, period });
   }
@@ -777,7 +782,7 @@ function routesAtStop({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAge
       routeType: v.routeType,
       branches: Array.from(v.branches.values())
         .sort((a, b) => a.directionId - b.directionId || (a.service.value ?? Infinity) - (b.service.value ?? Infinity))
-        .map((b, _i, all) => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.sharedKept ? { sharedKept: b.sharedKept } : {}), ...(b.sharedTripsText ? { sharedTripsText: b.sharedTripsText } : {}), ...(b.sharedNumberLeftOut ? { sharedNumberLeftOut: true as const } : {}), ...(b.sharesRange ? { sharesRange: true as const } : {}), ...(b.startsLate ? { startsLate: true as const } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(all.some(o => o.marks) ? { unevenTest: { marks: b.marks, readsToward: b.readsToward, served: b.served, dirKey: b.dirKey, stopReads: b.stopReads } } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.numberAsTrips != null ? { numberAsTrips: b.numberAsTrips } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}), ...(b.loopsHere ? { loopsHere: b.loopsHere } : {}), ...(b.lineRow ? { lineRow: b.lineRow } : {}) })),
+        .map((b, _i, all) => ({ rKey: b.rKey, headsign: b.headsign, service: b.service, rowHeadway: b.rowHeadway, directionId: b.directionId, ...(b.periodText ? { periodText: b.periodText } : {}), ...(b.estimatedMinutes ? { estimatedMinutes: b.estimatedMinutes } : {}), ...(b.sharedEdge ? { sharedEdge: b.sharedEdge } : {}), ...(b.sharedOffPace != null ? { sharedOffPace: b.sharedOffPace } : {}), ...(b.sharedKept ? { sharedKept: b.sharedKept } : {}), ...(b.sharedTripsText ? { sharedTripsText: b.sharedTripsText } : {}), ...(b.sharedNumberLeftOut ? { sharedNumberLeftOut: true as const } : {}), ...(b.sharesRange ? { sharesRange: true as const } : {}), ...(b.startsLate ? { startsLate: true as const } : {}), ...(b.paceLeftOut ? { paceLeftOut: b.paceLeftOut } : {}), ...(b.numberLeftOut != null ? { numberLeftOut: b.numberLeftOut } : {}), ...(b.overnightCard ? { overnightCard: b.overnightCard } : {}), ...(b.ownDestinationStop ? { ownDestinationStop: b.ownDestinationStop } : {}), ...(b.rangeLow != null ? { rangeLow: b.rangeLow } : {}), ...(all.some(o => o.marks) ? { unevenTest: { marks: b.keepsWait ? undefined : b.marks, readsToward: b.readsToward, served: b.served, dirKey: b.dirKey, stopReads: b.stopReads } } : {}), ...(b.poolsWithWords ? { poolsWithWords: b.poolsWithWords } : {}), ...(b.wordsAddTime ? { wordsAddTime: b.wordsAddTime } : {}), ...(b.tripsText ? { tripsText: b.tripsText } : {}), ...(b.ownTripsAtStop ? { ownTripsAtStop: b.ownTripsAtStop } : {}), ...(b.numberAsTrips != null ? { numberAsTrips: b.numberAsTrips } : {}), ...(b.endStopId ? { endStopId: b.endStopId, ...endName(v.agencySlug, b.endStopId) } : {}), ...(b.loopsHere ? { loopsHere: b.loopsHere } : {}), ...(b.lineRow ? { lineRow: b.lineRow } : {}) })),
     })), ...[...noNumber.values()].sort((a, b) => compareRouteNumber(a.shortName, b.shortName))];
 }
 
