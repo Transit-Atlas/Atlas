@@ -24,10 +24,28 @@ export function metresBetween(a: LatLon, b: LatLon): number {
  * over many stops (nearby routes on the map and in the MCP, CIV-1864).
  */
 export function withinMetres(a: LatLon, b: LatLon, metres: number): boolean {
-  const dLat = (metres / 111_000) * 1.5;
+  const dLat = latSpan(metres);
   if (Math.abs(a.lat - b.lat) > dLat) return false;
-  if (Math.abs(a.lon - b.lon) > dLat / Math.max(0.05, Math.cos(b.lat * RAD))) return false;
+  if (Math.abs(a.lon - b.lon) > lonSpan(dLat, b.lat)) return false;
   return metresBetween(a, b) <= metres;
+}
+const latSpan = (metres: number) => (metres / 111_000) * 1.5;
+const lonSpan = (dLat: number, lat: number) => dLat / Math.max(0.05, Math.cos(lat * RAD));
+
+/**
+ * withinMetres against any of `points`, for asking about many places: one outside the box around them all is turned down
+ * without looking at each point (CIV-8201, the agencies beside a route).
+ */
+export function withinMetresOfAny(points: readonly LatLon[]): (p: LatLon, metres: number) => boolean {
+  let south = Infinity, north = -Infinity, west = Infinity, east = -Infinity;
+  for (const { lat, lon } of points) { south = Math.min(south, lat); north = Math.max(north, lat); west = Math.min(west, lon); east = Math.max(east, lon); }
+  return (p, metres) => {
+    const dLat = latSpan(metres);
+    if (p.lat < south - dLat || p.lat > north + dLat) return false;
+    const dLon = lonSpan(dLat, p.lat);
+    if (p.lon < west - dLon || p.lon > east + dLon) return false;
+    return points.some(s => withinMetres(s, p, metres));
+  };
 }
 
 /** A GeoJSON-order [lon, lat] position as a point. */
