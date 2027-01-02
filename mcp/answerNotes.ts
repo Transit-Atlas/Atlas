@@ -11,7 +11,7 @@ import { BASELINE_STOPS, CUTOFF_LIMITS, LIVE_MIN_SAMPLE, LIVE_SHORT_TRIP_MAX_STO
 import { countOf, joinList } from '../shared/overflowText';
 import { CLOSE_PAIR_MAX_MINUTES } from '../shared/combinedService';
 import { NIGHT_HOURS_LABEL } from '../shared/nightService';
-import { MINUTES_PER_DAY } from '../shared/config';
+import { MINUTES_PER_DAY, periodWithHours } from '../shared/config';
 import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { STUDIO_FLEET_PAGE } from './pageWords';
