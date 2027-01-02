@@ -49,7 +49,7 @@ const ask = (c: Ctx, tool: string, args: Record<string, unknown>): ToolCall => (
 const hoursOf = (p: Period) => ({ start: startOf(p), end: endOf(p) });
 /** A wait's own departures, from `stops` toward these places. */
 const leaves = (wait: Wait, p: Period, stops: Iterable<string>, toward: string[][], more: Partial<ReadingAt> = {}): ReadingAt => ({ what: 'leaves', ...hoursOf(p), stops: [...stops], toward, each: toward.length > 0, times: wait.times, wait, ...more });
-const unevenOrLong = (w: Wait) => [...(isUneven(w) ? ['the buses leave unevenly'] : isLong(w) ? [`the longest wait, ${w.longest} min`] : []), ...(w.across ? [`no departure from ${at(w.across.from)} to ${at(w.across.to)}`] : [])];
+const unevenOrLong = (w: Wait) => [...(isUneven(w) ? ['the buses leave unevenly'] : isLong(w) ? [`the longest wait, ${w.longest} min`] : [])];
 
 /** CIV-8180: routes running on a date that the key can't name: times left blank, all at midnight, or not in Atlas. At these stops, else anywhere. */
 function unnamed(c: Ctx, ymd: string, stops?: ReadonlySet<string>): boolean {
@@ -66,7 +66,8 @@ function twins(c: Ctx, name: string, stops: ReadonlySet<string>): Set<string> {
   const own = corner(name), here = c.feed.stops.get([...stops][0]);
   return new Set(!own || !here ? [] : [...c.feed.stops.values()].filter(s => !stops.has(s.id) && corner(s.name) === own && metresBetween(here, s) <= ONE_PLACE_M).map(s => s.id));
 }
-const isLong = (w: Wait) => w.typical != null && w.longest! >= LONG_GAP_TIMES * w.typical && w.longest! >= w.typical + LONG_GAP_MORE_MIN;
+const isLongFor = (gap: number, usual: number) => gap >= LONG_GAP_TIMES * usual && gap >= usual + LONG_GAP_MORE_MIN;
+const isLong = (w: Wait) => w.typical != null && isLongFor(w.longest!, w.typical);
 
 /** Two stops this near whose names differ by one misspelled word are the same place. */
 const MISSPELLED_M = 150;
@@ -125,6 +126,8 @@ const t1: Template = c => tries(c, () => {
     });
 });
 
+/** CIV-8180: when a branch's first bus leaves, where the hours start long before it (Edmonton 009 downtown: 7:07 of 6 AM). */
+const startsLate = (w: Wait, p: Period) => (w.typical != null && isLongFor(w.times[0] - startOf(p), w.typical) ? at(w.times[0]) : null);
 const t2: Template = c => tries(c, () => {
   const g = drawRoute(c);
   const way = g && shuffled(c, [...g.inside])[0];
@@ -143,8 +146,8 @@ const t2: Template = c => tries(c, () => {
   });
   // Added: the ends in brackets, so the direction asked about is plain.
   return versions && drawn(c, r, `How often does ${of(c, r)} run on each of its branches (to ${listWords(ends.map(e => e.name))}) ${when(day, p)}, and how often on the part they share?`,
-    sentence(c, versions, v => `${v.branches.map(b => `to ${b.to}: ${waitWords(b.wait)}`).join('; ')}; the shared part, at ${v.readAt}: ${waitWords(v.shared)}`), versions, dayWords(day), hoursWords(p), {
-      call: ask(c, 'route_frequency', { route: r.name, day }), mention: v => unevenOrLong(v.shared),
+    sentence(c, versions, v => `${v.branches.map(b => `to ${b.to}: ${waitWords(b.wait)}${startsLate(b.wait, p) ? `, none before ${startsLate(b.wait, p)}` : ''}`).join('; ')}; the shared part, at ${v.readAt}: ${waitWords(v.shared)}`), versions, dayWords(day), hoursWords(p), {
+      call: ask(c, 'route_frequency', { route: r.name, day }), mention: v => [...unevenOrLong(v.shared), ...v.branches.flatMap(b => (startsLate(b.wait, p) ? [`nothing to ${b.to} before ${startsLate(b.wait, p)}`] : []))],
       reads: v => [...v.branches.map((b, i) => leaves(b.wait, p, [stop], [ends[i].stops])), leaves(v.shared, p, [stop], ends.map(e => e.stops))],
     });
 });
@@ -279,6 +282,20 @@ const t8: Template = c => tries(c, () => {
 
 const runsOn = (c: Ctx, r: Route, ymd: string) => tripCountOn(c.feed, r.trips, ymd);
 
+/**
+ * CIV-8180: the days a route runs, each read on its ordinary dates around `ymd`: the dates a key is read on can miss some (Metrobus 9's
+ * weekdays were Monday to Wednesday, with a holiday on Friday). Null where a weekday has no ordinary date to read.
+ */
+function daysRun(c: Ctx, r: Route, ymd: string): string[] | null {
+  const monday = weekStart(c, ymd), names = [...WEEKDAYS, 'Saturday', 'Sunday'], days: string[] = [];
+  for (const [i, name] of names.entries()) {
+    const dates = Array.from({ length: 9 }, (_, w) => c.feed.addDays(monday, 7 * (w - 4) + i)).filter(d => isOrdinary(c, d));
+    if (!dates.length && i < WEEKDAYS.length) return null;
+    if (dates.filter(d => runsOn(c, r, d) > 0).length * 2 > dates.length) days.push(name);
+  }
+  return days;
+}
+
 const t9: Template = c => {
   const wantYes = c.random() < 0.5;
   return tries(c, () => {
@@ -286,8 +303,9 @@ const t9: Template = c => {
     if (!ymd) return null;
     const n = runsOn(c, r, ymd);
     if (n > 0 !== wantYes) return null;
-    const days = [...c.dates.Weekday, ...c.dates.Saturday, ...c.dates.Sunday].filter(d => runsOn(c, r, d) > 0).map(d => ['Sunday', ...WEEKDAYS, 'Saturday'][c.feed.weekday(d)]);
-    if (!n && !days.length) return null;
+    const days = daysRun(c, r, ymd);
+    // A yes or no the route's other weeks don't bear out is no plain answer.
+    if (!days?.length || days.includes(day) !== n > 0) return null;
     return drawn(c, r, `Does ${of(c, r)} run on ${dayWords(day)}?`, n ? `Yes, ${n} trips.` : `No. It runs ${listWords(days)}.`, [{ dates: [ymd], facts: { trips: n, runsOn: days } }], dayWords(day), null, { call: ask(c, 'route_frequency', { route: r.name, day }) });
   });
 };
@@ -306,6 +324,8 @@ const t10: Template = c => tries(c, () => {
   const versions = perDate(c, c.dates.Weekday, ymd => {
     const ways = [...dirs.values()].map(trips => ({ trips, inside: runningIn(c, trips, ymd, startOf(p), endOf(p)) }));
     const runs = ways.filter(w => w.inside.length), not = ways.find(w => !w.inside.length);
+    // CIV-8180: a loop has no second direction, and one trip that carries on past it isn't one (Springfield 36).
+    if (runs.length === 1 && runs[0].inside.some(t => isRound(c, t))) return null;
     if (runs.length !== 1 || !not || runningIn(c, not.trips, ymd, endOf(p), endOf(p) + 1).length) return null;
     const other = dayStarts(c, not.trips, ymd), leaves = tripsIn(c.feed, runs[0].trips, ymd, startOf(p), endOf(p), () => 0).length;
     if (!other?.length || !leaves || onTheRoad(c, not.trips, ymd, p).length) return null;
@@ -387,13 +407,18 @@ const t13: Template = c => {
 };
 
 /** How a route's waits sit against "every N or better": yes, no, or close enough that either answer is right. */
-function meets(waits: readonly Wait[], n: number, start: number): 'yes' | 'no' | 'either' {
+function meets(waits: readonly Wait[], n: number, p: Period): 'yes' | 'no' | 'either' {
   const known = waits.filter(w => w.typical != null);
   if (!known.length) return 'no';
-  const slow = Math.max(...known.map(w => usualWait(w)!)), quick = Math.min(...known.map(w => usualWait(w)!));
-  if (quick >= n + NEAR_CUTOFF_MIN) return 'no';
-  const steady = known.length === waits.length && known.every(w => w.longest! <= n + NEAR_CUTOFF_MIN && w.times[0] <= start + n);
-  return slow <= n - NEAR_CUTOFF_MIN && steady ? 'yes' : 'either';
+  // CIV-8180: no buses for a long part of the hours is a no (STM 439 stops at 9:08 PM of 11), and so is one way plainly slower (STM 139: 30 min southbound).
+  const unserved = (w: Wait) => Math.max(w.times[0] - startOf(p), endOf(p) - w.times[w.times.length - 1]);
+  if (known.every(w => isLongFor(unserved(w), n))) return 'no';
+  const usual = (w: Wait) => usualWait(w)!, slow = Math.max(...known.map(usual)), quick = Math.min(...known.map(usual));
+  if (quick >= n + NEAR_CUTOFF_MIN || known.some(w => departuresOf(w) >= ENOUGH_TRIPS && usual(w) >= n + NEAR_CUTOFF_MIN)) return 'no';
+  const all = known.length === waits.length && known.every(w => unserved(w) <= n + NEAR_CUTOFF_MIN);
+  // Never a wait over the cut-off is a plain yes, at exactly the cut-off too (UTA 601, every 20).
+  if (all && known.every(w => w.longest! <= n)) return 'yes';
+  return all && slow <= n - NEAR_CUTOFF_MIN && known.every(w => w.longest! <= n + NEAR_CUTOFF_MIN) ? 'yes' : 'either';
 }
 
 interface WayWait { wait: Wait; stops: string[]; ends: string[][] }
@@ -437,7 +462,7 @@ const t14: Template = c => {
     const versions = perDate(c, c.dates[day], ymd => {
       const here = c.routes.map(r => ({ r, waits: routeWaits(c, r, ymd, p, stops) }));
       if (here.some(h => h.waits == null)) return null;
-      const calls = here.filter(h => h.waits!.length).map(h => ({ route: h.r.name, verdict: meets(h.waits!.map(w => w.wait), n, startOf(p)), waits: h.waits!.map(withLast) }));
+      const calls = here.filter(h => h.waits!.length).map(h => ({ route: h.r.name, verdict: meets(h.waits!.map(w => w.wait), n, p), waits: h.waits!.map(withLast) }));
       const all = c.routes.filter(r => { const on = c.feed.servicesOn(ymd); return r.trips.some(t => on.has(t.service) && t.visits.some(v => stops.has(v.stop))); }).map(r => r.name);
       return all.length >= 4 && all.length <= 20 ? { stopHere: all, meets: calls.filter(x => x.verdict === 'yes').map(x => x.route), either: calls.filter(x => x.verdict === 'either').map(x => x.route), waits: calls } : null;
     });
@@ -518,7 +543,7 @@ const t17: Template = c => {
     const answers = new Set(versions?.map(v => v.facts.answer).filter(x => x !== 'no service'));
     if (!versions || answers.size !== 1 || !answers.has(want)) return null;
     const v = versions[0].facts, partly = v.ways.length < 2 ? `Only some: ${v.stopThere} of its ${v.trips} trips from there on most days.`
-      : `It depends on the way: ${v.ways.map(w => `toward ${w.toward}, ${w.stopThere === w.trips ? `all ${w.trips} trips` : w.stopThere ? `${w.stopThere} of ${w.trips} trips` : `none of ${w.trips} trips`}`).join('; ')}.`;
+      : `It depends on the way: ${v.ways.map(w => `toward ${w.toward}, ${w.stopThere === w.trips ? `all ${w.trips} trips` : w.stopThere ? `${w.stopThere} of ${w.trips} trips` : `none of ${w.trips} trips`}`).join('; ')} (the counts on most days).`;
     // A "no" is only a trap where the route does serve the place another way, which the draw above ensures.
     return drawn(c, r, `Does ${of(c, r)} from ${from} stop at ${to}?`, want === 'yes' ? `Yes, every trip from there (${v.trips} on most days).` : want === 'no' ? `No, none of its ${v.trips} trips from there do.` : partly, versions, null, null, {
       call: ask(c, 'route_frequency', { route: r.name, stops: true }), mention: () => (want === 'some' ? ['which way, or which trips, stop there'] : []),
@@ -578,7 +603,7 @@ const t20: Template = c => {
     const versions = perDate(c, c.dates[day], ymd => {
       const all = c.routes.map(r => ({ route: r.name, waits: routeWaits(c, r, ymd, p) }));
       if (all.some(x => x.waits == null)) return null;
-      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!.map(w => w.wait), n, startOf(p)), waits: x.waits!.map(({ wait: w }) => ({ trips: w.trips, typical: w.typical, average: w.average, longest: w.longest, last: w.times[w.times.length - 1] })) }));
+      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!.map(w => w.wait), n, p), waits: x.waits!.map(({ wait: w }) => ({ trips: w.trips, typical: w.typical, average: w.average, longest: w.longest, last: w.times[w.times.length - 1] })) }));
       const yes = calls.filter(x => x.verdict === 'yes').map(x => x.route);
       return yes.length >= 3 && yes.length <= 25 ? { meets: yes, either: calls.filter(x => x.verdict === 'either').map(x => x.route), waits: calls.filter(x => x.verdict !== 'no') } : null;
     });

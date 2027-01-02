@@ -122,6 +122,40 @@ describe('the faults of December 24 and 25 that were still there', () => {
     const feed = read(gtfs([...every('LNC', '0', ['A', 'B'], [0]), ...every('4', '0', ['A', 'B'], [360])]));
     expect([feed.routes.map(r => r.name), feed.unread.map(u => [u.name, u.why])]).toEqual([['4'], [['LNC', 'only midnight']]]);
   });
+  const steps = (from: number, to: number, by: number) => Array.from({ length: Math.floor((to - from) / by) + 1 }, (_, i) => from + i * by);
+  /** Three routes that plainly pass at every 10 to 20 minutes, and one more to judge. */
+  const among = (x: ReturnType<typeof every>) => many('T20', gtfs([...['1', '2', '3'].flatMap(r => every(r, '0', ['A', 'B', 'C'], steps(300, 1620, 5))), ...x]), 400);
+  const said = (x: ReturnType<typeof every>, minutes: number, hours: string) => { const d = among(x).find(q => q.question.includes(`every ${minutes} minutes`) && q.hours === hours && q.day === 'weekdays')!, v = d.versions[0].facts as { meets: string[]; either: string[] }; return v.meets.includes('9') ? 'yes' : v.either.includes('9') ? 'either' : 'no'; };
+  it('T20 takes a route that stops partway through the hours for a no (STM 439)', () => {
+    expect(said(every('9', '0', ['A', 'B', 'C'], steps(300, 1250, 10)), 15, 'from 7 PM to 11 PM')).toBe('no');
+    expect(said(every('9', '0', ['A', 'B', 'C'], steps(300, 1620, 10)), 15, 'from 7 PM to 11 PM')).toBe('yes');
+  });
+  it('T20 takes a route plainly too slow one way for a no (STM 139)', () => {
+    expect(said([...every('9', '0', ['A', 'B', 'C'], steps(300, 1620, 10)), ...every('9', '1', ['C', 'B', 'A'], steps(300, 1620, 30))], 15, 'from 9 AM to 3 PM')).toBe('no');
+  });
+  it('T20 takes a route at exactly the cut-off all through for a yes (UTA 601), and one a minute over it for either', () => {
+    expect(said(every('9', '0', ['A', 'B', 'C'], steps(300, 1620, 20)), 20, 'from 9 AM to 3 PM')).toBe('yes');
+    expect(said(every('9', '0', ['A', 'B', 'C'], steps(300, 1620, 21)), 20, 'from 9 AM to 3 PM')).toBe('either');
+  });
+  it('T2 says when a branch starts late in the hours (Edmonton 009)', () => {
+    const d = many('T2', gtfs([...every('9', '0', ['A', 'B', 'C'], steps(360, 1200, 15)), ...every('9', '0', ['A', 'B', 'D'], steps(427, 1200, 15))])).find(q => q.hours === 'from 6 AM to 9 AM' && q.day === 'weekdays')!;
+    expect(d.answer).toContain('none before 7:07 AM');
+    expect(d.criteria.mustMention).toContain('nothing to D St before 7:07 AM');
+  });
+  it('T9 names every weekday a route runs, though the dates read miss some (Metrobus 9)', () => {
+    const g = gtfs([...every('9', '0', ['A', 'B'], [360]), ...every('4', '0', ['A', 'B'], [400], 'sat'), ...every('4', '0', ['A', 'B'], [400])]), c = (seed: number) => ({ ...ctx(g, seed), dates: { ...ctx(g, seed).dates, Weekday: ['20270104', '20270105', '20270106'] } });
+    const asked = Array.from({ length: 200 }, (_, s) => TEMPLATES.find(t => t.id === 'T9')!.draw(c(s + 1))).filter(d => d?.route === '9');
+    expect([...new Set(asked.map(d => d!.answer))]).toEqual(['No. It runs Monday, Tuesday, Wednesday, Thursday and Friday.']);
+  });
+  it('T10 asks nothing of a loop whose last trip carries on past its end (Springfield 36)', () => {
+    const loop = ['A', 'B', 'C', 'D', 'A'];
+    expect(many('T10', gtfs([...every('36', '0', loop, [600, 700, 800]), ...every('36', '0', ['C', 'B', 'A'], [560]), ...every('36', '0', [...loop, 'B', 'C', 'E'], [1135])]))).toEqual([]);
+  });
+  it('the wait past the end of the hours is right to give, never required (Campbell River 4)', () => {
+    const asked = many('T3', gtfs(every('4', '0', ['A', 'B', 'C'], [...steps(540, 820, 70), 963, 1033])), 200).filter(d => / the next after those hours leaves/.test(d.answer));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const d of asked) { expect(d.criteria.mustMention.filter(m => m.startsWith('no departure'))).toEqual([]); expect(d.criteria.alsoRight.length).toBeGreaterThan(0); }
+  });
   it('counts two buses in one minute as one departure (Dutchess D)', () => {
     expect(tried('T3', gtfs([...every('D', '0', ['A', 'B', 'C'], [902, 1052]), ...every('D', '0', ['A', 'B', 'C'], [902, 1052]).map(t => ({ ...t, id: `${t.id}x` }))]), 200).asked).toEqual([]);
   });
