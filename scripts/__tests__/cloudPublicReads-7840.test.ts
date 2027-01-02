@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { cloudFiles, namingLines } from './publicReads';
 
@@ -50,7 +51,7 @@ const NEVER_ASKS: Record<string, [lines: number, why: string]> = {
 };
 
 describe('cloud jobs read our files from storage, not at the public address (CIV-7840)', () => {
-  const files = cloudFiles();
+  const files = cloudFiles(new Set(execFileSync('git', ['ls-files'], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n')));
 
   it('finds what the jobs run: workflows, npm scripts, shell scripts, started scripts and imports', () => {
     expect(files).toEqual(expect.arrayContaining([
