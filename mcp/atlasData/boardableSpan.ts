@@ -23,6 +23,7 @@ interface Span { first: string | null; last: string | null; shorterTripsFirst?: 
  * (CTA 169 on weekdays: 9:50 PM, not 3:40 AM). `saturday`: Saturday's, where a weekday's last is in neither (Pace 392: 3:50 AM). `nextDay`: the next day's trips, whose first hours are the rest of this night (Sunday night's are the weekday file's).
  * `runs`: when every trip of the route runs that day. A time none of them is running at is another weekday's bus, which the timetable's one
  * date doesn't hold, so it stays (Kenosha's school trips: 4:02 PM, an hour later than on the Friday the timetable reads).
+ * `noDirections` (CIV-7014): the answer lists no directions, so nothing else names a bus before the first given (earlierUnsaid).
  */
 /** The day's own early trips that end the night before (CIV-7752: NJ Transit 139 on Sunday: 2:07 AM), each direction's by itself, by the longer quiet in its own trips where the day before can't tell; null where all are. */
 function tripsOfNightBefore(list: readonly BoardableTrip[], beforeStarts: ReadonlyMap<number, readonly number[]> | null, given: number | null): Set<BoardableTrip> | null {
@@ -47,7 +48,7 @@ function nightEnd(day: readonly BoardableTrip[], nextDay: readonly BoardableTrip
   return !ends.length || ends.includes(null) || Math.max(...(ends as number[])) < MINUTES_PER_DAY / 2 ? null : said(Math.max(...(ends as number[])));
 }
 
-export function withBoardableTrips<S extends Span>(span: S, list: readonly BoardableTrip[], runs: ReadonlyArray<readonly [start: number, end: number]>, nextDay: readonly BoardableTrip[] = list, saturday: readonly BoardableTrip[] = [], beforeStarts: ReadonlyMap<number, readonly number[]> | null = null): S {
+export function withBoardableTrips<S extends Span>(span: S, list: readonly BoardableTrip[], runs: ReadonlyArray<readonly [start: number, end: number]>, nextDay: readonly BoardableTrip[] = list, saturday: readonly BoardableTrip[] = [], beforeStarts: ReadonlyMap<number, readonly number[]> | null = null, noDirections = false): S {
   if (!list.length) return span;
   // The night before's trips written as 0:xx are the end of this day's service, never its first. A break after the first given isn't
   // the night's, though: GO 31 runs at 4 AM and again from 2:45 PM.
@@ -61,7 +62,8 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   // A first no trip starts at is a stop further along: it goes back to when that trip starts, or on to the first people can board.
   const first = given, earliest = said(Math.min(...day.map(t => t.start)));
   const passing = first == null || day.some(from(first)) ? [] : day.filter(onItsWay(first));
-  const opens = passing.length ? said(Math.min(...passing.map(t => t.start))) : first != null && first < earliest && running(first) ? earliest : first;
+  const found = passing.length ? said(Math.min(...passing.map(t => t.start))) : first != null && first < earliest && running(first) ? earliest : first;
+  const unsaid = noDirections && found != null ? earlierUnsaid(day, found, span.shorterTripsFirst) : null, opens = unsaid?.first ?? found;
   const last = span.last == null ? null : serviceClockMinutes(span.last);
   // This night's trips: the day's own, and the early ones of the next day's timetable (this day's, written as 0:xx, where that has none).
   const early = nextDay.length ? nextDay : tail;
@@ -79,7 +81,7 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   const { shorterTripsFirst, firstIsShort, lastIsShort: _last, ...rest } = span;
   // Nor is a short bus of the night before this day's (LIRR's Montauk Branch: 12:40 AM, before a first of 4:10).
   const lastNights = (minutes: number) => tail.some(from(minutes)) && !day.some(from(minutes));
-  const shorter = shorterTripsFirst?.filter(t => { const at = serviceClockMinutes(t.leaves) ?? 0; return (opens == null || at < opens) && !lastNights(at); });
+  const shorter = (unsaid?.shorter ?? shorterTripsFirst)?.filter(t => { const at = serviceClockMinutes(t.leaves) ?? 0; return (opens == null || at < opens) && !lastNights(at); });
   // A sentence the rows gave can be the other direction's (London 10 on weekends: 20 stops at 6:43 AM, though a full-length bus leaves at 6:34).
   const opening = opens == null ? [] : day.filter(from(opens));
   const short = opening.some(t => t.whole) ? null : (opens == null ? null : partOnly(opening, day.filter(t => t.whole && said(t.start) > opens), 'first')) ?? (opens === first ? firstIsShort : null);
@@ -90,6 +92,18 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   const shortLast = partOnly(closing, full.map(t => ({ ...t, start: t.end })), 'last');
   return { ...rest, first: opens === first ? span.first : serviceClock(opens!), last: ends === last ? span.last : serviceClock(ends!),
     ...(shorter?.length ? { shorterTripsFirst: shorter } : {}), ...(short ? { firstIsShort: short } : {}), ...(shortLast ? { lastIsShort: shortLast } : {}) } as S;
+}
+
+/**
+ * CIV-7014: the first and the shorter trips before it where a bus leaves before the first given and nothing says so; null where none does. One long
+ * enough to run the whole route is the first (Yakima 3 on Saturday: 8:45 AM, not 2:15 PM); shorter ones are named before it (Kingston 31: 5:55 AM,
+ * before 6:30). Where the first given is a short one too, the earliest is the first (West Kootenay 31 on Saturday: 8:57 AM, not 9:49).
+ */
+function earlierUnsaid(day: readonly BoardableTrip[], first: number, listed: readonly ShorterTrip[] = []): { first: number; shorter: ShorterTrip[] } | null {
+  const before = day.filter(t => said(t.start) < first).sort((a, b) => a.start - b.start), isListed = (t: BoardableTrip) => listed.some(l => l.leaves === serviceClock(t.start));
+  if (!before.length || isListed(before[0])) return null;
+  const given = day.filter(t => said(t.start) === first), whole = before.find(t => t.whole) ?? (given.length && !given.some(t => t.whole) ? before[0] : null), opens = whole ? said(whole.start) : first;
+  return { first: opens, shorter: before.filter(t => said(t.start) < opens).map(t => ({ leaves: serviceClock(t.start), stops: t.stops })) };
 }
 
 /** The words for a first or last bus that runs only part of the route, where every bus leaving then does, with the nearest one that runs all of it. */

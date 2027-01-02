@@ -149,6 +149,33 @@ describe('a first or last that runs only part of the route says so', () => {
   });
 });
 
+describe('a route with no directions listed never leaves out an earlier bus (CIV-7014)', () => {
+  const noDirections = (given: ReturnType<typeof span>, list: readonly BoardableTrip[], before: ReadonlyMap<number, readonly number[]> | null = null) => withBoardableTrips(given, list, runs(list), list, [], before, true);
+  it('a full-length one is the first (Yakima 3 on Saturday: 8:45 AM, not 2:15 PM)', () => {
+    const list = [525, 595, 665, 735, 805, 855, 925].map(t => trip(t, { stops: 90 }));
+    expect(noDirections(span(855, 925), list)).toEqual(span(525, 925));
+    // Where its directions are listed, they name it.
+    expect(withBoardableTrips(span(855, 925), list, runs(list))).toEqual(span(855, 925));
+  });
+  it('a short one is named before the first (Kingston 31: 5:55 AM, 32 stops)', () => {
+    const list = [trip(355, { stops: 32, part: true }), trip(390, { stops: 44 }), trip(1200, { stops: 44 })];
+    expect(noDirections(span(390, 1200), list)).toEqual({ ...span(390, 1200), shorterTripsFirst: [{ leaves: '5:55 AM', stops: 32 }] });
+    // One already named isn't named twice, and its first stays.
+    const listed = { ...span(390, 1200), shorterTripsFirst: [{ leaves: '5:55 AM', stops: 32 }] };
+    expect(noDirections(listed, list)).toEqual(listed);
+  });
+  it('the earliest is the first where every early bus is short (West Kootenay 31 on Saturday: 8:57 AM, not 9:49)', () => {
+    const list = [trip(537, { stops: 14, part: true }), trip(589, { stops: 14, part: true }), trip(700, { stops: 29 })];
+    expect(noDirections(span(589, 700), list)).toEqual({ ...span(537, 700), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(14, '11:40 AM') });
+  });
+  it('a bus of the night before is never the first, or named before it', () => {
+    const list = [trip(12), trip(40, { stops: 9, part: true }), trip(360), trip(1300), trip(1410)];
+    expect(noDirections(span(360, 1410), list, new Map([[0, [360, 1300, 1410, 1452, 1480]]]))).toMatchObject({ first: '6 AM' });
+    expect(noDirections(span(360, 1410), list, new Map([[0, [360, 1300, 1410, 1452, 1480]]]))).not.toHaveProperty('shorterTripsFirst');
+    expect(noDirections(span(360, 1410), list).first).toBe('6 AM');
+  });
+});
+
 const places = ['A', 'B', 'C', 'D', 'E', 'X'];
 const run = (path: string, start: number): Array<[string, number]> => [...path].map((p, i) => [p, start + i * 10]);
 const timetable = (trips: Array<{ dir: number; visits: Array<[string, number]>; route?: number; days?: number }>, noPickup: number[] = []): Timetable => ({

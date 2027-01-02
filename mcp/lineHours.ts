@@ -37,7 +37,7 @@ export async function lineHours(agency: { slug: string }, r: RouteRows, found: R
   const last = data.serviceClockMinutes(given?.last ?? ''), early = last == null ? null : last - MINUTES_PER_DAY;
   const saturday = day === 'Weekday' && early != null && early >= 0 && !boardable?.runs.some(([start, end]) => Math.floor(start) <= early && early <= Math.ceil(end)) ? (await trips.boardableTrips(slug, ids, 'Saturday').catch(() => null))?.boardable : undefined;
   const before = await trips.startsDayBefore(slug, ids, day).catch(() => null);
-  const line = given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay, saturday, before) : given;
+  const line = given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay, saturday, before, !directionSpans.length) : given;
   const nextStarts = await trips.routeStartsByDirection(slug, ids, next).catch(() => null);
   const dayStarts = startsByDirection && before && nextStarts ? new Map([...startsByDirection].map(([dir, own]) => [dir, ownDayStarts(own, before.get(dir) ?? [], nextStarts.get(dir) ?? [], data.exactFirstMinutes(line))])) : startsByDirection;
   return { span: line, directionSpans, oneStopSpans, fullFirsts, startsByDirection, dayStarts };
