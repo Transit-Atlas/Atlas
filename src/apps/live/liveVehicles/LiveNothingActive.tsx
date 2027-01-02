@@ -1,10 +1,9 @@
 import type { OpenInfoFn } from '../../../components/InfoPanel';
-import PanelEmpty from '../../../components/ui/PanelEmpty';
 import Tag from '../../../components/ui/Tag';
-import { CardHelpNotice } from '../../../components/Interval/cardUi';
 import { PANEL_SECTION_HEAD } from '../../../styles';
-import { LIVE_COVERED_ROUTES_HEADING, LIVE_NOTHING_ACTIVE, LIVE_NOTHING_ACTIVE_HINT } from '../../../../shared/noticeCopy';
+import { LIVE_COVERED_ROUTES_HEADING } from '../../../../shared/noticeCopy';
 import { BrowseLiveAgenciesLink } from '../components/LiveCityList';
+import { LiveNoneActive } from './LiveListEmpty';
 
 interface Props {
   monitoredRoutes: { key: string; label: string; agencyName: string }[];
@@ -14,7 +13,7 @@ interface Props {
 export function LiveNothingActive({ monitoredRoutes, onInfoOpen }: Props) {
   return (
                 <>
-                  <PanelEmpty detail={<CardHelpNotice message={LIVE_NOTHING_ACTIVE_HINT} />}>{LIVE_NOTHING_ACTIVE}</PanelEmpty>
+                  <LiveNoneActive />
                   {monitoredRoutes.length > 0 && (
                     <>
                       <div className={`${PANEL_SECTION_HEAD} border-t border-[var(--border-primary)]`}>

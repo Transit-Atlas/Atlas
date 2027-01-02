@@ -11,6 +11,7 @@ const view = vi.hoisted(() => ({ bounds: null as null | { s: number; n: number; 
 vi.mock('../../../context/ViewportContext', () => ({ useViewport: () => view }));
 vi.mock('../../../hooks/useAgencies', () => ({ useAgencies: () => ({ agencies: [] }) }));
 
+import { LIVE_NOTHING_ACTIVE, loadingText } from '../../../../shared/noticeCopy';
 import Routes, { useStudioRunning } from '../StudioRunningRoutes';
 
 function StudioRunningRoutes({ slug, vehicles, ...rest }: { slug: string; vehicles: LiveVehicle[] } & Omit<Parameters<typeof Routes>[0], 'running'>) {
@@ -52,6 +53,23 @@ describe("Studio's Live lists every route running now (CIV-6000)", () => {
     expect(screen.getAllByRole('button')).toHaveLength(2);
     expect(screen.getByText(/Outside this view · 2 vehicles/)).toBeTruthy();
     view.bounds = null;
+  });
+  it("no vehicle to list: the Live heading and dot stay, with main Live's own words for a feed still loading or with none out; a failed feed's words are the map's pill (CIV-6392)", () => {
+    const none = { slug: 'yrt', vehicles: [], dot: <i data-testid="dot" />, onPick: () => {} };
+    const { rerender } = render(<StudioRunningRoutes {...none} feed={{ answered: false, feedError: null }} />);
+    const heading = () => { expect(screen.getByText('Live')).toBeTruthy(); expect(screen.getByTestId('dot')).toBeTruthy(); };
+    heading();
+    expect(screen.getByText(loadingText('live vehicles'))).toBeTruthy();
+    rerender(<StudioRunningRoutes {...none} feed={{ answered: true, feedError: 'timeout' }} />);
+    heading();
+    expect(screen.queryByText(loadingText('live vehicles'))).toBeNull();
+    expect(screen.queryByText(LIVE_NOTHING_ACTIVE)).toBeNull();
+    rerender(<StudioRunningRoutes {...none} feed={{ answered: true, feedError: null }} />);
+    heading();
+    expect(screen.getByText(LIVE_NOTHING_ACTIVE)).toBeTruthy();
+    const read = (f: string) => readFileSync(join(import.meta.dirname, '../..', f), 'utf8');
+    expect(read('studio/Live.tsx')).toContain('<StudioRunningRoutes running={listed} feed={live}');
+    for (const f of ['live/LiveVehicles.tsx', 'studio/StudioRunningRoutes.tsx', 'studio/StudioSearch.tsx']) expect(read(f), f).toContain('<LiveListLoading />');
   });
   it("is main Live's list, on the page with weekly figures", () => {
     const read = (p: string) => readFileSync(join(import.meta.dirname, '../..', p), 'utf8');

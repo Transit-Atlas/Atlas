@@ -4,10 +4,10 @@ import RouteListRow from '../../components/RouteListRow';
 import { PanelBody } from '../../components/ui/Panel';
 import StudioPanel from '../../components/ui/WidePanel';
 import { PanelSectionsProvider } from '../live/components/panelSections';
-import { CardHelpNotice, SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
+import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
-import { LIVE_NOTHING_ACTIVE, LIVE_NOTHING_ACTIVE_HINT } from '../../../shared/noticeCopy';
+import { LiveNoneActive } from '../live/liveVehicles/LiveListEmpty';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
 import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { liveFollowsHere } from '../../lib/liveFollowsHere';
@@ -118,7 +118,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
       ) : !vehicles.length ? (
         // A feed that isn't answering, or no vehicle running: the Live map's own lines (LiveVehicles), never an empty panel.
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
-          <PanelEmpty kind={feedError ? 'error' : 'empty'} detail={feedError ? undefined : <CardHelpNotice message={LIVE_NOTHING_ACTIVE_HINT} />}>{feedError ?? LIVE_NOTHING_ACTIVE}</PanelEmpty>
+          {feedError ? <PanelEmpty kind="error">{feedError}</PanelEmpty> : <LiveNoneActive />}
         </StudioPanel>
       ) : (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName} data-report-anchor="true">

@@ -27,7 +27,7 @@ import { sameLiveRowGap } from '../../utils/liveRowValue';
 import { liveCardDirections, liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
 import { cardRowKey, directionSectionGroups, focusDirectionKey, groupsAfterCard, groupVehiclesByDirection, mergeIntoCardRows, routeDirectionLabels } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
-import { liveRouteEmptyNoteFor, scheduledNowOrLoading } from '../live/liveVehicles/useSelectedRouteNotes';
+import { liveRouteEmptyNoteFor, timetableNowOrLoading } from '../live/liveVehicles/useSelectedRouteNotes';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { routeFeatureForShortName } from '../../../shared/routeKey';
 import { directionSummary } from '../live/LiveVehicles';
@@ -117,8 +117,9 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   };
   // CIV-6048 (#1750): once the feed has answered, a route with no vehicle out says so in main Live's words; "No live reading" only
   // while there is no answer, or with vehicles out whose gaps can't be read.
-  const emptyNote = vehicles.length === 0 && feed.answered
-    ? liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, feed.error != null, scheduledNowOrLoading(geo, slug, routeShortName))
+  const noneOut = vehicles.length === 0 && feed.answered;
+  const emptyNote = noneOut
+    ? liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, feed.error != null, timetableNowOrLoading(geo, slug, routeShortName, agencies))
     : STUDIO_ROUTE_PANEL_PENDING.noReading;
   // CIV-5297: the route's card as main Live builds it (useLiveRouteCard), from this agency's route layer.
   const wantsCard = !!card;
@@ -132,7 +133,8 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       vehicles={vehicles}
       feedDegraded={feed.down}
       scheduledRowsFor={scheduledRowsFor}
-      noTripsAt={noTripsAt}
+      // The card's own note says why no vehicle is out (emptyNote), the timetable's line included.
+      noTripsAt={noneOut ? undefined : noTripsAt}
       // With the card's rows to carry them, the reading only hands up each destination's gaps; while the route's shapes
       // load, it draws its own rows.
       onDestinationGaps={model || (card && live.routeCard) ? onDestinationGaps : undefined}
@@ -185,14 +187,14 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         back={card.back}
         onClose={card.back.onClick}
         onInfoOpen={onInfoOpen}
-        extra={claimed => <>{reading}{afterCard(claimed)}{card.extra}</>}
+        extra={claimed => <>{noneOut && <CardHelpNotice message={emptyNote} />}{reading}{afterCard(claimed)}{card.extra}</>}
         rowLive={rowLive}
         sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)} directionExtra={directionExtra}
       />
     );
   }
+  if (noneOut || (model && vehicles.length === 0)) return <>{card?.header}<CardHelpNotice message={emptyNote} />{card?.extra}</>;
   if (!model) return <>{card?.header}{reading}{card?.extra}</>;
-  if (vehicles.length === 0) return <>{card?.header}<CardHelpNotice message={emptyNote} />{card?.extra}</>;
   return (
     <>
       {card?.header}

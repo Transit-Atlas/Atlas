@@ -298,7 +298,7 @@ function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, ba
     </PanelSectionsProvider>
   );
   const liveDot = <StudioLiveDot live={live} running={listed} />;
-  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes running={listed} dot={liveDot} only={only} none={none} gaps={routeListGaps} onPick={openNumber} />;
+  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes running={listed} feed={live} dot={liveDot} only={only} none={none} gaps={routeListGaps} onPick={openNumber} />;
 
   return (
     <>

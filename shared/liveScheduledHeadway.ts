@@ -202,14 +202,6 @@ export function scheduledAtMinute(rows: Parameters<typeof routeRuns>[0], minute:
  * part of the day, the card's no-trips line. Null while it runs, or where its rows don't say. Live, Studio's Live panel
  * and the MCP's route_now read it.
  */
-/**
- * CIV-6222: whether the timetable has the route running now (it has trips in this part of the day, and no "Not running" line).
- * False when the route isn't in the layer, so an unknown route never counts as scheduled.
- */
-export function liveRouteScheduledNow(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date = new Date()): boolean {
-  return liveRouteNow(fc, slug, routeShortName, now) != null && liveNotRunningNow(fc, slug, routeShortName, now) == null;
-}
-
 export function liveNotRunningNow(
   fc: GeoJSON.FeatureCollection | undefined,
   slug: string,
@@ -225,6 +217,16 @@ export function liveNotRunningNow(
   const newDay = liveRouteNow(fc, slug, routeShortName, now, null, dayTypeOfDow(localDow(now.getTime(), LIVE_AGENCY_TIMEZONES[slug])));
   const period = route?.period ?? newDay?.period;
   return period ? notRunningLine(route?.rows ?? [], period, minute, newDay?.rows ?? []) : null;
+}
+
+/**
+ * CIV-6222, CIV-6392: what the timetable says of a route now: 'running' (it has trips in this part of the day), the line that
+ * says it isn't running (liveNotRunningNow), or null where the route isn't in the layer, so an unknown one never counts as running.
+ */
+export function liveTimetableNow(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date = new Date()): 'running' | { line: string } | null {
+  const line = liveNotRunningNow(fc, slug, routeShortName, now);
+  if (line != null) return { line };
+  return liveRouteNow(fc, slug, routeShortName, now) != null ? 'running' : null;
 }
 
 /**

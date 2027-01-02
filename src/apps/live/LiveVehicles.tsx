@@ -25,7 +25,7 @@ import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
 import { vehicleCardBack, vehicleCardOpening } from './liveVehicles/vehicleCardBack';
 import PanelEmpty from '../../components/ui/PanelEmpty';
-import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
+import { LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
 import type { Props } from './liveVehicles/types';
 import { directionSummary } from './liveVehicles/directionSummary';
 import { LiveDestinationRows } from './liveVehicles/LiveDestinationRows';
@@ -51,6 +51,7 @@ import { LiveHeaderDot } from './liveVehicles/LiveHeaderDot';
 import { OutsideViewHead } from './liveVehicles/OutsideViewHead';
 import { PickVehicleList } from './liveVehicles/PickVehicleList';
 import { VehicleNumberResults, useVehiclesByNumber } from './liveVehicles/VehicleNumberResults';
+import { LiveListLoading } from './liveVehicles/LiveListEmpty';
 import { LiveNothingActive } from './liveVehicles/LiveNothingActive';
 
 export { directionSummary };
@@ -386,14 +387,14 @@ export default function LiveVehicles({ agencies, active, onInfoOpen, query, onSe
               // The Live city list, shown when nothing is trackable here (shared with Studio, CIV-3188).
               <LiveCityList agencies={agencies} onPick={handlePlaceClick} onInfoOpen={onInfoOpen} />
             ) : isLoading && totalVehicles === 0 ? (
-              <PanelEmpty kind="loading">{loadingText('live vehicles')}</PanelEmpty>
+              <LiveListLoading />
             ) : hasAnyError ? (
               // CIV-1768 (Ryan): every feed in view down reads only in the map's loading badge, "Unable to load ·
               // Retrying in 12s"; the panel adds no second line saying the same.
               null
             ) : displayedRouteGroups.length === 0 && routeGroups.length === 0 ? (
               routesLoading ? (
-                <PanelEmpty kind="loading">{loadingText('live vehicles')}</PanelEmpty>
+                <LiveListLoading />
               ) : query ? (
                 <PanelEmpty>{LIVE_NO_ROUTE_MATCHES}</PanelEmpty>
               ) : (

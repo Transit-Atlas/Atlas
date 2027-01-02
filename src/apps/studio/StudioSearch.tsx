@@ -4,6 +4,7 @@ import { PanelBody } from '../../components/ui/Panel';
 import { SearchResultsList } from '../../components/Interval/SearchResultsList';
 import { useColorMode } from '../../hooks/useColorMode';
 import { VehicleNumberResults, useVehiclesByNumber } from '../live/liveVehicles/VehicleNumberResults';
+import { LiveListLoading } from '../live/liveVehicles/LiveListEmpty';
 import { RouteGroupList } from '../live/liveVehicles/RouteGroupList';
 import { useLiveRouteGroups } from '../live/liveVehicles/useLiveRouteGroups';
 import { useGroupsInView } from '../live/liveVehicles/useLiveListModel';
@@ -89,7 +90,7 @@ export function StudioLiveSearch({ agencySlug, live, gaps, dot, onPick, frameSty
   agencySlug: string;
   /** The "Live" heading's status dot, as on the page's list (CIV-6382). */
   dot?: ReactNode;
-  live: Pick<StudioLiveVehicles, 'vehicles' | 'buses'>;
+  live: Pick<StudioLiveVehicles, 'vehicles' | 'buses' | 'answered'>;
   /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */
   gaps?: ReadonlyMap<string, LiveRowGap>;
   /** The route's number, as riders know it. */
@@ -114,7 +115,7 @@ export function StudioLiveSearch({ agencySlug, live, gaps, dot, onPick, frameSty
             {found.length > 0 && <VehicleNumberResults found={found} colorMode={colorMode} modeWordFor={live.buses.modeWordFor} vehicleNounFor={live.buses.vehicleNounFor} onOpen={live.buses.openVehicle} onSearchDone={done} />}
             {groups.length > 0
               ? <RouteGroupList groups={groups} selectedRoute={null} colorMode={colorMode} multipleAgencies={false} agencies={agencies} gaps={gaps} onRouteClick={key => { onPick(splitRouteKey(key).routeId); done(); }} />
-              : found.length === 0 && <PanelEmpty>{LIVE_NO_ROUTE_MATCHES}</PanelEmpty>}
+              : found.length === 0 && (live.answered ? <PanelEmpty>{LIVE_NO_ROUTE_MATCHES}</PanelEmpty> : <LiveListLoading />)}
           </div>
         </SidebarCardSection>
       </PanelBody>

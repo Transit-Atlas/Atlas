@@ -22,7 +22,7 @@ const LIVE_ONLY: Record<string, string> = {
   // Wanted, running list without search: main Live's list searches routes and vehicle numbers.
   useLiveListModel: 'running list without search',
   // Wanted, phone sheet: main Live's own frame (its header dot, phone sheet, empty panel and link hand-off).
-  LiveHeaderDot: 'phone sheet', LiveNothingActive: 'phone sheet', LiveRouteFallbackCard: 'phone sheet', useLiveRouteRequest: 'phone sheet',
+  LiveNothingActive: 'phone sheet', LiveRouteFallbackCard: 'phone sheet', useLiveRouteRequest: 'phone sheet',
 };
 /** Live pieces only Studio's Live wires, and why. */
 const STUDIO_ONLY: Record<string, string> = {

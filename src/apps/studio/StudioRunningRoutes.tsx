@@ -9,6 +9,7 @@ import { SidebarCardSection } from '../../components/Interval/cardUi';
 import { RouteGroupList } from '../live/liveVehicles/RouteGroupList';
 import { OutsideViewHead } from '../live/liveVehicles/OutsideViewHead';
 import { inBounds, useGroupsInView } from '../live/liveVehicles/useLiveListModel';
+import { LiveListLoading, LiveNoneActive } from '../live/liveVehicles/LiveListEmpty';
 import { LiveHeaderDot } from '../live/liveVehicles/LiveHeaderDot';
 import { liveHeaderStatus } from '../live/liveVehicles/useLiveRouteList';
 import type { StudioLiveVehicles } from './useStudioLiveVehicles';
@@ -16,6 +17,9 @@ import { useViewport } from '../../context/ViewportContext';
 import { useLiveRouteGroups } from '../live/liveVehicles/useLiveRouteGroups';
 import { splitRouteKey } from '../../../shared/routeKey';
 import type { LiveRowGap } from '../../../shared/liveWording';
+
+/** Whether the page's feed has answered, and its error. */
+type LiveFeedState = Pick<StudioLiveVehicles, 'answered' | 'feedError'>;
 
 const NO_LAYERS: Record<string, GeoJSON.FeatureCollection> = {};
 
@@ -55,10 +59,18 @@ export function StudioLiveDot({ live, running }: { live: Pick<StudioLiveVehicles
  * CIV-6000 (Ryan: "i literally asked for these both to be brought up to parity"): every route with a vehicle on screen now, each with
  * how far apart its vehicles are now (CIV-6089: its slower direction's reading, or its count with none) and how many are late, under the agency's weekly figures: main Live's own list (RouteGroupList), under its title.
  */
-export default function StudioRunningRoutes({ running: { groups: running, offScreenOnly }, dot, only = null, none = null, gaps, onPick }: { running: ReturnType<typeof useStudioRunning>; /** The heading's status dot (CIV-6382). */ dot?: ReactNode; /** The routes of the card's picked mode pill (CIV-5554); null for all. */ /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */ gaps?: ReadonlyMap<string, LiveRowGap>; only?: ReadonlySet<string> | null; /** Said when none of those is out, so the list never just vanishes. */ none?: string | null; /** The route's number, as riders know it. */ onPick: (routeShortName: string) => void }) {
+export default function StudioRunningRoutes({ running: { groups: running, offScreenOnly }, feed = null, dot, only = null, none = null, gaps, onPick }: { running: ReturnType<typeof useStudioRunning>; /** The page's feed: with no vehicle to list, the section says why, as main Live's panel does (CIV-6392); null: nothing shows. */ feed?: LiveFeedState | null; /** The heading's status dot (CIV-6382). */ dot?: ReactNode; /** The routes of the card's picked mode pill (CIV-5554); null for all. */ /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */ gaps?: ReadonlyMap<string, LiveRowGap>; only?: ReadonlySet<string> | null; /** Said when none of those is out, so the list never just vanishes. */ none?: string | null; /** The route's number, as riders know it. */ onPick: (routeShortName: string) => void }) {
   const { agencies } = useAgencies();
   const colorMode = useColorMode();
   const groups = useMemo(() => (only ? running.filter(g => only.has(g.routeShortName)) : running), [only, running]);
+  if (!running.length && feed) {
+    return (
+      <SidebarCardSection label={liveListTitle(null)} lead={dot}>
+        {/* A failed feed adds no words here: the map's status pill says it (CIV-1768), on both pages. */}
+        {!feed.answered ? <LiveListLoading /> : feed.feedError ? null : <LiveNoneActive />}
+      </SidebarCardSection>
+    );
+  }
   if (!groups.length) return none ? <PanelEmpty>{none}</PanelEmpty> : null;
   return (
     <SidebarCardSection label={liveListTitle(null)} lead={dot}>

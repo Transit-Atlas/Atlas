@@ -34,7 +34,7 @@ describe('Live search waits for every agency in view (CIV-6440)', () => {
   it('the list checks loading before it says no routes match', () => {
     const src = readFileSync(new URL('../../LiveVehicles.tsx', import.meta.url), 'utf8');
     expect(src).toContain('anyFeedUnanswered(visibleSlugs, vehiclesBySlug, errorBySlug, loadingBySlug)');
-    const loading = src.indexOf("routesLoading ? (\n                <PanelEmpty kind=\"loading\">{loadingText('live vehicles')}</PanelEmpty>");
+    const loading = src.indexOf("routesLoading ? (\n                <LiveListLoading />");
     expect(loading).toBeGreaterThan(-1);
     expect(loading).toBeLessThan(src.indexOf('<PanelEmpty>{LIVE_NO_ROUTE_MATCHES}</PanelEmpty>'));
   });
