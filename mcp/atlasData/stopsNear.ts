@@ -11,6 +11,7 @@ import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesPlace, branchNamesStop, endStopPlace } from '../../shared/format';
 import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { withPlatforms } from '../../shared/stopFewBuses';
+import { liveWaitRows } from '../../shared/liveWaitRows';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopRoutesArgs } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
@@ -494,7 +495,13 @@ export function cardTowardsByDirection(stopRoutes: ReturnType<typeof buildStopRo
 export async function stopCardGaps(agency: CatalogAgency, day: DayType, period: TimePeriod, stopId: string, routeIds: ReadonlySet<string>, routeNames: Awaited<ReturnType<typeof routeIdNames>>) {
   const card = await stopCardLayers(agency, day, [stopId], routeIds, routeNames);
   const stopRoutes = buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([stopId]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, ...card, day, period });
-  return { gaps: cardGapsByDirection(stopRoutes, period), towards: cardTowardsByDirection(stopRoutes, period) };
+  return { gaps: liveWaitsAt(agency, card, stopId, routeIds, day, period), towards: cardTowardsByDirection(stopRoutes, period) };
+}
+
+/** One stop's scheduled waits for live gaps, read without the marks only the card's words need (liveWaitRows, CIV-8236). */
+function liveWaitsAt(agency: CatalogAgency, card: Awaited<ReturnType<typeof stopCardLayers>>, stopId: string, routeIds: ReadonlySet<string>, day: DayType, period: TimePeriod) {
+  const layers = { [agency.slug]: { type: 'FeatureCollection' as const, features: liveWaitRows(card.layers[agency.slug].features) } };
+  return cardGapsByDirection(buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([stopId]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, ...card, layers, day, period }), period);
 }
 
 /**
@@ -504,7 +511,7 @@ export async function stopCardGaps(agency: CatalogAgency, day: DayType, period: 
  */
 export async function stopCardGapsAt(agency: CatalogAgency, day: DayType, period: TimePeriod, stopIds: readonly string[], routeIds: ReadonlySet<string>, routeNames: Awaited<ReturnType<typeof routeIdNames>>): Promise<Map<string, Map<string, Map<number, number | null>>>> {
   const card = await stopCardLayers(agency, day, stopIds, routeIds, routeNames);
-  return new Map(stopIds.map(id => [id, cardGapsByDirection(buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([id]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, ...card, day, period }), period)]));
+  return new Map(stopIds.map(id => [id, liveWaitsAt(agency, card, id, routeIds, day, period)]));
 }
 
 /** #2181: one stop by its ID, for asking about one side of the street when several stops share a name. */
