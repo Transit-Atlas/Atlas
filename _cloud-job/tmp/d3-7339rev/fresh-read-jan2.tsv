@@ -1,0 +1,121 @@
+kind	agency	place asked	day	part of day	route	live says	new line	stop ids near (listed)	route ids/other
+gap	sto	Quai local de la GAPPE #6	Weekday	amPeak	18	every 46 min	Every 46 min from 6 AM to 7:46 AM, at Station de la GAPPE #2	"[""3223""]"	[]
+hours	cyride	24th Street at Hoover Avenue Westbound	Weekday	amPeak	14	every 40 min	Every 40 min from 6:42 AM to 9 AM, at 24th Street at Hoover Avenue Westbound	"[""5108205""]"	"[""920""]"
+hours	rockford	S Winnebago St & Hulin St-NWC-Outbound	Weekday	evening	33	every 60 min	Every 60 min from 8:04 PM to 11 PM, at S Winnebago St & Hulin St-NEC	"[""811""]"	[]
+hours	sherbrooke	Denault / Saint-Raymond	Weekday	late	605	every 37 min from 12:06 AM	Every 37 min from 12:06 AM to 1:20 AM, at (Virtuel) Pour 600 vers STS	"[""161""]"	[]
+hours	mcts	VISABILITY CENTER	Saturday	midday	28	every 40 min from 10:13 AM	Every 41 min from 10:19 AM to 3 PM, at S108 & MITCHELL	"[""9662""]"	[]
+hours	saint-john	Hickey Rd. & Jillian Ct.	Weekday	pmPeak	30	every 30 min	Every 30 min from 3 PM to 6:25 PM, at Simonds High School	"[""47""]"	"[""2""]"
+plain	winnipeg	Westbound Bohemier at University Crescent	Weekday	amPeak	F8	every 6 min	uneven: waits up to 13 min, at Eastbound Dafoe at University	"[""61255""]"	[]
+plain	carta-chattanooga	Broad & W Aquarium Way	Weekday	midday	21	every 20 min	uneven: waits up to 300 min, at 3rd & Walnut1	"[""2587""]"	[]
+range	cobblinc	Austell Rd SW at Mulkey Rd SW	Weekday	amPeak	30	every 19 min	Every 17–30 min from 6 AM to 9 AM, at Austell Rd at Hospital South Dr	"[""920278""]"	"[""30""]"
+range	montebello	Beverly/Hay	Sunday	evening	30 Garfield Ave	every 30 min until 9 PM	Every 38–72 min from 7 PM to 9:32 PM, at Garfield/Madison	"[""4050"", ""4083""]"	[]
+range	nyct-bus-manhattan	BOWERY/KENMARE ST	Weekday	late	M103	every 24 min, with one 58 min gap	Every 20–60 min from 11 PM to 2 AM, at BOWERY/GRAND ST	"[""402865""]"	"[""M103""]"
+range	cta	Armitage & Laporte	Weekday	midday	73	every 17 min	Every 11–19 min from 9 AM to 3 PM, at Armitage & Lavergne	"[""4136""]"	"[""73""]"
+range	cambus	Rienow Hall	Weekday	pmPeak	42	every 39 min, then every 20 min from 3:39 PM	Every 24–40 min from 3 PM to 7 PM, at Pappajohn Biomedical Discovery Building	"[""2533993""]"	[]
+then	path	14th Street	Weekday	amPeak	YEL	every 5 min	Every 10 min from 6 AM, then every 5 min from 6:46 AM to 9 AM, at 9th Street	"[""781737"", ""781736""]"	"[""YEL""]"
+then	thebus	KAMEHAMEHA HWY + OPP PUU MOMI ST	Sunday	evening	40	every 30–43 min	Every 29 min from 7 PM to 8:26 PM, then every 64 min to 11 PM, at KAMEHAMEHA HWY + OPP PUU MOMI ST	"[""682""]"	"[""26""]"
+then	bart	Bay Fair	Weekday	late	Blue	every 20 min until 12:31 AM	Every 20 min from 11 PM to 12:18 AM, then every 44 min to 2 AM, at Bay Fair	"[""A50-1"", ""A50-2"", ""BAYF""]"	"[""12""]"
+then	nyct-bus-si	GIFFORDS LN/ARTHUR KILL RD	Sunday	midday	S74	every 22–30 min	Every 15 min from 9 AM to 10:06 AM, then every 32 min to 3 PM, at ARTHUR KILL RD/GIFFORDS LN	"[""203146""]"	[]
+then	nyct-bus-si	WATCHOGUE RD/LEVIT AV	Weekday	pmPeak	S94	At 4:31 PM, then every 20 min from 5:04 PM	Every 33 min from 3 PM, then every 20 min from 5:03 PM to 7 PM, at RICHMOND AV/BARON HIRSCH CEMETERY	"[""203714""]"	[]
+trips	grand-forks	S 31st St & 32nd Ave	Weekday	amPeak	10	every 60 min	2 trips from 7⁠–⁠9 AM, at Columbia Mall	"[""2514632""]"	[]
+trips	sherbrooke	Kennedy Nord / Terrill	Weekday	evening	9	every 46–55 min	1 trip from 7⁠–⁠8 PM, at de Montréal / Dufferin	"[""2024"", ""504"", ""562"", ""792""]"	"[""9""]"
+trips	mta-maryland	Reisterstown Rd & Chowan Ave	Weekday	late	91	every 54 min	2 trips from 12⁠–⁠2 AM, at Reisterstown Rd & Druid Park Dr	"[""167""]"	"[""11677""]"
+trips	wsf	Anacortes	Saturday	midday	Friday Harbor ↔ Anacortes	every 120–185 min	2 trips from 10⁠–⁠11 AM and 1⁠–⁠2 PM, at Anacortes	"[""1""]"	"[""101""]"
+trips	key-west-transit	Sunshine Key - Opposite Park Entrance	Weekday	pmPeak	LKS	every 117 min	2 trips from 4⁠–⁠5 PM and 6⁠–⁠7 PM, at Sunshine Key - Campground Entrance	"[""157411""]"	"[""5918""]"
+hours	marta	DEKALB AVE @ ELMIRA PL NE	Weekday	amPeak	BLUE	every 10 min, with one 20 min gap	Every 10 min from 6:15 AM to 9 AM, at EDGEWOOD-CANDLER PARK STATION	"[""214019""]"	[]
+hours	kcata	ON 12TH AT TROOST WESTBOUND FARSIDE	Weekday	evening	229	every 61 min	Every 61 min from 7 PM to 9:47 PM, at EAST VILLAGE - BAY C	"[""75195""]"	[]
+hours	kingston	204 Queen Mary Rd.	Weekday	late	701	every 25 min until 12:05 AM	Every 25 min from 11:27 PM to 12:17 AM, at Bath / Queen Mary	"[""02065""]"	[]
+hours	sfmta	Schwerin St & Sunnydale Ave	Weekday	midday	8AX	every 8 min until 10:07 AM	Every 8 min from 9 AM to 9:29 AM, at Geneva Street & Schwerin Street	"[""16387"", ""16386""]"	[]
+hours	whitman-county	Rosauers	Weekday	pmPeak	Loop	every 40 min	Every 40 min from 3 PM to 6:10 PM, at Taco Bell	"[""3053182""]"	"[""3138""]"
+plain	eco-transit	HIGHWAY 6 and EAGLE RIVER VILLAGE	Weekday	amPeak	HY6	One way: 14 trips from 6 AM to 8:40 AM; the other way: every 14 min from 6:34 AM to 9 AM	uneven: waits up to 25 min, at LAKE CREEK VILLAGE	"[""34""]"	"[""HY6""]"
+plain	carta-chattanooga	Market & 4th NB	Weekday	midday	21	every 20 min	uneven: waits up to 300 min, at Market & 5th-0	"[""167""]"	[]
+range	everetttransit	HEWITT AVE & LOMBARD AVE - WB	Weekday	amPeak	19	every 26–45 min	Every 29–50 min from 6 AM to 9 AM, at PACIFIC AVE & ROCKEFELLER AVE - EB	"[""201""]"	[]
+range	mta-maryland	Reisterstown Rd & Chowan Ave	Weekday	evening	91	every 15–34 min	Every 32–55 min from 7 PM to 11 PM, at Reisterstown Rd & Druid Park Dr	"[""167""]"	"[""11677""]"
+range	brampton	Sunny Meadow n/of Black Cherry Ln	Weekday	late	15	every 31 min	Every 29–59 min from 11 PM to 2 AM, at Bramalea Rd s/of Dewside Dr	"[""00010938""]"	[]
+range	ttc	Keele St at Dovehouse Ave South Side	Weekday	midday	84	every 8 min	Every 8–15 min from 9 AM to 3 PM, at Sheppard Ave West at John Drury Dr	"[""7885""]"	[]
+range	nyct-bus-brooklyn	87 ST/4 AV	Weekday	pmPeak	B8	every 12 min	Every 13–21 min from 3 PM to 7 PM, at 4 AV/92 ST	"[""308644"", ""901295""]"	[]
+then	victoria	Douglas St at Fort St	Weekday	amPeak	61	every 20–37 min	At 6:12 AM, then every 26 min from 6:56 AM to 9 AM, at Douglas St at Courtney St	"[""100032"", ""100034""]"	"[""61-VIC""]"
+then	cherriots	Verda @ Chelan	Weekday	evening	11	every 30 min	Every 15 min from 7 PM to 7:40 PM, then every 31 min to 11 PM, at Verda @ Claxter	"[""1108"", ""1138""]"	"[""11""]"
+then	bart	Pittsburg / Bay Point	Weekday	late	Yellow	every 20 min until 1:10 AM	Every 20 min from 11 PM to 12:34 AM, then every 34 min to 2 AM, at Pittsburg / Bay Point	"[""C80-1"", ""C80-2"", ""PITT""]"	"[""2""]"
+then	roam	Downtown Caribou West	Sunday	midday	1	every 26–34 min	At 9:07 AM, then every 34 min from 10:03 AM to 3 PM, at Downtown Caribou West	"[""2428696""]"	"[""9507""]"
+then	fredericton	Main and/et Wallace	Weekday	pmPeak	10N	every 30–39 min	At 3:21 PM, then every 38 min from 4:22 PM to 7 PM, at Main and/et Wallace	"[""2112"", ""2062""]"	"[""10N""]"
+trips	tcat	Anabel Taylor Hall	Weekday	amPeak	32	every 45–88 min	2 trips from 7⁠–⁠9 AM, at Uris Hall Across Street	"[""1530""]"	[]
+trips	nyct-bus-bronx	BROADWAY/W 204 ST	Weekday	evening	Bx12	every 15 min	1 trip from 10⁠–⁠11 PM, at W 207 ST/10 AV	"[""402551"", ""402612""]"	[]
+trips	lacmta	Glenoaks / Bethany	Weekday	late	92	every 61 min	1 trip from 11 PM⁠–⁠12 AM, at Glenoaks / Andover	"[""3579"", ""12066""]"	"[""92-13207""]"
+trips	bc-ferries	Horseshoe Bay (Vancouver)	Saturday	midday	West Vancouver - Nanaimo (Horseshoe Bay-Departure Bay)	every 145 min	2 trips from 11 AM⁠–⁠12 PM and 1⁠–⁠2 PM, at Horseshoe Bay (Vancouver) Ferry Terminal	"[""2505786""]"	"[""12444""]"
+trips	sjrtd	Pershing & March Southbound	Weekday	pmPeak	571	every 30 min	1 trip from 4⁠–⁠5 PM, at Pershing & March Southbound	"[""3664""]"	"[""571""]"
+hours	miami-dade-transit	BISCAYNE BD @ NE 52 ST	Weekday	amPeak	203	every 30 min	Every 30 min from 6:45 AM to 9 AM, at BISCAYNE BD & NE 54 ST	"[""6734""]"	[]
+hours	barrie	Donald at Anne	Sunday	evening	2B	every 45 min	Every 60 min from 7 PM to 9:50 PM, at Boys Street	"[""248""]"	[]
+hours	ttc	Weston Rd at Rogers Rd South Side	Weekday	late	171	every 20 min until 1:01–1:11 AM	Every 20 min from 11 PM to 1:03 AM, at Humber Blvd at Louvain St	"[""8762""]"	[]
+hours	bata	NMC Aero Park Campus	Sunday	midday	Bayline	every 30 min	Every 30 min from 9:43 AM to 3 PM, at NMC Aero Park Campus	"[""10185071""]"	"[""5996""]"
+hours	matbus	Broadway N & 4th Ave N (Corner NW)	Weekday	pmPeak	14	every 30 min, with one 60 min gap	Every 30 min from 3 PM to 6:15 PM, at MATBUS - 222 4th St. N	"[""9567675""]"	[]
+plain	marc	GREENBELT MARC nb	Weekday	amPeak	Camden Line	every 39–44 min	uneven: waits up to 95 min, at GREENBELT MARC sb	"[""12019""]"	"[""11706""]"
+plain	tor	Stony Point P&R	Weekday	midday	94	every 60 min	uneven: waits up to 176 min, at Stony Point P&R	"[""SPPR""]"	"[""94""]"
+range	snowmass-village	Lot 13	Weekday	amPeak	Route 1	At 6:38 AM, then every 15 min from 7:08 AM	Every 15–30 min from 6 AM to 9 AM, at Snowmass Village Mall	"[""2421919""]"	[]
+range	victoria	Latoria Rd at Desmond Dr	Weekday	evening	52	every 30 min, with one 57 min gap	Every 35–58 min from 7 PM to 11 PM, at Latoria Rd at Castlewood Rd	"[""101665"", ""101669""]"	"[""52-VIC""]"
+range	miami-dade-transit	BISCAYNE BD @ NE 52 ST	Weekday	late	3	every 27–58 min	Every 25–60 min from 11 PM to 2 AM, at BISCAYNE BD @ NE 50 TE	"[""6734""]"	"[""31382""]"
+range	nyct-bus-bronx	AMSTERDAM AV/W 148 ST	Saturday	midday	Bx19	every 10 min	Every 9–16 min from 9 AM to 3 PM, at W 145 ST/BROADWAY	"[""402643""]"	[]
+range	calgary	SB Elbow DR @ Britannia DR SW	Weekday	pmPeak	3	every 8 min	Every 10–18 min from 3 PM to 7 PM, at SB Elbow DR @ Lansdowne AV SW	"[""8727""]"	"[""3-20803""]"
+then	snowmass-village	Firehouse	Weekday	amPeak	Route 1	At 6:38 AM, then every 15 min from 7:08 AM	Every 30 min from 6 AM, then every 15 min from 7:07 AM to 9 AM, at Snowmass Mountain Condos 1	"[""2421942""]"	[]
+then	capmetro	2425 7TH/PEDERNALES	Weekday	evening	4	every 26 min	Every 17 min from 7 PM to 7:58 PM, then every 39 min to 11 PM, at 2700 7Th/Calles	"[""936""]"	"[""4""]"
+then	jfk-airtrain	Federal Circle	Sunday	midday	AirTrain	every 2–10 min	Every 15 min from 9 AM, then every 4 min from 11:05 AM to 3 PM, at Federal Circle	"[""FC""]"	"[""2879"", ""2878""]"
+then	rts	Tigert Hall	Weekday	pmPeak	9	every 22 min	At 3:01 PM, then every 26 min from 3:46 PM to 7 PM, at Turlington Hall	"[""441""]"	[]
+trips	septa	Pond St & Farragut St	Weekday	amPeak	128	every 75 min	2 trips from 6⁠–⁠8 AM, at Pond St & Farragut St	"[""29657""]"	"[""128""]"
+trips	winter-park	Rendezvous Road & Riverwalk Place	Weekday	evening	Granby Regional Commuter Line	every 120 min	2 trips from 8⁠–⁠9 PM and 10⁠–⁠11 PM, at Telemark Drive Northbound	"[""TL-33""]"	[]
+trips	jta	JRTC Bay O	Weekday	late	Red Line	every 34 min until 12:36 AM	2 trips from 11 PM⁠–⁠12 AM, at Forsyth St + Jefferson St	"[""3188""]"	[]
+trips	dutchess	Rt 9 S & Colonial Dr	Weekday	midday	G MS	At 9:24 AM, then every 40 min from 10:34 AM	2 trips from 1⁠–⁠2 PM, at Rt 9 N & Scenic Dr	"[""27""]"	[]
+trips	marthas-vineyard	Tisbury Public Library	Weekday	pmPeak	2	every 90 min	2 trips from 4⁠–⁠6 PM, at Vineyard Haven SSA Terminal	"[""798883""]"	[]
+hours	lincoln	Holdrege Street & North 27th Street, SW	Weekday	amPeak	24	every 10 min	Every 10 min from 6:43 AM to 9 AM, at Holdrege Street & North 29th Street, NE	"[""175""]"	[]
+hours	communitytransit	Cypress Way & 205th St SW	Weekday	evening	120	every 59 min until 9:39 PM	Every 60 min from 7 PM to 11 PM, at 204th St SW & 23rd Ave W	"[""856""]"	"[""120""]"
+hours	upexpress	Weston GO/UP	Weekday	late	UP	every 15 min until 1:09–1:12 AM	Every 15 min from 11 PM to 1:16 AM, at Weston GO/UP	"[""WE""]"	"[""UP""]"
+hours	portlandme	Congress St + Forest St/MMC	Saturday	midday	9A	every 30–60 min	Every 30 min from 9:37 AM to 3 PM, at Congress St + Forest St/MMC	"[""0:172"", ""1:172""]"	"[""9A""]"
+hours	translink	Surrey Central Station @ Bay 13	Weekday	pmPeak	326	every 30 min	Every 30 min from 3 PM to 6:29 PM, at Surrey Central Station @ Bay 8	"[""10881""]"	[]
+plain	beeline	BROADWAY @ W 262ND ST	Weekday	amPeak	1	every 15–27 min	uneven: waits up to 35 min, at S BROADWAY @ CARYL AVE	"[""46""]"	"[""1""]"
+plain	mtd-champaign	U.S. 150 & Dodson (NE Far Side)	Weekday	midday	6	every 15–165 min	uneven: waits up to 300 min, at U.S. 150 & Dodson (NE Far Side)	"[""150DOD:5""]"	"[""ORANGE ALT"", ""ORANGE""]"
+range	bigbluebus	OLYMPIC EB & BUNDY FS (Bundy Station)	Weekday	amPeak	7	every 10 min	Every 8–19 min from 6 AM to 9 AM, at PICO WB & BUNDY NS	"[""178""]"	[]
+range	connect-transit	Washington & Davis	Weekday	evening	GD	every 30 min until 8:30 PM	Every 12–48 min from 7 PM to 8:34 PM, at Clinton & Market	"[""1892344""]"	[]
+range	vail-transit	Hanson Ranch Road	Weekday	late	INT	every 8 min, with one 18 min gap	Every 9–19 min from 11 PM to 2 AM, at Hanson Ranch Road	"[""6593016""]"	"[""5311""]"
+range	bc-fraser-valley	Babich St at Terry Fox Ave	Sunday	midday	31A	every 75 min	Every 70–133 min from 9 AM to 3 PM, at G Ferguson Way at Fuller St	"[""107290""]"	[]
+range	pvpta	Rolling Hills Rd & Crenshaw	Weekday	pmPeak	Green	every 41 min until 4:17 PM	Every 40–81 min from 3 PM to 7 PM, at Rolling Hills Rd & Crenshaw	"[""26208"", ""26202""]"	"[""746""]"
+then	kingston	Bayridge / Milford	Weekday	amPeak	501	At 6:41 AM, then every 15 min from 7:16 AM	Every 35 min from 6 AM, then every 15 min from 7:24 AM to 9 AM, at Bayridge / Taylor-Kidd	"[""03051"", ""03050""]"	[]
+then	vail-transit	Underpass - Eastbound	Weekday	evening	WVR	every 32 min	Every 20 min from 7 PM to 8:12 PM, then every 40 min to 11 PM, at Underpass - Westbound	"[""6592197""]"	"[""5310""]"
+then	oakville	Trafalgar + Dundas	Weekday	midday	1	every 15 min until 10:20 AM, then every 30 min	Every 15 min from 9 AM to 9:50 AM, then every 33 min to 3 PM, at Trafalgar Rd + Dundas St East	"[""1657""]"	"[""1""]"
+then	um-transit	Medical Science Research Bldg II	Weekday	pmPeak	WX	every 8 min	Every 15 min from 3 PM, then every 8 min from 3:33 PM to 7 PM, at Cancer Center Inbound	"[""229""]"	[]
+trips	centro	Ball Rd & Driveway to High Acres Bldg 19-25	Weekday	amPeak	Sy 26	every 28 min until 8:03 AM, then every 30–70 min	1 trip from 8⁠–⁠9 AM, at Ball Rd & High Acres Club House	"[""17818""]"	"[""21980""]"
+trips	madison-metro	Langdon at Wisconsin	Weekday	evening	R	every 30–60 min	2 trips from 7⁠–⁠8 PM, at State at W Johnson	"[""1081""]"	[]
+trips	gcrta	STATE RD & HEARTHSTONE RD	Weekday	late	51-51A	every 61 min	2 trips from 11 PM⁠–⁠1 AM, at STATE RD & HEARTHSTONE RD	"[""01518"", ""01519""]"	"[""51""]"
+trips	centro	E Irving St & Hartwell Ave	Weekday	midday	Sy 20	every 27 min until 1:21 PM, then every 46–82 min	2 trips from 9⁠–⁠10 AM and 1⁠–⁠2 PM, at Hartwell Ave & E Heman St	"[""2556""]"	"[""21979""]"
+trips	niagara	WELLAND AVE + GENEVA ST	Weekday	pmPeak	40	every 14–60 min	1 trip from 6⁠–⁠7 PM, at GENEVA ST + WELLAND AVE	"[""287""]"	[]
+hours	whitman-county	Flag Lane eastbound	Weekday	amPeak	Blue	every 35 min	Every 35 min from 6:45 AM to 9 AM, at Harvey/Duncan	"[""12426807""]"	[]
+hours	intercitytransit	Legion Ave at Central St	Weekday	evening	20	every 30 min until 10:03–10:11 PM	Every 30 min from 7 PM to 10:03 PM, at Legion Way at Boundary St	"[""871"", ""872""]"	"[""20""]"
+hours	soundtransit	Lynnwood City Center	Weekday	late	1 Line	every 16 min until 12:41 AM	Every 16 min from 11 PM to 12:02 AM, at Lynnwood City Center	"[""N23"", ""N23-T1"", ""N23-T2""]"	"[""100479""]"
+hours	waco	Magnolia Market	Weekday	midday	#8 Bosque & Sange	every 30 min	Every 31 min from 9 AM to 3 PM, at 8th & Mary	"[""TL-353""]"	[]
+hours	red-deer	SB JORDAN PARKWAY @ JENNINGS CR	Weekday	pmPeak	R19	every 30 min until 5:12 PM	Every 30 min from 3:39 PM to 5:09 PM, at 77TH ST @ TAYLOR DR	"[""434""]"	[]
+plain	sault-ste-marie	941 Queen Street	Weekday	amPeak	1	every 24–30 min	uneven: waits up to 32 min, at QUEEN STREET EAST @ KOHLER STREET	"[""198""]"	"[""1""]"
+range	translink	Surrey Central Station @ Bay 13	Weekday	amPeak	314	every 21–40 min	Every 25–42 min from 6 AM to 9 AM, at Surrey Central Station @ Bay 14	"[""10881""]"	[]
+range	nyct-bus-brooklyn	ROGERS AV/CHURCH AV	Sunday	evening	B44-SBS	every 15 min until 10:39 PM	Every 14–25 min from 7 PM to 11 PM, at NOSTRAND AV/CHURCH AV	"[""303942""]"	"[""B44+""]"
+range	cta	Michigan & 18th Street	Weekday	late	4	every 15–21 min	Every 19–30 min from 11 PM to 2 AM, at Michigan & 21st Street	"[""1575"", ""1596""]"	"[""4""]"
+range	lanta	Goepp at Linden WB	Saturday	midday	324	every 60–120 min	Every 60–180 min from 9 AM to 3 PM, at Broad at High WB	"[""5117""]"	[]
+range	eco-transit	BEAVER CREEK VILLAGE	Weekday	pmPeak	BC X	every 20–40 min	Every 20–40 min from 3 PM to 6 PM, at BEAVER CREEK VILLAGE	"[""26""]"	"[""BC X""]"
+then	nyct-subway	Park Pl	Weekday	amPeak	2	every 7 min	Every 15 min from 6 AM, then every 9 min from 6:42 AM to 9 AM, at Franklin Av-Medgar Evers College	"[""S03"", ""S03N"", ""S03S""]"	[]
+then	octranspo	BANK / BELANGER	Weekday	evening	41	every 30 min	Every 15 min from 7 PM to 8:19 PM, then every 31 min to 11 PM, at BELANGER / CLEMENTINE	"[""467""]"	[]
+then	key-west-transit	Caroline & Duval	Saturday	midday	LKS	every 121 min, then every 60 min from 12:04 PM	At 9:20 AM, then every 105 min from 11:22 AM to 3 PM, at Caroline & Duval	"[""157504""]"	"[""5918""]"
+then	exo-lrrs	de Saint-Jean / de Palerme	Weekday	pmPeak	140	every 15 min from 3:41 PM	At 3 PM and 3:43 PM, then every 20 min from 4:07 PM to 7 PM, at de Palerme / Paradis	"[""75001""]"	[]
+trips	stlevis	du Pont / du Parc	Weekday	amPeak	65	every 24 min until 7:01 AM	2 trips from 6⁠–⁠7 AM, at du Pont - arrêt 65-0130	"[""650140"", ""650125""]"	"[""65""]"
+trips	metra	Harvard	Weekday	evening	UP-NW	every 45 min	2 trips from 7⁠–⁠8 PM and 9⁠–⁠10 PM, at Harvard	"[""HARVARD""]"	"[""UP-NW""]"
+trips	madison-metro	Langdon at Wisconsin	Weekday	late	B	every 28 min until 12:11 AM	2 trips from 11 PM⁠–⁠12 AM, at State Street	"[""1081""]"	[]
+trips	tcat	Peru Rd @ Hamilton Square	Weekday	midday	43	every 136 min	2 trips from 10⁠–⁠11 AM and 1⁠–⁠2 PM, at Groton High School	"[""4355"", ""4356""]"	"[""43""]"
+trips	texarkana	Texas Blvd & State Line Ave	Weekday	pmPeak	1	every 30 min until 4:20 PM	1 trip from 3⁠–⁠4 PM, at State Line Ave & Arkansas Blvd	"[""125""]"	"[""ROUTEONE""]"
+hours	exo-lrrs	Terminus Montcalm-Candiac - Quai taxi	Weekday	amPeak	456	every 30 min from 6:33 AM	Every 30 min from 6 AM to 8:26 AM, at Haendel / Place Halifax (1)	"[""75640""]"	[]
+hours	iowa-city	Pappajohn Biomedical Discovery Building	Weekday	evening	10	every 60 min	Every 60 min from 7 PM to 9:34 PM, at Newton Rd - MERF	"[""2580419""]"	"[""19529""]"
+hours	hamilton	CANNON at BARNESDALE	Weekday	late	10	every 30 min	Every 30 min from 11 PM to 1:11 AM, at KING at MELROSE	"[""1247"", ""1248""]"	[]
+hours	wata	Jamestown Rd at Campus Center	Sunday	midday	15	every 10 min	Every 10 min from 9:24 AM to 3 PM, at Merchant Square	"[""0_2576906"", ""1_1088""]"	[]
+hours	communitytransit	148th St SW & Manor Way	Weekday	pmPeak	119	every 30 min, with one 60 min gap	Every 30 min from 3 PM to 6:25 PM, at 148th St SW & 29th Ave W	"[""2446"", ""2447""]"	"[""119""]"
+range	roam	Tunnel Mountain Hotels	Weekday	amPeak	1	every 25–36 min	Every 25–50 min from 6 AM to 9 AM, at Marmot Crescent	"[""2428676""]"	[]
+range	drt	Kingston Eastbound @ Lake Ridge	Sunday	evening	900	every 18 min until 8:51 PM, then every 30–32 min	Every 17–39 min from 7 PM to 11 PM, at Kingston Eastbound @ Lake Ridge	"[""412""]"	"[""900""]"
+range	nyct-bus-manhattan	5 AV/E 80 ST	Weekday	late	M101	every 15–20 min	Every 18–70 min from 11 PM to 2 AM, at LEXINGTON AV/E 79 ST	"[""400120""]"	[]
+range	njt	WASHINGTON AVE AT COLUMBIA AVE	Saturday	midday	166	every 14–20 min	Every 20–40 min from 9 AM to 3 PM, at WASHINGTON AVE AT SHADYSIDE AVE	"[""43181""]"	"[""59""]"
+range	sct	Walt Whitman Shops (1)	Weekday	pmPeak	6	every 30 min, with one 60 min gap	Every 30–67 min from 3 PM to 7 PM, at Walt Whitman Shops (6)	"[""11420849""]"	[]
+then	edmonton	172 Street & 103 Avenue	Weekday	amPeak	907	At 6:12 AM, then every 15 min from 6:45 AM	At 6:07 AM, then every 22 min from 6:38 AM to 9 AM, at 176 Street & 102 Avenue	"[""8632"", ""8684"", ""8691""]"	[]
+then	omnitrans	E Street @ Highland	Weekday	evening	3	every 27 min	Every 15 min from 7 PM to 8:12 PM, then every 30 min to 11 PM, at Highland Avenue @ G Street	"[""8302"", ""8303""]"	[]
+then	jfk-airtrain	Howard Beach	Sunday	midday	AirTrain	every 2–10 min	Every 15 min from 9 AM, then every 4 min from 11 AM to 3 PM, at Howard Beach	"[""HB""]"	"[""2879""]"

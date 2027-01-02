@@ -1,0 +1,1025 @@
+release release-mybnkpdk
+
+#47 hours barrie | Donald at Anne | Sunday evening | rt 2B | LIVE: every 45 min | NEW: Every 60 min from 7 PM to 9:50 PM, at Boys Street
+  date 20270103 sunday (ref 20261230, days Sunday, read 20270103)
+  AT 268 dir0 {'PARK PLACE to Park Place': 4} rts['2B']
+     n=4 [prev 18:51] 19:21 20:21 20:50 21:50 [next -] gaps 29-60 avg 50 seq 60,29,60
+   near 225m  "Dunlop at Anne" dir0: n=4 [prev 18:52] 19:22 20:22 20:51 21:51 [next -] gaps 29-60 avg 50 seq 60,29,60
+
+FAIL bart lines [16, 38]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL bata lines [49]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Sunday' does not match format '%Y%m%d'
+
+
+#44 trips bc-ferries | Horseshoe Bay (Vancouver) | Saturday midday | rt West Vancouver - Nanaimo (Horseshoe Bay-Departure Bay) | LIVE: every 145 min | NEW: 2 trips from 11 AM⁠–⁠12 PM and 1⁠–⁠2 PM, at Horseshoe Bay (Vancouver) Ferry Terminal
+  date 20270102 saturday (ref 20261230, days Saturday, read 20270102)
+  NO VISITS at name "Horseshoe Bay (Vancouver) Ferry Terminal" within 800m; named ids ['2505785']
+   near 0m (seed) "Horseshoe Bay (Vancouver)" dir1: n=2 [prev 8:35] 11:05 13:25 [next 16:00] gaps 140-140 avg 140
+
+#77 range bc-fraser-valley | Babich St at Terry Fox Ave | Sunday midday | rt 31A | LIVE: every 75 min | NEW: Every 70–133 min from 9 AM to 3 PM, at G Ferguson Way at Fuller St
+  date 20270103 sunday (ref 20261230, days Sunday, read 20270103)
+  AT 107126 dir0 {'Mission City Stn via Matsqui Village': 5} rts['31A-CFV']
+     n=5 [prev 8:32] 9:34 10:42 11:52 13:02 14:17 [next 15:31] gaps 68-75 avg 71 seq 68,70,70,75
+  AT 107162 dir1 {'Bourquin Exch via Matsqui Village': 5} rts['31A-CFV']
+     n=5 [prev -] 9:22 11:35 12:10 13:20 14:30 [next 15:45] gaps 35-133 avg 77 seq 133,35,70,70
+
+#72 plain beeline | BROADWAY @ W 262ND ST | Weekday amPeak | rt 1 | LIVE: every 15–27 min | NEW: uneven: waits up to 35 min, at S BROADWAY @ CARYL AVE
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 132 dir1 {'The Bronx, 242nd St.': 12} rts['1']
+     n=12 [prev -] 6:05 6:25 6:50 7:09 7:17 7:25 7:37 7:51 8:07 8:22 8:39 8:54 [next 9:08] gaps 8-24 avg 15 seq 20,24,19,8,8,12,14,16,14,17,14
+  AT 47 dir0 {'WCC/Westchester Medical Center': 13, 'City Line': 6, 'Dobbs Ferry': 1} rts['1']
+     n=20 [prev 5:31] 6:08 6:43 6:57 6:58 6:59 7:04 7:11 7:13 7:16 7:17 7:18 7:27 7:30 7:31 7:48 7:58 8:03 8:18 8:33 8:48 [next 9:03] gaps 1-35 avg 8 seq 35,14,1,1,5,7,2,3,1,1,9,3,1,16,10,5,15,15,15
+   near 0m (seed) "BROADWAY @ W 262ND ST" dir0: n=18 [prev 5:30] 6:07 6:42 6:56 6:57 7:03 7:10 7:12 7:15 7:16 7:17 7:26 7:29 7:31 7:47 8:02 8:17 8:32 8:47 [next 9:02] gaps 1-35 avg 9 seq 35,14,1,6,7,2,3,1,1,9,3,2,16,15,15,15,15
+   near 70m  "BROADWAY @ W 261ST ST" dir1: n=12 [prev -] 6:05 6:26 6:50 7:09 7:17 7:25 7:37 7:51 8:08 8:22 8:40 8:54 [next 9:09] gaps 8-24 avg 15 seq 20,24,19,8,8,12,14,16,14,17,14
+   near 286m  "S BROADWAY @ FANSHAW AVE" dir1: n=12 [prev -] 6:04 6:25 6:49 7:08 7:16 7:24 7:36 7:51 8:07 8:21 8:39 8:53 [next 9:08] gaps 8-24 avg 15 seq 21,24,19,8,8,12,15,16,14,18,14
+   near 321m  "S BROADWAY @ FANSHAW AVE" dir0: n=18 [prev 5:31] 6:08 6:43 6:57 6:58 7:04 7:11 7:13 7:16 7:17 7:18 7:27 7:30 7:32 7:48 8:03 8:18 8:33 8:48 [next 9:03] gaps 1-35 avg 9 seq 35,14,1,6,7,2,3,1,1,9,3,1,16,15,15,15,15
+   near 332m  "BROADWAY @ W 260TH ST" dir1: n=12 [prev -] 6:06 6:26 6:51 7:11 7:18 7:26 7:38 7:52 8:09 8:23 8:41 8:55 [next 9:09] gaps 7-24 avg 15 seq 20,24,20,7,8,12,14,17,14,18,14
+   near 336m  "BROADWAY @ W 260TH ST" dir0: n=18 [prev 5:29] 6:06 6:41 6:55 6:56 7:02 7:09 7:11 7:14 7:15 7:16 7:25 7:28 7:30 7:46 8:01 8:16 8:31 8:46 [next 9:01] gaps 1-35 avg 9 seq 35,14,1,6,7,2,3,1,1,9,3,2,16,15,15,15,15
+
+#74 range bigbluebus | OLYMPIC EB & BUNDY FS (Bundy Station) | Weekday amPeak | rt 7 | LIVE: every 10 min | NEW: Every 8–19 min from 6 AM to 9 AM, at PICO WB & BUNDY NS
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 76 dir1 {'Downtown SM': 21} rts['4128']
+     n=21 [prev 5:50] 6:07 6:26 6:41 6:49 6:56 7:08 7:16 7:22 7:28 7:38 7:44 7:50 7:56 8:02 8:12 8:18 8:24 8:30 8:38 8:48 8:56 [next 9:06] gaps 6-18 avg 8 seq 18,15,8,7,12,8,6,6,10,6,6,6,6,10,6,6,6,8,10,8
+   near 448m  "PICO EB & BUNDY NS" dir0: n=18 [prev 5:58] 6:11 6:25 6:37 6:43 6:49 6:55 7:03 7:13 7:25 7:38 7:48 7:58 8:08 8:18 8:28 8:38 8:48 8:58 [next 9:08] gaps 6-14 avg 10 seq 14,12,6,6,6,8,10,12,13,10,10,10,10,10,9,10,10
+
+#33 range brampton | Sunny Meadow n/of Black Cherry Ln | Weekday late | rt 15 | LIVE: every 31 min | NEW: Every 29–59 min from 11 PM to 2 AM, at Bramalea Rd s/of Dewside Dr
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 00004720 dir0 {'15 BRAMALEA NORTH TO BRAMALEA/INSPIRE': 6} rts['15']
+     n=6 [prev 22:38] 23:04 23:28 23:58 24:27 24:56 25:55 [next -] gaps 24-59 avg 34 seq 24,30,29,29,59
+   near 446m  "Bramalea Rd at Dewside Dr" dir1: n=5 [prev 22:58] 23:27 23:57 24:27 24:57 25:26 [next 26:11] gaps 29-30 avg 30 seq 30,30,30,29
+
+#57 range calgary | SB Elbow DR @ Britannia DR SW | Weekday pmPeak | rt 3 | LIVE: every 8 min | NEW: Every 10–18 min from 3 PM to 7 PM, at SB Elbow DR @ Lansdowne AV SW
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 8726 dir1 {'ELBOW DRIVE': 23, 'HERITAGE STATION': 2} rts['3-20803']
+     n=25 [prev 14:48] 15:03 15:18 15:33 15:51 16:00 16:14 16:20 16:27 16:34 16:40 16:47 16:53 16:59 17:06 17:13 17:19 17:26 17:32 17:45 17:58 18:09 18:22 18:32 18:43 18:56 [next 19:11] gaps 6-18 avg 10 seq 15,15,18,9,14,6,7,7,6,7,6,6,7,7,6,7,6,13,13,11,13,10,11,13
+   near 0m (seed) "SB Elbow DR @ Britannia DR SW" dir1: n=25 [prev 14:48] 15:03 15:18 15:34 15:52 16:01 16:15 16:21 16:28 16:35 16:41 16:48 16:54 17:00 17:07 17:14 17:20 17:27 17:33 17:46 17:59 18:10 18:23 18:33 18:44 18:57 [next 19:12] gaps 6-18 avg 10 seq 15,16,18,9,14,6,7,7,6,7,6,6,
+   near 86m  "NB Elbow DR @ Britannia DR SW" dir0: n=23 [prev 14:54] 15:00 15:08 15:15 15:22 15:28 15:35 15:41 15:48 15:54 16:01 16:14 16:27 16:40 16:53 17:06 17:19 17:32 17:45 17:58 18:11 18:26 18:41 18:56 [next 19:11] gaps 6-15 avg 11 seq 8,7,7,6,7,6,7,6,7,13,13,13,13,13,13,13,1
+   near 287m  "NB Elbow DR @ Landsdowne AV SW" dir0: n=23 [prev 14:54] 15:01 15:09 15:16 15:23 15:29 15:36 15:42 15:49 15:55 16:02 16:15 16:28 16:41 16:54 17:07 17:20 17:33 17:46 17:58 18:11 18:26 18:41 18:56 [next 19:11] gaps 6-15 avg 11 seq 8,7,7,6,7,6,7,6,7,13,13,13,13,13,13,13,1
+   near 314m  "NB Elbow DR @ 47 AV SW" dir0: n=22 [prev 14:59] 15:07 15:14 15:21 15:27 15:34 15:40 15:47 15:53 16:00 16:13 16:26 16:39 16:52 17:05 17:18 17:31 17:44 17:57 18:10 18:25 18:40 18:55 [next 19:10] gaps 6-15 avg 11 seq 7,7,6,7,6,7,6,7,13,13,13,13,13,13,13,13,13,13,
+   near 412m  "SB Elbow DR @ 47 AV SW" dir1: n=25 [prev 14:49] 15:04 15:19 15:35 15:53 16:02 16:16 16:22 16:29 16:36 16:42 16:49 16:55 17:01 17:08 17:15 17:21 17:28 17:34 17:47 18:00 18:11 18:24 18:34 18:45 18:58 [next 19:13] gaps 6-18 avg 10 seq 15,16,18,9,14,6,7,7,6,7,6,6,
+
+FAIL cambus lines [13]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#59 then capmetro | 2425 7TH/PEDERNALES | Weekday evening | rt 4 | LIVE: every 26 min | NEW: Every 17 min from 7 PM to 7:58 PM, then every 39 min to 11 PM, at 2700 7Th/Calles
+  date 20261230 wednesday (ref 20261230, days Wednesday, read 20261230)
+  AT 847 dir0 {'4 Mopac WB': 9} rts['4']
+     n=9 [prev 18:50] 19:07 19:24 19:41 19:58 20:32 21:11 21:46 22:21 22:56 [next 23:31] gaps 17-39 avg 29 seq 17,17,17,34,39,35,35,35
+   near 0m (seed) "2425 7TH/PEDERNALES" dir1: n=9 [prev 18:54] 19:11 19:28 19:45 19:59 20:16 20:50 21:25 22:00 22:35 [next 23:10] gaps 14-35 avg 26 seq 17,17,14,17,34,35,35,35
+   near 35m  "2500 7TH/PEDERNALES" dir0: n=9 [prev 18:51] 19:08 19:25 19:42 19:59 20:33 21:12 21:47 22:22 22:57 [next 23:32] gaps 17-39 avg 29 seq 17,17,17,34,39,35,35,35
+   near 202m  "2621 7TH/CALLES" dir1: n=9 [prev 18:54] 19:11 19:28 19:45 19:59 20:16 20:50 21:25 22:00 22:35 [next 23:10] gaps 14-35 avg 26 seq 17,17,14,17,34,35,35,35
+   near 256m  "7Th/Northwestern" dir0: n=9 [prev 18:52] 19:09 19:26 19:43 20:00 20:34 21:13 21:48 22:23 22:58 [next 23:33] gaps 17-39 avg 28 seq 17,17,17,33,39,35,35,35
+   near 371m  "2730 7Th/Pleasant Valley" dir0: n=9 [prev 18:49] 19:06 19:23 19:40 19:57 20:32 21:11 21:46 22:21 22:56 [next 23:31] gaps 17-39 avg 29 seq 17,17,17,34,39,35,35,35
+   near 416m  "2789 7TH/PLEASANT VALLEY" dir1: n=9 [prev 18:55] 19:12 19:29 19:46 20:00 20:17 20:51 21:26 22:01 22:36 [next 23:11] gaps 14-35 avg 26 seq 17,17,14,17,34,35,35,35
+
+FAIL carta-chattanooga lines [8, 30]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL centro lines [83, 86]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#37 then cherriots | Verda @ Chelan | Weekday evening | rt 11 | LIVE: every 30 min | NEW: Every 15 min from 7 PM to 7:40 PM, then every 31 min to 11 PM, at Verda @ Claxter
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 1107 dir1 {'Keizer TC': 10} rts['11']
+     n=10 [prev 18:37] 19:03 19:10 19:25 19:40 20:10 20:40 21:10 21:41 22:11 22:41 [next 23:11] gaps 6-31 avg 24 seq 6,15,15,30,30,30,31,30,30
+  AT 1139 dir0 {'S. Lancaster': 8} rts['11']
+     n=8 [prev 18:52] 19:06 19:36 20:06 20:36 21:06 21:36 22:06 22:36 [next 23:06] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30
+   near 0m (seed) "Verda @ Chelan" dir1: n=10 [prev 18:39] 19:05 19:12 19:27 19:42 20:12 20:42 21:12 21:43 22:13 22:43 [next 23:13] gaps 7-31 avg 24 seq 7,15,15,30,30,30,31,30,30
+   near 0m (seed) "Verda @ Chelan" dir0: n=8 [prev 18:52] 19:05 19:35 20:05 20:35 21:05 21:35 22:05 22:35 [next 23:05] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30
+   near 331m  "Verda @ Dearborn" dir1: n=10 [prev 18:39] 19:05 19:13 19:28 19:43 20:13 20:43 21:13 21:44 22:14 22:44 [next 23:14] gaps 7-31 avg 24 seq 7,15,15,30,30,30,31,30,30
+   near 363m  "Verda @ Dearborn" dir0: n=8 [prev 18:51] 19:05 19:35 20:05 20:35 21:05 21:35 22:05 22:35 [next 23:05] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30
+
+FAIL cobblinc lines [9]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL communitytransit lines [68, 112]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#75 range connect-transit | Washington & Davis | Weekday evening | rt GD | LIVE: every 30 min until 8:30 PM | NEW: Every 12–48 min from 7 PM to 8:34 PM, at Clinton & Market
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 1892934 dir0 {'Westbound/Clockwise': 2} rts['1816']
+     n=2 [prev 18:22] 19:22 20:22 [next -] gaps 60-60 avg 60
+  AT 1892938 dir0 {'Eastbound/Counterclockwise': 2} rts['1816']
+     n=2 [prev 18:34] 19:34 20:34 [next -] gaps 60-60 avg 60
+  COMBINED dir0 ['1892934', '1892938']: n=4 [prev 18:34] 19:22 19:34 20:22 20:34 [next -] gaps 12-48 avg 24 seq 12,48,12
+   near 357m  "Clinton & Jefferson" dir0: n=2 [prev 18:33] 19:33 20:33 [next -] gaps 60-60 avg 60
+   near 358m  "Clinton & Washington" dir0: n=2 [prev 18:23] 19:23 20:23 [next -] gaps 60-60 avg 60
+
+FAIL cta lines [12, 96]: y", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Tuesday' does not match format '%Y%m%d'
+
+
+FAIL cyride lines [2]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#114 range drt | Kingston Eastbound @ Lake Ridge | Sunday evening | rt 900 | LIVE: every 18 min until 8:51 PM, then every 30–32 min | NEW: Every 17–39 min from 7 PM to 11 PM, at Kingston Eastbound @ Lake Ridge
+  date 20270103 sunday (ref 20261230, days Sunday, read 20270103)
+  AT 412 dir0 {'Ritson': 14} rts['900']
+     n=14 [prev 18:49] 19:04 19:20 19:35 19:50 20:05 20:20 20:35 20:51 21:06 21:21 21:38 21:51 22:12 22:51 [next 23:23] gaps 13-39 avg 17 seq 16,15,15,15,15,15,15,15,15,17,13,21,39
+   near 22m  "Kingston Westbound @ Lake Ridge" dir1: n=12 [prev 18:53] 19:08 19:23 19:38 19:53 20:08 20:25 20:40 20:55 21:25 21:55 22:25 22:55 [next 23:11] gaps 15-30 avg 21 seq 15,15,15,15,17,15,15,30,30,30,30
+
+FAIL dutchess lines [65]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL eco-transit lines [29, 98]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#118 then edmonton | 172 Street & 103 Avenue | Weekday amPeak | rt 907 | LIVE: At 6:12 AM, then every 15 min from 6:45 AM | NEW: At 6:07 AM, then every 22 min from 6:38 AM to 9 AM, at 176 Street & 102 Avenue
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 8788 dir0 {'907 Westmount': 10} rts['907']
+     n=10 [prev 5:37] 6:07 6:38 6:53 7:08 7:23 7:38 7:53 8:08 8:23 8:38 [next 9:07] gaps 15-31 avg 17 seq 31,15,15,15,15,15,15,15,15
+
+FAIL everetttransit lines [31]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#102 then exo-lrrs | de Saint-Jean / de Palerme | Weekday pmPeak | rt 140 | LIVE: every 15 min from 3:41 PM | NEW: At 3 PM and 3:43 PM, then every 20 min from 4:07 PM to 7 PM, at de Palerme / Paradis
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 75414 dir1 {'La Prairie': 14} rts['140']
+     n=14 [prev 14:20] 15:00 15:43 16:07 16:22 16:37 16:52 17:09 17:29 17:49 18:03 18:15 18:33 18:47 18:58 [next 19:15] gaps 11-43 avg 18 seq 43,24,15,15,15,17,20,20,14,12,18,14,11
+   near 87m  "des Champs-Fleuris / de Saint-Jean" dir1: n=13 [prev 14:22] 15:02 15:45 16:09 16:24 16:39 16:54 17:11 17:31 17:51 18:05 18:17 18:35 18:49 [next 19:00] gaps 12-43 avg 19 seq 43,24,15,15,15,17,20,20,14,12,18,14
+   near 137m  "de Palerme / du Parc-des-Érables" dir1: n=14 [prev 14:21] 15:01 15:44 16:08 16:23 16:38 16:53 17:10 17:30 17:50 18:04 18:16 18:34 18:48 18:59 [next 19:16] gaps 11-43 avg 18 seq 43,24,15,15,15,17,20,20,14,12,18,14,11
+
+#108 hours exo-lrrs | Terminus Montcalm-Candiac - Quai taxi | Weekday amPeak | rt 456 | LIVE: every 30 min from 6:33 AM | NEW: Every 30 min from 6 AM to 8:26 AM, at Haendel / Place Halifax (1)
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 76710 dir0 {'Terminus Brossard': 5} rts['456']
+     n=5 [prev -] 6:26 6:56 7:26 7:56 8:26 [next -] gaps 30-30 avg 30 seq 30,30,30,30
+
+#40 then fredericton | Main and/et Wallace | Weekday pmPeak | rt 10N | LIVE: every 30–39 min | NEW: At 3:21 PM, then every 38 min from 4:22 PM to 7 PM, at Main and/et Wallace
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 2112 dir {'CARLISLE': 6} rts['10N']
+     n=6 [prev 14:21] 15:21 16:22 16:52 17:22 17:52 18:22 [next 19:22] gaps 30-61 avg 36 seq 61,30,30,30,30
+
+#85 trips gcrta | STATE RD & HEARTHSTONE RD | Weekday late | rt 51-51A | LIVE: every 61 min | NEW: 2 trips from 11 PM⁠–⁠1 AM, at STATE RD & HEARTHSTONE RD
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 01518 dir0 {'51A MetroHealth Line to Downtown': 2} rts['51']
+     n=2 [prev 22:28] 23:29 24:30 [next -] gaps 61-61 avg 61
+  AT 01519 dir1 {'51A MetroHealth Line to Parma TC': 2} rts['51']
+     n=2 [prev 22:38] 23:38 24:36 [next -] gaps 58-58 avg 58
+   near 201m  "STATE RD & SNOW RD" dir1: n=2 [prev 22:38] 23:38 24:36 [next -] gaps 58-58 avg 58
+   near 217m  "STATE RD & PERSHING AV" dir0: n=2 [prev 22:28] 23:29 24:30 [next -] gaps 61-61 avg 61
+   near 253m  "STATE RD & PERSHING AV" dir1: n=2 [prev 22:38] 23:38 24:36 [next -] gaps 58-58 avg 58
+   near 255m  "STATE RD & SNOW RD" dir0: n=2 [prev 22:27] 23:28 24:29 [next -] gaps 61-61 avg 61
+   near 439m  "STATE RD & FORTUNE AV" dir0: n=2 [prev 22:28] 23:29 24:30 [next -] gaps 61-61 avg 61
+
+FAIL grand-forks lines [19]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#110 hours hamilton | CANNON at BARNESDALE | Weekday late | rt 10 | LIVE: every 30 min | NEW: Every 30 min from 11 PM to 1:11 AM, at KING at MELROSE
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 356065 dir1 {'UNIVERSITY PLAZA': 5} rts['5934']
+     n=5 [prev 22:46] 23:16 23:46 24:16 24:46 25:11 [next -] gaps 25-30 avg 29 seq 30,30,30,25
+   near 275m  "KING at SHERMAN" dir1: n=5 [prev 22:48] 23:18 23:48 24:18 24:48 25:13 [next -] gaps 25-30 avg 29 seq 30,30,30,25
+
+#89 hours intercitytransit | Legion Ave at Central St | Weekday evening | rt 20 | LIVE: every 30 min until 10:03–10:11 PM | NEW: Every 30 min from 7 PM to 10:03 PM, at Legion Way at Boundary St
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 423 dir0 {'Lions Park via Legion Way': 7} rts['20']
+     n=7 [prev 18:33] 19:03 19:33 20:03 20:33 21:03 21:33 22:03 [next -] gaps 30-30 avg 30 seq 30,30,30,30,30,30
+   near 0m (seed) "Legion Ave at Central St" dir0: n=7 [prev 18:34] 19:04 19:34 20:04 20:34 21:04 21:34 22:04 [next -] gaps 30-30 avg 30 seq 30,30,30,30,30,30
+   near 199m  "Legion Way at McCormick St" dir0: n=7 [prev 18:34] 19:04 19:34 20:04 20:34 21:04 21:34 22:04 [next -] gaps 30-30 avg 30 seq 30,30,30,30,30,30
+   near 417m  "7th Ave at Fairview St" dir0: n=7 [prev 18:35] 19:05 19:35 20:05 20:35 21:05 21:35 22:05 [next -] gaps 30-30 avg 30 seq 30,30,30,30,30,30
+
+FAIL iowa-city lines [109]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL jfk-airtrain lines [60, 120]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Sunday' does not match format '%Y%m%d'
+
+
+FAIL jta lines [64]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL kcata lines [25]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL key-west-transit lines [23, 101]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#26 hours kingston | 204 Queen Mary Rd. | Weekday late | rt 701 | LIVE: every 25 min until 12:05 AM | NEW: Every 25 min from 11:27 PM to 12:17 AM, at Bath / Queen Mary
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 09343 dir {'Express - Cataraqui Centre via Brock/Bath': 3} rts['701']
+     n=3 [prev 22:57] 23:27 23:52 24:17 [next -] gaps 25-25 avg 25
+
+#79 then kingston | Bayridge / Milford | Weekday amPeak | rt 501 | LIVE: At 6:41 AM, then every 15 min from 7:16 AM | NEW: Every 35 min from 6 AM, then every 15 min from 7:24 AM to 9 AM, at Bayridge / Taylor-Kidd
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT S02003 dir {'Express - Cataraqui Centre via Front/Bayridge': 9} rts['501']
+     n=9 [prev 5:58] 6:28 6:49 7:24 7:39 7:54 8:09 8:24 8:39 8:54 [next 9:09] gaps 15-35 avg 18 seq 21,35,15,15,15,15,15,15
+   near 366m  "Bayridge / Old Colony" dir: n=9 [prev 5:59] 6:29 6:50 7:25 7:40 7:55 8:10 8:25 8:40 8:55 [next 9:10] gaps 15-35 avg 18 seq 21,35,15,15,15,15,15,15
+
+FAIL lacmta lines [43]: y", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Tuesday' does not match format '%Y%m%d'
+
+
+FAIL lanta lines [97]: ", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Saturday' does not match format '%Y%m%d'
+
+
+#67 hours lincoln | Holdrege Street & North 27th Street, SW | Weekday amPeak | rt 24 | LIVE: every 10 min | NEW: Every 10 min from 6:43 AM to 9 AM, at Holdrege Street & North 29th Street, NE
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 162 dir1 {'12th & Q Street': 14} rts['24']
+     n=14 [prev -] 6:43 6:53 7:03 7:13 7:23 7:33 7:43 7:53 8:03 8:13 8:23 8:33 8:43 8:53 [next 9:03] gaps 10-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,10,10,10
+   near 71m  "North 27th Street & Starr Street, NE" dir0: n=13 [prev -] 6:59 7:09 7:19 7:29 7:39 7:49 7:59 8:09 8:19 8:29 8:39 8:49 8:59 [next 9:09] gaps 10-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,10,10
+   near 106m  "North 27th Street & Dudley Street, NW" dir1: n=14 [prev -] 6:44 6:54 7:04 7:14 7:24 7:34 7:44 7:54 8:04 8:14 8:24 8:34 8:44 8:54 [next 9:04] gaps 10-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,10,10,10
+   near 254m  "Holdrege Street & North 29th Street, SE" dir0: n=12 [prev -] 7:00 7:10 7:20 7:30 7:40 7:50 8:00 8:10 8:20 8:30 8:40 8:50 [next 9:00] gaps 10-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,10
+   near 317m  "North 27th Street & Orchard Street, SE" dir0: n=13 [prev -] 6:58 7:08 7:18 7:28 7:38 7:48 7:58 8:08 8:18 8:28 8:38 8:48 8:58 [next 9:08] gaps 9-10 avg 10 seq 10,10,10,10,10,10,10,10,10,9,10,10
+   near 328m  "North 27th Street & Orchard Street, SW" dir1: n=14 [prev -] 6:44 6:54 7:04 7:14 7:24 7:34 7:44 7:54 8:04 8:14 8:24 8:34 8:44 8:54 [next 9:04] gaps 9-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,9,10,10
+   near 396m  "Holdrege Street & North 30th Street, SW" dir0: n=12 [prev -] 7:00 7:10 7:20 7:30 7:40 7:50 8:00 8:10 8:20 8:30 8:40 8:50 [next 9:00] gaps 10-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,10
+
+#84 trips madison-metro | Langdon at Wisconsin | Weekday evening | rt R | LIVE: every 30–60 min | NEW: 2 trips from 7⁠–⁠8 PM, at State at W Johnson
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 2873 dir1 {'CAPITOL SQUARE': 2} rts['R']
+     n=2 [prev 18:46] 19:16 19:46 [next -] gaps 30-30 avg 30
+   near 415m  "State at W Gorham" dir0: n=1 [prev 18:39] 19:09 [next -]
+
+#105 trips madison-metro | Langdon at Wisconsin | Weekday late | rt B | LIVE: every 28 min until 12:11 AM | NEW: 2 trips from 11 PM⁠–⁠12 AM, at State Street
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 2845 dir0 {'FITCHBURG/CADDIS': 2} rts['B']
+     n=2 [prev 22:42] 23:12 23:42 [next -] gaps 30-30 avg 30
+  AT 2846 dir1 {'KENNEDY': 2} rts['B']
+     n=2 [prev 22:44] 23:17 23:42 [next -] gaps 25-25 avg 25
+
+#51 plain marc | GREENBELT MARC nb | Weekday amPeak | rt Camden Line | LIVE: every 39–44 min | NEW: uneven: waits up to 95 min, at GREENBELT MARC sb
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 12014 dir0 {'WASHINGTON': 3} rts['11706']
+     n=3 [prev 5:39] 6:49 7:11 8:46 [next 16:21] gaps 22-95 avg 58
+   near 0m (seed) "GREENBELT MARC nb" dir1: n=3 [prev -] 6:48 7:31 8:16 [next 15:45] gaps 43-45 avg 44
+
+#24 hours marta | DEKALB AVE @ ELMIRA PL NE | Weekday amPeak | rt BLUE | LIVE: every 10 min, with one 20 min gap | NEW: Every 10 min from 6:15 AM to 9 AM, at EDGEWOOD-CANDLER PARK STATION
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 908476 dir1 {'BLUE WESTBOUND TO H E HOLMES STATION': 17} rts['30149']
+     n=17 [prev 5:55] 6:15 6:25 6:35 6:45 6:55 7:05 7:15 7:25 7:35 7:45 7:55 8:05 8:15 8:25 8:35 8:45 8:55 [next 9:05] gaps 10-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10
+  AT 908699 dir0 {'BLUE EASTBOUND TO INDIAN CREEK STATION': 17} rts['30149']
+     n=17 [prev 5:55] 6:15 6:25 6:35 6:45 6:55 7:05 7:15 7:25 7:35 7:45 7:55 8:05 8:15 8:25 8:35 8:45 8:55 [next 9:05] gaps 10-10 avg 10 seq 10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10
+
+FAIL marthas-vineyard lines [66]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL matbus lines [50]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#5 hours mcts | VISABILITY CENTER | Saturday midday | rt 28 | LIVE: every 40 min from 10:13 AM | NEW: Every 41 min from 10:19 AM to 3 PM, at S108 & MITCHELL
+  date 20270102 saturday (ref 20261230, days Saturday, read 20270102)
+  AT 4140 dir1 {'TO FOREST HOME - 108TH ST': 7} rts['28']
+     n=7 [prev -] 10:19 11:00 11:41 12:21 13:01 13:42 14:22 [next 15:02] gaps 40-41 avg 40 seq 41,41,40,40,41,40
+  AT 4156 dir0 {'to SILVER SPRING - VIA MAYFAIR MALL': 7} rts['28']
+     n=7 [prev -] 10:23 11:03 11:43 12:24 13:04 13:44 14:25 [next 15:05] gaps 40-41 avg 40 seq 40,40,41,40,40,41
+   near 206m  "S108 & LAPHAM" dir1: n=7 [prev -] 10:19 11:00 11:41 12:21 13:01 13:42 14:22 [next 15:02] gaps 40-41 avg 40 seq 41,41,40,40,41,40
+   near 210m  "S108 & LAPHAM" dir0: n=7 [prev -] 10:24 11:04 11:44 12:25 13:05 13:45 14:26 [next 15:06] gaps 40-41 avg 40 seq 40,40,41,40,40,41
+   near 266m  "S108 & GREENFIELD" dir0: n=7 [prev -] 10:24 11:04 11:44 12:25 13:05 13:45 14:26 [next 15:06] gaps 40-41 avg 40 seq 40,40,41,40,40,41
+   near 314m  "S108 & GREENFIELD" dir1: n=7 [prev -] 10:18 10:59 11:40 12:20 13:00 13:41 14:21 [next 15:01] gaps 40-41 avg 40 seq 41,41,40,40,41,40
+
+FAIL metra lines [104]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL miami-dade-transit lines [46, 55]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL montebello lines [10]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Sunday' does not match format '%Y%m%d'
+
+
+#21 trips mta-maryland | Reisterstown Rd & Chowan Ave | Weekday late | rt 91 | LIVE: every 54 min | NEW: 2 trips from 12⁠–⁠2 AM, at Reisterstown Rd & Druid Park Dr
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 168 dir1 {'SINAI HOSPITAL': 2} rts['11677']
+     n=2 [prev 22:40] 24:06 25:55 [next -] gaps 109-109 avg 109
+  AT 23 dir0 {'DOWNTOWN': 1} rts['11677']
+     n=1 [prev 22:41] 24:35 [next -]
+   near 0m (seed) "Reisterstown Rd & Chowan Ave" dir1: n=2 [prev 22:39] 24:06 25:55 [next -] gaps 109-109 avg 109
+   near 45m  "REISTERSTOWN RD & CHOWAN AVE sb" dir0: n=1 [prev 22:42] 24:35 [next -]
+   near 80m  "Reisterstown Rd & Wichita Ave" dir0: n=1 [prev 22:42] 24:35 [next -]
+   near 261m  "Reisterstown Rd & Ocala Ave" dir0: n=1 [prev 22:42] 24:35 [next -]
+
+#32 range mta-maryland | Reisterstown Rd & Chowan Ave | Weekday evening | rt 91 | LIVE: every 15–34 min | NEW: Every 32–55 min from 7 PM to 11 PM, at Reisterstown Rd & Druid Park Dr
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 168 dir1 {'SINAI HOSPITAL': 7} rts['11677']
+     n=7 [prev 18:53] 19:20 19:55 20:23 20:55 21:17 21:55 22:40 [next 24:06] gaps 22-45 avg 33 seq 35,28,32,22,38,45
+  AT 23 dir0 {'DOWNTOWN': 7} rts['11677']
+     n=7 [prev 18:55] 19:27 19:49 20:27 20:57 21:29 21:46 22:41 [next 24:35] gaps 17-55 avg 32 seq 22,38,30,32,17,55
+   near 0m (seed) "Reisterstown Rd & Chowan Ave" dir1: n=7 [prev 18:52] 19:19 19:54 20:22 20:54 21:16 21:54 22:39 [next 24:06] gaps 22-45 avg 33 seq 35,28,32,22,38,45
+   near 45m  "REISTERSTOWN RD & CHOWAN AVE sb" dir0: n=7 [prev 18:56] 19:28 19:50 20:28 20:58 21:30 21:47 22:42 [next 24:35] gaps 17-55 avg 32 seq 22,38,30,32,17,55
+   near 80m  "Reisterstown Rd & Wichita Ave" dir0: n=7 [prev 18:56] 19:28 19:50 20:28 20:58 21:30 21:47 22:42 [next 24:35] gaps 17-55 avg 32 seq 22,38,30,32,17,55
+   near 261m  "Reisterstown Rd & Ocala Ave" dir0: n=7 [prev 18:56] 19:28 19:50 20:28 20:58 21:30 21:47 22:42 [next 24:35] gaps 17-55 avg 32 seq 22,38,30,32,17,55
+
+FAIL mtd-champaign lines [73]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL niagara lines [87]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL njt lines [116]: ", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Saturday' does not match format '%Y%m%d'
+
+
+#42 trips nyct-bus-bronx | BROADWAY/W 204 ST | Weekday evening | rt Bx12 | LIVE: every 15 min | NEW: 1 trip from 10⁠–⁠11 PM, at W 207 ST/10 AV
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  NO TRIPS that date for routes ['BX12'] in this zip
+  NO VISITS at name "W 207 ST/10 AV" within 800m; named ids ['404165', '404170']
+
+#56 range nyct-bus-bronx | AMSTERDAM AV/W 148 ST | Saturday midday | rt Bx19 | LIVE: every 10 min | NEW: Every 9–16 min from 9 AM to 3 PM, at W 145 ST/BROADWAY
+  date 20270102 saturday (ref 20261230, days Saturday, read 20270102)
+  NO TRIPS that date for routes ['BX19'] in this zip
+  NO VISITS at name "W 145 ST/BROADWAY" within 800m; named ids ['403681', '403696']
+
+#35 range nyct-bus-brooklyn | 87 ST/4 AV | Weekday pmPeak | rt B8 | LIVE: every 12 min | NEW: Every 13–21 min from 3 PM to 7 PM, at 4 AV/92 ST
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  NO TRIPS that date for routes ['B8'] in this zip
+  NO VISITS at name "4 AV/92 ST" within 800m; named ids ['307593']
+
+#95 range nyct-bus-brooklyn | ROGERS AV/CHURCH AV | Sunday evening | rt B44-SBS | LIVE: every 15 min until 10:39 PM | NEW: Every 14–25 min from 7 PM to 11 PM, at NOSTRAND AV/CHURCH AV
+  date 20261227 sunday (ref 20261230, days Sunday, read 20261227)
+  NO TRIPS that date for routes ['B44+'] in this zip
+  NO VISITS at name "NOSTRAND AV/CHURCH AV" within 800m; named ids ['307737']
+
+#11 range nyct-bus-manhattan | BOWERY/KENMARE ST | Weekday late | rt M103 | LIVE: every 24 min, with one 58 min gap | NEW: Every 20–60 min from 11 PM to 2 AM, at BOWERY/GRAND ST
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  NO TRIPS that date for routes ['M103'] in this zip
+  NO VISITS at name "BOWERY/GRAND ST" within 800m; named ids ['402755', '402867']
+
+#115 range nyct-bus-manhattan | 5 AV/E 80 ST | Weekday late | rt M101 | LIVE: every 15–20 min | NEW: Every 18–70 min from 11 PM to 2 AM, at LEXINGTON AV/E 79 ST
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  NO TRIPS that date for routes ['M101'] in this zip
+  NO VISITS at name "LEXINGTON AV/E 79 ST" within 800m; named ids ['402826']
+
+#17 then nyct-bus-si | GIFFORDS LN/ARTHUR KILL RD | Sunday midday | rt S74 | LIVE: every 22–30 min | NEW: Every 15 min from 9 AM to 10:06 AM, then every 32 min to 3 PM, at ARTHUR KILL RD/GIFFORDS LN
+  date 20261227 sunday (ref 20261230, days Sunday, read 20261227)
+  AT 200496 dir0 {'ST GEORGE FERRY': 15} rts['S74']
+     n=15 [prev 8:45] 9:15 9:43 10:09 10:39 11:09 11:39 11:54 12:09 12:24 12:56 13:26 13:56 14:26 14:40 14:54 [next 15:09] gaps 14-31 avg 24 seq 28,26,30,30,30,15,15,15,31,30,30,30,14,14
+  AT 202228 dir1 {'BRICKTOWN MALL via AR KILL RD': 16} rts['S74']
+     n=16 [prev 8:36] 9:06 9:21 9:36 9:51 10:06 10:36 11:08 11:38 12:08 12:38 13:08 13:23 13:38 13:54 14:11 14:40 [next 15:06] gaps 15-31 avg 22 seq 15,15,15,15,30,31,30,30,30,30,15,15,16,17,28
+   near 112m  "ARTHUR KILL RD/ELVERTON AV" dir1: n=16 [prev 8:36] 9:06 9:21 9:36 9:51 10:06 10:36 11:08 11:38 12:08 12:38 13:08 13:23 13:38 13:55 14:12 14:40 [next 15:06] gaps 15-31 avg 22 seq 15,15,15,15,30,31,30,30,30,30,15,15,16,17,28
+   near 178m  "ARTHUR KILL RD/ELVERTON AV" dir0: n=15 [prev 8:44] 9:14 9:42 10:08 10:39 11:09 11:39 11:54 12:09 12:24 12:55 13:25 13:55 14:25 14:40 14:54 [next 15:09] gaps 14-31 avg 24 seq 28,26,30,30,30,15,15,15,31,30,30,30,14,14
+   near 210m  "ARTHUR KILL RD/MILES AV" dir1: n=16 [prev 8:36] 9:06 9:21 9:36 9:51 10:06 10:36 11:07 11:37 12:07 12:37 13:07 13:22 13:37 13:54 14:11 14:40 [next 15:06] gaps 15-31 avg 22 seq 15,15,15,15,30,31,30,30,30,30,15,15,16,17,28
+   near 342m  "ARTHUR KILL RD/COLON AV" dir0: n=15 [prev 8:44] 9:14 9:42 10:08 10:38 11:08 11:38 11:53 12:08 12:23 12:54 13:24 13:54 14:24 14:39 14:53 [next 15:08] gaps 14-31 avg 24 seq 28,26,30,30,30,15,15,15,31,30,30,30,14,14
+   near 348m  "ARTHUR KILL RD/GREAVES AV" dir0: n=15 [prev 8:45] 9:15 9:44 10:10 10:40 11:10 11:40 11:55 12:10 12:25 12:56 13:26 13:56 14:26 14:41 14:55 [next 15:10] gaps 14-31 avg 24 seq 28,26,30,30,30,15,15,15,31,30,30,30,14,14
+   near 350m  "ARTHUR KILL RD/BROOKFIELD AV" dir1: n=16 [prev 8:37] 9:07 9:22 9:37 9:52 10:07 10:37 11:09 11:39 12:09 12:39 13:09 13:24 13:39 13:55 14:12 14:41 [next 15:07] gaps 15-31 avg 22 seq 15,15,15,15,30,31,30,30,30,30,15,15,16,17,28
+
+#18 then nyct-bus-si | WATCHOGUE RD/LEVIT AV | Weekday pmPeak | rt S94 | LIVE: At 4:31 PM, then every 20 min from 5:04 PM | NEW: Every 33 min from 3 PM, then every 20 min from 5:03 PM to 7 PM, at RICHMOND AV/BARON HIRSCH CEMETERY
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 200438 dir1 {'LIMITED STATEN ISLAND MALL YUKON AV': 10} rts['S94']
+     n=10 [prev -] 16:30 17:03 17:23 17:41 17:59 18:01 18:14 18:29 18:43 18:57 [next 19:12] gaps 2-33 avg 16 seq 33,20,18,18,2,13,15,14,14
+
+FAIL nyct-subway lines [99]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#81 then oakville | Trafalgar + Dundas | Weekday midday | rt 1 | LIVE: every 15 min until 10:20 AM, then every 30 min | NEW: Every 15 min from 9 AM to 9:50 AM, then every 33 min to 3 PM, at Trafalgar Rd + Dundas St East
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 1656 dir0 {'To Church & Dunn via Oakville GO': 14} rts['1']
+     n=14 [prev 8:50] 9:05 9:20 9:35 9:50 10:23 10:53 11:23 11:53 12:23 12:53 13:23 13:53 14:23 14:53 [next 15:23] gaps 15-32 avg 27 seq 15,15,15,32,30,30,30,30,30,30,30,30,30
+   near 0m (seed) "Trafalgar + Dundas" dir1: n=13 [prev 8:52] 9:07 9:22 9:37 10:07 10:37 11:07 11:37 12:07 12:37 13:07 13:37 14:07 14:37 [next 15:07] gaps 15-30 avg 28 seq 15,15,30,30,30,30,30,30,30,30,30,30
+   near 212m  "Uptown Core Terminal" dir1: n=13 [prev 8:51] 9:06 9:21 9:36 10:06 10:36 11:06 11:36 12:06 12:36 13:06 13:36 14:06 14:36 [next 15:06] gaps 15-30 avg 28 seq 15,15,30,30,30,30,30,30,30,30,30,30
+   near 212m  "Uptown Core Terminal" dir0: n=14 [prev 8:52] 9:07 9:22 9:37 9:52 10:25 10:55 11:25 11:55 12:25 12:55 13:25 13:55 14:25 14:55 [next 15:25] gaps 15-33 avg 27 seq 15,15,15,33,30,30,30,30,30,30,30,30,30
+   near 400m  "Hays Blvd. + Taunton Rd." dir0: n=14 [prev 8:51] 9:06 9:21 9:36 9:51 10:24 10:54 11:24 11:54 12:24 12:54 13:24 13:54 14:24 14:54 [next 15:24] gaps 15-32 avg 27 seq 15,15,15,32,30,30,30,30,30,30,30,30,30
+   near 426m  "Taunton Rd + Hays Blvd" dir1: n=13 [prev 8:49] 9:04 9:19 9:34 10:04 10:34 11:04 11:34 12:04 12:34 13:04 13:34 14:04 14:34 [next 15:04] gaps 15-30 avg 28 seq 15,15,30,30,30,30,30,30,30,30,30,30
+
+#100 then octranspo | BANK / BELANGER | Weekday evening | rt 41 | LIVE: every 30 min | NEW: Every 15 min from 7 PM to 8:19 PM, then every 31 min to 11 PM, at BELANGER / CLEMENTINE
+  date 20261230 wednesday (ref 20261230, days Wednesday, read 20261230)
+  AT 967 dir0 {'St-Laurent': 8} rts['41']
+     n=8 [prev 18:41] 19:11 19:40 20:07 20:37 21:07 21:37 22:07 22:37 [next 23:07] gaps 27-30 avg 29 seq 29,27,30,30,30,29,30
+  AT 984 dir1 {'Billings Bridge': 11} rts['41']
+     n=11 [prev 18:52] 19:07 19:20 19:34 19:49 20:04 20:19 20:49 21:20 21:50 22:19 22:46 [next 23:13] gaps 13-31 avg 22 seq 13,14,15,15,15,30,31,30,29,27
+   near 57m  "BELANGER / BANK" dir0: n=8 [prev 18:40] 19:10 19:40 20:07 20:37 21:07 21:37 22:07 22:37 [next 23:07] gaps 27-30 avg 29 seq 29,27,30,30,30,29,30
+   near 80m  "BANK / LAMIRA" dir1: n=11 [prev 18:53] 19:08 19:21 19:35 19:50 20:05 20:20 20:50 21:21 21:51 22:20 22:47 [next 23:14] gaps 13-31 avg 22 seq 13,14,15,15,15,30,31,30,29,27
+   near 193m  "CLEMENTINE / BELANGER" dir1: n=11 [prev 18:52] 19:06 19:19 19:33 19:48 20:03 20:18 20:48 21:19 21:49 22:18 22:46 [next 23:12] gaps 13-31 avg 22 seq 13,14,15,15,15,30,31,30,29,27
+   near 205m  "BANK / OHIO" dir0: n=8 [prev 18:40] 19:09 19:39 20:06 20:36 21:06 21:36 22:06 22:36 [next 23:06] gaps 27-30 avg 29 seq 29,27,30,30,30,29,30
+   near 208m  "CLEMENTINE / ROCKINGHAM" dir0: n=8 [prev 18:41] 19:11 19:41 20:08 20:38 21:08 21:38 22:07 22:37 [next 23:07] gaps 27-30 avg 29 seq 29,27,30,30,30,29,30
+   near 211m  "CLEMENTINE / ROCKINGHAM" dir1: n=11 [prev 18:51] 19:05 19:19 19:33 19:48 20:03 20:18 20:48 21:19 21:49 22:18 22:45 [next 23:12] gaps 13-31 avg 22 seq 13,14,15,15,15,30,31,30,29,27
+
+FAIL omnitrans lines [119]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#14 then path | 14th Street | Weekday amPeak | rt YEL | LIVE: every 5 min | NEW: Every 10 min from 6 AM, then every 5 min from 6:46 AM to 9 AM, at 9th Street
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 781734 dir0 {'Journal Square - 33rd Street': 35} rts['YEL']
+     n=35 [prev -] 6:06 6:16 6:26 6:36 6:46 6:51 6:56 7:01 7:06 7:11 .. 8:30 8:34 8:38 8:42 8:46 8:50 8:54 8:58 [next 9:02] gaps 4-10 avg 5 seq 10,10,10,10,5,5,5,5,5,5,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4,4,4,4,4,4
+  AT 781735 dir1 {'Journal Square - 33rd Street': 33} rts['YEL']
+     n=33 [prev -] 6:08 6:16 6:24 6:32 6:40 6:50 7:00 7:06 7:11 7:16 .. 8:31 8:35 8:39 8:43 8:47 8:51 8:55 8:59 [next 9:03] gaps 4-10 avg 5 seq 8,8,8,8,10,10,6,5,5,5,5,5,5,5,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4,4
+   near 0m (seed) "14th Street" dir1: n=33 [prev -] 6:06 6:14 6:22 6:30 6:38 6:48 6:58 7:04 7:09 7:14 .. 8:29 8:33 8:37 8:41 8:45 8:49 8:53 8:57 [next 9:01] gaps 4-10 avg 5 seq 8,8,8,8,10,10,6,5,5,5,5,5,5,5,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4,4
+   near 0m (seed) "14th Street" dir0: n=34 [prev -] 6:08 6:18 6:28 6:38 6:48 6:53 6:58 7:03 7:08 7:13 .. 8:28 8:32 8:36 8:40 8:44 8:48 8:52 8:56 [next 9:00] gaps 4-10 avg 5 seq 10,10,10,10,5,5,5,5,5,5,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4,4,4,4,4,4
+
+#70 hours portlandme | Congress St + Forest St/MMC | Saturday midday | rt 9A | LIVE: every 30–60 min | NEW: Every 30 min from 9:37 AM to 3 PM, at Congress St + Forest St/MMC
+  date 20270102 saturday (ref 20261230, days Saturday, read 20270102)
+  AT 0:172 dir0 {'WASHINGTON & AUBURN': 11} rts['9A']
+     n=11 [prev 8:36] 9:37 10:07 10:37 11:07 11:37 12:07 12:37 13:07 13:37 14:07 14:37 [next 15:07] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30,30,30,30
+   near 159m  "Congress St + Weymouth St" dir0: n=11 [prev 8:36] 9:36 10:06 10:36 11:06 11:36 12:06 12:36 13:06 13:36 14:06 14:36 [next 15:06] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30,30,30,30
+   near 167m  "St John St + 325 St John St" dir0: n=11 [prev 8:37] 9:38 10:08 10:38 11:08 11:38 12:08 12:38 13:08 13:38 14:08 14:38 [next 15:08] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30,30,30,30
+   near 340m  "Park Ave + St John St" dir0: n=11 [prev 8:38] 9:39 10:09 10:39 11:09 11:39 12:09 12:39 13:09 13:39 14:09 14:39 [next 15:09] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30,30,30,30
+   near 401m  "Congress St + Deering Ave" dir0: n=11 [prev 8:35] 9:35 10:05 10:35 11:05 11:35 12:05 12:35 13:05 13:35 14:05 14:35 [next 15:05] gaps 30-30 avg 30 seq 30,30,30,30,30,30,30,30,30,30
+
+FAIL pvpta lines [78]: y", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Tuesday' does not match format '%Y%m%d'
+
+
+#92 hours red-deer | SB JORDAN PARKWAY @ JENNINGS CR | Weekday pmPeak | rt R19 | LIVE: every 30 min until 5:12 PM | NEW: Every 30 min from 3:39 PM to 5:09 PM, at 77TH ST @ TAYLOR DR
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 1559 dir1 {'EDGAR INDUSTRIAL': 4} rts['R19']
+     n=4 [prev 7:54] 15:39 16:09 16:39 17:09 [next -] gaps 29-30 avg 30 seq 30,30,29
+   near 309m  "WB Johnstone Dr @ Jordan Parkway" dir1: n=4 [prev 7:54] 15:39 16:09 16:39 17:09 [next -] gaps 29-30 avg 30 seq 30,30,29
+
+#39 then roam | Downtown Caribou West | Sunday midday | rt 1 | LIVE: every 26–34 min | NEW: At 9:07 AM, then every 34 min from 10:03 AM to 3 PM, at Downtown Caribou West
+  date 20270103 sunday (ref 20261230, days Sunday, read 20270103)
+  AT 2428696 dir {'Gondola': 13} rts['9507']
+     n=13 [prev 8:41] 9:07 10:03 10:33 10:58 11:25 11:50 12:17 12:42 13:16 13:41 14:05 14:35 14:59 [next 15:24] gaps 24-56 avg 29 seq 56,30,25,27,25,27,25,34,25,24,30,24
+   near 105m  "Downtown Caribou East" dir: n=12 [prev 8:45] 9:10 9:36 10:32 11:02 11:27 11:54 12:19 12:47 13:12 13:45 14:10 14:34 [next 15:04] gaps 24-56 avg 29 seq 26,56,30,25,27,25,28,25,33,25,24
+   near 144m  "Downtown Buffalo East" dir: n=12 [prev 8:43] 9:08 9:34 10:30 11:00 11:25 11:52 12:17 12:45 13:10 13:43 14:08 14:32 [next 15:02] gaps 24-56 avg 29 seq 26,56,30,25,27,25,28,25,33,25,24
+   near 243m  "Banff Park Museum" dir: n=12 [prev 8:43] 9:09 10:05 10:35 11:00 11:27 11:52 12:19 12:44 13:18 13:43 14:07 14:37 [next 15:01] gaps 24-56 avg 30 seq 56,30,25,27,25,27,25,34,25,24,30
+   near 335m  "Elk Street Transit Hub" dir: n=13 [prev 8:38] 9:04 10:00 10:30 10:55 11:22 11:47 12:14 12:39 13:13 13:38 14:02 14:32 14:56 [next 15:21] gaps 24-56 avg 29 seq 56,30,25,27,25,27,25,34,25,24,30,24
+   near 390m  "Banff High School Transit Hub" dir: n=12 [prev 8:47] 9:12 9:38 10:34 11:04 11:29 11:56 12:21 12:49 13:14 13:47 14:12 14:36 [next 15:06] gaps 24-56 avg 29 seq 26,56,30,25,27,25,28,25,33,25,24
+
+#113 range roam | Tunnel Mountain Hotels | Weekday amPeak | rt 1 | LIVE: every 25–36 min | NEW: Every 25–50 min from 6 AM to 9 AM, at Marmot Crescent
+  date 20261229 tuesday (ref 20261230, days Tuesday, read 20261229)
+  AT 2428701 dir {'Gondola': 7, 'Indust. Area': 5} rts['9507'] endHere=5
+     n=7 [prev 5:15] 6:00 6:50 7:15 7:40 8:07 8:32 8:58 [next 9:54] gaps 25-50 avg 30 seq 50,25,25,27,25,26
+   near 432m  "Hotel Canoe" dir: n=4 [prev 5:49] 6:35 7:25 7:50 8:15 [next 12:53] gaps 25-50 avg 33 seq 50,25,25
+
+FAIL rockford lines [3]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#61 then rts | Tigert Hall | Weekday pmPeak | rt 9 | LIVE: every 22 min | NEW: At 3:01 PM, then every 26 min from 3:46 PM to 7 PM, at Turlington Hall
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 1192 dir1 {'To The Hub': 10} rts['9']
+     n=10 [prev 14:46] 15:01 15:46 16:08 16:34 16:56 17:18 17:40 18:02 18:24 18:46 [next 19:08] gaps 22-45 avg 25 seq 45,22,26,22,22,22,22,22,22
+
+FAIL saint-john lines [6]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#93 plain sault-ste-marie | 941 Queen Street | Weekday amPeak | rt 1 | LIVE: every 24–30 min | NEW: uneven: waits up to 32 min, at QUEEN STREET EAST @ KOHLER STREET
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 199 dir {'1 HILLSIDE 2 CCW': 5} rts['1']
+     n=5 [prev -] 6:51 7:21 7:51 8:21 8:51 [next 9:21] gaps 30-30 avg 30 seq 30,30,30,30
+  AT 348 dir {'1 HILLSIDE 1 CW': 5} rts['1']
+     n=5 [prev -] 6:19 7:19 7:49 8:19 8:49 [next 9:19] gaps 30-60 avg 38 seq 60,30,30,30
+  COMBINED dir ['199', '348']: n=10 [prev -] 6:19 6:51 7:19 7:21 7:49 7:51 8:19 8:21 8:49 8:51 [next 9:19] gaps 2-32 avg 17 seq 32,28,2,28,2,28,2,28,2
+   near 0m (seed) "941 Queen Street" dir: n=5 [prev -] 6:51 7:21 7:51 8:21 8:51 [next 9:21] gaps 30-30 avg 30 seq 30,30,30,30
+   near 121m  "QUEEN STREET EAST @ WOODWARD AVENUE" dir: n=5 [prev -] 6:19 7:19 7:49 8:19 8:49 [next 9:19] gaps 30-60 avg 38 seq 60,30,30,30
+   near 123m  "QUEEN STREET EAST @ CHURCH STREET" dir: n=5 [prev -] 6:51 7:21 7:51 8:21 8:51 [next 9:21] gaps 30-30 avg 30 seq 30,30,30,30
+   near 231m  "QUEEN STREET EAST @ SIMPSON STREET" dir: n=10 [prev -] 6:19 6:52 7:19 7:22 7:49 7:52 8:19 8:22 8:49 8:52 [next 9:19] gaps 3-33 avg 17 seq 33,27,3,27,3,27,3,27,3
+   near 304m  "QUEEN STREET EAST @ LEO AVENUE" dir: n=5 [prev -] 6:18 7:18 7:48 8:18 8:48 [next 9:18] gaps 30-60 avg 38 seq 60,30,30,30
+   near 334m  "BUSHPLANE HERITAGE CENTRE" dir: n=5 [prev -] 6:50 7:20 7:50 8:20 8:50 [next 9:20] gaps 30-30 avg 30 seq 30,30,30,30
+
+FAIL sct lines [117]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL septa lines [62]: ", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Thursday' does not match format '%Y%m%d'
+
+
+FAIL sfmta lines [27]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#4 hours sherbrooke | Denault / Saint-Raymond | Weekday late | rt 605 | LIVE: every 37 min from 12:06 AM | NEW: Every 37 min from 12:06 AM to 1:20 AM, at (Virtuel) Pour 600 vers STS
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 3003 dir1 {'STS (Roy / Cabana)': 3} rts['605']
+     n=3 [prev 22:31] 24:06 24:43 25:20 [next -] gaps 37-37 avg 37
+
+#20 trips sherbrooke | Kennedy Nord / Terrill | Weekday evening | rt 9 | LIVE: every 46–55 min | NEW: 1 trip from 7⁠–⁠8 PM, at de Montréal / Dufferin
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 2116 dir1 {} rts['9']
+     n=0 [prev 17:35]  [next -]
+  AT 2122 dir0 {'Chardonerets et Marika': 1} rts['9']
+     n=1 [prev 18:38] 19:23 [next -]
+   near 0m (seed) "Kennedy Nord / Terrill" dir1: n=0 [prev 17:33]  [next -]
+   near 0m (seed) "Kennedy Nord / Terrill" dir0: n=1 [prev 18:41] 19:26 [next -]
+   near 382m  "Terrill / du Cégep" dir0: n=1 [prev 18:41] 19:26 [next -]
+   near 421m  "Terrill / du Cégep" dir1: n=0 [prev 17:32]  [next -]
+
+FAIL sjrtd lines [45]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL snowmass-village lines [53, 58]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#90 hours soundtransit | Lynnwood City Center | Weekday late | rt 1 Line | LIVE: every 16 min until 12:41 AM | NEW: Every 16 min from 11 PM to 12:02 AM, at Lynnwood City Center
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT N23-T1 dir1 {'Lynnwood City Center': 9} rts['100479'] endHere=9
+     n=0 [prev -]  [next -]
+  AT N23-T2 dir0 {'Federal Way Downtown': 4} rts['100479']
+     n=4 [prev 22:58] 23:14 23:30 23:46 24:02 [next -] gaps 16-16 avg 16 seq 16,16,16
+
+#103 trips stlevis | du Pont / du Parc | Weekday amPeak | rt 65 | LIVE: every 24 min until 7:01 AM | NEW: 2 trips from 6⁠–⁠7 AM, at du Pont - arrêt 65-0130
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 650130 dir0 {'PRB des Rivières': 2} rts['65']
+     n=2 [prev -] 6:02 6:19 [next -] gaps 17-17 avg 17
+   near 0m (seed) "du Pont / du Parc" dir1: n=0 [prev -]  [next 17:34]
+   near 0m (seed) "du Pont / du Parc" dir0: n=2 [prev -] 6:02 6:19 [next -] gaps 17-17 avg 17
+   near 415m  "du Pont - arrêt 65-0115" dir1: n=0 [prev -]  [next 17:34]
+
+#1 gap sto | Quai local de la GAPPE #6 | Weekday amPeak | rt 18 | LIVE: every 46 min | NEW: Every 46 min from 6 AM to 7:46 AM, at Station de la GAPPE #2
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 8063 dir1 {'Pré Tunney': 3} rts['18']
+     n=3 [prev -] 6:15 7:00 7:46 [next -] gaps 45-46 avg 46
+   near 140m  "Station de la GAPPE #3" dir0: n=0 [prev -]  [next 13:03]
+
+FAIL tcat lines [41, 106]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#107 trips texarkana | Texas Blvd & State Line Ave | Weekday pmPeak | rt 1 | LIVE: every 30 min until 4:20 PM | NEW: 1 trip from 3⁠–⁠4 PM, at State Line Ave & Arkansas Blvd
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 110 dir0 {'Outbound': 1} rts['ROUTEONE']
+     n=1 [prev 14:39] 15:39 [next -]
+   near 0m (seed) "Texas Blvd & State Line Ave" dir0: n=1 [prev 14:57] 15:57 [next -]
+   near 398m  "State Line Ave south of W 52nd St" dir0: n=1 [prev 14:57] 15:57 [next -]
+   near 404m  "McCartney Blvd & Elizabeth St" dir0: n=1 [prev 14:57] 15:57 [next -]
+   near 435m  "State Line Ave & W 41st St" dir0: n=2 [prev 14:10] 15:10 16:10 [next -] gaps 60-60 avg 60
+
+FAIL thebus lines [15]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Sunday' does not match format '%Y%m%d'
+
+
+FAIL tor lines [52]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL translink lines [71, 94]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#34 range ttc | Keele St at Dovehouse Ave South Side | Weekday midday | rt 84 | LIVE: every 8 min | NEW: Every 8–15 min from 9 AM to 3 PM, at Sheppard Ave West at John Drury Dr
+  date 20261230 wednesday (ref 20261230, days Wednesday, read 20261230)
+  AT 6070 dir0 {'East - 84 Sheppard West towards Sheppard-Yonge Station via Sheppard West Station': 47} rts['84']
+     n=47 [prev 8:59] 9:04 9:10 9:16 9:22 9:28 9:34 9:40 9:46 9:50 9:58 .. 13:50 13:59 14:07 14:17 14:26 14:41 14:46 14:55 [next 15:06] gaps 2-15 avg 8 seq 6,6,6,6,6,6,6,4,8,6,2,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8
+  AT 6071 dir1 {'West - 84A Sheppard West towards Weston Rd': 41, 'West - 84D Sheppard West towards Pioneer Village Station via Oakdale': 3, 'West - 84C Sheppard West towards Steeles via Arrow Rd': 2} rts['84']
+     n=46 [prev 8:54] 9:00 9:05 9:10 9:17 9:24 9:26 9:34 9:42 9:50 9:58 .. 13:53 13:59 14:09 14:16 14:28 14:33 14:43 14:48 [next 15:03] gaps 2-12 avg 8 seq 5,5,7,7,2,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8
+
+#48 hours ttc | Weston Rd at Rogers Rd South Side | Weekday late | rt 171 | LIVE: every 20 min until 1:01–1:11 AM | NEW: Every 20 min from 11 PM to 1:03 AM, at Humber Blvd at Louvain St
+  date 20261230 wednesday (ref 20261230, days Wednesday, read 20261230)
+  AT 3748 dir0 {'South - 171A Mount Dennis towards Jane via Mount Dennis Station': 7} rts['171']
+     n=7 [prev 22:44] 23:04 23:24 23:44 24:04 24:24 24:44 25:03 [next -] gaps 19-20 avg 20 seq 20,20,20,20,20,19
+   near 350m  "Humber Blvd at Weston Rd" dir1: n=7 [prev 22:56] 23:16 23:36 23:56 24:16 24:36 24:56 25:12 [next -] gaps 16-20 avg 19 seq 20,20,20,20,20,16
+   near 362m  "Humber Blvd at Weston Rd West Side" dir0: n=7 [prev 22:44] 23:04 23:24 23:44 24:04 24:24 24:44 25:03 [next -] gaps 19-20 avg 20 seq 20,20,20,20,20,19
+
+#82 then um-transit | Medical Science Research Bldg II | Weekday pmPeak | rt WX | LIVE: every 8 min | NEW: Every 15 min from 3 PM, then every 8 min from 3:33 PM to 7 PM, at Cancer Center Inbound
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 234 dir1 {'Cardiovascular Center': 30} rts['WX']
+     n=30 [prev 14:33] 15:03 15:18 15:33 15:40 15:48 15:55 16:03 16:10 16:18 16:25 16:33 16:40 16:48 16:55 17:03 17:10 17:18 17:25 17:33 17:40 17:48 17:55 18:03 18:10 18:18 18:25 18:33 18:40 18:48 18:55 [next 19:03] gaps 7-15 avg 8 seq 15,15,7,8,7,8,7,8,7,8,7,8,7,8,7,8,7,8,7,8,7,8,7,8,7,8,7,8,7
+   near 294m  "Maiden Lane" dir0: n=30 [prev 14:44] 15:14 15:29 15:36 15:44 15:51 15:59 16:06 16:14 16:21 16:29 16:36 16:44 16:51 16:59 17:06 17:14 17:21 17:29 17:36 17:44 17:51 17:59 18:06 18:14 18:21 18:29 18:36 18:44 18:51 18:59 [next 19:06] gaps 7-15 avg 8 seq
+   near 376m  "Cancer Center Outbound" dir0: n=30 [prev 14:43] 15:13 15:28 15:35 15:43 15:50 15:58 16:05 16:13 16:20 16:28 16:35 16:43 16:50 16:58 17:05 17:13 17:20 17:28 17:35 17:43 17:50 17:58 18:05 18:13 18:20 18:28 18:35 18:43 18:50 18:58 [next 19:05] gaps 6-15 avg 8 seq
+   near 405m  "Wall St Structure" dir1: n=30 [prev 14:30] 15:00 15:15 15:30 15:37 15:45 15:52 16:00 16:07 16:15 16:22 16:30 16:37 16:45 16:52 17:00 17:07 17:15 17:22 17:30 17:37 17:45 17:52 18:00 18:07 18:15 18:22 18:30 18:37 18:45 18:52 [next 19:00] gaps 7-15 avg 8 seq
+
+#69 hours upexpress | Weston GO/UP | Weekday late | rt UP | LIVE: every 15 min until 1:09–1:12 AM | NEW: Every 15 min from 11 PM to 1:16 AM, at Weston GO/UP
+  date 20261229 tuesday (ref 20261230, days Tuesday, read 20261229)
+  AT WE dir0 {'UP Express Pearson Airport': 10} rts['UP']
+     n=10 [prev 22:46] 23:01 23:16 23:31 23:46 24:01 24:16 24:31 24:46 25:01 25:16 [next -] gaps 15-15 avg 15 seq 15,15,15,15,15,15,15,15,15
+  AT WE dir1 {'UP Express Union Station': 9} rts['UP']
+     n=9 [prev 22:51] 23:06 23:21 23:36 23:51 24:06 24:21 24:36 24:51 25:06 [next -] gaps 15-15 avg 15 seq 15,15,15,15,15,15,15,15
+
+FAIL vail-transit lines [76, 80]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#36 then victoria | Douglas St at Fort St | Weekday amPeak | rt 61 | LIVE: every 20–37 min | NEW: At 6:12 AM, then every 26 min from 6:56 AM to 9 AM, at Douglas St at Courtney St
+  date 20261229 tuesday (ref 20261230, days Tuesday, read 20261229)
+  AT 100010 dir1 {} rts['61-VIC']
+     n=0 [prev -]  [next 15:08]
+  AT 100019 dir0 {'Downtown via Colwood': 7} rts['61-VIC']
+     n=7 [prev -] 6:12 6:56 7:12 7:36 8:02 8:21 8:39 [next 9:07] gaps 16-44 avg 24 seq 44,16,24,26,19,18
+   near 0m (seed) "Douglas St at Fort St" dir0: n=7 [prev -] 6:11 6:55 7:11 7:34 8:00 8:19 8:38 [next 9:05] gaps 16-44 avg 24 seq 44,16,23,26,19,19
+   near 0m (seed) "Douglas St at Fort St" dir1: n=0 [prev -]  [next 15:09]
+   near 323m  "Douglas St at Pandora Ave" dir1: n=0 [prev -]  [next 15:11]
+   near 417m  "Douglas St at Pandora Ave" dir0: n=7 [prev -] 6:09 6:53 7:09 7:31 7:57 8:16 8:35 [next 9:02] gaps 16-44 avg 24 seq 44,16,22,26,19,19
+
+#54 range victoria | Latoria Rd at Desmond Dr | Weekday evening | rt 52 | LIVE: every 30 min, with one 57 min gap | NEW: Every 35–58 min from 7 PM to 11 PM, at Latoria Rd at Castlewood Rd
+  date 20261229 tuesday (ref 20261230, days Tuesday, read 20261229)
+  AT 101612 dir1 {'Bear Mountain via Millstream': 6, 'to Dunford & Jacklin only via Royal Bay': 1} rts['52-VIC']
+     n=7 [prev 18:56] 19:26 19:59 20:28 20:56 21:22 21:57 22:55 [next 23:54] gaps 26-58 avg 35 seq 33,29,28,26,35,58
+   near 0m (seed) "Latoria Rd at Desmond Dr" dir1: n=7 [prev 18:57] 19:27 20:00 20:29 20:57 21:23 21:58 22:56 [next 23:55] gaps 26-58 avg 35 seq 33,29,28,26,35,58
+   near 0m (seed) "Latoria Rd at Desmond Dr" dir0: n=6 [prev 18:38] 19:12 19:41 20:10 20:37 21:09 22:05 [next 23:03] gaps 27-56 avg 35 seq 29,29,27,32,56
+   near 120m  "Latoria Rd at Kelly Dawn Pl" dir1: n=7 [prev 18:56] 19:26 19:59 20:28 20:56 21:22 21:57 22:55 [next 23:54] gaps 26-58 avg 35 seq 33,29,28,26,35,58
+   near 160m  "Latoria Rd at Joy Close" dir0: n=6 [prev 18:38] 19:12 19:41 20:10 20:37 21:09 22:05 [next 23:03] gaps 27-56 avg 35 seq 29,29,27,32,56
+   near 386m  "Latoria Rd at Klahanie Dr" dir0: n=6 [prev 18:37] 19:11 19:40 20:09 20:36 21:08 22:04 [next 23:02] gaps 27-56 avg 35 seq 29,29,27,32,56
+   near 397m  "Latoria Rd at Klahanie Dr" dir1: n=7 [prev 18:57] 19:27 20:00 20:29 20:57 21:23 21:58 22:56 [next 23:55] gaps 26-58 avg 35 seq 33,29,28,26,35,58
+
+FAIL waco lines [91]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+FAIL wata lines [111]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Sunday' does not match format '%Y%m%d'
+
+
+#28 hours whitman-county | Rosauers | Weekday pmPeak | rt Loop | LIVE: every 40 min | NEW: Every 40 min from 3 PM to 6:10 PM, at Taco Bell
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 3052119 dir0 {'to Transfer Station': 5} rts['3138']
+     n=5 [prev 14:50] 15:30 16:10 16:50 17:30 18:10 [next -] gaps 40-40 avg 40 seq 40,40,40,40
+   near 0m (seed) "Rosauers" dir0: n=5 [prev 14:47] 15:27 16:07 16:47 17:27 18:07 [next -] gaps 40-40 avg 40 seq 40,40,40,40
+   near 418m  "State and True, North bound" dir0: n=5 [prev 14:47] 15:27 16:07 16:47 17:27 18:07 [next -] gaps 40-40 avg 40 seq 40,40,40,40
+
+#88 hours whitman-county | Flag Lane eastbound | Weekday amPeak | rt Blue | LIVE: every 35 min | NEW: Every 35 min from 6:45 AM to 9 AM, at Harvey/Duncan
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 3052120 dir0 {'Loop': 4} rts['3135']
+     n=4 [prev -] 6:45 7:20 7:55 8:30 [next 9:05] gaps 35-35 avg 35 seq 35,35,35
+   near 7m  "Flag Lane east bound" dir0: n=4 [prev -] 6:46 7:21 7:56 8:31 [next 9:06] gaps 35-35 avg 35 seq 35,35,35
+   near 323m  "Gesa Field" dir0: n=4 [prev -] 6:48 7:23 7:58 8:33 [next 9:08] gaps 35-35 avg 35 seq 35,35,35
+
+#7 plain winnipeg | Westbound Bohemier at University Crescent | Weekday amPeak | rt F8 | LIVE: every 6 min | NEW: uneven: waits up to 13 min, at Eastbound Dafoe at University
+  date 20261228 monday (ref 20261230, days Monday, read 20261228)
+  AT 61116 dir1 {'University of Manitoba': 41} rts['F8']
+     n=41 [prev 5:48] 6:01 6:13 6:25 6:37 6:50 7:00 7:04 7:09 7:13 7:18 .. 8:37 8:40 8:43 8:46 8:49 8:52 8:55 8:58 [next 9:01] gaps 2-12 avg 4 seq 12,12,12,12,10,4,5,3,5,4,3,4,3,4,3,3,3,2,5,3,3,3,3,3,3,3,3,3,4,3
+
+FAIL winter-park lines [63]: py", line 81, in <module>
+    wd=datetime.datetime.strptime(date,'%Y%m%d').strftime('%A').lower()
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+                     (data_string, format))
+ValueError: time data 'Monday' does not match format '%Y%m%d'
+
+
+#22 trips wsf | Anacortes | Saturday midday | rt Friday Harbor ↔ Anacortes | LIVE: every 120–185 min | NEW: 2 trips from 10⁠–⁠11 AM and 1⁠–⁠2 PM, at Anacortes
+  date 20261219 saturday (ref 20261216, days Saturday, read 20261219)
+  AT 1 dir {'To Anacortes': 3} rts['101'] endHere=3
+     n=0 [prev -]  [next -]
+reads 96
