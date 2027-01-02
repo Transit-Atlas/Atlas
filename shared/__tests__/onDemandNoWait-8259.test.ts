@@ -13,6 +13,8 @@ import { buildRouteCardModel } from '../routeCardModel';
 import { cardGroupLines } from '../routeCardRowHelpers';
 import { buildCurrentRoute } from '../routeCardRoute';
 import { routeListDisplay } from '../routeListDisplay';
+import { hasTripInPeriod } from '../routeRuns';
+import { hasDirectionPeriodService } from '../rowHeadwayRules';
 import { normalizeRouteFilterFeatures } from '../routeFilterNormalize';
 
 type Row = Record<string, unknown>;
@@ -130,6 +132,16 @@ describe('what a booked route keeps', () => {
     const [had] = rowsOf('A400'), none = rowsOf('A400').map(p => ({ onDemand: true, bookingRequired: true, departuresByHour: p.departuresByHour }) as Row)[0];
     clearOnDemandWaits([{ properties: had }, { properties: none }]);
     expect([had.hadHourWaits, none.hadHourWaits]).toEqual([true, undefined]);
+  });
+  it('nothing in a list, and no hours named, for a part of the day where its last trip only arrives (Drummondville A410: leaves 10:53 PM, arrives 11:06)', () => {
+    const features = rowsOf('A410').map(properties => ({ properties }));
+    normalizeRouteFilterFeatures(features);
+    const rows = features.map(f => f.properties) as never;
+    expect((features[0].properties.departuresByHour as Record<string, number>)[23]).toBe(1);
+    expect(['evening', 'late'].map(period => [period, routeListDisplay(rows, period as never).noRegular ?? false, hasTripInPeriod(rows, period), hasDirectionPeriodService(features[0].properties as never, period as never)]))
+      .toEqual([['evening', true, true, true], ['late', false, false, false]]);
+    // The same trips at a stop where people can board count.
+    expect(hasTripInPeriod([{ ...features[0].properties, dropOffOnlyStops: [] }] as never, 'late')).toBe(true);
   });
   it('nothing in a list from 2 to 6 AM, as an ordinary route with no wait', () => {
     const features = rowsOf('T-20').map(properties => ({ properties }));

@@ -10,6 +10,7 @@
  * - A route its agency's config lists as on demand (WVU PRT) has a made-up timetable, so it keeps no trips either.
  */
 import type { PieceReadingEntry, PieceReadings } from './pieceReadings.js';
+import { TIME_PERIODS } from './rules/periods.js';
 import { directionHourly } from './measuringStop.js';
 import { branchStretches, hourlyHeadways, mainStretch, setStretches, type WithStretches } from './routeReadingFields.js';
 
@@ -48,6 +49,17 @@ const piecePlaces = ({ ownPath: _waits, ...piece }: PieceReadingEntry): PieceRea
 
 /** Whether the route runs only on demand, so no wait may be given for it. */
 export const isOnDemandRoute = (p: { onDemand?: unknown } | null | undefined): boolean => p?.onDemand === true;
+
+/**
+ * Whether the trips counted in a period can't be boarded then. Where people get on only at the first stop, Atlas counts trips at a stop that
+ * only lets them off, so the last one lands in the next part of the day (Drummondville A410, weekday: it leaves at 10:53 PM and arrives at
+ * 11:06). CIV-5837 moves the count to a stop with boarding, and this can go then.
+ */
+export function onlyLetsOffInPeriod(p: { onDemand?: boolean | null; stopOrder?: readonly string[] | null; dropOffOnlyStops?: readonly string[] | null; tripStartFirst?: number | null; tripStartLast?: number | null }, period: string): boolean {
+  const hours = TIME_PERIODS.find(t => t.key === period), after = p.stopOrder?.slice(1) ?? [];
+  if (!hours || p.onDemand !== true || p.tripStartFirst == null || p.tripStartLast == null || !after.length || !after.every(stop => p.dropOffOnlyStops?.includes(stop))) return false;
+  return p.tripStartLast < hours.startHour * 60 || p.tripStartFirst >= hours.endHour * 60;
+}
 
 /** Whether its timetable lists real trips, which someone can book. */
 const hasRealTrips = (p: Props): boolean => p.bookingRequired === true;
