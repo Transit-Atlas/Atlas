@@ -3,7 +3,8 @@
  * a last trip's arrival (Calgary 9, 1:43 AM), and other buses can leave later from stops further along (AC Transit 86: 10:44 PM, then three from 10:57 PM).
  */
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from '../shared/rules/periods';
-import { DAY_BIT, firstOpenCall, noPickupOf, shardFor, tripsOfRoutes, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, firstOpenCall, shardFor, tripsOfRoutes, type TimetableIndex } from '../shared/timetable';
+import { noPickupOf } from '../shared/timetablePairs';
 import { boardableTripsOf, boardingsAt, dropsOffOnly, firstCallsAt } from '../shared/boardableTrips';
 import type { DayType } from '../shared/dayTypes';
 import { vehiclesWordForLabels } from '../shared/modeVehicles';

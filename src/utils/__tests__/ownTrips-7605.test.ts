@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { keepsWaitByName } from '../../../shared/fewBusesKeptAsMain';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
 import { stopCardLineText, stopRouteLines } from '../../../shared/stopCardLines';
 import { KEPT_SHARED_LINES, keepsCardWords, keepsSharedLine, keepsSiteWords, keepsTripCount, offPaceTripWords } from '../../../shared/stopRowStages';
@@ -152,6 +153,18 @@ describe('NJ Transit 165 to Parkway Express Westwood near 39072, weekday PM peak
     expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '39072']), 'pmPeak')).toBe(true);
     expect(keepsCardWords('njt', '165', line, '1257', new Set(['1257', '1258']), 'pmPeak')).toBe(false);
   });
+  it('TransLink 601 to Bridgeport keeps its words on the card with 7435 and 7512, and not on the card of stops beside it', () => {
+    const bridgeport = { directionId: 0, day: 'Weekday', headsign: 'Bridgeport Station' } as const, at = (...stops: string[]) => keepsCardWords('translink', '601', bridgeport, stops[0], new Set(stops), 'amPeak');
+    expect([at('7436', '7510', '7435', '7511', '7512'), at('7436', '7510', '7437', '7511')]).toEqual([true, false]);
+  });
+  it('Champaign 12 to Illinois Terminal keeps its words on a card with GRNGWN:8, and not on the card of the Illini Union stops alone', () => {
+    const terminal = { directionId: 1, day: 'Weekday', headsign: 'Illinois Terminal' } as const, at = (...stops: string[]) => keepsCardWords('mtd-champaign', '12', terminal, stops[0], new Set(stops), 'amPeak');
+    expect([at('IU:1', 'IU:2', 'GRNGWN:8'), at('IU', 'IU:1', 'IU:2', 'IU:9')]).toEqual([true, false]);
+  });
+  it.each([['rtl', '8', 0, 'Weekday', 'amPeak', 'Promenades St-Bruno', '3704'], ['metro-transit', '68', 0, 'Sunday', 'pmPeak', 'Downtown St Paul / Via Southview', '9994'], ['metrobus', '10', 0, 'Weekday', 'amPeak', 'AVALON MALL - MUN CENTRE - DOWNTOWN', '1385']] as const)(
+    '%s %s keeps its words on a card with its named stop, and on no other card', (slug, route, directionId, day, period, headsign, stop) => {
+      expect([['S', stop], ['S', 'T']].map(stops => keepsCardWords(slug, route, { directionId, day, headsign }, stops[0], new Set(stops), period))).toEqual([true, false]);
+    });
   it('NJ Transit 167 near 394, weekday midday, keeps every line\'s words, and only on a card of several stops', () => {
     const dumont = { directionId: 1, day: 'Weekday', headsign: '95 EXPRESS TEANECK RD DUMONT' } as const, at = (...stops: string[]) => keepsCardWords('njt', '167', dumont, stops[0], new Set(stops), 'midday');
     expect([at('392', '394'), at('394'), at('392', '410')]).toEqual([true, false, false]);
@@ -170,5 +183,19 @@ describe('a line that keeps its trip count by name (KEPT_TRIP_COUNTS)', () => {
   const line = { directionId: 0, day: 'Weekday', headsign: 'NEWARK SOUTH STREET' } as const;
   it('is NJ Transit 34 to South Street at 19441 and 40941, weekday PM peak, and nowhere else', () => {
     expect([['34', '40941', 'pmPeak'], ['34', '19441', 'pmPeak'], ['34', '43165', 'pmPeak'], ['34', '40941', 'midday'], ['39', '40941', 'pmPeak']].map(([route, stop, period]) => keepsTripCount('njt', route, line, stop, period as PeriodKey))).toEqual([true, true, false, false, false]);
+  });
+  it('and M5 to 31 St keeps its wait though two of its three buses are counted at 400617, weekday 6-9 AM', () => {
+    const m5 = { directionId: 1, day: 'Weekday', headsign: '31 ST 6 AV' } as const;
+    expect([['400617', '400618'], ['400618']].map(stops => keepsWaitByName('nyct-bus-manhattan', 'M5', m5, stops, 'amPeak'))).toEqual([true, false]);
+    expect(keepsWaitByName('nyct-bus-manhattan', 'M5', { ...m5, headsign: 'LIMITED 31 ST 6 AV' }, ['400617'], 'amPeak')).toBe(false);
+  });
+  it('and YRT Blue on a card with 9789, though its words are read at another of the card\'s stops', () => {
+    const finch = { directionId: 1, day: 'Weekday', headsign: 'Finch GO Bus Terminal' } as const;
+    expect([['9791', '9789'], ['9791', '2772']].map(stops => keepsTripCount('yrt', 'blue', finch, '9791', 'evening', new Set(stops)))).toEqual([true, false]);
+    expect(keepsTripCount('njt', '34', line, '43165', 'pmPeak', new Set(['43165', '19441']))).toBe(false);
+  });
+  it('and YRT Blue to Finch GO at 9789, weekday evening', () => {
+    const finch = { directionId: 1, day: 'Weekday', headsign: 'Finch GO Bus Terminal' } as const;
+    expect([['9789', 'evening'], ['9791', 'evening'], ['9789', 'pmPeak']].map(([stop, period]) => keepsTripCount('yrt', 'blue', finch, stop, period as PeriodKey))).toEqual([true, false, false]);
   });
 });

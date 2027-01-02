@@ -72,7 +72,7 @@ describe('routes_by_hours leaves all-night routes out of starts_after (F4)', () 
     expect(await data.allNightRoutesByHours(a, 'Weekday', null)).toEqual([]);
     expect(await data.allNightRoutesByHours(a, 'Weekday', 420)).toEqual([]);
     expect((await data.routesByHours(a, 'Weekday', null, 285)).map(r => r.route)).toContain('29');
-    expect(src('atlasData/routes.ts')).toMatch(/startsAfter != null && runsThroughNight\(r\.night\)\) continue/);
+    expect(src('atlasData/routesByHours.ts')).toMatch(/startsAfter != null && runsThroughNight\(r\.night\)\) continue/);
     expect(src('routeSpanTools.ts')).toMatch(/allNightRoutes: allNight, allNightNote: MCP_ANSWER_NOTES\.startsAfterAllNight/);
     expect(MCP_ANSWER_NOTES.startsAfterAllNight).toMatch(/left out of routes/);
   });

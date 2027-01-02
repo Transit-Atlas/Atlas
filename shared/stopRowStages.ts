@@ -345,6 +345,13 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'pace-bus::353::1|Weekday|amPeak|Pace Homewood Park-n-Ride': ['353s0215', '353s0220'],
   'pace-bus::352::0|Weekday|evening|95th/Dan Ryan CTA Station Bay J': ['370n0135'],
   'port-authority-pa::51::1|Weekday|evening|INBOUND-DOWNTOWN': ['19882'],
+  // Its 6:00 AM bus leaves one of the card's stops at 5:59, and the Overnight line doesn't count it either.
+  'translink::601::0|Weekday|amPeak|Bridgeport Station': ['7435', '7512'],
+  // Its 6:39 AM bus is signed Illinois Terminal and ends at Illini Union, so the line's own trips leave it out.
+  'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal': ['GRNGWN:8'],
+  'rtl::8::0|Weekday|amPeak|Promenades St-Bruno': ['3704'],
+  'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview': ['9994'],
+  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN': ['1385'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
@@ -370,18 +377,26 @@ export const KEPT_WHOLE_CARDS: ReadonlySet<string> = new Set([
   'njt::167::1|Weekday|midday', 'cttransit::212::0|Weekday|amPeak', 'njt::113::1|Weekday|pmPeak', 'translink::152::0|Weekday|pmPeak',
 ]);
 
-/** Names of KEPT_PACE_LINES that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072). */
-export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD']);
+/** Names of KEPT_PACE_LINES and KEPT_TRIP_COUNTS that hold on every card with the stop, whichever of its stops the line is read at (NJ Transit 165 near 39072, TransLink 601 near 7435, Champaign 12 near GRNGWN:8). */
+export const KEPT_ON_THE_CARD: ReadonlySet<string> = new Set(['njt::165::1|Weekday|pmPeak|PARKWAY EXPRESS WESTWOOD', 'translink::601::0|Weekday|amPeak|Bridgeport Station', 'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal',
+  'rtl::8::0|Weekday|amPeak|Promenades St-Bruno', 'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview',
+  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN', 'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal']);
 
 /**
  * CIV-7605 (Strategy, 2027-01-01): a line, by name and stop, that keeps the trips it has without this rule where the change of pace still goes: NJ Transit 34
  * to South Street near 19492, weekday PM peak, has 7 buses, one of them only at 43165 in this part of the day, and with its words kept it would give a wait.
+ * YRT Blue to Finch GO near 9789, weekday evening, has 19 buses, most of them at the platforms beside it: "4 trips" is too few already, and its own trips make it 2.
  */
-export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = { 'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['19441', '40941'] };
+export const KEPT_TRIP_COUNTS: Readonly<Record<string, readonly string[]>> = {
+  'njt::34::0|Weekday|pmPeak|NEWARK SOUTH STREET': ['19441', '40941'],
+  'yrt::blue::1|Weekday|evening|Finch GO Bus Terminal': ['9789'],
+};
 
-/** Whether KEPT_TRIP_COUNTS names this line at this stop. */
-export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod): boolean =>
-  KEPT_TRIP_COUNTS[`${cardKey(slug, shortName, p, period)}|${p.headsign ?? ''}`]?.includes(stopId) === true;
+/** Whether KEPT_TRIP_COUNTS names this line at this stop, or on a card of these stops. */
+export const keepsTripCount = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, period: TimePeriod, stops: ReadonlySet<string> = new Set()): boolean => {
+  const line = `${cardKey(slug, shortName, p, period)}|${p.headsign ?? ''}`, named = KEPT_TRIP_COUNTS[line];
+  return named?.includes(stopId) === true || (KEPT_ON_THE_CARD.has(line) && named?.some(stop => stops.has(stop)) === true);
+};
 
 const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, period: TimePeriod): string =>
   `${slug}::${nameWithoutTimetable(shortName)}::${p.directionId ?? 0}|${p.day}|${period}`;
@@ -389,6 +404,18 @@ const cardKey = (slug: string, shortName: string, p: Pick<ShapeProperties, 'dire
 /** Whether KEPT_SHARED_LINES names this line at one of the card's stops. */
 export const keepsSharedLine = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day'>, stops: ReadonlySet<string>, period: TimePeriod): boolean =>
   stops.size > 1 && KEPT_SHARED_LINES[cardKey(slug, shortName, p, period)]?.some(stop => stops.has(stop)) === true;
+
+/**
+ * CIV-7605: cards, by route, direction, day, part of the day and stop, that get no new Shared stretch line from keepSharedTrips, because it would count
+ * more buses than leave: CTA 62 on a Sunday night, where a bus after midnight counts on the wrong night (CIV-7829), would say 10 trips for 9 buses at 4471.
+ */
+export const NO_SHARED_TRIPS: Readonly<Record<string, readonly string[]>> = {
+  'cta::62::0|Sunday|late': [
+    '1427', '1429', '1430', '1431', '1864', '2370', '4470', '4471', '4472', '4474', '4475',
+    '4476', '4478', '4479', '4480', '4481', '4483', '4484', '4485', '4486', '4487', '4489',
+    '5917', '14136', '14137', '14225', '14504', '15854', '17306', '17590', '18122', '18236',
+  ],
+};
 
 /** keepsSiteWords at the stop the line is read at, or on a card named above. */
 export const keepsCardWords = (slug: string, shortName: string, p: Pick<ShapeProperties, 'directionId' | 'day' | 'headsign'>, stopId: string, stops: ReadonlySet<string>, period: TimePeriod): boolean => {
@@ -422,12 +449,14 @@ export function dropUnevenSharedLines(routeMap: RouteMap, day: string, period: T
  * 1393, weekday evening, "14 trips from 7–11 PM", 2 of them to Dumont by Queen Anne Rd, which has no line. Or once its trips fall to its own
  * buses: VIA 28 at 12379, Saturday evening, named 3 trips to Downtown via Southcross, 2 of them to Downtown Only, which has no line.
  */
-export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod): void {
+export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod, day = '', stopsByAgency: Readonly<Record<string, ReadonlySet<string>>> = {}): void {
   const noNumber = noNumberRowLabel({ nightView: false });
   for (const entry of routeMap.values()) {
     for (const dirKey of new Set([...entry.branches.values()].map(b => b.dirKey))) {
       const rows = [...entry.branches.values()].filter(b => b.dirKey === dirKey);
       const trips = rows.find(b => b.sharedTrips)?.sharedTrips;
+      const without = NO_SHARED_TRIPS[`${entry.agencySlug}::${nameWithoutTimetable(entry.shortName)}::${rows[0].directionId}|${day}|${period}`];
+      if (without?.some(stop => stopsByAgency[entry.agencySlug]?.has(stop))) continue;
       if (!trips || trips.signs.every(sign => rows.some(b => (b.headsign ?? '') === sign && (b.served > 0 || (b.busesHere ?? 0) > 0)))) continue;
       if (rows.length > 1 && stopRouteLineHeadway(rows as StopBranch[], period) != null) continue;
       // Taken away by its number alone (SEPTA 67 at 973, weekday AM peak: a 34-minute wait beside "every 23"), only where the line had a number to lose, and never over its own words.
