@@ -13,6 +13,9 @@
  *   Monday refresh, the MCP question bank). A missed job that is switched off in GitHub, or whose start GitHub refuses, is
  *   named in the issue until it runs; it never stops the watch from checking the others.
  *
+ * - CIV-8280: a second issue names each timed job (and the uptime check) whose latest finished run failed, with its link: a
+ *   job that crashes before its own alert step tells nobody, and GitHub's emails are off (CIV-5054). It closes once each passes.
+ *
  *   npx tsx scripts/ops/schedule-watch.ts [--dry-run]   (--dry-run: print what it would start and post; do nothing)
  *
  * Tokens: GITHUB_TOKEN (the run's own: actions read and write on this repo) and ISSUES_TOKEN (the existing issues secret).
@@ -47,7 +50,7 @@ export const WATCHED_JOBS: readonly TimedJob[] = [...TIMED_JOBS, ...OWN_JOBS];
 /** Studio Live reads the day's Live report. */
 export const AFTER: Readonly<Record<string, string>> = { 'studio-live-refresh.yml': 'live-report-refresh.yml' };
 
-export interface Run { created_at: string; status: string; event: string }
+export interface Run { created_at: string; status: string; event: string; conclusion?: string | null; html_url?: string }
 /** The runs that count as a job's timed run: started by a scheduler or by hand, not by another workflow finishing. */
 const counts = (r: Run) => r.event === 'workflow_dispatch' || r.event === 'schedule';
 
@@ -102,6 +105,62 @@ export function scheduleIssueBody(quiet: { lastHeartbeat: string | null } | null
   ].join('\n');
 }
 
+export const FAILED_ISSUE_TITLE = 'Timed jobs failed';
+const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
+
+export interface FailedJob { workflow: string; at: string; url: string }
+
+/** The jobs whose latest finished run failed. A cancelled or skipped run says nothing either way, so the one before it counts. */
+export function failedJobs(finished: ReadonlyMap<string, readonly Run[]>): FailedJob[] {
+  return [...finished].flatMap(([workflow, runs]) => {
+    const last = runs.filter(r => counts(r) && (r.conclusion === 'success' || FAILED.has(r.conclusion ?? '')))
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+    return last && last.conclusion !== 'success' ? [{ workflow, at: last.created_at, url: last.html_url ?? '' }] : [];
+  });
+}
+
+/** One mark per failed run, so a job that fails again says something new. A job whose runs couldn't be read keeps its mark. */
+export const failedMarks = (failed: readonly FailedJob[], unread: readonly string[], before: readonly string[] | null): string[] =>
+  [...failed.map(f => `${f.workflow} ${f.at}`), ...(before ?? []).filter(m => unread.includes(m.split(' ')[0]))].sort();
+
+export function failedIssueBody(failed: readonly FailedJob[], marks: readonly string[], runUrl?: string): string {
+  const kept = marks.filter(m => !failed.some(f => m === `${f.workflow} ${f.at}`));
+  return [
+    'The latest finished run of each job below failed (CIV-8280). Some also file an alert of their own. This issue closes itself once each has passed.',
+    '',
+    ...failed.map(f => `- ${f.workflow}: ${f.at.slice(0, 16).replace('T', ' ')} UTC, ${f.url}`),
+    ...kept.map(m => `- ${m.split(' ')[0]}: failed when last read; its runs couldn't be read on this check`),
+    runUrl ? `\nCheck run: ${runUrl}` : '',
+    `\n<!-- timed-jobs-failed: ${marks.join(',')} -->`,
+  ].join('\n');
+}
+
+/** Opens, updates or closes the issue for the jobs that failed. */
+async function reportFailed(dryRun: boolean, runUrl?: string): Promise<void> {
+  const finished = new Map<string, Run[]>(), unread: string[] = [];
+  for (const workflow of [CRON_HEARTBEAT, ...WATCHED_JOBS.map(j => j.workflow)]) {
+    try {
+      finished.set(workflow, ((await (await actions(`/actions/workflows/${workflow}/runs?branch=main&status=completed&per_page=20`)).json()) as { workflow_runs: Run[] }).workflow_runs);
+    } catch (error) {
+      unread.push(workflow);
+      console.log(`::warning::${workflow}: ${error instanceof Error ? error.message : error}; whether it failed wasn't checked.`);
+    }
+  }
+  const failed = failedJobs(finished);
+  for (const f of failed) console.log(`${f.workflow}'s latest finished run failed: ${f.url}`);
+  const open = dryRun ? null : await findOpenIssueByTitle(FAILED_ISSUE_TITLE);
+  const before = open ? (/<!-- timed-jobs-failed: ([^>]*) -->/.exec(open.body ?? '')?.[1].split(',').filter(Boolean) ?? []) : null;
+  const marks = failedMarks(failed, unread, before);
+  const action = oneIssueAction(marks, before);
+  const body = failedIssueBody(failed, marks, runUrl);
+  if (dryRun) { console.log(`Would ${action === 'none' ? 'file nothing' : action} for failed jobs.${marks.length ? `\n\n${body}` : ''}`); return; }
+  await applyIssueAction(action, {
+    title: FAILED_ISSUE_TITLE, body, open,
+    updateNote: `Failed now: ${failed.map(f => `${f.workflow} (${f.url})`).join(', ') || 'none newly read'}.`,
+    closeNote: `Every timed job's latest finished run passed.${runUrl ? ` Run: ${runUrl}` : ''}`,
+  });
+}
+
 async function actions(path: string, init?: RequestInit): Promise<Response> {
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new Error('GITHUB_TOKEN is not set');
@@ -141,6 +200,8 @@ async function main(): Promise<void> {
   for (const n of notStarted) console.log(`::warning::${n.workflow} was missed and not started: ${n.why}.`);
 
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
+  // Reported first, and never in the way of the missed starts' own issue below.
+  await reportFailed(dryRun, runUrl).catch(error => { console.log(`::error::Failed jobs not reported: ${error instanceof Error ? error.message : error}`); process.exitCode = 1; });
   const marks = watchMarks(quiet, started, notStarted);
   const open = dryRun ? null : await findOpenIssueByTitle(SCHEDULE_ISSUE_TITLE);
   const before = open ? (/<!-- schedule-watch: ([^>]*) -->/.exec(open.body ?? '')?.[1].split(',').filter(Boolean) ?? []) : null;

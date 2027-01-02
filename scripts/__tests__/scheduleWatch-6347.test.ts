@@ -3,7 +3,7 @@
 // schedulers, starts any job still without a run 30 minutes after its time and keeps one issue for the hourly check-in.
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CRON_QUIET_HOURS, MISSED_GRACE_MINUTES, SCHEDULE_ISSUE_TITLE, WATCHED_JOBS, cronQuiet, jobsToStart, scheduleIssueBody, startMissed, watchMarks, type Run } from '../ops/schedule-watch';
+import { CRON_QUIET_HOURS, MISSED_GRACE_MINUTES, SCHEDULE_ISSUE_TITLE, WATCHED_JOBS, cronQuiet, failedIssueBody, failedJobs, failedMarks, jobsToStart, scheduleIssueBody, startMissed, watchMarks, type Run } from '../ops/schedule-watch';
 import worker, { SCHEDULE_WATCH_MINUTE, dispatchDeployBetween, dispatchScheduleWatch, workflowsFor } from '../../workers/daily-deploy-cron/src/index';
 import { TIMED_JOBS, lastDue } from '../../workers/daily-deploy-cron/src/timedJobs';
 
@@ -226,5 +226,40 @@ describe('a missed start reports itself (CIV-7965)', () => {
         expect([workflow, begun.length]).toEqual([workflow, 1]);
       }
     });
+  });
+});
+
+describe('a timed job that ends in failure (CIV-8280)', () => {
+  const bank = 'mcp-bank-weekly.yml';
+  const done = (day: number, conclusion: string, event = 'workflow_dispatch'): Run => ({ ...run(at(12, 6, day), 'completed', event), conclusion, html_url: `https://github.com/x/Atlas/actions/runs/${day}` });
+  const failing = (...list: Run[]) => failedJobs(runs({ [bank]: list })).map(f => f.url.split('/').pop());
+
+  it('names the December 21 bank run, and nothing once a later run passes', () => {
+    expect(failing(done(21, 'failure'), done(14, 'success'))).toEqual(['21']);
+    expect(failing(done(28, 'success'), done(21, 'failure'))).toEqual([]);
+    expect(failing(done(14, 'success'), done(21, 'timed_out'))).toEqual(['21']);
+    expect(failing()).toEqual([]);
+  });
+
+  it('looks past a cancelled or skipped run, and one another workflow started', () => {
+    expect(failing(done(28, 'cancelled'), done(27, 'skipped'), done(21, 'failure'))).toEqual(['21']);
+    expect(failing(done(28, 'success', 'workflow_run'), done(21, 'failure'))).toEqual(['21']);
+  });
+
+  it("a second failure is news, and a job that can't be read keeps its mark, so the issue never closes on a guess", () => {
+    const first = failedJobs(runs({ [bank]: [done(21, 'failure')] })), second = failedJobs(runs({ [bank]: [done(28, 'failure')] }));
+    const before = failedMarks(first, [], null);
+    expect(before).toHaveLength(1);
+    expect(failedMarks(second, [], before)).not.toEqual(before);
+    expect(failedMarks([], [bank], before)).toEqual(before);
+    expect(failedMarks([], [], before)).toEqual([]);
+    expect(failedIssueBody([], before)).toContain(`${bank}: failed when last read`);
+  });
+
+  it("links the run, which is how the hourly check-in knows the issue, and the marker reads back", () => {
+    const failed = failedJobs(runs({ [bank]: [done(21, 'failure')] })), marks = failedMarks(failed, [], null);
+    const body = failedIssueBody(failed, marks);
+    expect(body).toContain('/Atlas/actions/runs/21');
+    expect(/<!-- timed-jobs-failed: ([^>]*) -->/.exec(body)?.[1].split(',')).toEqual(marks);
   });
 });
