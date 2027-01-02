@@ -6,6 +6,7 @@ import type { Agency } from '../../../App';
 import type { OpenInfoFn } from '../../InfoPanel';
 import { routeLabels, formatBranchLabel } from '../../../../shared/format';
 import { HeadwaySparkline } from '../HeadwaySparkline';
+import { isOnDemandRoute } from '../../../../shared/onDemandRoute';
 import { branchHourStack, directionHourTrips, routeHourModel, stableBranchColors, stackBranches, stackHeadway } from '../../../../shared/hourChartModel';
 import { getCachedAgencyGeo } from '../../../lib/agencyGeo';
 import { tripTimeSeriesFor, type PublishedRunningTimes } from '../../../utils/tripTime';
@@ -364,7 +365,9 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           return [h, counts.length ? Math.min(...counts) : 0];
         })) as Record<number, number>;
         const hasAny = HOURS.some(h => merged[h] != null);
-        if (!hasAny) return null;
+        // CIV-8259: an on-demand route has no wait in any hour, so its chart is its trips alone, with no full-day view to open.
+        const onDemandTrips = currentRoute.directions.some(isOnDemandRoute) && HOURS.some(h => tripsByHour[h] > 0);
+        if (!hasAny && !onDemandTrips) return null;
         return (
           <>
             <HeadwaySparkline
@@ -379,7 +382,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
               period={period}
               onPeriodChange={p => setPeriod(p as TimePeriod)}
               onHourHover={setHoveredHour}
-              allowExpand={FEATURES.sparklineExpand}
+              allowExpand={FEATURES.sparklineExpand && hasAny}
               reserveStackedLegendSpace={hasTrunkSparkline}
               title={routeTitle}
               titleLabel={routeLabel}

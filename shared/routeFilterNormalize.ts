@@ -4,6 +4,7 @@
  */
 import type { ShapeProperties } from './cardTypes';
 import { nameFirstBuses } from './firstBusEdge';
+import { clearOnDemandWaits } from './onDemandRoute.js';
 import { forgetRouteFilterTileViews } from './routeHeadwayFilter.js';
 import { stampSteadyRowHeadways } from './steadyCardRows';
 import { clearTooFewNoStretchPeriods, stampWorstDirectionHeadways } from './worstDirection.js';
@@ -16,6 +17,8 @@ type Props = Record<string, unknown>;
  * worst-direction stamps. Mirrors pipeline/prepareAgencyRoutesForTiles.ts.
  */
 export function normalizeRouteFilterFeatures(features: Array<{ properties?: Props | null }>): void {
+  // CIV-8259: before any figure is worked out from them.
+  clearOnDemandWaits(features);
   for (const f of features) {
     const props = f.properties;
     if (props && props.periodCoverageHeadway == null && props.maxGapByPeriod != null) {

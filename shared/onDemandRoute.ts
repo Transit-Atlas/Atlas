@@ -1,0 +1,49 @@
+/**
+ * CIV-8259 (Strategy, 2027-01-02, on Ryan's CIV-2898: on-demand service has no frequency): the one rule for what Atlas may say of a
+ * route that runs on demand. It is asked by the build's mark (`onDemand`, pipeline/onDemandRoutes.ts), and every reader gets it, as it
+ * runs where route rows are loaded (normalizeRouteFilterFeatures) and wherever saved figures are put back on them.
+ *
+ * It names what such a row KEEPS, never what it loses. CIV-2960 listed the waits to delete, and when the card began reading its main
+ * stretch's waits instead (CIV-3676), 89 booked routes said "every 30 min" again. A figure added later is left out until it's listed here.
+ *
+ * - A route riders book (`bookingRequired`; Drummondville A400, exo T-20) keeps its trips: the times someone can book.
+ * - A route its agency's config lists as on demand (WVU PRT) has a made-up timetable, so it keeps no trips either.
+ */
+type Props = Record<string, unknown>;
+
+/** What the route is, where it goes, and the marks that say it has no frequency. */
+const KEPT = new Set([
+  'agencySlug', 'routeId', 'routeShortName', 'routeLongName', 'routeType', 'routeColor', 'routeBranch', 'routeVariant', 'busSubType', 'baseFare',
+  'day', 'directionId', 'headsign', 'endStopId', 'noRouteShape', 'isCorridor',
+  'stopOrder', 'stopPositions', 'arriveOnlyStops', 'dropOffOnlyStops', 'sharedStretches', 'shortTurnVariants', 'trunkStopMask',
+  'stretchRole', 'stretchIndex', 'stretchCovers', 'stretchMeta',
+  'onDemand', 'bookingRequired', 'routeNoFigureReason', 'headlineNoRegular', 'headway', 'tier', 'serviceClass',
+  'temporaryService', 'temporaryUntil', 'weekdayDays', 'weekendDays', 'routeDataQualityWarning',
+]);
+/** How many trips there are and when the first and last leave. */
+const KEPT_TRIPS = new Set([
+  'departuresByHour', 'departuresInDay', 'departureSpan', 'fullTripFirst', 'fullTripLast', 'tripStartFirst', 'tripStartLast', 'mainStretchFirst', 'mainStretchLast',
+  'rowOwnArrivalsByPeriod', 'noOwnServiceByPeriod', 'partialWeekdayServiceByPeriod', 'partialWeekdayLeavesInPeriods',
+  'stopOwnDepartures', 'stopLoneDepartures', 'stopLoneInOwn', 'stopPeriodDeparturesToward',
+]);
+const KEPT_STRETCH = new Set(['stops', 'first', 'last', 'refStop', 'km', 'byTrips']);
+const KEPT_STRETCH_TRIPS = new Set(['departuresByHour', 'span', 'notThrough']);
+
+/** Whether the route runs only on demand, so no wait may be given for it. */
+export const isOnDemandRoute = (p: { onDemand?: unknown } | null | undefined): boolean => p?.onDemand === true;
+
+/** Whether its timetable lists real trips, which someone can book. */
+const hasRealTrips = (p: Props): boolean => p.bookingRequired === true;
+
+/** Clears each on-demand row in place, leaving every other row and every stop point untouched. Running it twice changes nothing. */
+export function clearOnDemandWaits(features: ReadonlyArray<{ properties?: Props | null }>): void {
+  for (const { properties: p } of features) {
+    if (!p || p.stopId != null || !isOnDemandRoute(p)) continue;
+    const trips = hasRealTrips(p);
+    for (const key of Object.keys(p)) if (!KEPT.has(key) && !(trips && KEPT_TRIPS.has(key))) delete p[key];
+    const meta = p.stretchMeta as { main?: Props | null; tails?: Props[] } | null | undefined;
+    if (!meta) continue;
+    const clear = (stretch: Props): Props => Object.fromEntries(Object.entries(stretch).filter(([key]) => KEPT_STRETCH.has(key) || (trips && KEPT_STRETCH_TRIPS.has(key))));
+    p.stretchMeta = { main: meta.main ? clear(meta.main) : null, tails: (meta.tails ?? []).map(clear) };
+  }
+}

@@ -6,6 +6,7 @@ import { applyAgencySections, type AgencySections } from '../../shared/agencySec
 import { emptyAgencyStopEdges, type AgencyStopEdges } from '../../shared/stopEdges';
 import { withVersionParam } from './versionedUrl';
 import { CACHE_BUILD } from '../../shared/cacheBuild';
+import { clearOnDemandWaits } from '../../shared/onDemandRoute';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { type DataRelease, dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, NoVerifiedDataReleaseError, releaseHasAgencyDayFiles, resolveDataRelease, verifiedReleaseRequired } from './dataRelease';
 import { joinAgencyDays, splitAgencyDays } from '../../shared/agencyDayFiles';
@@ -228,7 +229,11 @@ export async function attachAgencySections(data: GeoJSON.FeatureCollection, sect
   sectionsApplied.add(data);
   const read = await sections;
   if (read) {
-    try { data.features = applyAgencySections(data.features, read); }
+    try {
+      data.features = applyAgencySections(data.features, read);
+      // CIV-8259: the sections file holds the stretches' saved waits, so an on-demand route's go again.
+      clearOnDemandWaits(data.features);
+    }
     catch { /* a damaged sections file: the routes stay as they came, on route-level colours */ }
   }
   return data;

@@ -74,6 +74,8 @@ export interface RouteProperties {
   noRouteShape?: boolean;
   /** CIV-1006: riders must book ahead (pipeline/bookedRoutes.ts); the route reads as on-demand. */
   bookingRequired?: boolean;
+  /** The route runs on demand (pipeline/onDemandRoutes.ts), so no wait may be given for it: shared/onDemandRoute.ts. */
+  onDemand?: boolean;
   /** CIV-6069: this day's trips are a holiday week's or a break's, not the route's ordinary ones (pipeline/temporaryService.ts). */
   temporaryService?: boolean;
   /** CIV-6069: the last day (YYYY-MM-DD) of that temporary schedule; always there with `temporaryService`. */

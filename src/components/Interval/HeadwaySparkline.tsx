@@ -211,7 +211,7 @@ export function HeadwaySparkline({ underHeading = false, tripsByHour, byHour, st
     : defaultDirection;
   const modalByHour = directionOptions?.find(option => option.key === expandedDirection)?.byHour ?? byHour;
   const valids = HOURS.map(h => displayedByHour[h]).filter((v): v is number => v != null);
-  if (valids.length === 0) return null;
+  if (valids.length === 0 && !HOURS.some(h => (tripsByHour?.[h] ?? 0) > 0)) return null;
 
   // Count charts (colorByHour) carry no frequency; the expanded view has its own readout.
   const hourRows = expanded || colorByHour ? [] : HOURS.flatMap(hour => {
