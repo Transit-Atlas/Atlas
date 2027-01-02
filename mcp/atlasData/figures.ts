@@ -4,6 +4,7 @@ import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
+import { isOnDemandRoute } from '../../shared/onDemandRoute';
 import { partWeekListIrregular, partWeekRowsLeavingIn } from '../../shared/partWeekRows';
 import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
 import { listRangeOptions, routeListNoRegularService } from '../../shared/effectiveHeadway';
@@ -174,9 +175,10 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // 6 AM, so CyRide 992's 2:00 AM trip on Friday nights is weekday Overnight service.
   // CIV-6822: and where a trip that set off earlier still leaves stops, as the card's row says.
   // CIV-7749: so can a route with a trip or two in the period, for having a trip at all.
+  // CIV-8259: so does every on-demand route, which has no wait: its trip count says more.
   const flagOnly = text == null ? partWeekRowsLeavingIn(r.rows, period).length > 0
-    : text === IRREGULAR_PERIOD_SHORT_LABEL && !routeListNoRegularService(r.rows, period)
-      && (partWeekListIrregular(r.rows, period) || filter.tripsOnly === true);
+    : text === IRREGULAR_PERIOD_SHORT_LABEL && (r.rows.every(isOnDemandRoute) || (!routeListNoRegularService(r.rows, period)
+      && (partWeekListIrregular(r.rows, period) || filter.tripsOnly === true)));
   const shown = flagOnly ? null : text;
   // #2204 (CIV-4253): a period that holds both the night's last trips and the next morning's first (Overnight 2–6 AM) says
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all

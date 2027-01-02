@@ -59,6 +59,10 @@ describe('the tools that read the timetable', () => {
     expect(am(both).combined).toEqual({ trips: 12, departures: 12, first: '7 AM', last: '8:50 AM' });
     expect(JSON.stringify(both.byWindow)).not.toMatch(WAIT);
   });
+  it('routes_at_frequency: an on-demand route keeps its trip count, not only "Irregular"', async () => {
+    use(['20']);
+    expect((await ask('routes_at_frequency', { period: 'AM peak', every: 30 })).someTripsOnly).toEqual([expect.objectContaining({ schedule: 'some trips (6), but no regular frequency' })]);
+  });
   it('transfer_waits: none to or from an on-demand route', async () => {
     const change = { from_route: '20', to_route: '943', stop: 'Stop B' };
     use([]);
