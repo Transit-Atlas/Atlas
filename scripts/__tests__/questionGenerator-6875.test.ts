@@ -1,35 +1,13 @@
 /** CIV-6875: the test question generator reads trips, waits and nights from the agency's own timetable, by Strategy's rules. */
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
-import { firstBoarding, isUneven, readFeed, tripsIn, usualWait, waitIn, waitOf, weekday } from '../question-generator/feed';
-import { directionsOf, waitWords, type Ctx } from '../question-generator/kit';
+import { clock, ctx, draw, every, gtfs, many, MON, read, SUN, type T } from './fixtures/questionFeed';
+import { firstBoarding, isUneven, tripsIn, usualWait, waitIn, waitOf, weekday } from '../question-generator/feed';
+import { directionsOf, waitWords } from '../question-generator/kit';
 import { matchWeek } from '../question-generator/matchWeek';
 import { ALWAYS, gradedFeedEnd, gradingNotes, planRound, type Question } from '../question-generator/round';
 import { TEMPLATES } from '../question-generator/templates';
 import { seededRandom } from '../../shared/seededRandom';
-
-const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
-type T = { id: string; route: string; service?: string; dir: string; stops: string[]; start: number; pickup?: Record<string, string> };
-const MON = '20270104', SAT = '20270109', SUN = '20270110';
-/** Stops A to F a kilometre apart, trips ten minutes a stop. */
-function gtfs(trips: T[], extra: Partial<GtfsData> = {}): GtfsData {
-  const days = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '0', sunday: '0' };
-  return {
-    routes: [...new Set(trips.map(t => t.route))].map(r => ({ route_id: r, route_short_name: r, route_long_name: '', route_type: '3' })),
-    trips: trips.map(t => ({ trip_id: t.id, route_id: t.route, service_id: t.service ?? 'wk', direction_id: t.dir, trip_headsign: '' })),
-    stops: ['A', 'B', 'C', 'D', 'E', 'F'].map((s, i) => ({ stop_id: s, stop_name: `${s} St`, stop_lat: String(43 + i / 100), stop_lon: '-79' })),
-    stopTimes: trips.flatMap(t => t.stops.map((s, i) => ({ trip_id: t.id, stop_id: s, stop_sequence: String(i), arrival_time: clock(t.start + i * 10), departure_time: clock(t.start + i * 10), pickup_type: t.pickup?.[s] ?? '0' }))),
-    calendar: [{ service_id: 'wk', ...days, start_date: '20261201', end_date: '20270630' }, { service_id: 'sat', ...Object.fromEntries(Object.keys(days).map(d => [d, d === 'saturday' ? '1' : '0'])), start_date: '20261201', end_date: '20270630' }],
-    calendarDates: [], ...extra,
-  } as unknown as GtfsData;
-}
-const every = (route: string, dir: string, stops: string[], starts: number[], service?: string): T[] => starts.map(start => ({ id: `${route}-${dir}-${stops.at(-1)}-${service ?? ''}${start}`, route, dir, stops, start, service }));
-/** Read once: readFeed empties the timetable's stop times as it goes, so a second read of the same one has no routes. */
-const readAlready = new WeakMap<GtfsData, ReturnType<typeof readFeed>>();
-const read = (g: GtfsData) => readAlready.get(g) ?? readAlready.set(g, readFeed(g, '20261221', '20270315')).get(g)!;
-const ctx = (g: GtfsData, seed = 1): Ctx => { const feed = read(g); return { agency: 'Test Transit', feed, routes: feed.routes, today: MON, random: seededRandom(seed), dates: { Weekday: [0, 1, 2, 3, 4].map(i => feed.addDays(MON, i)), Saturday: [SAT], Sunday: [SUN] } }; };
-/** Draws until the template gives something, over a few seeds. */
-const draw = (id: string, g: GtfsData) => { for (let s = 1; s < 60; s++) { const d = TEMPLATES.find(t => t.id === id)!.draw(ctx(g, s)); if (d) return d; } return null; };
 
 describe('the timetable reader', () => {
   it('counts a trip written at 25:30 with the night before, beside one written at 1:30 the next day', () => {
@@ -136,8 +114,6 @@ describe('the templates', () => {
   });
 
   describe('the December 24 round (CIV-7295)', () => {
-    /** The template's questions over many seeds. */
-    const many = (id: string, g: GtfsData) => Array.from({ length: 300 }, (_, s) => TEMPLATES.find(t => t.id === id)!.draw(ctx(g, s + 1))).filter(d => d != null);
     const renamed = (g: GtfsData, names: Record<string, string>, extra: Record<string, object> = {}) => { for (const s of g.stops) { s.stop_name = names[s.stop_id] ?? s.stop_name; Object.assign(s, extra[s.stop_id]); } return g; };
     it('T16 takes the middle of an even count of trips (Anchorage 40: 36 and 40 min are 38)', () => {
       const g = gtfs([...every('40', '0', ['A', 'B'], [540, 560, 840, 860])]);
@@ -227,7 +203,7 @@ describe('the templates', () => {
     it('T17 answers each way by itself, never "half its trips" (Suffolk 6)', () => {
       const g = gtfs([...every('6', '0', ['A', 'B', 'C', 'D'], [360, 420, 480]), ...every('6', '1', ['D', 'E', 'B', 'A'], [390, 450])]);
       const got = Array.from({ length: 400 }, (_, s) => TEMPLATES.find(t => t.id === 'T17')!.draw(ctx(g, s + 1))).find(d => d?.question === "Does Test Transit's route 6 from B St stop at C St?");
-      expect(got!.answer).toBe('It depends on the way: toward D St, all 3 trips; toward A St, none of 2 trips.');
+      expect(got!.answer).toBe('It depends on the way: toward D St, all 3 trips; toward A St, none of 2 trips (the counts on most days).');
     });
     it('T8 reads every pass of a stop (Athens OWL drives its loop twice a trip)', () => {
       // Leaves Congress & Washington (C) at 1:48 AM, and again 30 min later on the same trip.
