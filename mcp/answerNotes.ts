@@ -23,6 +23,7 @@ import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
 import { OVERNIGHT_PART_OF_ROUTE } from '../shared/noticeCopy/mapKeys';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 import { STANDARDS_NOTES } from './standardsNotes';
+import { NEAR_NOTES } from './nearNotes';
 import { TODAY_NOTES } from './todayNotes';
 
 /** CIV-7155: what Atlas has no figures for now may be added when its files are next worked out, so no sentence says it never has them. */
@@ -603,15 +604,6 @@ export const MCP_ANSWER_NOTES = {
   // #1678 (CIV-5336 Cursor round X31): two models read startShare as the share of the route's gaps that were bunched.
   bunchingStart: `startShare is for one direction's first ${BASELINE_STOPS} stops with enough gaps only (where the route starts), not the whole route: of the gaps at those stops, the share bunched or gapped. The route's own share is badShare in thisWeek and lastWeek; never give startShare as the route's. formsAt is the stretch where it forms (pattern "forms") or rises most; risePoints is how many percentage points it rises across that stretch.`,
 
-  // atlasData/stopsNear.ts
-  // #1677 (CIV-5336 U15): Line 1's 1:20 AM last trip, from its first stop, was given as the time at Bloor-Yonge.
-  // #1750: routes_near "now" reads one service day, so the note names that day's field (weekdayService on a weekday).
-  /** Atlas-Internal#2108, #2137. */
-  /** CIV-7339 (Strategy, 2026-12-25): a route that stops here at other times is named, so nobody thinks Atlas missed it. */
-  nearNotLeaving: (routes: readonly string[], day: DayType, hours: string | null, readOn?: string | null) => `The ${joinList(routes)} ${routes.length === 1 ? "doesn't" : "don't"} leave from these stops on ${dayPlural(day)}${hours ? ` from ${hours}` : ''}${day === 'Weekday' && readOn ? `, by ${readOn}'s timetable` : ''}. Say so, and give no wait for ${routes.length === 1 ? 'it' : 'them'} here.`,
-  /** CIV-7339: a stop's own schedule beside the whole routes'. */
-  nearAtStop: "A schedule that ends with a stop's name is that stop's own, the busiest of the ones listed for the route: it comes less often there than the route's own figure, or for fewer hours. Give it as that stop's.",
-  nearScheduleWholeRoute: "Each schedule here is the whole route's, not the listed stop's, unless it ends with a stop's name. Where several branches of a route share these stops, vehicles come more often than it says (the Canada Line downtown: every 8 on each branch, every 4 together). Before you say which route is most frequent here, or how often one comes at these stops, call stop_frequency and give its figure, all destinations together where it has one.",
   serviceWholeRoute: (day: DayType) => `Each ${day === 'Weekday' ? 'weekdayService' : 'service'} is the whole route's first and last trips${day === 'Weekday' ? '' : ` on ${dayPlural(day)}`}, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.`,
   within: `Counted from each matched stop. metresAway is how far the route's closest stop (closestStop) is from the nearest matched stop; give it with that stop's name, never with another stop in stops (CIV-5278).`,
   // CIV-4449 (Atlas-Internal#1366): RIPTA 20 at Elmwood & Reservoir: one row every 30, thisRoute every 15, the other trips' destinations unnamed.
@@ -723,7 +715,7 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5925 (#1789): before 6 AM the previous day's late trips and the new day's first trips both run.
   newDay: (day: string, key: string) => `Before 6 AM "now" is still the previous day's service, but ${day}'s own first trips already run: ${key} gives this hour from ${day}'s schedule. Give both, each with its day.`,
   // Atlas-Internal#1825: two cities' "right now", one with no part of the day.
-  ...TODAY_NOTES,
+  ...NEAR_NOTES, ...TODAY_NOTES,
   // CIV-7338 (Atlas-Internal#2310): the evening's "every 30 min" beside a route whose last bus had left.
   nowReading: (every: number, period: string, unread: readonly string[]) => `The routes counted as meeting ${headwayOrBetter(every)} are the ones whose wait around this time meets it, in at least one direction. Give each one's wait in the words here, with its direction and hours, and beside it the figure for ${period}. "Longest wait" is the longest gap between departures in the hours it names, never "every N min". Routes that run this often over ${period} but not now are listed apart: say so, with their wait or when their service ended. This can leave out a route that does run this often now, so never say no other route does.${unread.length ? ` For ${unread.length} of the routes counted (${unread.join(', ')}), Atlas has only the figure for ${period}, not for this time: say so.` : ''}`,
   nowWholePeriod: (period: string) => `These counts are for ${period}, not for this minute: some of the routes counted may have ended or run less often now. Say so. routes_at_frequency gives one agency's routes right now.`,
