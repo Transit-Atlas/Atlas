@@ -89,6 +89,8 @@ export const MCP_TOOLS_SHOWN = 10;
 export const FIND_ROUTE_FAMILY_MAX = 12;
 /** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */
 export const STATION_STOPS_MAX_APART_M = 400;
+/** CIV-7849 (Strategy): on a stop card, stops with the same station name are one station only within this distance of each other, or linked by others of that name each this close to the next. 10 names of two places 827 m to 6.8 km apart split; 34 St-Penn (290 m), Oceanside (links of 273 and 308 m) and Orillia's Downtown Terminal (549 m, as one bay is drawn at the hospital: CIV-8140) stay whole. */
+export const SAME_NAME_STATION_LINK_M = 600;
 /** CIV-6368: the farthest apart two stops whose names differ only by letter case may be and still be read as one stop written two ways ("McCaul St", "Mccaul St"); 47 such pairs are farther apart, on other corners or other streets. */
 export const CASE_TWIN_MAX_APART_M = 150;
 /** CIV-6763: how far apart two stop records of one name can be and still be the same stop under two ids (STL's running and next timetables). */
