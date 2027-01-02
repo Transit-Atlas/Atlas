@@ -106,13 +106,15 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [highlightRoutes] = useState<string[]>(() => readUrlParam(searchParams, MAP_URL.highlight) ?? []);
   const [disambiguationRoutes, setDisambiguationRoutes] = useState<string[] | null>(null);
   // #1957: a route or stop picked on Studio's own map lets go once a Studio page opens and takes the map's clicks.
+  // CIV-6392: a link straight to a Studio page keeps its ?stop=, which is that page's own (useStudioStopLink).
+  const pageSinceLoad = useRef(pageView);
   useEffect(() => {
-    if (!pageView) return;
+    if (!pageView) { pageSinceLoad.current = false; return; }
     setSelectedRoute(null);
     setSelectedStop(null);
     setDisambiguationRoutes(null);
     // The URL sync below keeps ?route= for a page, so the map's own picks are taken out of the address here.
-    syncUrlParams({ ...urlParamUpdate(MAP_URL.route, null), ...urlParamUpdate(MAP_URL.stop, null), [ROUTE_CHOOSER_PARAM]: null });
+    syncUrlParams({ ...urlParamUpdate(MAP_URL.route, null), ...(pageSinceLoad.current ? {} : urlParamUpdate(MAP_URL.stop, null)), [ROUTE_CHOOSER_PARAM]: null });
   }, [pageView]); // eslint-disable-line react-hooks/exhaustive-deps
   // A link's ?routes= chooser (CIV-919) waits here until those routes' agencies load, so it never
   // shows raw route keys. A link that also opens a route or stop shows that card instead.

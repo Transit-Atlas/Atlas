@@ -4,7 +4,7 @@ import { useColorMode } from '../../hooks/useColorMode';
 import type { ShapeProperties, TimePeriod, DayType, HoveredBranch, ViewportBounds } from '../../hooks/useIntervalStats';
 import type { Agency } from '../../App';
 import { routeCardFeedDates } from '../../../shared/routeCardRoute';
-import { routeLabels, searchOverlayHidesPanel, comparePanelTop, COMPARE_PANEL_LEFT } from '../../../shared/format';
+import { searchOverlayHidesPanel, comparePanelTop, COMPARE_PANEL_LEFT } from '../../../shared/format';
 import { agencyNames } from '../../../shared/agencyName';
 import {
   resolveSearchEnterAction,
@@ -26,13 +26,12 @@ import { splitRouteKey } from '../../../shared/routeKey';
 import { trackEvent } from '../../lib/analytics';
 import type { CompareSide } from '../../utils/compareSides';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import { compareAgencyName, compareRouteNumber } from '../../utils/sortCompare';
 import { SIDEBAR_CARD_BODY } from './cardUi';
 import SlowConnectionPanel, { SlowConnectionBody, type SlowPromptChoice } from '../SlowConnectionPrompt';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useFadePresence } from '../../hooks/useFadePresence';
 import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, cardSheetSubject, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
-import { chooserRouteRow } from '../../utils/chooserRoutes';
+import { chooserRouteRows } from '../../utils/chooserRoutes';
 import { useCardFocus } from '../../hooks/useCardFocus';
 import { searchGroupHeadLabel } from '../../../shared/noticeCopy';
 import { useSuggestedRoutes } from './sidebar/useSuggestedRoutes';
@@ -303,21 +302,9 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   });
   const { currentStop } = stopData;
 
-  const disambigDetails = useMemo(() => {
-    if (!disambiguationRoutes) return null;
-    const details = disambiguationRoutes
-      .map(key => chooserRouteRow(key, layers, agencies, colorMode, currentDay, period))
-      .filter((route, index, routes) => {
-        const displayKey = `${route.agencyName.trim().toLowerCase()}::${routeLabels({ shortName: route.shortName, longName: route.longName, routeType: route.routeType, agencySlug: route.agencySlug, agencyName: route.agencyName }).text.trim().toLowerCase().replace(/\s+/g, ' ')}`;
-        return routes.findIndex(candidate => {
-          const candidateKey = `${candidate.agencyName.trim().toLowerCase()}::${routeLabels({ shortName: candidate.shortName, longName: candidate.longName, routeType: candidate.routeType, agencySlug: candidate.agencySlug, agencyName: candidate.agencyName }).text.trim().toLowerCase().replace(/\s+/g, ' ')}`;
-          return candidateKey === displayKey;
-        }) === index;
-      })
-      .sort((a, b) => compareAgencyName(a.agencyName, b.agencyName)
-        || compareRouteNumber(a.shortName, b.shortName, a.longName, b.longName));
-    return details;
-  }, [disambiguationRoutes, layers, colorMode, agencies, currentDay, period]);
+  const disambigDetails = useMemo(() => (
+    disambiguationRoutes ? chooserRouteRows(disambiguationRoutes, layers, agencies, colorMode, currentDay, period) : null
+  ), [disambiguationRoutes, layers, colorMode, agencies, currentDay, period]);
 
   // A recent route saved by an older build has no route type; read it from the loaded route so the row names the route like every other list.
   const recentlyViewedWithType = useMemo(() => recentlyViewed.map(r => {

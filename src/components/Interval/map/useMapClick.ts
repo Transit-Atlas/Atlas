@@ -3,9 +3,10 @@ import type * as maplibregl from 'maplibre-gl';
 import type { MapLibreOverlay } from '@deck.gl/maplibre';
 import { routeKey } from '../../../hooks/useIntervalStats';
 import { historyFeatureKey } from '../../../../shared/historyYearMap';
-import { buildRouteKey, dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
+import { buildRouteKey } from '../../../../shared/routeKey';
 import { mapCursorAt, topMapHit } from './mapHitTargets';
 import { nearestLineHit } from './nearestLineHit';
+import { ROUTE_LIST_MIN_ZOOM, routeKeysOf } from './routesUnder';
 import { addMapPointerTest } from './mapPointer';
 import { pickLiveVehicles } from './liveVehiclePick';
 import { TRANSFER_POINT_SERVICE_TYPE, transferPointStop } from './transferPointStop';
@@ -110,15 +111,7 @@ export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMous
       const routeHits = hit?.kind === 'route' ? hit.features : [];
       if (routeHits.length > 0) {
         const props = routeHits[0].properties;
-        const uniqueRouteKeys = dedupeRouteKeysByDisplay(routeHits.map((f: maplibregl.MapGeoJSONFeature) => {
-          const p = f.properties;
-          return {
-            key: routeKey({ ...p, agencySlug: p.agencySlug } as any),
-            agencySlug: String(p.agencySlug ?? ''),
-            shortName: String(p.routeShortName ?? p.routeId ?? ''),
-            longName: p.routeLongName as string | null | undefined,
-          };
-        }));
+        const uniqueRouteKeys = routeKeysOf(routeHits);
 
         setSelectedStopRef.current(null);
         if (onHistoryRouteClickRef.current) {
@@ -127,9 +120,9 @@ export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMous
           const rsn = historyFeatureKey(line);
           if (slug && rsn) onHistoryRouteClickRef.current(slug, rsn);
         } else if (uniqueRouteKeys.length > 1) {
-          if (map.getZoom() < 11) {
+          if (map.getZoom() < ROUTE_LIST_MIN_ZOOM) {
             setDisambiguationRoutesRef.current(null);
-            moveMapView(map, 'user-zoom', { fly: { center: e.lngLat, zoom: 11, duration: 800 } });
+            moveMapView(map, 'user-zoom', { fly: { center: e.lngLat, zoom: ROUTE_LIST_MIN_ZOOM, duration: 800 } });
             return;
           }
           setDisambiguationRoutesRef.current(uniqueRouteKeys);

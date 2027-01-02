@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { FloatingMapCard, type MapCardAt } from '../../../apps/live/components/MapCard';
 import { pageMapHitPriority, topMapHit } from './mapHitTargets';
+import { agencyRoutesUnder, ROUTE_LIST_MIN_ZOOM } from './routesUnder';
 import { addMapPointerTest } from './mapPointer';
 import { stopDotPaint } from './stopStyle';
 import { SELECTED_ROUTE_GLOW_WIDTH_PX, pageLineHaloWidth, pageLineOffset, pageLineWidth, cssVarColour, lineWidthPaint } from './routeStyle';
@@ -60,7 +61,7 @@ interface Props extends PageMapOverlay {
   linkView?: boolean;
 }
 
-export default function PageMapLayer({ map, light, prefix = '', vehicleAt, linkView = false, layer, selected, onPick, anchor = null, card = null, centerOn = null, highlightRoute = null, frameKey, padding, frameCard, framedMemory, holdFrame = false, openRouteLines = null, vehicleCardOpen = false }: Props) {
+export default function PageMapLayer({ map, light, prefix = '', vehicleAt, linkView = false, layer, selected, onPick, routeClicks, anchor = null, card = null, centerOn = null, highlightRoute = null, frameKey, padding, frameCard, framedMemory, holdFrame = false, openRouteLines = null, vehicleCardOpen = false }: Props) {
   const id = (name: string) => `${prefix}${name}`;
   const model = layer.kind === 'segments' ? layer.model : EMPTY_MODEL;
   const measure: MapMeasure = layer.kind === 'segments' ? layer.measure : 'late';
@@ -71,6 +72,8 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, linkV
   // Handlers in refs: a new callback each render would otherwise re-register the map's listeners every time.
   const pick = useRef(onPick);
   pick.current = onPick;
+  const routes = useRef(routeClicks);
+  routes.current = routeClicks;
   const onVehicle = useRef(vehicleAt);
   onVehicle.current = vehicleAt;
   const latest = useRef({ model, measure, selected, frameKey, padding, heat, lines, holdFrame, frameTo, openRouteLines, vehicleCardOpen });
@@ -211,18 +214,24 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, linkV
     // CIV-2189: the main map's hit rule (topMapHit) and hover (the cursor alone, no name at the pointer), so the
     // cursor shows exactly where a click picks something.
     const rules = pageMapHitPriority(id);
+    const routesUnder = (point: { x: number; y: number }) => (routes.current ? agencyRoutesUnder(map, point, routes.current.agencySlug) : []);
     const onClick = (e: maplibregl.MapMouseEvent) => {
       if (onVehicle.current?.(e.point)) return;
       const hit = topMapHit(map, e.point, rules);
       const f = hit?.features[0];
-      if (!hit || !f) { pick.current(null, null); return; }
-      const route = f.properties?.route ? String(f.properties.route) : undefined;
-      if (hit.kind === 'stop') pick.current({ kind: 'stop', stopId: String(f.properties?.id) }, (f.geometry as unknown as { coordinates: [number, number] }).coordinates);
-      else if (hit.kind === 'segment') pick.current({ kind: 'segment', fromStopId: String(f.properties?.from), toStopId: String(f.properties?.to), route }, [e.lngLat.lng, e.lngLat.lat]);
-      else pick.current({ kind: 'line', id: String(f.properties?.id), route }, [e.lngLat.lng, e.lngLat.lat]);
+      if (hit?.kind === 'stop' && f) { pick.current({ kind: 'stop', stopId: String(f.properties?.id) }, (f.geometry as unknown as { coordinates: [number, number] }).coordinates); return; }
+      const route = f?.properties?.route ? String(f.properties.route) : undefined;
+      const line: MapPick | null = !hit || !f ? null
+        : hit.kind === 'segment' ? { kind: 'segment', fromStopId: String(f.properties?.from), toStopId: String(f.properties?.to), route }
+        : { kind: 'line', id: String(f.properties?.id), route };
+      // CIV-6392: where several routes' lines meet, the page lists them, by the main map's own rule (useMapClick).
+      const keys = routesUnder(e.point);
+      if (keys.length > 1 && map.getZoom() < ROUTE_LIST_MIN_ZOOM) { moveMapView(map, 'user-zoom', { fly: { center: e.lngLat, zoom: ROUTE_LIST_MIN_ZOOM, duration: 800 } }); return; }
+      if (keys.length > 0 && routes.current?.onRoutes(keys, line)) return;
+      pick.current(line, line && [e.lngLat.lng, e.lngLat.lat]);
     };
     // CIV-5734: the page's layers add their test to the map's one cursor (mapPointer.ts).
-    const removePointerTest = addMapPointerTest(map, point => topMapHit(map, point, rules) != null);
+    const removePointerTest = addMapPointerTest(map, point => topMapHit(map, point, rules) != null || routesUnder(point).length > 0);
     // #1748: Escape dismisses the selection like an empty-map click, as on the main map (Interval's Escape handler).
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') pick.current(null, null); };
     window.addEventListener('keydown', onKey);

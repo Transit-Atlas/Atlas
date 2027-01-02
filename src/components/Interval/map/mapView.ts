@@ -79,6 +79,12 @@ export function linkWithoutView(): typeof openedLink {
   return openedLink;
 }
 
+/** Whether this visit's link carried a map position of its own, which a stop or route it also names must keep. */
+const openedAtView = typeof window !== 'undefined' && parseUrlView(currentSearch()) != null;
+export function linkHadView(): boolean {
+  return openedAtView;
+}
+
 /** Every map move in Atlas goes through here, with its reason. */
 export function moveMapView(map: CameraMap, reason: MapViewReason, move: MapViewMove): void {
   void reason;

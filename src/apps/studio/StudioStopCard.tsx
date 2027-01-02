@@ -3,7 +3,7 @@ import { StopCard } from '../../components/Interval/panels/StopCard';
 import { stopCardDataProps, useStopCardData } from '../../components/Interval/sidebar/useStopCardData';
 import { SidebarCardSection } from '../../components/Interval/cardUi/sidebarLayout';
 import { LIVE_CARD_TEXT } from '../../../shared/liveWording';
-import { splitRouteKey } from '../../../shared/routeKey';
+import { routeNumberOf } from './routeNumberOf';
 import type { Agency } from '../../App';
 import type { DayType, TimePeriod } from '../../hooks/useIntervalStats';
 import type { CardGroup } from '../live/components/stopCardModel';
@@ -39,9 +39,7 @@ export function StudioStopCard({ slug, stopId, geo, mapLayers, agencies, day, pe
   if (!currentStop) return null;
   const openRoute = (rKey: string | null) => {
     if (!rKey) return;
-    const { routeId } = splitRouteKey(rKey);
-    const f = geo?.features.find(x => x.geometry.type !== 'Point' && String(x.properties?.routeId) === routeId);
-    onRoutePick(String(f?.properties?.routeShortName ?? routeId));
+    onRoutePick(routeNumberOf(rKey, geo));
   };
   const extra = recorded?.length ? recorded.map((g, i) => (
     <SidebarCardSection key={g.heading ?? i} label={g.heading ?? undefined} end={i === 0 ? LIVE_CARD_TEXT.recorded(recordedPeriod) : undefined}>

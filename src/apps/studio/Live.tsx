@@ -4,6 +4,10 @@ import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
 import { StudioLiveSearch } from './StudioSearch';
+import { StudioRouteList } from './StudioRouteList';
+import { routeNumberOf } from './routeNumberOf';
+import { useLinkedStop, useStudioStopLink } from './useStudioStopLink';
+import { linkHadView } from '../../components/Interval/map/mapView';
 import { NOT_MEASURED_LINE_COLOUR } from '../../components/Interval/map/routeStyle';
 import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
@@ -137,7 +141,10 @@ function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, ba
   const onRowLines = useCallback((d: number, rows: readonly LiveRowLine[]) => setRowLines(prev => ({ route, byDir: new Map(prev.route === route ? prev.byDir : []).set(d, rows) })), [route]);
   const colorMode = useColorMode();
   const [dir, setDir] = useState<number | null>(null);
-  const [pick, setPick] = useState<MapPick | null>(null);
+  const linkedStop = useLinkedStop(slug);
+  const [pick, setPick] = useState<MapPick | null>(linkedStop ? { kind: 'stop', stopId: linkedStop } : null);
+  // CIV-6392: the routes under a click where lines meet, listed in the panel's place, with this page's own stretch there.
+  const [meeting, setMeeting] = useState<{ keys: string[]; stretch: MapPick | null } | null>(null);
   const { buses, cardRef, closeLists } = live;
   const { bounds } = useViewport();
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
@@ -214,31 +221,43 @@ function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, ba
       <ViewsPill value={shownMeasure ?? ''} options={measureOptions} onPick={k => setPicked(k === shownMeasure ? null : k as StudioView)} />
     </>
   ), [m.dataDates, m.dataRoute, shownMeasure, measureOptions]);
-  const onPick = useMemo(() => (p: MapPick | null) => onMapPick.current(p), []);
+  const onPick = useMemo(() => (p: MapPick | null) => { setMeeting(null); onMapPick.current(p); }, []);
   // CIV-6285: a picked stop opens the main map's stop card in the panel, so the map shows no small card of its own for it.
   const stopPick = pick?.kind === 'stop' ? pick.stopId : null;
   // CIV-6048: a stop picked on the map frames the map on it as main Live's stop pick does; a stop opened from a vehicle's card
   // keeps its own rule (openVehicleStop: only off screen). `flownStop` holds the stop already handled either way.
-  const flownStop = useRef<string | null>(null);
+  // A link with a map position of its own keeps it (linkHadView).
+  const flownStop = useRef<string | null>(linkHadView() ? linkedStop : null);
+  useStudioStopLink(slug, stopPick);
+  // A link's stop that this agency no longer has opens nothing, as on the main map.
+  const stopGone = linkedStop != null && stopPick === linkedStop && !!geo && !geo.features.some(f => f.geometry?.type === 'Point' && String(f.properties?.stopId) === linkedStop);
+  useEffect(() => { if (stopGone) setPick(null); }, [stopGone]);
+  // The list of meeting routes gives way to whatever opens next: a route, a vehicle, or a list of vehicles.
+  const opened = `${route ?? ''}|${buses.card?.id ?? ''}|${buses.pickVehicles.length > 1}`;
+  useEffect(() => { setMeeting(null); }, [opened]);
   useEffect(() => {
     if (!stopPick) { flownStop.current = null; return; }
     if (flownStop.current === stopPick) return;
-    flownStop.current = stopPick;
     const stop = m.model.stops.find(s => s.stopId === stopPick);
     const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && f.properties?.stopId === stopPick);
     const lonLat = stop?.lonLat ?? (geoStop && geoStop.geometry.type === 'Point' ? (geoStop.geometry.coordinates as [number, number]) : null);
-    if (lonLat) live.buses.flyToStop?.(lonLat);
+    // Not on screen yet while the agency's stops load (a link's stop): moved to once they are in.
+    if (lonLat) { flownStop.current = stopPick; live.buses.flyToStop?.(lonLat); }
   }, [stopPick, m.model.stops, geo, live.buses]);
   // Studio's frame owns where the map is framed (CIV-1925); Live only says when what it draws is still loading.
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame(m.frameKey !== (route ? `route-${route}` : 'network-all'));
   // CIV-6108: the opened route's drawn lines (the shown direction and its stops), for the shared on-screen check.
   const openRouteLines = useMemo(() => route ? { key: `${slug}:${route}`, lines: [...m.model.segments.map(s => s.coordinates), ...m.model.stops.map(s => [s.lonLat] as const)] } : null, [slug, route, m.model]);
   const vehicleCardOpen = buses.card != null;
+  const routeClicks = useMemo(() => ({ agencySlug: slug, onRoutes: (keys: string[], stretch: MapPick | null) => onRoutes.current(keys, stretch) }), [slug]);
+  const meetingOpen = useRef(false);
+  meetingOpen.current = meeting != null;
+  const closeOpen = useCallback(() => { const lists = closeLists(); return meetingOpen.current || lists; }, [closeLists]);
   // CIV-6300: what the map's key explains. With no view picked each line takes its main-map frequency colour (CIV-2191); a measure has colours of its own.
   const lineColours = frequencyOn ? 'frequencyNow' : measure ? null : 'frequency';
   useEffect(() => {
-    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: stopPick ? null : m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
-  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, closeLists, m.anchor, m.card, stopPick, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
+    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, routeClicks, closeOpen, anchor: m.anchor, card: stopPick ? null : m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
+  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, routeClicks, closeOpen, m.anchor, m.card, stopPick, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
   const directionMenu: StudioMenu | null = route && m.v3 && m.ids.length > 1
@@ -269,7 +288,24 @@ function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, ba
   const label = route ? routeLabels({ shortName: regularRow ? liveRouteNumber(regularRow) : route, longName: routeRow?.longName ?? null, mode: routeRow?.mode ?? 3, agencyName: s.agency }) : null;
 
   // A route by the number riders know (the search, the running routes), under the page's own key.
-  const openNumber = (n: string) => m.openRoute(findLiveRouteRow([...s.routes, ...s.held], n)?.route ?? n);
+  const keyOfNumber = (n: string) => findLiveRouteRow([...s.routes, ...s.held], n)?.route ?? n;
+  const openNumber = (n: string) => { setMeeting(null); m.openRoute(keyOfNumber(n)); };
+  // CIV-6392: a click on the map's route lines, as on Live: several routes are listed, another route than the open one opens. The open
+  // route's own stretch, alone or picked from that list, keeps Studio's stretch card.
+  const pickMeeting = (key: string, stretch: MapPick | null) => {
+    const n = routeNumberOf(key, geo);
+    if (keyOfNumber(n) !== route) { openNumber(n); return; }
+    setMeeting(null);
+    setPick(stretch);
+  };
+  const onRoutes = useRef<(keys: string[], stretch: MapPick | null) => boolean>(() => false);
+  onRoutes.current = (keys, stretch) => {
+    closeLists();
+    if (keys.length > 1) { setPick(null); setMeeting({ keys, stretch }); return true; }
+    if (stretch || keyOfNumber(routeNumberOf(keys[0], geo)) === route) return false;
+    openNumber(routeNumberOf(keys[0], geo));
+    return true;
+  };
   // CIV-6092: a stop on Live's vehicle card opens as a map stop pick opens it, its composite id split to the stop id.
   // Off screen, its card would open where nobody can see it (the map shows the route, the stop can sit far along it):
   // the map moves there as opening a vehicle moves it. Either way Follow ends, as on main Live; a stop already in view leaves the map alone.
@@ -304,7 +340,9 @@ function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, ba
     <>
       <StudioChips container={headerPortal} menus={menus} />
       <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioLiveSearch live={live} agencySlug={slug} gaps={routeListGaps} dot={liveDot} onPick={openNumber} frameStyle={frameStyle} />}>
-      {stopPick ? (
+      {meeting ? (
+        <StudioRouteList ref={cardRef} keys={meeting.keys} layers={layers} agencies={agencies} day={liveAgencyDayHour(slug).day} period={band} onPick={key => pickMeeting(key, meeting.stretch)} onClose={() => setMeeting(null)} frameStyle={frameStyle} />
+      ) : stopPick ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>

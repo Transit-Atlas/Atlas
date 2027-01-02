@@ -5,6 +5,7 @@ import { routePassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
 import { filterHeadway } from '../../shared/routeReadingFields';
 import { headwayToTierColor, type ColorVisionMode } from '../../shared/colors';
 import { routeLabels } from '../../shared/format';
+import { compareAgencyName, compareRouteNumber } from './sortCompare';
 import { agencyNames, placeAlreadyInName } from '../../shared/agencyName';
 import { buildRouteFacts } from '../../shared/routeFacts';
 import { agencyEntryName } from '../../shared/agencyGroups';
@@ -56,4 +57,16 @@ export function chooserRouteRow(key: string, layers: AgencyLayers, agencies: Age
   }
   // No loaded feature at all: the route ID is the last resort, never the whole key.
   return { key, shortName: key, label: routeLabels({ shortName: keyRouteId || key, longName: '' }), longName: '', agencyName: '', agencySlug: keySlug || undefined, routeType: undefined as number | undefined, color: undefined as string | undefined, frequency: undefined as string | undefined };
+}
+
+/** The route chooser's rows: each route once by the name riders see, by agency and then number. The main map's list and Studio's Live (CIV-6392). */
+export function chooserRouteRows(keys: readonly string[], layers: AgencyLayers, agencies: Agency[], colorMode: ColorVisionMode, day?: string, period: TimePeriod = 'all') {
+  const seen = (r: ReturnType<typeof chooserRouteRow>) => `${r.agencyName.trim().toLowerCase()}::${routeLabels({ shortName: r.shortName, longName: r.longName, routeType: r.routeType, agencySlug: r.agencySlug, agencyName: r.agencyName }).text.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+  const rows = new Map<string, ReturnType<typeof chooserRouteRow>>();
+  for (const key of keys) {
+    const row = chooserRouteRow(key, layers, agencies, colorMode, day, period);
+    if (!rows.has(seen(row))) rows.set(seen(row), row);
+  }
+  return [...rows.values()].sort((a, b) => compareAgencyName(a.agencyName, b.agencyName)
+    || compareRouteNumber(a.shortName, b.shortName, a.longName, b.longName));
 }

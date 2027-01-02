@@ -47,6 +47,9 @@ export interface PageMapOverlay {
   selected: MapPick | null;
   /** A click on a segment, stop or line, with where it landed; a click on empty map gives null. */
   onPick: (pick: MapPick | null, at: [number, number] | null) => void;
+  /** CIV-6392: the agency whose routes a click on the map's own lines picks, as on the main map (Live lists the routes where lines
+   *  overlap; Studio did nothing). Gets those routes' keys and the page's own stretch under the click, if any; true when it took the click. */
+  routeClicks?: { agencySlug: string; onRoutes: (keys: string[], pick: MapPick | null) => boolean };
   /** An empty click with nothing selected: closes what else the page has open (a list in its panel) and says whether it did; with
    *  nothing to close, the click hides the panel (CIV-5989). */
   closeOpen?: () => boolean;
