@@ -6,6 +6,8 @@
  */
 import { PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { isIrregularService, isLimitedService } from '../../shared/irregularRoutes';
+import { modeLabel, ON_DEMAND_MODE } from '../../shared/modes';
+import { isOnDemandRoute } from '../../shared/onDemandRoute';
 import { routeRunDays, weekdayOnlyLabel } from '../../shared/rules/days';
 import { hourlyHeadways } from '../../shared/routeReadingFields';
 import type { ShapeProperties } from '../hooks/useIntervalStats';
@@ -63,6 +65,8 @@ function runsAFewTrips(d: ShapeProperties): boolean {
 
 export function routePatternLabel(directions: readonly ShapeProperties[]): RoutePatternLabel | null {
   if (directions.length === 0) return null;
+  // CIV-8259 (Strategy, 2027-01-02): an on-demand route says so, ahead of every other name, as its card gives no wait.
+  if (directions.every(isOnDemandRoute)) return modeLabel(ON_DEMAND_MODE);
   // #710: fewer than five weekdays names them, tier or not (a 3-4 day route keeps its tier).
   // The union over directions, with Saturday and Sunday where it runs then (CIV-6757); a direction with no days, or directions
   // covering the whole week between them, name nothing here.

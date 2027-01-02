@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { modeLabel, ON_DEMAND_MODE } from '../../../shared/modes';
 import { routePatternLabel } from '../routePattern';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
@@ -102,5 +103,12 @@ describe('routePatternLabel (#720)', () => {
 
   it('a limited route with service across the day gets no pattern name', () => {
     expect(routePatternLabel([dir({ serviceClass: 'time-limited', headwayByPeriod: { ...none, amPeak: 20, midday: 60, evening: 30 } })])).toBeNull();
+  });
+
+  it('names an on-demand route so, ahead of its days or its few trips (CIV-8259)', () => {
+    const name = modeLabel(ON_DEMAND_MODE), few = { serviceClass: 'irregular', tier: 'span' } as const;
+    expect(routePatternLabel([dir({ ...few, onDemand: true })])).toBe(name);
+    expect(routePatternLabel([dir({ ...few, onDemand: true, weekdayDays: ['Tuesday', 'Friday'] })])).toBe(name);
+    expect(routePatternLabel([dir({ ...few, onDemand: true }), dir(few)])).toBe('A few trips a day');
   });
 });
