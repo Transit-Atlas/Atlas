@@ -14,6 +14,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio's Live list shows Live's status dot**: green while buses show, amber while loading, the feed's Delayed or Unavailable colour otherwise, as on Live.
 - **In Studio's Live, the route you open stands out from the faded rest**: with no live reading it drew as a faint grey line, no stronger than the others; it now draws in solid grey, as Live does.
 - **Studio's Live search works like Live's**: it lists the routes running on screen with how far apart their buses are now, and says "No routes match your search."; Live's map lines also keep their colours while you type, and an open route's line in Studio is coloured whenever Live colours it.
+- **Studio's Live says why no vehicles show**: while its feed loaded, failed or had none out, the list and its Live heading vanished without a word; it now keeps the heading and says what Live says.
+- **Live and Studio say when a route isn't running now, with its next trip**: an open route with no buses out read "No vehicles are running right now" on Live, with no word of when service resumes.
+- **Clicking where routes overlap on Studio's Live map lists those routes, as on Live**: the click did nothing.
+- **A link to Studio's Live keeps the open stop**: the stop was missing from the address, so a shared link opened without it.
 - **Atlas Studio no longer skips a route's early buses where it lists no directions**: Yakima 3 on Saturday read as starting at 2:15 PM, though a bus leaves at 8:45 AM.
 - **Atlas Studio answers about one route come faster**: finding the other agencies beside the route took most of the work, 3 to 4 seconds of it on the busiest routes in our test and now mostly under 1.
 - **Atlas Studio will count a trip once where an agency's file lists it twice, as each agency's timetable is rebuilt**: Dutchess's weekday total reads 721 trips where 384 are different. Copies that could be extra buses will be given beside the total.
