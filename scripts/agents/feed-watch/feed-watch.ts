@@ -132,6 +132,22 @@ export function pauseVsLossLines(evidence: FeedEvidence): string[] {
   ];
 }
 
+/** CIV-8203: what fell, for a feed held with no lost route: trips first (they say most about service), then routes, then stops. */
+export function whatFell(flags: WatchTarget['flags']): string {
+  const drop = flags.find(f => f.flag === 'drop')?.message ?? '';
+  const num = (n: string) => Number(n).toLocaleString('en-US');
+  for (const [pattern, noun] of [[/(Weekday|Saturday|Sunday) departures (\d+) -> (\d+)/, 'trips'], [/\b()lines (\d+) -> (\d+)/, 'routes'], [/(Weekday|Saturday|Sunday) stopsServed (\d+) -> (\d+)/, 'stops served'], [/\b()stop(?:s|Points) (\d+) -> (\d+)/, 'stops']] as const) {
+    // The gate lists the days in alphabetical order; Weekday is the one to name when it fell.
+    const found = [...drop.matchAll(new RegExp(pattern, 'g'))];
+    const [, day, before, after] = found.find(m => m[1] === 'Weekday') ?? found[0] ?? [];
+    if (before) return `${[day === 'Weekday' ? 'weekday' : day, noun].filter(Boolean).join(' ')} would fall from ${num(before)} to ${num(after)}`;
+  }
+  const routes = /live has (\d+) routes/.exec(flags.find(f => f.flag === 'empty')?.message ?? '')?.[1];
+  if (routes) return `routes would fall from ${num(routes)} to 0`;
+  const modes = /^loses (.+?) \(/.exec(flags.find(f => f.flag === 'mode-lost')?.message ?? '')?.[1];
+  return modes ? `would lose ${modes}` : `new feed held (${flags.map(f => f.flag).join(', ')})`;
+}
+
 /** The Linear item for one finding: Instinct's email task, or Strategy's question. */
 export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence: FeedEvidence, finding: Finding, runUrl?: string): { title: string; description: string; labels: string[]; state: string } {
   const verdict = settledVerdict(finding);
@@ -164,16 +180,18 @@ export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence
     };
   }
   const n = evidence.lines.length || target.lines.length;
+  // CIV-8203: a feed can be held for a fall in trips with no route lost. Every check that held it needs its own allow.
+  const allow = target.flags.map(f => `${target.slug}:${f.flag}`).join(' ');
   return {
-    title: `${agencyName}: ${n} route${n === 1 ? '' : 's'} would drop off the map. Real loss?`,
+    title: `${agencyName}: ${n ? `${n} route${n === 1 ? '' : 's'} would drop off the map` : whatFell(target.flags)}. Real loss?`,
     labels: FEED_HOLD_LABELS,
     state: FEED_HOLD_STATE,
     description: [
       finding.summary, '',
       ...perLine, '',
-      `Atlas is holding ${agencyName}'s new feed, so the map still shows these routes.`, '',
+      `Atlas is holding ${agencyName}'s new feed${n ? ', so the map still shows these routes' : ''}.`, '',
       '1. Keep holding until the next feed (Recommended while unclear)',
-      `2. Allow the drop: the routes leave the map (a refresh with allow \`${target.slug}:line-lost\`)`, '',
+      `2. Allow the drop${n ? ': the routes leave the map' : ''} (a refresh with allow \`${allow}\`)`, '',
       `Feed watch read it as: ${verdict === 'real-loss' ? 'a real loss' : 'unclear'}.`, '',
       ...proof,
     ].join('\n'),
