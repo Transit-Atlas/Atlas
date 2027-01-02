@@ -243,6 +243,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -852,7 +853,8 @@
 "danville-va",
 "lakexpress",
 "lewiston-asotin",
-"stjoseph-mo"
+"stjoseph-mo",
+"transcollines"
 ],
 "builtIntoTiles": [
 "barrie",
@@ -915,6 +917,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -1524,7 +1527,8 @@
 "danville-va",
 "lakexpress",
 "lewiston-asotin",
-"stjoseph-mo"
+"stjoseph-mo",
+"transcollines"
 ],
 "reprocessDefault": [
 "barrie",
@@ -1587,6 +1591,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -2196,7 +2201,8 @@
 "danville-va",
 "lakexpress",
 "lewiston-asotin",
-"stjoseph-mo"
+"stjoseph-mo",
+"transcollines"
 ],
 "reprocessIncludeHidden": [
 "barrie",
@@ -2260,6 +2266,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -2899,7 +2906,8 @@
 "casco-bay-lines",
 "hy-line-cruises",
 "m-line-dallas",
-"lathrop-transit"
+"lathrop-transit",
+"transcollines"
 ],
 "agencyPagesPublic": [
 "abqride",
@@ -3085,6 +3093,7 @@
 "exo-laurentides",
 "exo-lrrs",
 "exo-presquile",
+"exo-sainte-julie",
 "exo-sudouest",
 "exo-terrebonne",
 "exo-vallee-richelieu",
@@ -3499,6 +3508,7 @@
 "tor",
 "torrance-transit",
 "tracy",
+"transcollines",
 "transfort",
 "translink",
 "tri-valley",
@@ -3757,6 +3767,7 @@
 "exo-laurentides",
 "exo-lrrs",
 "exo-presquile",
+"exo-sainte-julie",
 "exo-sudouest",
 "exo-terrebonne",
 "exo-vallee-richelieu",
@@ -4171,6 +4182,7 @@
 "tor",
 "torrance-transit",
 "tracy",
+"transcollines",
 "transfort",
 "translink",
 "tri-valley",
@@ -4306,6 +4318,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -4915,7 +4928,8 @@
 "danville-va",
 "lakexpress",
 "lewiston-asotin",
-"stjoseph-mo"
+"stjoseph-mo",
+"transcollines"
 ],
 "visiblePreview": [
 "barrie",
@@ -4978,6 +4992,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -5588,7 +5603,8 @@
 "danville-va",
 "lakexpress",
 "lewiston-asotin",
-"stjoseph-mo"
+"stjoseph-mo",
+"transcollines"
 ],
 "visibleDev": [
 "barrie",
@@ -5652,6 +5668,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -6440,7 +6457,8 @@
 "casco-bay-lines",
 "hy-line-cruises",
 "m-line-dallas",
-"lathrop-transit"
+"lathrop-transit",
+"transcollines"
 ],
 "mcpAgencies": [
 "barrie",
@@ -6503,6 +6521,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -7112,7 +7131,8 @@
 "danville-va",
 "lakexpress",
 "lewiston-asotin",
-"stjoseph-mo"
+"stjoseph-mo",
+"transcollines"
 ],
 "liveInProduction": [
 "barrie",
@@ -7175,6 +7195,7 @@
 "rimouski",
 "exo-chambly",
 "exo-lassomption",
+"exo-sainte-julie",
 "bc-fraser-valley",
 "kelowna",
 "victoria",
@@ -7784,7 +7805,8 @@
 "danville-va",
 "lakexpress",
 "lewiston-asotin",
-"stjoseph-mo"
+"stjoseph-mo",
+"transcollines"
 ],
 "liveCountries": [
 "Canada",

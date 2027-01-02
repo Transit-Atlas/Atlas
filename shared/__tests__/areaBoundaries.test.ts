@@ -55,10 +55,10 @@ describe('area boundaries (CIV-274)', () => {
 
 describe('the Montréal area page lists its public exo agencies', () => {
   const montreal = JSON.parse(readFileSync(resolve(__dirname, '../../config/areas/montreal.json'), 'utf8')) as { agencies: string[] };
-  it('includes exo-chambly and exo-lassomption, and not the two held back as mac-only', () => {
+  it('includes exo-chambly, exo-lassomption and exo-sainte-julie, and not the one held back as mac-only', () => {
     expect(montreal.agencies).toContain('exo-chambly');
     expect(montreal.agencies).toContain('exo-lassomption');
-    expect(montreal.agencies).not.toContain('exo-sainte-julie');
+    expect(montreal.agencies).toContain('exo-sainte-julie');
     expect(montreal.agencies).not.toContain('exo-sorel-varennes');
   });
 });

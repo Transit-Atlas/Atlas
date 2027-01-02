@@ -10,7 +10,6 @@
     "checkedOn": "2026-12-15"
   },
   "region": "Quebec",
-  "shows": "mac",
   "center": [
     45.5465,
     -75.8232
@@ -24,13 +23,6 @@
   "feedUrl": "https://github.com/transcollines/gtfs/raw/master/transcollines-qc-ca.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-739/latest.zip",
   "timezone": "America/Montreal",
-  "exceptionNotes": {
-    "shows": {
-      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
-      "issue": "CIV-5862",
-      "date": "2026-12-15"
-    }
-  },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://github.com/transcollines/gtfs/raw/master/transcollines-qc-ca.zip",
   "lastFeedCheckAt": "20261221",

@@ -12,7 +12,6 @@
     },
     "gost": "mac",
     "exo-sorel-varennes": "mac",
-    "exo-sainte-julie": "mac",
     "cata-lansing": {
       "default": "public",
       "mcp": "nowhere"
@@ -275,7 +274,6 @@
     "lathrop-transit": "mac",
     "tri-rail": "mac",
     "south-shore-line": "mac",
-    "transcollines": "mac",
     "interurban-trolley": "mac",
     "skyline-bus": "mac",
     "lorain-county-transit": "mac",
