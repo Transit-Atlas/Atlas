@@ -443,14 +443,13 @@ export function dropUnevenSharedLines(routeMap: RouteMap, day: string, period: T
 }
 
 /**
- * CIV-7605 (Strategy, 2027-01-01): whether the Shared stretch line this direction had here goes and every line left says "Irregular": NJ Transit 107 at 2334,
- * weekday PM peak, had "every 28 min, then every 22 from 4:18 PM" above three lines with no number.
+ * CIV-7605 (Strategy, 2027-01-01): whether the Shared stretch line this direction had here goes with its change of pace and every line left says "Irregular":
+ * NJ Transit 107 at 2334, weekday PM peak, had "every 28 min, then every 22 from 4:18 PM" above three lines with no number. Never a card that had no such
+ * line (London 02 at CLARCHU1, Saturday evening).
  */
 function leavesOnlyIrregular(rows: readonly Branch[], period: TimePeriod): boolean {
   const irregular = noNumberRowLabel({ nightView: false });
-  const unmarked = rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined, sharedNumberLeftOut: undefined })) as StopBranch[];
-  return rows.every(b => !b.overnightCard && (b.periodText ?? (stopRowHeadway(b, period) == null ? b.tripsText ?? irregular : null)) === irregular)
-    && (rows.some(b => b.sharedPaceLeftOut) || stopRouteLineHeadway(unmarked, period) != null);
+  return rows.some(b => b.sharedPaceLeftOut) && rows.every(b => !b.overnightCard && (b.periodText ?? (stopRowHeadway(b, period) == null ? b.tripsText ?? irregular : null)) === irregular);
 }
 
 /**
