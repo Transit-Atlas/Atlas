@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { TRANSITION_INSTANT } from '../../styles';
+import { SPARKLINE_HOURS } from '../../../shared/config';
 import { FULL_DAY_COLUMN_ROW } from '../Interval/TripTimeStrip';
 
 /**
@@ -25,6 +26,13 @@ export function SparkColumnBox({ height, hovered = false, children }: { height: 
 export function SparkBar({ height, color, shape, opacity, hovered = false }: { height: number; color: string; shape: string; opacity?: string; hovered?: boolean }) {
   return <div style={{ height, background: color }} className={`${shape} transition-[background,opacity] ${TRANSITION_INSTANT} ${hovered ? 'opacity-100' : opacity ?? ''}`} />;
 }
+
+/**
+ * CIV-5976: the width of a row of `columns` bars spaced as the route card's are. The card's chart is 200px wide on a computer (measured on
+ * TTC 7 and 35), an hour to a column with a 1px gap, so its bars almost touch however wide a tile is.
+ */
+const CARD_CHART_WIDTH = 200;
+export const sparkRowWidth = (columns: number): number => Math.round(columns * CARD_CHART_WIDTH / SPARKLINE_HOURS.length);
 
 /** One column of a spark row: its bar (a SparkBar, or the card's stacked or trips-only bar), its hover state and words. */
 export interface SparkColumn {

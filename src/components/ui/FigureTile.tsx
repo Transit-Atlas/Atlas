@@ -8,7 +8,7 @@ import { monthDay } from '../../../shared/dateText';
 import { FALLBACK_GREY } from '../../../shared/rules/colours';
 import { sparklineFloorHeight } from '../../../shared/hourChartModel';
 import { signedPercentText } from '../../../shared/numberText';
-import { SPARK_BAR_OPACITY, SparkBar, SparkColumns } from '../charts/SparkBar';
+import { SPARK_BAR_OPACITY, SparkBar, SparkColumns, sparkRowWidth } from '../charts/SparkBar';
 import HoverReadout from '../charts/HoverReadout';
 import { ACTIVE_BG, FADED_OPACITY, useActivePart } from '../charts/useActivePart';
 import { useElementWidth } from '../../hooks/useElementWidth';
@@ -50,7 +50,7 @@ export interface FigureSparkline {
   parts?: readonly SparkPart[];
   /** A part's figure, written at its busiest day while its legend entry is picked (CIV-6848). */
   partText?: (value: number) => string;
-  /** The bars' full height in pixels; the route card's by default. */
+  /** The bars' full height in pixels; the route card's by default. A chart with its own height isn't the card's sparkline, so it fills its tile. */
   height?: number;
 }
 
@@ -88,6 +88,11 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
   const parts = sparkline?.parts;
   const height = sparkline?.height ?? H;
   const color = sparkline?.color ?? 'var(--color-brand)';
+  // CIV-5976 (Ryan: "Why do these still look different than the route card sparklines"): the bars stand as close as the card's. They
+  // used to spread over the tile, so the gaps grew with it (22px from bar to bar on a phone, 8 on the card). More days than fit share the tile.
+  const rowWidth = sparkline?.height == null ? sparkRowWidth(days.length) : undefined;
+  // The words over and under the bars end where the bars do, or a little further where they need the room.
+  const wordsWidth = { className: rowWidth ? 'w-fit max-w-full' : '', style: { minWidth: rowWidth && `min(100%, ${rowWidth}px)` } };
   const top = Math.max(1, ...days.map(d => d.value));
   // CIV-6849: a stack's least heights and the gaps between its parts come out of the bar's height, so it never grows past the chart.
   const stackHeight = height - Math.max(0, ...days.map(d => (d.parts ?? []).filter(v => v > 0).length - 1)) * (PART_FLOOR + PART_GAP);
@@ -122,21 +127,20 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
       {note && <p title={note} className={`m-0 mt-1 truncate ${FIGURE_CARD.line}`}>{note}</p>}
       {sparkline && (
         <>
-          {/* The route card's bar row (SparkColumns), a column per day across the whole card (CIV-5976; Ryan: "so they look less
-              empty"). The day under the pointer lights its column and is named above the bars, as an hour is on the card (CIV-6073);
-              a day with none keeps a short grey mark, so the row reads as days. */}
+          {/* The route card's bar row (SparkColumns), a column per day (CIV-5976). The day under the pointer lights its column and is named
+              above the bars, as an hour is on the card (CIV-6073); a day with none keeps a short grey mark, so the row reads as days. */}
           <div className="mt-auto pt-1">
             {/* CIV-6849, CIV-6852 (Ryan: "these also kinda overlap w the actual chart"; "i cant read these captions lol"): the
                 caption has its own room above the bars and wraps, never cut. Every day's words, unseen, hold that room (the longest
                 by letters isn't always the one that wraps), so the bars stay put while the pointer moves.
                 The block sits at the tile's foot, so a tile whose words need two lines keeps its bars level with its row. */}
-            <div className="grid justify-items-end pb-1 text-right" data-testid="tile-caption">
+            <div className={`grid justify-items-end pb-1 text-right ${wordsWidth.className}`} style={wordsWidth.style} data-testid="tile-caption">
               {[...new Set(days.map(sparkline.dayText))].map(text => (
                 <span key={text} aria-hidden="true" className="invisible col-start-1 row-start-1"><HoverReadout testId="tile-caption-room">{text}</HoverReadout></span>
               ))}
               {hoveredDay && <span className="col-start-1 row-start-1 self-end"><HoverReadout>{sparkline.dayText(hoveredDay)}</HoverReadout></span>}
             </div>
-            <div ref={chartRef} className="relative">
+            <div ref={chartRef} className="relative" style={{ maxWidth: rowWidth }}>
             {peak && <span data-testid="part-peak" className={`${CARD_NOTE} pointer-events-none absolute -translate-x-1/2 whitespace-nowrap leading-none ${peak.upwards ? 'rotate-180 [writing-mode:vertical-rl]' : ''}`} style={{ left: peak.center, bottom: peak.bottom }}>{peak.text}</span>}
             <SparkColumns height={height} listLabel={name} onHover={k => setHovered(k as string | null)}
               columns={days.map(d => ({
@@ -153,7 +157,7 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
             </div>
           </div>
           {days.length > 1 && (
-            <div className="flex justify-between mt-1 text-xs text-[var(--text-dim)] whitespace-nowrap" aria-hidden="true">
+            <div className={`flex justify-between gap-x-2 mt-1 text-xs text-[var(--text-dim)] whitespace-nowrap ${wordsWidth.className}`} style={wordsWidth.style} aria-hidden="true">
               <span>{monthDay(days[0].date) ?? days[0].date}</span><span>{monthDay(days[days.length - 1].date) ?? days[days.length - 1].date}</span>
             </div>
           )}
