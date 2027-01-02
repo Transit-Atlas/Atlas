@@ -21,10 +21,10 @@ import { agencyTodayYmd, isAgencyFeedExpired } from '../../shared/feedAvailabili
 import { parseGtfsZip } from '../../pipeline/parseGtfs';
 import * as data from '../../mcp/atlasData';
 import { useCurrentRelease } from '../../mcp/currentRelease';
-import { addDays, readFeed } from './feed';
-import { matchWeek, MIN_AGREEMENT, WEEKS_AHEAD } from './matchWeek';
-import { gradedFeedEnd, gradingNotes, planRound, type Question } from './round';
-import type { Ctx } from './kit';
+import { addDays, readFeed, tripCountOn, weekday } from './feed';
+import { atlasTrips, matchWeek, MIN_AGREEMENT, WEEKS_AHEAD } from './matchWeek';
+import { countDrops, gradedFeedEnd, gradingNotes, planRound, type Question } from './round';
+import { SCHOOL, type Ctx } from './kit';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { n: { type: 'string', default: '40' }, seed: { type: 'string' }, agencies: { type: 'string' }, zips: { type: 'string' } } });
 const prefix = positionals[0], n = Number(values.n), seed = Number(values.seed ?? Date.now() % 2 ** 31);
@@ -49,15 +49,13 @@ async function zipOf(a: { slug: string; lastRefreshedAt?: string | null; lastFee
   return zip ? { zip, key: mine.lastRawArchiveKey } : 'archived timetable missing';
 }
 
-const SCHOOL = /\b(school|tripper|student)\b/i;
-
 await useCurrentRelease();
 const store = data.currentStore(), random = seededRandom(seed);
 const only = values.agencies?.split(',').map(s => s.trim());
 const agencies = (await data.availableAgencies()).filter(a => (only ? only.includes(a.slug) : true) && !isAgencyFeedExpired(a));
 const sizes = new Map(((await store.index?.()) ?? []).map(a => [a.slug, a.days.Weekday?.length ?? 0]));
 const plan = planRound(agencies.map(a => ({ slug: a.slug, size: sizes.get(a.slug) ?? 0 })), n, random);
-const skipped: Array<{ slug: string; why: string }> = [], questions: Question[] = [];
+const skipped: Array<{ slug: string; why: string }> = [], questions: Question[] = [], drops = countDrops();
 
 for await (const slug of plan.agencies()) {
   const a = agencies.find(x => x.slug === slug)!;
@@ -68,20 +66,29 @@ for await (const slug of plan.agencies()) {
   if (!index) { skip('no timetable in the live release'); continue; }
   const gtfs = await parseGtfsZip(got.zip.buffer.slice(got.zip.byteOffset, got.zip.byteOffset + got.zip.byteLength) as ArrayBuffer, undefined, { agencySlug: slug }).catch((e: Error) => e);
   if (gtfs instanceof Error) { skip(`unreadable: ${gtfs.message}`); continue; }
-  const inFeed = gtfs.trips.length > 0;
+  const inFeed = gtfs.trips.length > 0, operators = gtfs.agencies?.length ?? 1;
   const today = agencyTodayYmd(a), feed = readFeed(gtfs, addDays(today, -14), addDays(today, 7 * (WEEKS_AHEAD + 1))), week = matchWeek(feed, index, today);
   // Bangor and Amarillo time only their main stops: a trip with a blank time can't be checked from the feed alone (readFeed).
   if (inFeed && !feed.routes.length) { skip('its timetable leaves times blank at some stops on every route'); continue; }
   if (!week || week.agreement < MIN_AGREEMENT) { skip(`trip counts agree with the live release on ${Math.round((week?.agreement ?? 0) * 100)}% of routes`); continue; }
   const listed = new Set(index.routes.map(r => r[1]));
+  const atlas = atlasTrips(index);
+  /** A route's trips on the dates a key was read, beside the live release's own count. */
+  const differ = (route: string, dates: readonly string[]): Question['atlasTripCounts'] => {
+    const r = feed.routes.find(x => x.name === route), seen = new Map<string, Question['atlasTripCounts'][number]>();
+    for (const d of r ? dates : []) { const day = ({ 0: 'Sunday', 6: 'Saturday' } as Record<number, string>)[weekday(d)] ?? 'Weekday', n = tripCountOn(feed, r!.trips, d), a = atlas.get(`${route}|${day}`) ?? 0; if (n !== a && !seen.has(day)) seen.set(day, { route, day, feed: n, atlas: a }); }
+    return [...seen.values()];
+  };
   const ctx: Ctx = { agency: a.name, feed, today, dates: week.dates, random, routes: feed.routes.filter(r => listed.has(r.name) && !SCHOOL.test(`${r.name} ${r.longName}`)) };
   for (const t of plan.templatesFor(slug)) {
+    ctx.drop = why => drops.add(t.id, why);
     const got1 = t.draw(ctx);
     if (!got1 || (got1.route && questions.some(q => q.slug === slug && q.route === got1.route))) continue;
     const q: Question = {
       id: `G${seed}-${questions.length + 1}`, template: t.id, templateName: t.name, agency: a.name, slug, feed: got.key, feedEnds: gradedFeedEnd(a, today), seed, ...got1,
       // A route whose trip count differs from Atlas's is where a wrong figure is likeliest: the grader sees both.
-      atlasTripCounts: week.disagree.filter(d => d.route === got1.route),
+      atlasTripCounts: got1.criteria.dates.length ? [...new Set([...(got1.route ? [got1.route] : []), ...got1.reads.flatMap(x => x.routes ?? [])])].flatMap(x => differ(x, got1.criteria.dates)) : week.disagree.filter(d => d.route === got1.route),
+      notes: [`Timetable copy ${got.key}`, ...(operators > 1 ? [`its feed holds ${operators} operators, and Atlas may show only some`] : [])],
     };
     questions.push(q);
     console.log(`${q.id} ${t.id} ${slug}: ${q.question}`);
@@ -91,9 +98,9 @@ for await (const slug of plan.agencies()) {
 }
 
 const missing = plan.missing();
-writeFileSync(`${prefix}.json`, `${JSON.stringify({ seed, missing, skipped, questions }, null, 1)}\n`);
+writeFileSync(`${prefix}.json`, `${JSON.stringify({ seed, missing, skipped, drops: [...drops.all].map(([template, whys]) => ({ template, why: Object.fromEntries(whys) })), questions }, null, 1)}\n`);
 writeFileSync(`${prefix}-questions.txt`, `${questions.map(q => q.question).join('\n')}\n`);
 writeFileSync(`${prefix}.ids.json`, `${JSON.stringify(questions.map(q => q.id))}\n`);
-writeFileSync(`${prefix}.md`, gradingNotes(questions, { seed, missing, skipped }));
+writeFileSync(`${prefix}.md`, gradingNotes(questions, { seed, missing, skipped, drops: drops.all }));
 console.log(`${questions.length} of ${n} questions, ${skipped.length} agencies skipped${missing.length ? `, none drawn for ${missing.join(', ')}` : ''}: ${prefix}.md`);
 process.exit(0);

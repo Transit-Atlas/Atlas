@@ -12,7 +12,9 @@ export interface Trip { id: string; route: string; service: string; direction: s
 /** A route as a rider names it: every route_id with one public number is one route. */
 export interface Route { name: string; longName: string; ids: string[]; type: number; trips: Trip[] }
 export interface Stop { id: string; name: string; station: string; lat: number; lon: number }
-export interface Feed { routes: Route[]; stops: Map<string, Stop>; /** The service IDs running on a date (YYYYMMDD). */ servicesOn: (ymd: string) => ReadonlySet<string>; addDays: (ymd: string, n: number) => string; weekday: (ymd: string) => number }
+/** A route whose trips can't be read, so no list of routes may be asked for where it runs. */
+export interface Unread { name: string; why: 'blank times' | 'only midnight'; stops: ReadonlySet<string>; services: ReadonlySet<string> }
+export interface Feed { routes: Route[]; /** CIV-8180: Fort Smith's Midland and Broome's 12 were missing from their stations' answers, and nothing said so. */ unread: Unread[]; stops: Map<string, Stop>; /** The service IDs running on a date (YYYYMMDD). */ servicesOn: (ymd: string) => ReadonlySet<string>; addDays: (ymd: string, n: number) => string; weekday: (ymd: string) => number }
 
 /** "25:07:30" → 1507; null when the feed leaves the time blank. */
 export function clockMinutes(text: string | undefined): number | null {
@@ -55,11 +57,11 @@ export function readFeed(gtfs: GtfsData, from: string, to: string): Feed {
   const trips = gtfs.trips.filter(t => running.has(t.service_id)), kept = new Set(trips.map(t => t.trip_id));
 
   const visitsOf = new Map<string, Array<Visit & { seq: number }>>();
-  const untimed = new Set<string>();
+  const untimed = new Set<string>(), blankAt = new Map<string, string[]>();
   for (const st of gtfs.stopTimes) {
     if (!st.stop_id || !kept.has(st.trip_id)) continue;
     const arrive = clockMinutes(st.arrival_time) ?? clockMinutes(st.departure_time), depart = clockMinutes(st.departure_time) ?? arrive;
-    if (arrive == null || depart == null) { untimed.add(st.trip_id); continue; }
+    if (arrive == null || depart == null) { untimed.add(st.trip_id); (blankAt.get(st.trip_id) ?? blankAt.set(st.trip_id, []).get(st.trip_id)!).push(st.stop_id); continue; }
     (visitsOf.get(st.trip_id) ?? visitsOf.set(st.trip_id, []).get(st.trip_id)!)
       .push({ stop: st.stop_id, arrive, depart, board: st.pickup_type !== '1', alight: st.drop_off_type !== '1', seq: Number(st.stop_sequence) });
   }
@@ -94,7 +96,15 @@ export function readFeed(gtfs: GtfsData, from: string, to: string): Feed {
   }
   // Names are left out where a trip was dropped for blank times: the route's counts would be short.
   const short = new Set(trips.filter(t => untimed.has(t.trip_id)).map(t => nameOf.get(t.route_id)?.name));
-  return { routes: [...routes.values()].filter(r => !short.has(r.name)), stops, servicesOn, addDays, weekday };
+  // CIV-8180: every trip of every Duke route starts at 12 AM, which is a blank filled in, not a time.
+  const midnight = new Set([...routes.values()].filter(r => !short.has(r.name) && r.trips.every(t => t.visits[0].depart === 0 && t.shifts.every(s => s === 0))).map(r => r.name));
+  const tripsOf = new Map<string, typeof trips>();
+  for (const t of trips) { const n = nameOf.get(t.route_id)?.name; if (n && (short.has(n) || midnight.has(n))) (tripsOf.get(n) ?? tripsOf.set(n, []).get(n)!).push(t); }
+  const unread = [...tripsOf].map(([name, list]): Unread => ({
+    name, why: short.has(name) ? 'blank times' : 'only midnight', services: new Set(list.map(t => t.service_id)),
+    stops: new Set(list.flatMap(t => [...(visitsOf.get(t.trip_id) ?? []).map(v => v.stop), ...(blankAt.get(t.trip_id) ?? [])])),
+  }));
+  return { routes: [...routes.values()].filter(r => !short.has(r.name) && !midnight.has(r.name)), unread, stops, servicesOn, addDays, weekday };
 }
 
 /** One departure: minutes after midnight of the date asked about (1530 is 1:30 AM the next morning). */
@@ -128,12 +138,22 @@ export const isUneven = (w: Pick<Wait, 'typical' | 'average'>): boolean => w.typ
 /** The wait an "every N" stands for: the middle wait, or the average where the trips leave unevenly. */
 export const usualWait = (w: Pick<Wait, 'typical' | 'average'>): number | null => (isUneven(w) ? w.average : w.typical);
 
+/** A gap this many times the typical wait is a long one (Strategy's T4, T5). */
+export const LONG_GAP_TIMES = 1.7;
+export const LONG_GAP_MORE_MIN = 15;
+/** How far past the hours the next departure is looked for. */
+const AFTER_MIN = 6 * 60;
 /**
  * The wait in some hours. A departure at exactly the end of them ("9 AM to 3 PM", a 3 PM sailing) is in them for some readers and
  * for Atlas, so where counting it changes the answer both are saved (CIV-6971).
  */
 export function waitIn(read: (start: number, end: number) => readonly Departure[], start: number, end: number): Wait {
   const wait = waitOf(read(start, end)), closed = waitOf(read(start, end + 1));
+  if (closed.trips === wait.trips && wait.typical != null) {
+    // CIV-8180: Omaha 200 leaves every 10 min from 9 to 9:58 AM and not again until 3:30 PM, so "longest wait 10 min from 9 AM to 3 PM" hides the break.
+    const last = Math.max(...wait.times), next = read(end, end + AFTER_MIN)[0]?.at, minutes = next == null ? null : next - last;
+    if (minutes != null && minutes > wait.longest! && minutes >= LONG_GAP_TIMES * wait.typical && minutes >= wait.typical + LONG_GAP_MORE_MIN) return { ...wait, across: { from: last, to: next!, minutes } };
+  }
   return closed.trips === wait.trips ? wait : { ...wait, atEnd: { trips: closed.trips, longest: closed.longest, longestFrom: closed.longestFrom } };
 }
 
@@ -161,7 +181,7 @@ export const everyLap = (stops: ReadonlySet<string>) => (t: Trip): number[] => {
  * The numbers saved with every wait (rule 4). CIV-6971: `average` is the time between the first and last departure shared out;
  * `atEnd` is the same reading with a departure at exactly the end of the hours counted, where that changes it.
  */
-export interface Wait { trips: number; typical: number | null; average: number | null; longest: number | null; longestFrom: number | null; times: number[]; atEnd?: { trips: number; longest: number | null; longestFrom: number | null } }
+export interface Wait { trips: number; typical: number | null; average: number | null; longest: number | null; longestFrom: number | null; times: number[]; atEnd?: { trips: number; longest: number | null; longestFrom: number | null }; /** CIV-8180: a far longer wait from the last departure in the hours to the next one after them. */ across?: { from: number; to: number; minutes: number } }
 
 /** Trips count every departure; waits count departures in the same minute once, between the first and last in the window. */
 export function waitOf(departures: readonly Departure[]): Wait {
