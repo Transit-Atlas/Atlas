@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storedText } from '../../shared/storedText';
 
-const puts: Array<{ key: string; body: string | Buffer; encoding?: string }> = [];
+const puts: Array<{ key: string; body: string | Buffer; encoding?: string; cacheControl?: string }> = [];
+type Options = { contentEncoding?: string; cacheControl?: string };
+const keep = (o: Options = {}) => (o.cacheControl ? { cacheControl: o.cacheControl } : {});
 vi.mock('../r2.js', () => ({
   r2Put: async (key: string, body: string) => { puts.push({ key, body }); },
-  r2PutBytes: async (key: string, body: Buffer, _type: string, o: { contentEncoding?: string }) => { puts.push({ key, body, encoding: o.contentEncoding }); },
-  r2PutFile: async (key: string, file: string) => { puts.push({ key, body: file }); },
+  r2PutBytes: async (key: string, body: Buffer, _type: string, o: Options) => { puts.push({ key, body, encoding: o.contentEncoding, ...keep(o) }); },
+  r2PutFile: async (key: string, file: string, _type: string, o?: Options) => { puts.push({ key, body: file, ...keep(o) }); },
 }));
 const { compressed, putStoredJson, putStoredJsonFile } = await import('../compressedFiles');
 const { unchangedSkipper } = await import('../unchangedUploads');
@@ -40,6 +42,13 @@ describe('CIV-7760: files stored compressed', () => {
       expect(storedText(p.body as Buffer, p.encoding)).toBe(text);
     }
     expect(md5(puts[0].body)).toBe(md5(puts[1].body));
+  });
+
+  it.each(['1', ''])('the public Live report keeps its 5-minute cache time either way (switch %j)', async on => {
+    vi.stubEnv('ATLAS_STORE_COMPRESSED', on);
+    await putStoredJsonFile('f', file, { cacheControl: 'public, max-age=300' });
+    expect(puts).toMatchObject([{ key: 'f', cacheControl: 'public, max-age=300' }]);
+    expect(puts[0].encoding).toBe(on ? 'br' : undefined);
   });
 
   it.each(['1', ''])('an unchanged file is left alone however it is stored, and a changed one is sent (switch %j)', async on => {

@@ -25,6 +25,7 @@ import { releaseBuiltAt } from '../../pipeline/releaseDayLimit.ts';
 import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
 import { jobReads, readerLines, type LoggedRun, type Ops } from './namedReaders.ts';
+import { graphql } from './cloudflareAnalytics.ts';
 import { workerStorage } from './workerStorage.ts';
 import { workerCpu, workerCpuLines, workerErrorLines, workerRuns, workerHourLines, workerHours } from './workerErrors.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
@@ -144,16 +145,6 @@ export const spikeMarks = (day: string, items: ReadonlyArray<Pick<Spike, 'bucket
 export function markedSpikes(body: string | null): string[] | null {
   const m = /<!-- r2-ops-check: ([^>]*) -->/.exec(body ?? '');
   return m ? m[1].split(',').filter(Boolean) : null;
-}
-
-async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-  const token = process.env.CLOUDFLARE_API_TOKEN;
-  if (!token) throw new Error('CLOUDFLARE_API_TOKEN is not set');
-  const res = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error(`Cloudflare analytics answered HTTP ${res.status}`);
-  const body = (await res.json()) as { data?: T; errors?: Array<{ message: string }> | null };
-  if (body.errors?.length) throw new Error(`Cloudflare analytics: ${body.errors.map(e => e.message).join('; ').slice(0, 300)}`);
-  return body.data!;
 }
 
 type Groups<D> = { viewer: { accounts: Array<{ r2OperationsAdaptiveGroups: Array<{ sum: { requests: number }; dimensions: D }> }> } };

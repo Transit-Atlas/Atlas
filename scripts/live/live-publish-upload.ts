@@ -118,7 +118,8 @@ async function main() {
   const manifest = JSON.parse(texts.get('manifest.json')!) as ReportManifest;
 
   // Save what is published now, every file, before anything is written; or use the save a run just made.
-  const { r2Get, r2PutFile } = await import('../../pipeline/r2.js');
+  const { r2Get } = await import('../../pipeline/r2.js');
+  const { putStoredJsonFile } = await import('../../pipeline/compressedFiles.js');
   let published = new Map<string, string>(), saved: string[] = [];
   if (args.saved) {
     ({ published, saved } = savedCopy(resolve(args.saved), PREFIX, set.files, await r2Get(`${PREFIX}manifest.json`)));
@@ -148,7 +149,7 @@ async function main() {
   for (const name of set.files) {
     const key = `${PREFIX}${name}`;
     if (!key.startsWith('atlas/live/')) throw new Error(`live-publish-upload: refusing key ${key}`);
-    await r2PutFile(key, join(from, name), 'application/json', { cacheControl: 'public, max-age=300' });
+    await putStoredJsonFile(key, join(from, name), { cacheControl: 'public, max-age=300' });
     console.log(`  uploaded ${key}`);
   }
   console.log(`live-publish-upload: uploaded ${set.files.length} files (weeks ${manifest.lastWeek?.from ?? '?'} to ${manifest.thisWeek?.to})`);
