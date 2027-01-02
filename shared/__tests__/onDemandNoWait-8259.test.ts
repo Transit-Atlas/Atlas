@@ -141,7 +141,7 @@ describe('what a booked route keeps', () => {
     expect(['evening', 'late'].map(period => [period, routeListDisplay(rows, period as never).noRegular ?? false, hasTripInPeriod(rows, period), hasDirectionPeriodService(features[0].properties as never, period as never)]))
       .toEqual([['evening', true, true, true], ['late', false, false, false]]);
     // The same trips at a stop where people can board count.
-    expect(hasTripInPeriod([{ ...features[0].properties, dropOffOnlyStops: [] }] as never, 'late')).toBe(true);
+    expect(hasDirectionPeriodService({ ...features[0].properties, dropOffOnlyStops: [] } as never, 'late')).toBe(true);
   });
   it('nothing in a list from 2 to 6 AM, as an ordinary route with no wait', () => {
     const features = rowsOf('T-20').map(properties => ({ properties }));

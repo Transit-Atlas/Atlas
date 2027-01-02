@@ -4,7 +4,6 @@ import { SPARKLINE_HOURS, isHourInPeriod } from './rules/periods';
 import type { RouteDepartureSpan } from './routeProperties';
 import type { AgencyPageRoute } from './agencyPages';
 import { allStretches } from './measuringStop';
-import { onlyLetsOffInPeriod } from './onDemandRoute';
 import { boardingFirst, boardingLast, headwayInHour, type BoardingReading, type WithBoardings, type WithHours, type WithStretches } from './routeReadingFields';
 import { totalDepartures } from './combinedService';
 import { COLUMN_OF_PERIOD } from './agencyPages/types';
@@ -66,9 +65,8 @@ export function tripsInPeriod(byHour: Record<string, number> | null | undefined,
  * CIV-7749: whether a route has a trip in a period, for a list that has no wait for it: the trips Atlas Studio counts there, or, on a row with no
  * hours of its own, a trip that runs alone on its pattern (stopLoneDepartures). Overnight keeps its own rule; a route riders book has its trips and no wait, so it reads as its card does (CIV-8259).
  */
-export function hasTripInPeriod(all: ReadonlyArray<Parameters<typeof routeRuns>[0][number] & Parameters<typeof onlyLetsOffInPeriod>[0] & { stopLoneDepartures?: Record<string, number[]> | null }>, period: string): boolean {
+export function hasTripInPeriod(rows: ReadonlyArray<Parameters<typeof routeRuns>[0][number] & { stopLoneDepartures?: Record<string, number[]> | null }>, period: string): boolean {
   if (period === 'overnight') return false;
-  const rows = all.filter(row => !onlyLetsOffInPeriod(row, period));
   if (departuresInPeriodClockHours(rows, period, routeRuns(rows, undefined, 'all')?.last) > 0) return true;
   return rows.some(row => !Object.keys(row.departuresByHour ?? {}).length && Object.values(row.stopLoneDepartures ?? {}).flat().some(m => isHourInPeriod(Math.floor(m / 60), period)));
 }
