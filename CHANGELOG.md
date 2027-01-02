@@ -6,36 +6,41 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Atlas Studio will count a trip once where an agency's file lists it twice, as each agency's timetable is rebuilt**: Dutchess's weekday total reads 721 trips where 384 are different. Copies that could be extra buses will be given beside the total.
-- **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
+- **A stop card no longer lists routes from another station with the same name**: Pace has two places called Oakton Station, 6.8 km apart, and each card gave the other’s routes too.
 - **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
+- **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
+- **Atlas Studio no longer counts a bus twice where a timetable lists it two ways**: trip totals, buses needed and trip times could come out double (UGA H read 82 trips a weekday).
 - **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.
 - **The MCP no longer reports a change between two years Atlas read in different ways**: the figures can differ when service didn't, so it gives both and no change, as History does (STM 64, 2015 and 2026).
 - **History opens on your route in a tab left open over a site update, and going back keeps your day and filters**: the page loaded itself again and forgot them. Retry on the map's error message now loads the page again too.
 - **Atlas Studio says when it doesn't know which weekdays a route runs**: with no list it kept quiet, so a Monday, Wednesday and Friday route read as running every weekday.
 - **A new timetable shows up within a day when the last one gave a made-up end date**: an agency whose last file ran to 2030 could wait up to a week, because no real end date is later than that.
-- **A stop card no longer lists routes from another station with the same name**: Pace has two places called Oakton Station, 6.8 km apart, and each card gave the other’s routes too.
+- **Most stop card lines with only one or two buses give trips and hours, not a wait**: a wait was being read from too few buses (San Francisco's Powell-Hyde cable car said "every 16 min" from 11 PM at Washington and Mason, where the last one leaves at 11:14 PM).
 - **Atlas Studio says when it has no current schedule for a route, or for the day asked, and when its last one is from**: asked how a route changed up to now, it gave an old schedule as today's (Winnipeg 72: September 2019).
 - **A map no longer stays on a holiday week after the holiday because an agency’s website turned our download away**: it is built again from the copy we already have (Savannah, whose schedule runs to April).
 - **The MCP finds stops by the names people use**: “Harvard Square”, “Rideau Centre” and “Union Station, Toronto” found nothing or other places, because the timetable's name differs by a word.
+- **A stop card says "3 trips" where only 3 buses come there, more than an hour apart**: TARTA 10 at Superior & Elm on Saturday reads "3 trips from 3–7 PM" where it said "every 90 min", as its route card does.
+- **A stop card line whose buses come unevenly gives a range, not one number**: Hamilton 41 at stop 3252 read “every 13 min” on weekday mornings, though some waits are 23 minutes; it now reads “every 13–23 min”.
 - **From 2 to 6 AM, stop cards list only destinations a bus leaves for then**: OC Transpo 75 said “every 42 min” at Dominion Station, where the last bus is at 11:23 PM.
 - **Stop cards leave a route off where only its branch stops and no bus leaves at that time**: Pace 808 said “every 58 min until 5:58 PM” at stops its last bus leaves by 1:17 PM.
 - **A large agency's routes appear a second or more sooner**: every visit repeated a check of the TTC's route cards that the weekly map update had already done; its answers now come with the agency's file.
 - **Stop cards no longer leave out early buses**: at some SEPTA 113 stops the card said “Runs only from 5–6 AM” though buses leave from 2:20, because it gave the whole route’s hours. Those lines now give the stop’s own trips and hours.
+- **Many stop card lines no longer borrow another destination's buses**: “every 36 min, then every 10 from 6:03 PM” or “every 25–40 min” now gives way to that line's own buses (NJ Transit 113 and 107).
 - **The Night Service page draws a route only where its night buses run**: some routes were drawn at full length when part of the line has none for hours (CTA 79 past Lawndale). Their card says “Overnight service on part of the route”.
+- **Asked about right now, Atlas Studio no longer takes a stop with only a few of a route's buses for the whole direction**: Boston's SL3 read “first bus toward South Station at 1:02 AM”, though it runs all day.
+- **An agency’s page no longer says there’s no newer schedule when Atlas couldn’t check**: Savannah’s said so though its new schedule had started, because the agency’s website turned our download away.
+- **A route that runs some weekdays says it has no trips at times it never runs, instead of "Irregular"**: "Irregular" claimed service that wasn't there (Vernon 41 at night; its last trip leaves before 3 PM).
+- **The route card lists each direction that runs at that time of day, and only those**: where neither direction had a regular frequency it showed one of them, sometimes the one with no trips then (AC Transit 22 left out Downtown Berkeley at midday).
+- **Routes that run one or two weekdays name the hours of their trips**: the card said only "Irregular", because the data left those trips out (Comox Valley 14), once the data is rebuilt.
 - **A stop card counts only the buses people can board there**: buses that end at the stop were counted too, so VTA's 70 at Milpitas BART read “every 40” towards a stop where nobody can board.
 - **Typing a route's name leaves only the routes it finds on the map**: "Yonge" kept every line drawn, because the map looked only at route numbers, and a text that also names an agency ("King" is in Kingston) hid every other agency; with a frequency filter on, other routes' stretches stayed too.
 - **Search finds a route by its number when the agency puts the number only in the name**: "2" didn't find Citylink Edmond's Route 2, nor "7" Met Transit's 7.
-- **Asked about right now, Atlas Studio no longer takes a stop with only a few of a route's buses for the whole direction**: Boston's SL3 read “first bus toward South Station at 1:02 AM”, though it runs all day.
-- **An agency’s page no longer says there’s no newer schedule when Atlas couldn’t check**: Savannah’s said so though its new schedule had started, because the agency’s website turned our download away.
 - **The Pittsburgh area page counts the city’s two inclines**: each is so short that its two stations read as one place, so the page left both out.
 - **Asked which routes are frequent right now, Atlas Studio counts only those running that often around that time**: it used the whole evening's figure, so at 10:25 PM it named routes whose last bus had left.
 - **Stop cards say when a route's last bus leaves, or its first one does, at stops that left it out**: Oakville 11 at Devon and Adair read every 60 minutes until 11 PM, though its last bus is at 9:23 PM.
 - **A stop card no longer lists a route when none of its buses leave that stop, or names an hour when none do**: it gave the whole route's trips, so the Bainbridge Island ferry read “1 trip from 2–3 AM” for a boat that only arrives.
 - **Agency pages list every route with service, including those with no line on the map**: Kansas City’s 11, Pittsburgh’s two inclines and nine Waco routes were missing, because their agencies publish no path for them.
 - **An agency page's tables scroll sideways together, and the Route column stays in place**: on a phone, swiping to the later hours hid which route each time belonged to.
-- **A route that runs some weekdays says it has no trips at times it never runs, instead of "Irregular"**: "Irregular" claimed service that wasn't there (Vernon 41 at night; its last trip leaves before 3 PM).
-- **The route card lists each direction that runs at that time of day, and only those**: where neither direction had a regular frequency it showed one of them, sometimes the one with no trips then (AC Transit 22 left out Downtown Berkeley at midday).
-- **Routes that run one or two weekdays name the hours of their trips**: the card said only "Irregular", because the data left those trips out (Comox Valley 14), once the data is rebuilt.
 - **The home page’s title says what the map shows, “Atlas: Transit Frequency Map”**: the old one never said transit. The About page’s title no longer says “Atlas” twice.
 - **An agency’s page no longer says there’s no newer schedule when Atlas has seen one**: once Kansas City’s schedule ended on January 2, its page would have said so while the next one was waiting to start.
 - **Near you lists only the routes that stop near you in the part of the day picked**: at Bleecker St on weekday mornings it put New York's 4 train first, though the 4 stops there only late at night.

@@ -112,4 +112,16 @@ describe('the buses a line counts at a stop', () => {
     expect(own.get('C')?.get('B')).toEqual([610, 640]);
     expect(own.get('B')?.get('B')).toBeUndefined();
   });
+  it('counts one bus that calls at two platforms of a station once, and two buses as two (Strategy, 2026-12-27; the kind of Milton 6 beside stop 00194)', () => {
+    const station = (id: string) => (id.startsWith('P') ? 'STN' : id);
+    const trips = new Map([
+      ['first', [visit('P1', 322, 1), visit('P2', 324, 2), visit('Z', 340, 3, { final: true })]],
+      ['second', [visit('P1', 352, 1), visit('P2', 354, 2), visit('Z', 370, 3, { final: true })]],
+      ['drops off, then boards', [visit('P1', 380, 1, { counted: false }), visit('P2', 382, 2), visit('Z', 400, 3, { final: true })]],
+    ]);
+    const { all, own } = boardingsByStop(trips, new Map([['first', 'Z'], ['second', 'Z'], ['drops off, then boards', 'Z']]), station);
+    const atStation = (by?: ReadonlyMap<string, number[]>) => ['P1', 'P2'].flatMap(id => by?.get(id) ?? []);
+    expect(atStation(all)).toEqual([322, 352, 382]);
+    expect(atStation(own.get('Z'))).toEqual([322, 352, 382]);
+  });
 });

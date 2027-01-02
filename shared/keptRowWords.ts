@@ -116,6 +116,15 @@ function stopRowTrips(feature: ShapeProperties, period: TimePeriod, noNumberWord
   const loneHere = (loneMinutes ?? []).filter(mins => isHourInPeriod(Math.floor(mins / 60), period));
   if (!atStop && ownTripsAtStop != null && loneHere.length > 0 && loneHere.length === ownTripsAtStop + lone) return tripsByHour(withLoneTrips({}, loneHere), period, noNumberWord);
   if (!atStop) return tripsByHour(withLoneTrips(byHourAtMapStop(feature), loneMinutes), period, noNumberWord, ownTripsAtStop != null ? ownTripsAtStop + lone : undefined);
+  return tripsAtStop(atStop, period, noNumberWord, lone, loneMinutes);
+}
+
+/** A stop's trips in a period (first, last, count) in words: one run of hours, from the first trip's to the last's. */
+export function tripsAtStopWords(atStop: readonly [number, number, number], period: TimePeriod, noNumberWord: string): string {
+  return tripsAtStop(atStop, period, noNumberWord, 0, undefined).words;
+}
+
+function tripsAtStop(atStop: readonly [number, number, number], period: TimePeriod, noNumberWord: string, lone: number, loneMinutes: readonly number[] | undefined): TripWords {
   const bounds = TIME_PERIODS.find(p => p.key === period);
   if (period === 'all' || !bounds) return { words: noNumberWord };
   const trips = atStop[2] + lone;
@@ -169,6 +178,13 @@ export function tripsInHours(byHour: Record<string, number>, period: Exclude<Tim
   if (start == null || hours.length === 0) return null;
   const at = hours.map(([hour]) => (Number(hour) - start + 24) % 24);
   return stopRunsOnlyText(formatPeriodRangeLong(start + Math.min(...at), start + Math.max(...at) + 1), count ?? totalDepartures(hours.map(([, n]) => Number(n))));
+}
+
+/** CIV-7566: `trips` in the runs of hours these buses leave in ("4 trips from 9–10 AM and 2–3 PM"); null where none is in the period. */
+export function tripsInHourRuns(hours: readonly number[], period: Exclude<TimePeriod, 'all'>, trips: number): string | null {
+  const bounds = TIME_PERIODS.find(p => p.key === period);
+  const ranges = bounds ? periodTripRanges([{ departuresByHour: Object.fromEntries(hours.map(hour => [hour, 1])) }], bounds.startHour, bounds.endHour) : [];
+  return ranges.length > 0 ? stopRunsOnlyText(joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end))), trips) : null;
 }
 
 /**

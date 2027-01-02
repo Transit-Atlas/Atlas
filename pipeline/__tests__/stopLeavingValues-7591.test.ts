@@ -220,7 +220,8 @@ describe('a stop where some of a line\'s buses end (CIV-7591)', () => {
       const own = f.properties.stopOwnPeriodHeadways.here;
       f.properties.stopLeavingValues = { here: { all: 30, periods: { pmPeak: own.pmPeak }, lows: { pmPeak: 22 }, trips: f.properties.stopOwnDepartures.here, own } };
     }
-    expect(before).toEqual(['every 36']);
+    // With the live site's switches on (CIV-7534) it has its end time too, before these values as after: "until 5:09 PM", its last bus.
+    expect(before).toEqual([expect.stringMatching(/^every 36( min until 5:09 PM)?$/)]);
     expect(lines(data, '16', 'here', 'pmPeak')).toEqual(before);
   });
 

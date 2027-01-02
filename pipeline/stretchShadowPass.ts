@@ -32,7 +32,7 @@ import { branchReadingsFromEnv, headlineFromTrunkFromEnv, pieceSpacingTreatment 
 import { noOwnServicePeriods } from './noOwnService.js';
 import { gatedRiderWait, ownEdgesAtStop } from './stretchPeriods.js';
 import { annotateEstimatedEdges, type EstimatedDeps } from './estimatedEdges.js';
-import { boardingsByStop, stampOffPace } from './stopOwnPace.js';
+import { boardingsByStop, stampOffPace, wordedRow } from './stopOwnPace.js';
 import { departuresInWindow } from './headway/windows.js';
 import { PERIOD_MINUTES } from '../shared/rules/periods.js';
 import type { PieceReadings } from '../shared/pieceReadings.js';
@@ -222,7 +222,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], rowTripsIn);
         if (Object.keys(substitute).length > 0) p.rowSubstituteEdge = substitute;
       }
-      // CIV-7588: the stops where a slowdown those words name is not what the line's own buses do.
+      // CIV-7588: the stops where a change of pace those words name is not what the line's own buses do.
       const platforms = new Map<string, string[]>();
       for (const [child, parent] of childToParent) (platforms.get(parent) ?? platforms.set(parent, [parent]).get(parent)!).push(child);
       const platformsOf = (stopId: string) => platforms.get(childToParent.get(stopId) ?? stopId) ?? [stopId];
@@ -231,20 +231,31 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         return slot && feature.properties.stopId == null ? `${slot.shortName}::${slot.dirId}::${slot.day}` : null;
       };
       const piecesByGroup = new Map<string, Array<PieceReadings | undefined>>();
+      const asWorded = new Map<GeoJsonFeature, Record<string, unknown>>();
       for (const feature of features) {
         const group = groupOf(feature);
-        if (group) (piecesByGroup.get(group) ?? piecesByGroup.set(group, []).get(group)!).push(feature.properties.pieceReadings as PieceReadings | undefined);
+        if (!group) continue;
+        const row = wordedRow(feature.properties);
+        asWorded.set(feature, row);
+        (piecesByGroup.get(group) ?? piecesByGroup.set(group, []).get(group)!).push(row.pieceReadings as PieceReadings | undefined);
       }
       const boardings = new Map<string, ReturnType<typeof boardingsByStop>>();
+      const lineSigns = new Map<string, Set<string>>();
+      for (const feature of features) {
+        const group = groupOf(feature), key = `${group}|${featureMetricHeadsign(feature)}`;
+        if (group) (lineSigns.get(key) ?? lineSigns.set(key, new Set()).get(key)!).add((feature.properties.headsign as string | null) ?? '');
+      }
       for (const feature of features) {
         const group = groupOf(feature), headsign = featureMetricHeadsign(feature);
         if (!group || !headsign) continue;
-        const buses = boardings.get(group) ?? boardings.set(group, boardingsByStop(stretchVisitsByGroup.get(group), stretchTripHeadsign.get(group))).get(group)!;
-        stampOffPace(feature.properties, piecesByGroup.get(group) ?? [], buses.own.get(headsign), buses.all, platformsOf, (refStop, pk, value) => {
+        const buses = boardings.get(group) ?? boardings.set(group, boardingsByStop(stretchVisitsByGroup.get(group), stretchTripHeadsign.get(group), id => childToParent.get(id) ?? id)).get(group)!;
+        const row = asWorded.get(feature)!;
+        stampOffPace(row, piecesByGroup.get(group) ?? [], buses.own.get(headsign), buses.all, platformsOf, (refStop, pk, value) => {
           const { start, end } = PERIOD_MINUTES[pk];
           const pooled = departuresInWindow(stopDepsByGroup.get(group)?.get(refStop) ?? [], start, end, false);
           return pooled.length > 0 ? pieceSpacingTreatment(pooled, start, end, value) : null;
-        });
+        }, { own: buses.own, linesOf: sign => [...(lineSigns.get(`${group}|${sign}`) ?? [sign])] });
+        if (row.stopPeriodEdges) feature.properties.stopPeriodEdges = row.stopPeriodEdges;
       }
     }
     // CIV-6221: which clock times in those edges and in the stop edges are ones Atlas worked out (a feed that times only some stops).

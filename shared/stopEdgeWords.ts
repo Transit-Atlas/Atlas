@@ -6,6 +6,7 @@ import { PERIOD_MINUTES, type PeriodKey } from './config';
 import { MINUTES_PER_DAY } from './rules/periods';
 import { edgeHasTimes } from './periodEdge';
 import type { StopOffPace } from './stopEdges';
+import type { PieceTreatment } from './pieceReadings';
 
 /** CIV-5414: the stop card's from / until words for a row at a stop (split from stopRoutes.ts, output unchanged). */
 
@@ -208,9 +209,20 @@ export function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string
   return own?.t === 'tail' ? periodEdgeText(own) : undefined;
 }
 
-/** CIV-7588: whether a line's words are a slowdown the stop's own buses don't run (StopEdgesByPeriod.offPace), its named long wait aside. */
+/** CIV-7588: whether a line's words are a change of pace the stop's own buses don't run (StopEdgesByPeriod.offPace), its named long wait aside. */
 export function isOffPace(offPace: readonly StopOffPace[] | undefined, words: string | undefined): boolean {
-  return words != null && (offPace?.some(o => words.startsWith(periodEdgeText({ until: o.until, every: o.every, then: o.then }))) ?? false);
+  return offPaceOf(offPace, words) != null;
+}
+
+const offPaceOf = (offPace: readonly StopOffPace[] | undefined, words: string | undefined) => (words == null ? undefined : offPace?.find(o => words.startsWith(periodEdgeText(o))));
+
+/**
+ * CIV-7605: what a row says in place of a slow start whose buses here come late (StopOffPace.late), as it never falls back to its number alone:
+ * its own start ("every 21 min from 5:43 PM"), or `trips` where no number holds. Undefined where the words left out are none of those.
+ */
+export function lateStartInstead(offPace: readonly StopOffPace[] | undefined, leftOut: readonly (string | undefined)[]): Extract<PieceTreatment, { t: 'tail' }> | 'trips' | undefined {
+  const off = leftOut.map(w => offPaceOf(offPace, w)).find(o => o?.late);
+  return off && (off.instead?.t === 'tail' ? off.instead : 'trips');
 }
 
 /**

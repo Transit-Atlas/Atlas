@@ -18,12 +18,15 @@ import { computeRouteBaseFares } from './route-metadata.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
+import { applyFewBuses } from './fewBuses.js';
 import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures, markOffListCounted } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
 import { applyFullRouteBoardings } from './fullRouteBoardings.js';
 import { createStopDeparturesToward } from './stopDeparturesToward.js';
+import { nextMorningVisits } from './nextMorningVisits.js';
+import { createSameSignDepartures } from './unevenStops.js';
 import { shortTurnShapes } from './shape-selection.js';
 import { dropShortTurnStopsOthersServe } from './absorbedStopValues.js';
 import { createBranchPools } from './branchPools.js';
@@ -127,6 +130,10 @@ export async function processGtfsBuffer(
     return patternCounts.get(key) ?? 0;
   };
   const stopDeparturesToward = createStopDeparturesToward(stretchVisitsByGroup, stretchTripHeadsign, (gKey, headsign) => featuresUnderHeadsign(`${gKey}|${headsign}`));
+  // CIV-7566: a frequency trip's key is its template's id and the minutes after it.
+  let morningVisits: ReturnType<typeof nextMorningVisits> | undefined;
+  const sameSignDepartures = createSameSignDepartures(stretchVisitsByGroup, key => (tripGroupByTripId.get(key) ?? tripGroupByTripId.get(key.replace(/@[^@]*$/, '')))?.[0]?.displayHeadsign, () => childToParent,
+    () => (morningVisits ??= nextMorningVisits(stopDepIndex, activeServiceIdsByCalendarDay, new Set((gtfs.frequencies ?? []).map(f => f.trip_id)))));
   // The headsigns each route direction and day draws, `${routeId}|${headsign}`. A sibling under a
   // headsign that never became a shared member (its headsign was not shared-eligible, so it is
   // in no stopDepsBySharedMember entry) still counts as the line's midday service when its
@@ -246,7 +253,7 @@ export async function processGtfsBuffer(
 
   // frequencies.txt expansion (stopDepartureIndex.ts): each template's generated departures, after the stop_times pass.
   const { frequencyRowsByTripId } = runFrequencyExpansion({
-    ...stopDepIndex, gtfs, tripById, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey, addTripStart,
+    ...stopDepIndex, gtfs, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey, addTripStart,
   });
 
   // CIV-2229, #1791: each row's first and last boarding where its slot's trips start (stopStations.ts, CIV-6459).
@@ -307,7 +314,7 @@ export async function processGtfsBuffer(
     partialWeekdayFeatures, railRouteIds, readOnlyDepsOf, readOnlySharersFor, readStretchOf, readsRushPool,
     readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight, rowShapeStops,
     rushHourOnlyFeatures, rushPatternKeys, rushSharersFor, sharedPatternKey, shortTurnStopsOf,
-    sparseOvernightBranchHw, stopDeparturesToward, stopDepsByGroup, stopDepsByGroupNight, stopDepsByHeadsignGroup,
+    sparseOvernightBranchHw, stopDeparturesToward, sameSignDepartures, stopDepsByGroup, stopDepsByGroupNight, stopDepsByHeadsignGroup,
     stopDepsByReadOnlyMember, stopDepsByRushMember, stopDepsByShapeGroup, stopDepsByShapeRoute,
     stopDepsBySharedMember, stopPatternsByKey, stopSharersFor, stopsById, weekdayCounts, withheldOvernightFeatures
   };
@@ -327,6 +334,9 @@ export async function processGtfsBuffer(
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);
+  // CIV-7593: where only 1 or 2 of a line's buses leave a stop in a part of the day, those buses, so its card shows no wait there.
+  // After every step that gives or takes a row's stops: a bus going to a place with no line at the stop counts with the lines there.
+  applyFewBuses({ slots: featureStopHeadwaySlots, destinationOf: featureMetricHeadsign, tripGroupByTripId, stopTimesByTripId, templateTripIds: frequencyTemplateTripIds, childToParent });
 
   // CIV-3777 (Brampton and TransLink 314 only, CIV-4956; agency config branchLinesUnderNoNumberTrunk): mark the listed routes so the card gives branches their own lines under a no-number trunk.
   markBranchLinesUnderNoNumberTrunk(features, options?.branchLinesUnderNoNumberTrunk);

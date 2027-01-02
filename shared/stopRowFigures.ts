@@ -1,3 +1,4 @@
+import type { UnevenMarks } from './unevenStopRows';
 import type { TimePeriod } from './cardTypes';
 import { metricValueForPeriod, type HeadwayMetric } from './routeFacts';
 import { frequencyShown } from './frequencyDisplay';
@@ -29,12 +30,24 @@ export interface StopBranch {
    * stretch starts late or ends early, its own words and spacing for the stop card's Shared stretch row, as the route card.
    */
   sharedEdge?: { text: string; every: number; /** CIV-6221: as estimatedMinutes, for the text. */ estimated?: readonly number[] };
-  /** CIV-7588: the direction's longest wait here, where the shared stretch's slowdown doesn't hold: the line then has a number only if every wait fits it. */
+  /** CIV-7588: the direction's longest wait here, where the shared stretch's change of pace doesn't hold: the line then has a number only if every wait fits it. */
   sharedOffPace?: number;
+  /** CIV-7605: this direction's Shared stretch line keeps its words here, by name (KEPT_SHARED_LINES). */
+  sharedKept?: true;
+  /** CIV-7605: what the Shared stretch line says where its change of pace doesn't hold here and one of the direction's buses has no line of its own: every bus's trips and hours. */
+  sharedTripsText?: string;
+  /** CIV-7605: this direction's Shared stretch line has no number here, by name (dropUnevenSharedLines). */
+  sharedNumberLeftOut?: true;
+  /** CIV-7605: its own buses here are fewer than the trips it named, which counted another destination's too. */
+  tripsFell?: true;
+  /** CIV-7605: its buses start too late here for a number alone, and no start time holds: its trips. */
+  startsLate?: true;
   /** CIV-7588: this row's slowdown was left out here; the longest wait of its own buses and of the direction's (StopEdgesByPeriod.offPaceWaits). */
   paceLeftOut?: readonly [own: number, all: number];
   /** CIV-7588: the number this row lost because its own buses wait longer (dropNumbersThatDontFit): the route line is still compared with it. */
   numberLeftOut?: number;
+  /** CIV-7605: its number was taken off because its own buses wait longer, so its 1 or 2 buses still give their own hours (dropWaitsOfFewBuses). */
+  waitLeftOut?: true;
   /**
    * CIV-1764 (DECISIONS 2026-10-31, #1267): Overnight on data with the night verdict. The row shows exactly what the route card's
    * Overnight row shows (rowHeadway: the route's Night Service number on a lit row of a passing direction, else none), never the
@@ -48,12 +61,21 @@ export interface StopBranch {
    * range whose top is the stop's value (its longest gap): MBTA 16 at Columbia Rd @ Seaver St, PM peak, every 11-21.
    */
   rangeLow?: number;
+  /** CIV-7604: rangeLow counts another destination's buses too, so this row never shows it; the route's direction still reads it (stopRouteDirectionGap). */
+  sharesRange?: true;
   /**
    * CIV-3745: the row's words come only from its measuring stop (its last stop has none), so its trips still count toward the
    * route's own line at the stop, as they did before it had words: a line never goes because a destination gained them
    * (Ryan's CIV-3676 answer, 2026-12-02: a row that would go stays on the card).
    */
   poolsWithWords?: true;
+  /**
+   * CIV-7566: the buses behind the row's number don't come evenly, so it shows their usual wait to the longest one, or no number
+   * where there's no such range (its trips or "Irregular" then). `rowHeadway` stays, so the route line and the live gap compare the rows as they did.
+   */
+  uneven?: { low: number; longest: number } | 'no number';
+  /** CIV-7566: what the test reads, taken off once the row is tested (testRoutes). */
+  unevenTest?: UnevenMarks;
   /** CIV-6931: the row's words are its own number with its own from / until time added, so the number still counts in the route line's figure. */
   wordsAddTime?: true;
   /**
@@ -66,6 +88,16 @@ export interface StopBranch {
    * the route row's figure or the stop's pooled one in its place, so a row with too few buses here has no number.
    */
   ownTripsAtStop?: true;
+  /**
+   * CIV-7593: the row as it was before its wait came off for too few buses here (stopFewBuses.ts). The route's own line at the stop is
+   * compared with that row, so the line neither goes nor appears because a destination under it lost a wait.
+   */
+  lineRow?: StopBranch;
+  /**
+   * CIV-6924 (stopThreeTrips.ts): the number this row gave before it said its trips. Only the route's own line still compares
+   * with it, so no line appears or goes because a row says trips.
+   */
+  numberAsTrips?: number;
 }
 
 /** The stop's own value for a branch in the period: every trip of the direction at the stop, pooled where patterns share it. */
@@ -93,6 +125,7 @@ export function stopPeriodFigure(branch: StopBranch, period: TimePeriod): number
  * "every 17" at midday from its all-day figure.
  */
 export function stopRowHeadway(branch: StopBranch, period: TimePeriod): number | null {
+  if (branch.uneven && !branch.periodText) return branch.uneven === 'no number' ? null : branch.uneven.longest;
   return stopCardFigure(branch, period, 'row');
 }
 
@@ -115,7 +148,7 @@ type FigureUse = 'row' | 'line-pool' | 'ordering';
 function stopCardFigure(branch: StopBranch, period: TimePeriod, use: FigureUse): number | null {
   if (use === 'ordering') return branch.overnightCard ? branch.rowHeadway ?? null : stopBranchHeadway(branch, period);
   if (use === 'line-pool') return (branch.periodText && !branch.poolsWithWords && !branch.wordsAddTime) || branch.overnightCard ? null : stopPeriodFigure(branch, period);
-  if (branch.periodText) return null;
+  if (branch.periodText || branch.startsLate) return null;
   if (branch.overnightCard) return branch.rowHeadway ?? null;
   if (branch.ownTripsAtStop) return branch.rowHeadway ?? null;
   const atStop = stopPeriodFigure(branch, period);
@@ -131,8 +164,9 @@ function stopCardFigure(branch: StopBranch, period: TimePeriod, use: FigureUse):
 
 /** #1667: the low end of the row's range, where the row shows the stop's value and frequencyShown shows a range (CIV-3746). */
 export function stopRowRangeLow(branch: StopBranch, period: TimePeriod): number | null {
+  if (branch.uneven && !branch.periodText) return branch.uneven === 'no number' ? null : branch.uneven.low;
   const hw = stopRowHeadway(branch, period);
-  if (branch.rangeLow == null || hw == null || branch.overnightCard || hw !== stopPeriodFigure(branch, period)) return null;
+  if (branch.rangeLow == null || branch.sharesRange || hw == null || branch.overnightCard || hw !== stopPeriodFigure(branch, period)) return null;
   return frequencyShown(branch.rangeLow, hw)?.top != null ? branch.rangeLow : null;
 }
 
@@ -141,24 +175,37 @@ export function stopRowNumber(branch: StopBranch, period: TimePeriod): number | 
   return stopRowHeadway(branch.wordsAddTime ? { ...branch, periodText: undefined } : branch, period);
 }
 
+/** stopRowNumber before the evenness test (CIV-7566), for comparing rows with the route line and with live gaps, which the test doesn't change. */
+const numberBeforeTest = (branch: StopBranch, period: TimePeriod): number | null => stopRowNumber({ ...branch, uneven: undefined }, period);
+
 /**
  * The value on a route's own line: the stop's best value, only where it is better than every destination row
  * (the route's patterns share the stop, so the route comes more often than any one destination); else none.
  */
-export function stopRouteLineHeadway(branches: readonly StopBranch[], period: TimePeriod): number | null {
-  const numbers = (list: readonly StopBranch[]) => list.map(b => stopRowNumber(b, period)).filter((hw): hw is number => hw != null);
+export function stopRouteLineHeadway(rowsNow: readonly StopBranch[], period: TimePeriod): number | null {
+  if (rowsNow.some(b => b.sharedNumberLeftOut)) return null;
+  const branches = rowsNow.map(b => b.lineRow ?? b);
+  const numbers = (list: readonly StopBranch[]) => list.map(b => numberBeforeTest(b, period) ?? b.numberAsTrips).filter((hw): hw is number => hw != null);
   // CIV-3745: where every row has words, the rows whose words come only from their measuring stop are compared by their
   // numbers, so the line doesn't go just because they gained words (OC Transpo 6 at Elgin / Queen, PM peak).
   const plain = numbers(branches);
   const measured = plain.length > 0 ? plain : numbers(branches.filter(b => b.poolsWithWords).map(b => ({ ...b, periodText: undefined })));
   // CIV-7588: where every row lost its number to its own long waits, the line keeps the one it had over them (LA Metro 81 at 4983, Saturday midday: every 17).
-  const rows = measured.length > 0 ? measured : branches.map(b => b.numberLeftOut).filter((hw): hw is number => hw != null);
+  // CIV-7605: or that went because its first bus here comes too late for it.
+  const leftOut = branches.map(b => b.numberLeftOut).filter((hw): hw is number => hw != null);
+  const rows = measured.length > 0 ? measured : leftOut.length > 0 ? leftOut : numbers(branches.filter(b => b.startsLate).map(b => ({ ...b, startsLate: undefined, periodText: undefined })));
   // CIV-1764: Overnight has no Shared stretch number of the stop's own (the route card's Overnight is one number).
-  const pooledValues = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
-  const pooled = pooledValues.length > 0 ? Math.min(...pooledValues) : null;
+  const pool = (list: readonly StopBranch[]) => {
+    const values = list.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
+    return values.length > 0 ? Math.min(...values) : null;
+  };
   // CIV-7588: beside a slowdown left out, the line has a number only if the direction's longest wait here fits it (Metro Transit 68 at 18095:
   // every 45, where buses leave at 8:28, 9:28 and 10:29 PM).
-  if (pooled == null || branches.some(b => [b.sharedOffPace, b.paceLeftOut?.[1]].some(w => w != null && !waitFitsEvery(w, pooled)))) return null;
+  const holds = (every: number | null): every is number => every != null && (branches.some(b => b.sharedKept) || !branches.some(b => [b.sharedOffPace, b.paceLeftOut?.[1]].some(w => w != null && !waitFitsEvery(w, every))));
+  // CIV-7605: a row that lost its words to a late first bus never took part in the line's number, so where its own usual wait hides a longer one the
+  // other rows' stands (NJ Transit 165 at 1257, weekday PM peak: every 21, not the Parkway Express's 10).
+  const pooled = [pool(branches), pool(branches.filter(b => !b.startsLate))].find(holds) ?? null;
+  if (pooled == null) return null;
   return rows.length > 0 && pooled < Math.min(...rows) ? pooled : null;
 }
 
@@ -179,10 +226,11 @@ export function stopRouteDirectionGap(branches: readonly StopBranch[], period: T
 }
 
 function stopRouteDirectionFigure(branches: readonly StopBranch[], period: TimePeriod): number | null {
-  if (branches.length === 1) return stopRowNumber(branches[0], period);
+  // CIV-6924: a row that says its 3 trips still has the wait it had, which a live gap is judged against.
+  if (branches.length === 1) return numberBeforeTest(branches[0], period) ?? branches[0].numberAsTrips ?? null;
   const line = stopRouteLineHeadway(branches, period);
   if (line != null) return line;
-  const pooled = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
+  const pooled = branches.map(b => stopCardFigure(b, period, 'line-pool') ?? b.numberAsTrips).filter((hw): hw is number => hw != null);
   return pooled.length ? Math.min(...pooled) : null;
 }
 

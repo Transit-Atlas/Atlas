@@ -188,6 +188,106 @@ export function windowsRepeatedByTimetable(
   return repeated;
 }
 
+type FrequencyTrip = { trip_id: string; route_id: string; service_id: string; direction_id?: string | number | null };
+
+/** What one frequency-based trip runs, repeats left out: its start times, and the same as offsets from its own first departure. */
+export interface FrequencyStarts { first: number; starts: number[]; offsets: number[] }
+
+/**
+ * CIV-7659: every "every N minutes" row of a feed as departures, without the buses the feed also gives another way: rows that repeat its own listed trips
+ * (windowsRepeatedByTimetable, uga H: 82 trips a day where the card counts 37) and two rows that give one bus a minute apart (dropCoincidentTemplateDepartures).
+ * Every reader of these rows takes its departures from here, so Studio's trips, buses and trip times count the buses the map counts. One entry per trip with
+ * a usable row; its lists can be empty. Trips are matched on route, service, direction and the exact stops in order, so a short turn never vouches for a row
+ * it doesn't repeat.
+ */
+export function frequencyStarts(
+  trips: readonly FrequencyTrip[],
+  rowsByTripId: ReadonlyMap<string, readonly FrequencyWindow[]>,
+  read: { first: (tripId: string) => number | undefined; last: (tripId: string) => number | undefined; stopPattern: (tripId: string) => string },
+): Map<string, FrequencyStarts> {
+  const out = new Map<string, FrequencyStarts>();
+  if (rowsByTripId.size === 0) return out;
+  const tripById = new Map<string, FrequencyTrip>();
+  for (const trip of trips) if (rowsByTripId.has(trip.trip_id)) tripById.set(trip.trip_id, trip);
+  const keyOf = (trip: FrequencyTrip) => `${trip.route_id}::${trip.service_id}::${String(trip.direction_id ?? '')}::${read.stopPattern(trip.trip_id)}`;
+  type Template = { tripId: string; first: number; tripSpan: number | undefined; windows: readonly FrequencyWindow[]; offsets: number[]; starts: number[]; departures: number };
+  const templatesByKey = new Map<string, Template[]>();
+  const routes = new Set<string>();
+  for (const [tripId, windows] of rowsByTripId) {
+    const first = read.first(tripId), trip = tripById.get(tripId);
+    if (first === undefined || !trip) continue;
+    routes.add(trip.route_id);
+    const last = read.last(tripId);
+    const tripSpan = last === undefined ? undefined : last - first;
+    const starts = expandTripFrequencyWindows(windows, tripSpan);
+    const offsets = starts.map(start => start - first);
+    const key = keyOf(trip), list = templatesByKey.get(key) ?? [];
+    list.push({ tripId, first, tripSpan, windows, offsets, starts, departures: offsets.length });
+    templatesByKey.set(key, list);
+  }
+  const listedStarts = new Map<string, number[]>();
+  for (const trip of trips) {
+    if (rowsByTripId.has(trip.trip_id) || !routes.has(trip.route_id)) continue;
+    const key = keyOf(trip);
+    if (!templatesByKey.has(key)) continue;
+    const first = read.first(trip.trip_id);
+    if (first === undefined) continue;
+    (listedStarts.get(key) ?? listedStarts.set(key, []).get(key)!).push(first);
+  }
+  for (const [key, templates] of templatesByKey) {
+    // A single-trip row (#702) is a trip, not a template, so it never repeats the timetable: cue-bus TL-2's 05:50-06:21 row holds the 06:00 timetable
+    // start but is its own 05:50 departure. Its literal stop_times no longer stand in for it (#721), so dropping it would lose a real trip.
+    const repeated = windowsRepeatedByTimetable(
+      templates.map(template => ({ ...template, windows: template.windows.filter(window => !isSingleTripWindow(window, template.tripSpan, template.windows.length)) })),
+      listedStarts.get(key) ?? [],
+    );
+    // Departures inside a window the timetable already lists are its listed trips; every other window keeps its own. They go before rows are compared with
+    // each other, or a one-trip row beside one of them goes with it and its bus is counted nowhere.
+    const left = templates.map(({ first, windows, offsets }) => ({
+      first,
+      offsets: offsets.filter(offset => !windows.some(window => repeated.has(window) && first + offset >= window.start && first + offset < window.end)),
+    }));
+    const distinct = dropCoincidentTemplateDepartures(left);
+    templates.forEach(({ tripId, first, offsets, starts }, index) => {
+      const own = new Set(distinct[index]), kept = offsets.flatMap((offset, i) => own.has(offset) ? [i] : []);
+      out.set(tripId, { first, starts: kept.map(i => starts[i]), offsets: kept.map(i => offsets[i]) });
+    });
+  }
+  return out;
+}
+
+/** frequencyStarts read straight from a feed's rows. `trips` are those the reader counts: a listed trip it leaves out can't stand in for a row. */
+export function frequencyStartsOfFeed(feed: {
+  trips: readonly FrequencyTrip[];
+  stopTimes: Iterable<{ trip_id: string; stop_id: string; stop_sequence: string | number; arrival_time?: string; departure_time?: string }>;
+  frequencies?: ReadonlyArray<{ trip_id: string; start_time: string; end_time: string; headway_secs: string | number }>;
+}): Map<string, FrequencyStarts> {
+  const rows = new Map<string, FrequencyWindow[]>();
+  if (!feed.frequencies?.length) return new Map();
+  const counted = new Set(feed.trips.map(trip => trip.trip_id));
+  for (const row of feed.frequencies) {
+    const window = counted.has(row.trip_id) ? parseFrequencyWindow(row) : null;
+    if (window) (rows.get(row.trip_id) ?? rows.set(row.trip_id, []).get(row.trip_id)!).push(window);
+  }
+  if (rows.size === 0) return new Map();
+  const routes = new Set(feed.trips.filter(trip => rows.has(trip.trip_id)).map(trip => trip.route_id));
+  const needed = new Map(feed.trips.filter(trip => routes.has(trip.route_id)).map(trip => [trip.trip_id, { stops: [] as Array<[number, string]>, first: undefined as number | undefined, last: undefined as number | undefined }]));
+  for (const st of feed.stopTimes) {
+    const trip = needed.get(st.trip_id);
+    if (!trip) continue;
+    trip.stops.push([Number(st.stop_sequence), st.stop_id]);
+    const minutes = t2m(st.departure_time || st.arrival_time || '');
+    if (minutes === null) continue;
+    trip.first = trip.first === undefined ? minutes : Math.min(trip.first, minutes);
+    trip.last = trip.last === undefined ? minutes : Math.max(trip.last, minutes);
+  }
+  return frequencyStarts(feed.trips, rows, {
+    first: id => needed.get(id)?.first,
+    last: id => needed.get(id)?.last,
+    stopPattern: id => (needed.get(id)?.stops ?? []).sort((a, b) => a[0] - b[0]).map(([, stop]) => stop).join('>'),
+  });
+}
+
 export const CHAINED_TRIP_MAX_LAYOVER_MIN = 10;
 
 /**

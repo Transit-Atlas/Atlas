@@ -13,6 +13,7 @@ const ROOT = resolve(__dirname, '../../..');
 // internal reasons for dropping a notice.
 const NAMES_OR_CODE = new Set([
   'shared/nameCase.ts',
+  'shared/fewBusesKeptAsMain.ts',
   'src/lib/mapHtml.ts',
   'shared/onDemand/cobourgOnDemandStops.ts',
   'shared/onDemand/ctranCurrentFlexStops.ts',

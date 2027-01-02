@@ -10,7 +10,9 @@ import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesPlace, branchNamesStop, endStopPlace } from '../../shared/format';
 import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
-import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
+import { withPlatforms } from '../../shared/stopFewBuses';
+import { liveWaitRows } from '../../shared/liveWaitRows';
+import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopRoutesArgs } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
@@ -434,14 +436,15 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
 /**
  * The stop card's input for these stops: only the stop's routes' rows (through routeWithRows, so the hosted split store
  * answers too), each with its own first / last / count at the stops (CIV-4437). stop_frequency and stop_now (CIV-4975)
- * both read the card through it.
+ * both read the card through it. With each stop's station (CIV-7593): the site's layers hold the stop points that say it, these only rows.
  */
-export async function stopCardLayers(agency: CatalogAgency, day: DayType, stopIds: readonly string[], routeIds: ReadonlySet<string>, routeNames: Awaited<ReturnType<typeof routeIdNames>>): Promise<Record<string, GeoJSON.FeatureCollection>> {
+export async function stopCardLayers(agency: CatalogAgency, day: DayType, stopIds: readonly string[], routeIds: ReadonlySet<string>, routeNames: Awaited<ReturnType<typeof routeIdNames>>): Promise<Pick<StopRoutesArgs, 'layers' | 'stationsByAgency'>> {
   const atNames = new Set([...routeIds].map(id => routeNames.get(id)?.name).filter(Boolean));
   const rows = (await Promise.all((await routeList(agency, day)).filter(r => atNames.has(r.name)).map(r => routeWithRows(agency, day, r)))).flatMap(r => r.rows);
-  const edgesFile = await store.stopEdges?.(agency.slug).catch(() => null);
-  const features = attachStopEdges(rows.map(properties => ({ type: 'Feature' as const, geometry: null, properties: properties as unknown as Record<string, unknown> })), edgesFile, [...stopIds]);
-  return { [agency.slug]: { type: 'FeatureCollection' as const, features: features as unknown as GeoJSON.Feature[] } };
+  const edgesFile = await store.stopEdges?.(agency.slug).catch(() => null), read = new Set(stopIds);
+  const stations = new Map((await stopsOf(agency)).flatMap(s => (s.parent && (read.has(s.id) || read.has(s.parent)) ? [[s.id, s.parent] as const] : [])));
+  const features = attachStopEdges(rows.map(properties => ({ type: 'Feature' as const, geometry: null, properties: properties as unknown as Record<string, unknown> })), edgesFile, stopIds, withPlatforms(read, stations));
+  return { layers: { [agency.slug]: { type: 'FeatureCollection' as const, features: features as unknown as GeoJSON.Feature[] } }, stationsByAgency: { [agency.slug]: stations } };
 }
 
 /**
@@ -490,9 +493,15 @@ export function cardTowardsByDirection(stopRoutes: ReturnType<typeof buildStopRo
 
 /** CIV-4975: cardGapsByDirection at one stop, read from the agency's data, with cardTowardsByDirection (CIV-5102). */
 export async function stopCardGaps(agency: CatalogAgency, day: DayType, period: TimePeriod, stopId: string, routeIds: ReadonlySet<string>, routeNames: Awaited<ReturnType<typeof routeIdNames>>) {
-  const layers = await stopCardLayers(agency, day, [stopId], routeIds, routeNames);
-  const stopRoutes = buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([stopId]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, layers, day, period });
-  return { gaps: cardGapsByDirection(stopRoutes, period), towards: cardTowardsByDirection(stopRoutes, period) };
+  const card = await stopCardLayers(agency, day, [stopId], routeIds, routeNames);
+  const stopRoutes = buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([stopId]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, ...card, day, period });
+  return { gaps: liveWaitsAt(agency, card, stopId, routeIds, day, period), towards: cardTowardsByDirection(stopRoutes, period) };
+}
+
+/** One stop's scheduled waits for live gaps, read without the marks only the card's words need (liveWaitRows, CIV-8236). */
+function liveWaitsAt(agency: CatalogAgency, card: Awaited<ReturnType<typeof stopCardLayers>>, stopId: string, routeIds: ReadonlySet<string>, day: DayType, period: TimePeriod) {
+  const layers = { [agency.slug]: { type: 'FeatureCollection' as const, features: liveWaitRows(card.layers[agency.slug].features) } };
+  return cardGapsByDirection(buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([stopId]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, ...card, layers, day, period }), period);
 }
 
 /**
@@ -501,8 +510,8 @@ export async function stopCardGaps(agency: CatalogAgency, day: DayType, period: 
  * west at Gladstone, PM peak: rows of 17 and 10, so one stop read 17 in one answer and 10 in the next).
  */
 export async function stopCardGapsAt(agency: CatalogAgency, day: DayType, period: TimePeriod, stopIds: readonly string[], routeIds: ReadonlySet<string>, routeNames: Awaited<ReturnType<typeof routeIdNames>>): Promise<Map<string, Map<string, Map<number, number | null>>>> {
-  const layers = await stopCardLayers(agency, day, stopIds, routeIds, routeNames);
-  return new Map(stopIds.map(id => [id, cardGapsByDirection(buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([id]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, layers, day, period }), period)]));
+  const card = await stopCardLayers(agency, day, stopIds, routeIds, routeNames);
+  return new Map(stopIds.map(id => [id, liveWaitsAt(agency, card, id, routeIds, day, period)]));
 }
 
 /** #2181: one stop by its ID, for asking about one side of the street when several stops share a name. */
@@ -547,7 +556,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   const asked = routeName ? await routeAskedFor(agency, routeNames, routeName) : null, wanted = asked?.name ?? null;
   const routeIds = new Set(at.flatMap(s => s.routeIds).filter(id => !asked || asked.routeIds.includes(id)));
   const atNames = new Set([...routeIds].map(id => routeNames.get(id)?.name).filter(Boolean));
-  const layers = await stopCardLayers(agency, day, at.map(s => s.id), routeIds, routeNames);
+  const card = await stopCardLayers(agency, day, at.map(s => s.id), routeIds, routeNames);
   // CIV-6221: every stop read has all its times worked out by Atlas (stopTimesEstimated): the fallback for a row that names none of its own.
   const edgesFile = await store.stopEdges?.(agency.slug).catch(() => null);
   const estimatedTimes = at.length > 0 && at.every(s => stopTimesEstimated(edgesFile, s.id));
@@ -575,7 +584,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     const leavingByAgency = { [agency.slug]: { hours: edgesFile?.leaving, stationOf: (id: string) => stationIds.get(id) } };
     // CIV-5967 (Ryan): each figure as a schedule line, with both its times. The first bus here is never called the day's first.
     const line = (text: string) => scheduleInPeriod(text, period);
-    for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, leavingByAgency, layers, day, period })) {
+    for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, leavingByAgency, ...card, day, period })) {
       named.add(sr.shortName); if (sr.longName) named.add(sr.longName);
       const r = routes.get(sr.shortName) ?? routes.set(sr.shortName, { route: sr.shortName, name: mapRouteName(agency, sr.shortName, sr.longName), destinations: new Map(), allDestinations: {} }).get(sr.shortName)!;
       if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; noNumber.push({ route: sr.shortName, period, ...(sr.noNumber.own ? { own: sr.noNumber.own } : {}) }); continue; }
@@ -592,7 +601,9 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
         const text = stopRowText(b, hw, low);
-        if (text) d.periods[label] = b.sharedEdge && line(b.sharedEdge.text) !== line(text) ? `${line(text)}; ${MCP_ANSWER_NOTES.sharedLineHere(line(b.sharedEdge.text))}` : line(text);
+        // CIV-7605: where the card's Shared stretch line gives only trips, so does the answer: a bus to a destination with no line is counted nowhere else.
+        const sharedWords = b.sharedEdge?.every == null && b.sharedTripsText ? b.sharedTripsText : b.sharedEdge?.text;
+        if (text) d.periods[label] = sharedWords && line(sharedWords) !== line(text) ? `${line(text)}; ${MCP_ANSWER_NOTES.sharedLineHere(line(sharedWords))}` : line(text);
         // CIV-6221: the note only where a clock time the answer gives is one Atlas worked out (the row's own estimatedMinutes; where it
         // names none, every time at the stop being estimated still counts).
         if (text && hasEstimatedClockTime(text, b.estimatedMinutes ?? estimatedTimes)) estimatedShown = true;

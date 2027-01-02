@@ -39,6 +39,12 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(namesMatchingNothing(list, 'samtrans', [f(samtrans)])).toEqual([]);
     for (const change of [{ routeShortName: '138X' }, { directionId: 1 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'samtrans', [f({ ...samtrans, ...change })])).toEqual(['samtrans::138::0|Weekday|pmPeak']);
   });
+  it('a card of an agency with no short names is found by its route id, whatever its timetable number (LA Metro 910)', () => {
+    const j = { ...samtrans, routeShortName: '', routeId: '910-13207', directionId: 1 }, list = card('lacmta::910::1|Weekday|pmPeak');
+    expect(namesMatchingNothing(list, 'lacmta', [f(j)])).toEqual([]);
+    expect(namesMatchingNothing(list, 'lacmta', [f({ ...j, routeId: '910-13999' })])).toEqual([]);
+    expect(namesMatchingNothing(list, 'lacmta', [f({ ...j, routeId: '950-13207' })])).toHaveLength(1);
+  });
   it('a card named with its route ids is missed once one of them leaves it or takes a new id', () => {
     const list = card('mtd-champaign::3 LAVENDER+LAVENDER ALT::0|Weekday|midday');
     const real = fixtures['champaign-3'] as unknown as Array<{ properties: Record<string, unknown> }>;
@@ -182,5 +188,26 @@ describe('the other lists of names (CIV-7589)', () => {
     for (const [r, s] of [[{ ...row, routeId: '1' }, stop], [{ ...row, day: 'Saturday' }, stop], [row, { ...stop, stopId: '2' }], [row, { ...stop, routeIds: ['1'] }]]) expect(namesMatchingNothing(list, 'dart', [f(r), f(s)])).toEqual([signed, plain]);
     expect(routeOffThatDay('stopRow', signed, 'dart', [f({ ...row, day: 'Saturday' }), f(stop)])).toBe(true);
     expect(routeOffThatDay('stopRow', signed, 'dart', [f({ ...row, routeId: '1' }), f(stop)])).toBe(false);
+  });
+  it('a stop card line named by its route, direction, sign and stop is missed once any of them changes (CIV-7605)', () => {
+    const name = 'lacmta::108::0|Saturday|pmPeak|Passons / Slauson|1637', list = { kind: 'signStop' as const, names: [name] };
+    const row = { routeId: '108-13207', routeShortName: '', directionId: 0, headsign: 'Passons / Slauson', day: 'Saturday' }, stop = { stopId: '1637', routeIds: ['108-13207'] };
+    expect(namesMatchingNothing(list, 'lacmta', [f(row), f(stop)])).toEqual([]);
+    for (const [r, s] of [[{ ...row, routeId: '110-13207' }, { ...stop, routeIds: ['110-13207'] }], [{ ...row, directionId: 1 }, stop], [{ ...row, day: 'Weekday' }, stop], [{ ...row, headsign: 'Slauson' }, stop], [row, { ...stop, stopId: '2' }], [row, { ...stop, routeIds: ['1'] }]]) expect(namesMatchingNothing(list, 'lacmta', [f(r), f(s)])).toEqual([name]);
+    expect(routeOffThatDay('signStop', name, 'lacmta', [f({ ...row, day: 'Weekday' }), f(stop)])).toBe(true);
+    expect(routeOffThatDay('signStop', name, 'lacmta', [f({ ...row, routeId: '110-13207' }), f(stop)])).toBe(false);
+  });
+  it('KEPT_PACE_LINES is read one stop at a time', () => {
+    const names = NAMED_LISTS.find(l => l.list === 'KEPT_PACE_LINES')!.names;
+    expect([names.has('cta::146::1|Weekday|pmPeak|Marine Drive & Wilson|2355'), names.has('cta::146::1|Weekday|pmPeak|Marine Drive & Wilson|2357')]).toEqual([true, true]);
+    for (const name of names) expect(name.split('::')[2].split('|')).toHaveLength(5);
+  });
+  it('a stop card line that keeps main\'s wait is missed once its route, direction, day, sign or stop changes (CIV-7593)', () => {
+    const name = 'nctd::303::0|Weekday|late|Vista|octc', list = { kind: 'signStop' as const, names: [name] };
+    const row = { routeId: '303', routeShortName: '303', directionId: 0, headsign: 'Vista', day: 'Weekday' }, stop = { stopId: 'octc', routeIds: ['303'] };
+    expect(NAMED_LISTS.find(l => l.list === 'FEW_BUSES_KEPT_AS_MAIN')!.names.has(name)).toBe(true);
+    expect(namesMatchingNothing(list, 'nctd', [f(row), f(stop)])).toEqual([]);
+    for (const [r, s] of [[{ ...row, routeShortName: '302' }, stop], [{ ...row, directionId: 1 }, stop], [{ ...row, day: 'Sunday' }, stop], [{ ...row, headsign: 'Town Center' }, stop], [row, { ...stop, stopId: '2' }]]) expect(namesMatchingNothing(list, 'nctd', [f(r), f(s)])).toEqual([name]);
+    expect(routeOffThatDay('signStop', name, 'nctd', [f({ ...row, day: 'Sunday' }), f(stop)])).toBe(true);
   });
 });

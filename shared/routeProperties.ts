@@ -1,4 +1,6 @@
 import type { TripStarts } from './routeCardSetOffRows';
+import type { ThreeBusHours } from './stopThreeHours';
+import type { UnevenStops } from './unevenStops';
 import type {
   PeriodKey,
   HeadwayByHourMaxGap,
@@ -12,7 +14,7 @@ import type { SharedStop, SharedStretch } from './sharedStops.js';
 import type { PieceReadings } from './pieceReadings.js';
 import type { PeriodEdge } from './periodEdge.js';
 import type { StopLeavingValues } from './stopLeavingValues';
-import type { StopEdgesByPeriod } from './stopEdges.js';
+import type { FewBuses, StopEdgesByPeriod, UntimedBuses } from './stopEdges.js';
 import type { CardRowDisplay, CardSharedRow } from './routeCardRowTypes.js';
 import type { DayName } from './rules/days.js';
 import type { NightServiceFrequency } from './nightService.js';
@@ -285,6 +287,14 @@ export interface RouteProperties {
   stopPeriodEdges?: Record<string, StopEdgesByPeriod>;
   /** CIV-7591: the stop card's figures at stops where some buses end and others leave, without the ones that end. Sparse; only the stop card reads it (rowLeavingFrom). */
   stopLeavingValues?: Record<string, StopLeavingValues>;
+  /** CIV-7593: the row's own buses at a stop where only 1 or 2 leave in a part of the day. Lives in the stop-edges file too. */
+  stopFewBuses?: FewBuses;
+  /** CIV-7593: the row's trips at stops where one of its buses has no time, so a card can't tell how many leave. Lives there too. */
+  stopUntimedBuses?: UntimedBuses;
+  /** CIV-7566: where this row's buses don't come evenly at a stop, put back from the stop-times file for the stop card (shared/unevenStops.ts). */
+  stopUneven?: UnevenStops;
+  /** CIV-6924: the hours this row's 3 buses leave a stop, put back from the stop-times file for the stop card (shared/stopThreeHours.ts). */
+  stopThreeBusHours?: ThreeBusHours;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own steady service with one gap in it (D6, like stretchPeriodGap), read from its own departures. Card wording only, behind the branch-readings switch. */
   rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[] }>>;
   /** CIV-4731: the row's own gap spread per period, on the list its coverage wait and edges read (PeriodGapSpread). */

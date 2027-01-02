@@ -64,7 +64,9 @@ export function createStopDeparturesToward(
    * stop's published one; and, for a headsign split over several drawn patterns (each pattern's own value counts only part of its
    * trips, so the card cannot read it), wherever the row has departures. Most stops carry nothing.
    */
-  return (gKey: string, headsign: string | null, stopIds: readonly string[], published: Record<string, Partial<Record<PeriodKey, number>>>) => {
+  return (gKey: string, headsign: string | null, stopIds: readonly string[], published: Record<string, Partial<Record<PeriodKey, number>>>,
+    /** CIV-7566: hears the departures behind each stop's destination number. */
+    onToward?: (stopId: string, departures: readonly number[]) => void) => {
     if (!headsign) return null;
     const { terminal, byStop } = towardIndex(gKey);
     const end = terminal.get(headsign);
@@ -73,6 +75,7 @@ export function createStopDeparturesToward(
     for (const stopId of stopIds) {
       const entries = byStop.get(stopId);
       if (!entries) continue;
+      onToward?.(stopId, entries.filter(e => e.headsign === headsign || (end != null && e.endStop === end)).map(e => e.minutes));
       for (const pk of Object.keys(PERIODS) as PeriodKey[]) {
         const { start, end: periodEnd } = PERIODS[pk];
         const all = entries.filter(e => e.minutes >= start && e.minutes <= periodEnd);

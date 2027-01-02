@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
-import { stopOwnTripsFigure, stopRowHeadway, type StopBranch } from '../stopRoutes';
+import { stopOwnTripsFigure } from '../stopOwnReads';
+import { stopRowHeadway, type StopBranch } from '../stopRoutes';
 import { MIN_SCHEDULE_DEPARTURES } from '../rules/frequency';
 
 // CIV-4832 B (Ryan, 2026-12-09, picked 1): a stop card row reads its own buses at that stop, with a number only at 3 or more.
@@ -16,7 +17,7 @@ describe('stop row from its own buses at the stop (CIV-4832 B)', () => {
     expect(stopOwnTripsFigure(row(5, undefined), 's1', 'amPeak')).toBeNull();
   });
 
-  it('gives a number from 3 buses, even over an hour apart (Ryan: "3 or more buses"; the route card 4-trip rule is not applied)', () => {
+  it('still reads the wait of 3 buses over an hour apart: stopThreeTrips turns that row into its trips (CIV-6924)', () => {
     expect(stopOwnTripsFigure(row(3, 81), 's1', 'amPeak')).toBe(81);
   });
 
