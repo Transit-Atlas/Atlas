@@ -168,6 +168,14 @@ describe('a route with no directions listed never leaves out an earlier bus (CIV
     const list = [trip(537, { stops: 14, part: true }), trip(589, { stops: 14, part: true }), trip(700, { stops: 29 })];
     expect(noDirections(span(589, 700), list)).toEqual({ ...span(537, 700), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(14, '11:40 AM') });
   });
+  it('a short branch\'s bus is named, never made the first without a word (Cornwall 8 on weekdays: 6:11 AM, 28 stops, before 6:45)', () => {
+    const list = [trip(371, { stops: 28, whole: false }), trip(405, { stops: 44, whole: false }), trip(1100, { stops: 72 })];
+    expect(noDirections(span(405, 1100), list)).toEqual({ ...span(405, 1100), shorterTripsFirst: [{ leaves: '6:11 AM', stops: 28 }] });
+  });
+  it('a trip the timetable lists twice is named once (Dutchess B MS: 5:15 AM)', () => {
+    const list = [trip(315, { stops: 2, part: true }), trip(315, { stops: 2, part: true }), trip(330, { stops: 44 }), trip(1200, { stops: 44 })];
+    expect(noDirections(span(330, 1200), list)).toEqual({ ...span(330, 1200), shorterTripsFirst: [{ leaves: '5:15 AM', stops: 2 }] });
+  });
   it('a first from another weekday stays (CCTA 349: 3 PM, and 2 PM on the Wednesday the timetable reads)', () => {
     expect(noDirections(span(900, 900), [trip(840, { stops: 3 })])).toMatchObject({ first: '3 PM' });
   });

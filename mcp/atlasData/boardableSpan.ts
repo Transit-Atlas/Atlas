@@ -97,7 +97,8 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
 /**
  * CIV-7014: the first and the shorter trips before it where a bus leaves before the first given and nothing says so; null where none does. One long
  * enough to run the whole route is the first (Yakima 3 on Saturday: 8:45 AM, not 2:15 PM); shorter ones are named before it (Kingston 31: 5:55 AM,
- * before 6:30). Where the first given is a short one too, the earliest is the first (West Kootenay 31 on Saturday: 8:57 AM, not 9:49). A first
+ * before 6:30). Where the first given is a short one too, the earliest is the first if the answer can say it runs only part of the route (West
+ * Kootenay 31 on Saturday: 8:57 AM, not 9:49); a short branch's bus can't be, so it is named (Cornwall 8 on weekdays: 6:11 AM, before 6:45). A first
  * no trip here leaves at is another weekday's, and stays (CCTA 349 leaves once a day, at 3 PM but on Wednesdays, the day read: 2 PM). `day` holds
  * no bus that may end the night before, also where the day starts after noon (Clemson TL-24 on Saturday: 5 PM, not 12 AM).
  */
@@ -105,8 +106,11 @@ function earlierUnsaid(day: readonly BoardableTrip[], first: number, listed: rea
   const before = day.filter(t => said(t.start) < first).sort((a, b) => a.start - b.start), isListed = (t: BoardableTrip) => listed.some(l => l.leaves === serviceClock(t.start));
   const given = day.filter(t => said(t.start) === first);
   if (!before.length || !given.length || isListed(before[0])) return null;
-  const whole = before.find(t => t.whole) ?? (given.some(t => t.whole) ? null : before[0]), opens = whole ? said(whole.start) : first;
-  return { first: opens, shorter: before.filter(t => said(t.start) < opens).map(t => ({ leaves: serviceClock(t.start), stops: t.stops })) };
+  const saidShort = before[0].part && !given.some(t => t.whole) && day.some(t => t.whole);
+  const opening = before.find(t => t.whole) ?? (saidShort ? before[0] : null), opens = opening ? said(opening.start) : first;
+  // A trip the timetable lists twice is named once (Dutchess B MS: 5:15 AM, under two services).
+  const shorter = before.filter(t => said(t.start) < opens).map(t => ({ leaves: serviceClock(t.start), stops: t.stops }));
+  return { first: opens, shorter: shorter.filter((t, i) => shorter.findIndex(o => o.leaves === t.leaves && o.stops === t.stops) === i) };
 }
 
 /** The words for a first or last bus that runs only part of the route, where every bus leaving then does, with the nearest one that runs all of it. */
