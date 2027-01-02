@@ -114,6 +114,11 @@ describe('a line that keeps the site\'s words, by name (KEPT_PACE_LINES)', () =>
       expect(keepsSiteWords('metrostlouis', '12', { directionId: 0, day: 'Weekday', headsign }, '15808', 'amPeak')).toBe(true);
     }
   });
+  it('is TransLink 405 via Vulcan Way at seven stops, where its own number would be "every 30" over a wait of 37 (until CIV-8242)', () => {
+    const vulcan = { directionId: 1, day: 'Weekday', headsign: 'Five Road via Vulcan Way' } as const;
+    for (const stop of ['10112', '11564', '6772', '6773', '6774', '6775', '6776']) expect(keepsSiteWords('translink', '405', vulcan, stop, 'amPeak')).toBe(true);
+    expect([keepsSiteWords('translink', '405', vulcan, '6771', 'amPeak'), keepsSiteWords('translink', '405', { ...vulcan, headsign: 'Five Road' }, '10112', 'amPeak')]).toEqual([false, false]);
+  });
   it('drops the change of pace everywhere else, and keeps it there', () => {
     const lines = (stop: string) => card('146', 'pmPeak', [{ headsign: 'Marine Drive & Wilson', buses: '15:11 16:31 17:19 18:33' }], [], { slug: 'cta', dir: 1, stops: [stop] })['Marine Drive & Wilson'];
     expect(lines('S')).toMatch(/^4 trips from/);

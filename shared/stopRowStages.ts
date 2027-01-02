@@ -351,7 +351,8 @@ export const KEPT_PACE_LINES: Readonly<Record<string, readonly string[]>> = {
   'mtd-champaign::12::1|Weekday|amPeak|Illinois Terminal': ['GRNGWN:8'],
   'rtl::8::0|Weekday|amPeak|Promenades St-Bruno': ['3704'],
   'metro-transit::68::0|Sunday|pmPeak|Downtown St Paul / Via Southview': ['9994'],
-  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN': ['1385'],
+  'metrobus::10::0|Weekday|amPeak|AVALON MALL - MUN CENTRE - DOWNTOWN': ['1385'],  // CIV-8242 takes these out: without its own words the line would say "every 30 min from 7:10 AM" over a wait of 37 (7:40 to 8:17).
+  'translink::405::1|Weekday|amPeak|Five Road via Vulcan Way': ['10112', '11564', '6772', '6773', '6774', '6775', '6776'],
 };
 
 /** Whether KEPT_PACE_LINES names this line at this stop. */
