@@ -99,8 +99,8 @@ describe('routes_near', () => {
     ...every(1140, 1200, 15).map(t => [1, -1, 1, [1, t, t, 2, t + 20, t + 20], 5]),
   ];
   const timetable = { v: 1, referenceDate: '20261202', days: { Weekday: 'Wednesday', Saturday: null, Sunday: null }, places: ['E', 'W', 'F', 'X'], routes: [['P', 'P'], ['Q', 'Q']], headsigns: [], trips, tripDirections: trips.map(() => 0) } as unknown as Timetable;
-  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West', bits: Record<string, number[]> = {}, left: { at: string; blank: boolean; fails?: true } | null = null, estimated: number[] = []) => {
-    const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231', ...(left?.blank ? { blankStopTimes: true } : {}) }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: files.fixture.map(f => ('stopName' in f.properties && f.properties.stopName === 'DHMC West' ? { ...f, properties: { ...f.properties, stopName: west } } : f)) } as never, index: [] });
+  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West', bits: Record<string, number[]> = {}, left: { at: string; blank: boolean; fails?: true } | null = null, estimated: number[] = [], own: Record<string, unknown> | null = null) => {
+    const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231', ...(left?.blank ? { blankStopTimes: true } : {}) }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: files.fixture.map(f => ('stopName' in f.properties && f.properties.stopName === 'DHMC West' ? { ...f, properties: { ...f.properties, stopName: west } } : own && !('stopName' in f.properties) ? { ...f, properties: { ...f.properties, ...own } } : f)) } as never, index: [] });
     const { index, shards } = splitTimetable({ ...timetable, trips: rides, tripDirections: rides.map(() => 0), ...(estimated.length ? { estimated } : {}) } as never);
     data.useStore({ ...base, ...(left ? { stopEdges: async () => { if (left.fails) throw new Error('no file'); return ({ version: 1, edges: {}, leaving: { P: { [left.at]: ['', '', '', stopRoutePeriodBit('Weekday', 'amPeak').toString(36)] } } }) as never; } } : {}), stops: async slug => (await base.stops(slug))?.map(s => ({ ...s, ...(bits[s.id] ? { routePeriodBits: bits[s.id] } : {}) })) ?? null, timetableIndex: async () => index, timetableShard: async (_s, n) => (shardsLoad ? shards[n]?.places ?? null : null) });
   };
@@ -137,6 +137,12 @@ describe('routes_near', () => {
     expect(await ask({ period: 'AM peak' })).toHaveProperty('estimatedTimesNote');
     use(true, rides, 'DHMC West', {}, null, [first + 1, 0]);
     expect(await ask({ period: 'AM peak' })).not.toHaveProperty('estimatedTimesNote');
+  });
+  it('names no route as not leaving in a part of the day it runs nowhere', async () => {
+    use(true, trips, 'DHMC West', {}, null, [], { headway: null, departuresByHour: { 6: 4, 7: 4, 8: 4 } });
+    const late = await ask({ period: 'Late' });
+    expect(late.notLeaving).toBeUndefined();
+    expect((await ask({ period: 'AM peak' })).notLeaving).toMatch(/^The Q doesn't leave/);
   });
   // Corona's Blue: 8 of its 52 stops have a time, so the timetable holds nothing at the others, where 19 buses a day stop.
   describe('a stop the agency prints no time for', () => {
