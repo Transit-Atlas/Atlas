@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { newRecord, outcomeText, type AskRecord, type Outcome } from '../ops/askCheck';
+import { newRecord, outcomeText, stillOpen, type AskRecord, type Outcome } from '../ops/askCheck';
+import { openStates } from '../ops/askCheckLinear';
 
 // CIV-7759: the merge check also accepts a difference main already has, or one decided before, but only with the reviewer's proof.
 const ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
@@ -131,6 +132,12 @@ describe('what neither can settle', () => {
   });
   it('still refuses "a later commit explains it" and "not checked", and two outcomes at once', () => {
     refused([{ later: 'abc1234' }, 'not checked', { ...live(), ...decided() }].map(o => [record(o as unknown as Outcome), 'no outcome for']));
+  });
+  it('a plain-text outcome is refused with its own words, and doesn\'t stop the check (CIV-8155)', async () => {
+    const r = record('FAIL: the count says nothing is there' as unknown as Outcome);
+    refused([[r, `no outcome for: ${WHAT} ("FAIL: the count says nothing is there" isn't one the check accepts; needs`]]);
+    expect(stillOpen(r)).toEqual([]);
+    await expect(openStates([r])).resolves.toBeTypeOf('function');
   });
   it('says who decided in the comment on Linear', () => {
     expect(outcomeText(decided())).toBe('already decided by Strategy on 2026-12-18: decisions/2026-12.md#CIV-1');

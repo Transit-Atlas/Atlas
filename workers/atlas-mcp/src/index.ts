@@ -134,7 +134,7 @@ async function useCurrentRelease(env: TestEnv): Promise<string> {
       data.useStore(splitStore(packAware(async path => jsonOrNull(await assets.fetch(splitUrl('https://assets.invalid', path)), path), async (path, offset, length) => {
         const res = await assets.fetch(splitUrl('https://assets.invalid', path));
         if (res.status === 404) return null;
-        return new TextDecoder().decode(new Uint8Array(await res.arrayBuffer()).subarray(offset, offset + length));
+        return new Uint8Array(await res.arrayBuffer()).subarray(offset, offset + length);
       })));
       activeRelease = { id: 'bundled', checkedAt: Date.now() };
     }

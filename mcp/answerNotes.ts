@@ -242,6 +242,7 @@ export const MCP_ANSWER_NOTES = {
   serviceAmountsNotBuilt: (agency: string) => `Atlas has not built service amounts for ${agency} yet: they come with its next schedule rebuild.`,
   inService: 'Trip-hours count each trip\'s scheduled time from its first stop to its last. An agency\'s own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
+  sameTimeTrips: (of: string, day: string, trips: number, more: number, vehicles: string) => `${of}: ${trips.toLocaleString('en-CA')} ${day === 'Weekday' ? 'weekday' : day} ${trips === 1 ? 'trip' : 'trips'}, and ${more.toLocaleString('en-CA')} more that ${more === 1 ? 'runs' : 'run'} at exactly the same times as another trip. The file lists ${more === 1 ? 'it as a separate trip' : 'those as separate trips'}, and Atlas can't tell whether ${more === 1 ? `it's an extra vehicle or a repeat` : `they're extra ${vehicles} or repeats`}. Give both numbers; every total here leaves ${more === 1 ? 'that trip' : 'those trips'} out.`,
   notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule on the day read, so they are not in the total.',
   km: 'tripsWithoutKm are trips with no shape to measure; their km is not in the figure.',
   // #1568 (CIV-5095): the agency's published timetable predates km, so no km is given at all.

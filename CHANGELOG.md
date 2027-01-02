@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio will count a trip once where an agency's file lists it twice, as each agency's timetable is rebuilt**: Dutchess's weekday total reads 721 trips where 384 are different. Copies that could be extra buses will be given beside the total.
+- **A stop card no longer lists routes from another station with the same name**: Pace has two places called Oakton Station, 6.8 km apart, and each card gave the other’s routes too.
 - **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.
 - **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
 - **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.

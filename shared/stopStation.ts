@@ -12,9 +12,12 @@
  *    unless a line leaves from two of its platforms to the same place.
  * 2. With no parent data, the name: both names begin with the same station name ("Kipling Terminal Platform 3",
  *    "Kipling Terminal Platform 12"). A street stop named after a nearby station ("Bay St at Bloor St West - Bay
- *    Station") doesn't count, since the station name isn't where its name starts.
+ *    Station") doesn't count, since the station name isn't where its name starts. Two places with one name miles apart are two
+ *    stations (CIV-7849: Pace's "Oakton Station" twice, 6.8 km apart): each stop has to be near the next (SAME_NAME_STATION_LINK_M).
  */
+import { metresBetween } from './geoDistance';
 import { effectiveMode, type EffectiveModeInput } from './modes';
+import { SAME_NAME_STATION_LINK_M } from './rules/limits';
 import { RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from './rules/modes';
 import { isHourInPeriod, PERIOD_KEYS } from './rules/periods';
 import type { PeriodKey } from './config';
@@ -26,6 +29,9 @@ export interface StationStop {
   parentStationName?: string | null;
   /** This stop's parent is a station whatever its name looks like, and its platforms read together (isKnownStation, lineLeavesFromTwoPlatforms). */
   knownStation?: boolean;
+  /** Where it is. */
+  lat: number;
+  lon: number;
 }
 
 // The words that make a name a station's: "Kennedy Station", "Kipling Terminal", "Bingham Loop", "Ajax GO",
@@ -52,7 +58,7 @@ const STREET_CORNER = /\s(?:at|@|&|and|of|near|opp)\s|\//i;
 // "Cathcart Park & Ride", "Ash Way Park and Ride", "Eastgate Park-n-Ride", "Sterling P&R", "24th St/Baseline PNR".
 const PARK_AND_RIDE = /\bpark(?:\s*(?:&|and|\+)\s*|[\s-]*'?n'?[\s-]*|[\s-]+)ride\b|\bp(?:\s*&\s*|n)r\b/i;
 
-function stationParent(stop: StationStop): string | null {
+function stationParent(stop: Omit<StationStop, 'lat' | 'lon'>): string | null {
   if (!stop.parentStation) return null;
   return stop.knownStation || STATION_WORD.test(stop.parentStationName ?? '') || !STREET_CORNER.test(stop.stopName ?? '') ? stop.parentStation : null;
 }
@@ -60,7 +66,7 @@ function stationParent(stop: StationStop): string | null {
 /** The modes whose stops make a parent station a train station: subway, train, monorail, light rail and streetcar. */
 const TRAIN_MODES: ReadonlySet<number> = new Set([...RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE.TRAM]);
 
-type MapProps = EffectiveModeInput & StationStop & {
+type MapProps = EffectiveModeInput & Omit<StationStop, 'lat' | 'lon'> & {
   routeId?: string; routeIds?: unknown; day?: string; directionId?: number | string | null; headsign?: string | null; arriveOnlyStops?: string[];
   stopHeadways?: Record<string, unknown>; stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>>; stopLoneDepartures?: Record<string, number[]>;
 };
@@ -117,12 +123,28 @@ export function sameStationStopIds(clicked: StationStop, siblings: readonly Stat
   const ids = new Set([clicked.stopId]);
   const parent = stationParent(clicked);
   const name = stationNameOf(clicked.stopName);
+  const named: StationStop[] = [], reached = [clicked];
   for (const s of siblings) {
     if (s.stopId === clicked.stopId) continue;
-    const sParent = stationParent(s);
-    // Both have parent data: the parent decides. Otherwise the station name does.
-    const same = parent && sParent ? parent === sParent : name != null && stationNameOf(s.stopName) === name;
-    if (same) ids.add(s.stopId);
+    const sParent = stationParent(s), sameName = name != null && stationNameOf(s.stopName) === name;
+    // Both have parent data: the parent decides, at any distance. Otherwise the station name does, for stops near enough.
+    if (parent && sParent) {
+      if (parent !== sParent) continue;
+      ids.add(s.stopId);
+      if (sameName) reached.push(s);
+    } else if (sameName && (s.parentStation === clicked.stopId || clicked.parentStation === s.stopId)) {
+      // The agency's own station and one of its platforms.
+      ids.add(s.stopId);
+      reached.push(s);
+    } else if (sameName) named.push(s);
+  }
+  // CIV-7849: outward from the clicked stop, each stop of the name near one already in the station.
+  for (let i = 0; i < reached.length; i++) {
+    for (const s of named) {
+      if (ids.has(s.stopId) || metresBetween(reached[i], s) > SAME_NAME_STATION_LINK_M) continue;
+      ids.add(s.stopId);
+      reached.push(s);
+    }
   }
   return ids;
 }
@@ -131,7 +153,7 @@ export function sameStationStopIds(clicked: StationStop, siblings: readonly Stat
  * CIV-7449: whether an agency's file puts another stop in a station of one of these stops (`read`, those of a card), from its features on the map.
  * A parent that is only a street corner is no station: the stop across the road is another stop.
  */
-export function readsPartOfStation(features: readonly GeoJSON.Feature[], slug: string, read: readonly StationStop[]): boolean {
+export function readsPartOfStation(features: readonly GeoJSON.Feature[], slug: string, read: ReadonlyArray<Omit<StationStop, 'lat' | 'lon'>>): boolean {
   const ids = new Set(read.map(s => s.stopId));
   return [...new Set(read.map(s => s.parentStation))].some(parent => {
     if (!parent || stationFeatures(features, slug, parent).stops.every(s => ids.has(s.stopId))) return false;

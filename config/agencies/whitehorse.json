@@ -64,7 +64,13 @@
   "noFeedEnd": true,
   "lastTimetableKey": "5c17f34be70dc802",
   "timetableChangedAt": "20260629",
+  "sameTimeTrips": "repeats",
   "exceptionNotes": {
+    "sameTimeTrips": {
+      "reason": "The file runs its weekend and holiday trips on weekdays too, so 117 of 263 weekday trips are listed twice at the same minute, each on its own vehicle block. The City's own route timetables (August 2026, routes 101 to 402) give one hourly bus on weekdays, plus the peak extras on 101, 102 and 401.",
+      "issue": "CIV-6327",
+      "date": "2026-12-25"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",

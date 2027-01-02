@@ -76,6 +76,8 @@ export interface GtfsTransformOptions {
   headsignFromSameStops?: string[];
   /** CIV-6277: route ids left as the feed has them: trips with no direction stay so, and partly timed stops aren't filled (St. Lawrence 71 until CIV-7174, Bangor A until CIV-7051). */
   keepBlankDirections?: string[];
+  /** CIV-6327: the agency's own timetable shows each bus once, so trips at another trip's exact stops and times are that bus listed again: on every route, or on the route ids listed (Dutchess, whose Route E really sends three buses at 5:15 AM). */
+  sameTimeTrips?: 'repeats' | string[];
   /** CIV-4022: a trip is never named after a last stop closed to riders (a layover or garage: LA Metro, Duluth, Santa Barbara). */
   lastOpenStopNames?: boolean;
   /** CIV-3976: read stops by stop_code, for an agency switching its stop_ids to its codes (WMATA; transforms/stop-ids-from-codes.ts). */
@@ -408,6 +410,7 @@ export function normalizeGtfs(
   if (bays.mergedTrips > 0) onStatus?.(`Terminal bays: ${bays.mergedTrips} trips of ${bays.mergedPatterns} pattern(s) end at the other bay of their terminal (#754)`);
   // CIV-4022: agency-level, before the headsigns are filled from last stops; read again in phase 1 and shape selection.
   if (options?.lastOpenStopNames) gtfs = { ...gtfs, skipClosedLastStops: true };
+  if (options?.sameTimeTrips) gtfs = { ...gtfs, sameTimeTrips: options.sameTimeTrips };
   if (options?.keepBlankDirections?.length) gtfs = { ...gtfs, keepBlankDirections: options.keepBlankDirections };
   if (options?.headsignFromSameStops?.length) {
     const result = headsignsFromSameStops(gtfs, options.headsignFromSameStops);

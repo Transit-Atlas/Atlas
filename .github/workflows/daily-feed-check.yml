@@ -155,6 +155,11 @@ jobs:
         id: signs
         if: ${{ !cancelled() }}
         continue-on-error: true
+        env: # Read-only keys: the public address refuses GitHub's machines (CIV-7817).
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
         run: npx tsx scripts/audit/check-sign-directions.ts
 
       # CIV-8131: an agency's own page can link a newer file at a new address while ours still says it runs for years (Saginaw's

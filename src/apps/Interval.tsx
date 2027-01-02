@@ -43,7 +43,7 @@ import { MapNote } from '../components/ui/MapNote';
 import { EMPTY_LAYERS } from './intervalView/intervalParts';
 import { useSelectionAnalytics, useFilterAnalytics } from './intervalView/useIntervalAnalytics';
 import { useMapFilters, useMapFilterPersistence, useFilterUrlSync, useLinkPathRewrite } from './intervalView/useMapFilters';
-import { useHoveredBranch, useStopBackTarget, useStopCardBack, useMissingSelection, useSelectionClearing, useSelectionDismissEffects } from './intervalView/useSelectionState';
+import { useHoveredBranch, useStopBackTarget, useStopCardBack, useMissingSelection, useSelectionClearing, useSelectionDismissEffects, useWhenOpened, useListClosesCards } from './intervalView/useSelectionState';
 import { useConnectionsBar, usePendingRouteHandoffs, useLiveHandoff, useSelectionLinkSync } from './intervalView/useRouteHandoffs';
 import { useCompareState, useCompareSides, useCompareView } from './intervalView/useCompareMode';
 import { useViewportBounds, useMapErrorsCard, useMergedSearch, useResearchCounts, useSelectedRouteOutOfFilter, useFooterHeight } from './intervalView/useMapViewState';
@@ -146,20 +146,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   }, [selectedAgencySlug, disambiguationRoutes]);
 
 
-  const prevSearchFocused = useRef(searchFocused);
   const agencyCardRef = useRef<HTMLDivElement>(null);
 
   const stopBackTargetState = useStopBackTarget({ searchParams, selectedRoute, selectedStop, selectedAgencySlug, onDemandStopAgencySlug, searchFocused, onAgencyCardClose, setOnDemandStopAgencySlug, agencyCardRef });
-
-  useEffect(() => {
-    if (searchFocused && !prevSearchFocused.current) {
-      setSelectedRoute(null);
-      setSelectedStop(null);
-      setDisambiguationRoutes(null);
-      setHoveredBranch(null);
-    }
-    prevSearchFocused.current = searchFocused;
-  }, [searchFocused, setHoveredBranch]);
 
   // The shared Now clock's zone (nowTimezone below): the open agency's, else the centre's, else the nearest in view;
   // null until the map has one, and whenever no agency is open, at the centre or in view.
@@ -449,9 +438,12 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const stopCardBack = useStopCardBack({ stopBackTargetState, agencies, layers, setSelectedStop, setSelectedRoute, setOnDemandStopAgencySlug, setSelectedAgencySlug });
   useEffect(() => { setHoveredBranch(null); }, [selectedRoute, selectedStop, setHoveredBranch]);
 
-  const { clearMapSelection, closeAgencyCard, dismissMapSelection } = useSelectionClearing({ setSelectedRoute, setSelectedStop, setDisambiguationRoutes, setHoveredBranch, setOnDemandStopAgencySlug, onAgencyCardClose, clearUserLocation, onMapDismiss });
+  const { closeRouteAndStopCards, clearMapSelection, closeAgencyCard, dismissMapSelection } = useSelectionClearing({ setSelectedRoute, setSelectedStop, setDisambiguationRoutes, setHoveredBranch, setOnDemandStopAgencySlug, onAgencyCardClose, clearUserLocation, onMapDismiss });
+  // Search and the "In view" list open where the card is, so an open card closes for them (CIV-8040).
+  useWhenOpened(searchFocused, closeRouteAndStopCards);
 
   const { missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard } = useMissingSelection({ agencies, allAgencies, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, onDemandStopAgencySlug, layers, day, clearMapSelection, onLiveRouteSelected, setSelectedRoute, setSelectedStop, setOnDemandStopAgencySlug, onMovedRoute: addAgencyToLink });
+  useListClosesCards(showMapContext && mapContextOpen, { clearMapSelection, setMissingRoute, dismissMissingLinkCard });
 
   useSelectionDismissEffects({ selectedRoute, selectedStop, disambiguationRoutes, selectedAgencySlug, onDemandStopAgencySlug, externalPanelOpen, setSearchFocused, dismissMapSelection });
 

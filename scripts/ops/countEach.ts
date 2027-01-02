@@ -6,6 +6,9 @@
  *   const { countEach } = await import(`${process.cwd()}/scripts/ops/countEach.ts`);
  *   const byAgency = await countEach(slugs, async slug => ({ rows: … }), { jobs: 4 });   // then add up byAgency
  *
+ * Read each item's files inside that callback. With --split, every part runs the whole script, so anything read before or outside the call is read by
+ * every part. So is every file named with --feed, which the job fetches before the script starts: 659 timetables on six machines were about 4,600 reads.
+ *
  * Another language, or one process for each agency: count-each.ts. What cloud-job.sh reads in $ATLAS_COUNT_DIR/<name>-<hash>/:
  * plan.txt (every item, one a line) and <item>.json.gz (a finished one's result).
  */
