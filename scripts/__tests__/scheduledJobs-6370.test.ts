@@ -36,6 +36,7 @@ describe('timed jobs start from the Cloudflare cron (CIV-6370)', () => {
     expect(timedJobsAt(mon(11, 20)).map(j => j.workflow)).toEqual(['live-report-refresh.yml', 'health-check.yml']);
     expect(timedJobsAt(mon(11, 5)).map(j => j.workflow)).toEqual(['agency-gaps-weekly.yml', 'r2-inventory-weekly.yml']);
     expect(timedJobsAt(Date.UTC(2026, 11, 15, 11, 5))).toEqual([]);
+    expect(timedJobsAt(Date.UTC(2026, 11, 15, 3, 35)).map(j => j.workflow)).toEqual(['site-traffic-check.yml']);
     expect(timedJobsAt(Date.UTC(2026, 11, 1, 14, 5)).map(j => j.workflow)).toContain('agency-link-check.yml');
     expect(timedJobsAt(Date.UTC(2026, 11, 2, 14, 5)).map(j => j.workflow)).not.toContain('agency-link-check.yml');
     // Every job falls on exactly its own times across a month of the cron's minutes.

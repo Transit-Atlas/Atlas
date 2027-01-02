@@ -29,7 +29,11 @@ export const CRON_MINUTES = [5, 20, 35, 50] as const;
 const MONDAY = 1, WEDNESDAY = 3;
 const REAL = { dry_run: 'false' };
 
+const EVERY_HOUR = Array.from({ length: 24 }, (_, h) => h);
+
 export const TIMED_JOBS: readonly TimedJob[] = [
+  // Hourly (CIV-8274). The next one is as good as a missed one, so the watch doesn't start it late.
+  { workflow: 'site-traffic-check.yml', inputs: REAL, minute: 35, hours: EVERY_HOUR, catchUpHours: 0 },
   // Daily
   { workflow: 'r2-ops-check.yml', inputs: REAL, minute: 50, hours: [6] },
   // CIV-7824: before the Live jobs below, which read yesterday's recordings from the file this makes.

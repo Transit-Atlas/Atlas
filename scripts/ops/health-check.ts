@@ -1,7 +1,7 @@
 /**
  * CIV-4710 (agreed with Ryan 2026-12-09, in place of hourly chat checks): a daily, read-only health check.
- *  1. The site's server errors (Vercel function calls answering 5xx) in the last 24 hours against the 7 days before;
- *     a spike is flagged.
+ *  1. The server errors (answers of 500 and over) www and beta gave in the last 24 hours against the 7 days before, from
+ *     Cloudflare's own count (siteRequests.ts, CIV-8274); a spike is flagged, and a count that can't be read fails the check.
  *  2. The tokens and keys Atlas relies on (config/credential-expiries.json): the expiry read live where an API tells
  *     it, else the date recorded there; and, where it's cheap and read-only, whether the token still works.
  *  3. The published releases' change records (CIV-6026): each kept release with no record in Atlas-Internal is flagged,
@@ -14,14 +14,12 @@
  * Anything wrong opens or updates one issue in Transit-Atlas/Atlas-Internal; the issue closes itself when all is well.
  * Reads only: no token is created, changed or printed. `--dry-run` prints the report and what it would post.
  *
- * Env (each optional; a missing one is reported, not fatal): VERCEL_TOKEN (+ VERCEL_SCOPE), ISSUES_TOKEN,
+ * Env (each optional but Cloudflare's two; a missing one is reported, not fatal): ISSUES_TOKEN,
  * GITHUB_TOKEN (reads the run lists for section 4), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the secrets
  * named in the config.
  */
 import '../../shared/count-reads.mjs';
-import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
 import { WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
 import { nextFeedRefreshRun } from '../../shared/feedRefresh.ts';
@@ -30,8 +28,10 @@ import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index.ts';
 import { CODE_REPO, ISSUES_REPO } from '../agents/lib/github.ts';
 import { agencyPagesFreshness } from '../audit/agencyPagesFreshness.ts';
 import { ranDirectly } from '../lib/ranDirectly.ts';
+import { graphql } from './cloudflareAnalytics.ts';
 import type { HealthData, StoredFile } from './health-data.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
+import { SITES, requestsByDay, siteRows, siteRequests, type SiteRequests } from './siteRequests.ts';
 
 export const HEALTH_ISSUE_TITLE = 'Daily health check: something needs attention';
 /** A token this close to its expiry (or past it) is flagged. */
@@ -40,8 +40,6 @@ export const EXPIRY_WARN_DAYS = 30;
 export const SPIKE_FACTOR = 3;
 /** …and at least this many errors, so 0 → 2 isn't a spike. */
 export const SPIKE_MIN_ERRORS = 20;
-export const VERCEL_PROJECT = 'atlas';
-const VERCEL_CLI = 'vercel@68.9.0';
 const CONFIG_PATH = 'config/credential-expiries.json';
 const TIMEOUT_MS = 20_000;
 const DAY_MS = 86_400_000;
@@ -57,6 +55,7 @@ export function loadCredentials(path = CONFIG_PATH): Credential[] {
 
 export interface ErrorBucket { timestamp: string; count: number }
 export interface ErrorReport { last24h: number; priorDailyAverage: number; spike: boolean }
+export interface SiteErrors extends ErrorReport { site: string }
 
 /** Hourly 5xx counts → the last 24 hours against the daily average of the 7 days before them. */
 export function errorSpike(buckets: readonly ErrorBucket[], now: number): ErrorReport {
@@ -71,28 +70,26 @@ export function errorSpike(buckets: readonly ErrorBucket[], now: number): ErrorR
   return { last24h, priorDailyAverage, spike: last24h >= SPIKE_MIN_ERRORS && last24h >= SPIKE_FACTOR * priorDailyAverage };
 }
 
-/** The Vercel CLI's JSON answer → hourly buckets (the count column is the one ending in _count). */
-export function parseMetrics(json: string): ErrorBucket[] {
-  const data = (JSON.parse(json) as { data?: Record<string, unknown>[] }).data ?? [];
-  return data.map(row => {
-    const key = Object.keys(row).find(k => k !== 'timestamp' && typeof row[k] === 'number');
-    return { timestamp: String(row.timestamp), count: key ? Number(row[key]) : 0 };
-  });
+/** Each site's server errors, by Cloudflare's count. Throws when a site has no count at all for the last 24 hours. */
+export function siteErrors(rows: readonly SiteRequests[], now: number): SiteErrors[] {
+  return SITES.map(s => ({ site: s.site, ...errorSpike(siteRows(s, rows, now).filter(r => r.status >= 500).map(r => ({ timestamp: r.hour, count: r.requests })), now) }));
 }
 
-async function readErrors(now: number): Promise<ErrorReport | string> {
-  // Outside Actions (CI unset) a local `vercel login` answers instead, for a hand dry run.
-  if (!process.env.VERCEL_TOKEN && process.env.CI) return 'not checked: no VERCEL_TOKEN secret';
-  const args = ['-y', VERCEL_CLI, 'metrics', 'vercel.function_invocation.count', '--query', 'httpStatus >= 500',
-    '--since', '8d', '--granularity', '1h', '--limit', '1', '-p', VERCEL_PROJECT, '--format=json', '--non-interactive',
-    ...(process.env.VERCEL_SCOPE ? ['--scope', process.env.VERCEL_SCOPE] : [])];
+/** The errors, or why they couldn't be read, which is a problem of its own (unreadErrors). */
+async function readErrors(now: number): Promise<SiteErrors[] | string> {
   try {
-    const { stdout } = await promisify(execFile)('npx', args, { timeout: 120_000, maxBuffer: 8 << 20 });
-    return errorSpike(parseMetrics(stdout), now);
-  } catch (error) {
-    // The CLI's message can name the project or a URL, never the token; keep only its first line.
-    return `not checked: the Vercel metrics query failed (${String(error instanceof Error ? error.message : error).split('\n')[0].slice(0, 160)})`;
-  }
+    const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+    if (!account) throw new Error('CLOUDFLARE_ACCOUNT_ID is not set');
+    const rows = await siteRequests(graphql, account, now, 8);
+    for (const { site, days } of requestsByDay(rows, now, 8)) console.log(`Requests to ${site.site} in each of the last 8 days, newest first: ${days.join(', ')}`);
+    return siteErrors(rows, now);
+  } catch (error) { return error instanceof Error ? error.message : String(error); }
+}
+
+/** What the errors add to the list of problems. An unread count is one, so the check never passes on figures it didn't see. */
+export function errorProblems(errors: readonly SiteErrors[] | string): string[] {
+  if (typeof errors === 'string') return [`Not checked: the site's server errors couldn't be read (${errors})`];
+  return errors.filter(e => e.spike).map(e => `Server errors on ${e.site} spiked: ${e.last24h} in the last 24 hours, against ${e.priorDailyAverage.toFixed(1)} a day the week before`);
 }
 
 // ---------- 2. Tokens ----------
@@ -457,12 +454,12 @@ export function markerProblems(body: string | null | undefined): string[] {
 }
 
 
-export function errorLine(errors: ErrorReport | string): string {
-  if (typeof errors === 'string') return `Site server errors: ${errors}.`;
-  return `Site server errors (5xx) in the last 24 hours: ${errors.last24h}, against a daily average of ${errors.priorDailyAverage.toFixed(1)} over the 7 days before${errors.spike ? ' (spike)' : ''}.`;
+export function errorLine(errors: readonly SiteErrors[] | string): string {
+  if (typeof errors === 'string') return `Site server errors: not checked (${errors}).`;
+  return `Site server errors (5xx) in the last 24 hours, against a daily average over the 7 days before: ${errors.map(e => `${e.site} ${e.last24h} against ${e.priorDailyAverage.toFixed(1)}${e.spike ? ' (spike)' : ''}`).join('; ')}.`;
 }
 
-export function reportBody(problems: readonly string[], errors: ErrorReport | string, results: readonly CredentialResult[], now: number, runUrl?: string, missingRecords: readonly string[] | string = 'not checked', missed: MissedStarts = { problems: [], unchecked: [] }): string {
+export function reportBody(problems: readonly string[], errors: readonly SiteErrors[] | string, results: readonly CredentialResult[], now: number, runUrl?: string, missingRecords: readonly string[] | string = 'not checked', missed: MissedStarts = { problems: [], unchecked: [] }): string {
   const expiry = (r: CredentialResult) => r.expires ? `${r.expires} (${daysLeft(r.expires, now)} days, ${r.expirySource === 'live' ? 'read live' : 'recorded'})` : 'none known';
   const works = (r: CredentialResult) => r.works === null ? (r.note ?? 'not checked') : r.works ? 'yes' : `no${r.note ? ` (${r.note})` : ''}`;
   return [
@@ -495,7 +492,7 @@ async function main(): Promise<void> {
   const unlisted = readLiveNotListed(data);
   const [errors, results, missingRecords, missed, dataFiles] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now, data.history), readMissedStarts(now), readDataFileProblems(data, now)]);
   const problems = [
-    ...(typeof errors !== 'string' && errors.spike ? [`Site server errors spiked: ${errors.last24h} in the last 24 hours, against ${errors.priorDailyAverage.toFixed(1)} a day the week before`] : []),
+    ...errorProblems(errors),
     ...(typeof missingRecords === 'string' ? [] : missingRecords.map(id => `${id} has no change record, and can't get one once it is pruned`)),
     ...(unlisted ? [unlisted] : []),
     ...dataFiles,
@@ -505,6 +502,8 @@ async function main(): Promise<void> {
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const body = reportBody(problems, errors, results, now, runUrl, missingRecords, missed);
   console.log(body);
+  // The issue still says everything else, but the run is red.
+  if (typeof errors === 'string') process.exitCode = 1;
   if (process.env.GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body}\n`);
 
   const open = dryRun ? null : await findOpenIssueByTitle(HEALTH_ISSUE_TITLE);
