@@ -66,7 +66,8 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
   const env = { ...process.env, ATLAS_ROOT: root, ATLAS_MCP_DATA_DIR: dataDir, ATLAS_MCP_HISTORY_FILE: join(work, 'history-config.json'), ATLAS_MCP_FEEDS_DIR: join(work, 'no-feeds') };
   const run = spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, 'mcp/splitRelease.ts'), split, ...served], { env, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
   if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.status}):\n${run.stderr.slice(-2000)}`);
-  await (await import('../../../mcp/packFolder')).packFolder(split);
+  // Compressed, as the MCP gate packs it (CIV-7969).
+  await (await import('../../../mcp/packFolder')).packFolder(split, (await import('../../../pipeline/compressedFiles')).compressed);
 
   process.env.ATLAS_MCP_LIVE_BASE = LIVE_BASE;
   process.env.LIVE_SEGMENTS_DIR = process.env.ATLAS_MCP_NOW_DIR = join(work, 'no-live');
