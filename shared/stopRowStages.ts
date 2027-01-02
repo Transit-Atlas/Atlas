@@ -442,12 +442,24 @@ export function dropUnevenSharedLines(routeMap: RouteMap, day: string, period: T
 }
 
 /**
+ * CIV-7605 (Strategy, 2027-01-01): whether the Shared stretch line this direction had here goes and every line left says "Irregular": NJ Transit 107 at 2334,
+ * weekday PM peak, had "every 28 min, then every 22 from 4:18 PM" above three lines with no number.
+ */
+function leavesOnlyIrregular(rows: readonly Branch[], period: TimePeriod): boolean {
+  const irregular = noNumberRowLabel({ nightView: false });
+  const unmarked = rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined, sharedNumberLeftOut: undefined })) as StopBranch[];
+  return rows.every(b => !b.overnightCard && (b.periodText ?? (stopRowHeadway(b, period) == null ? b.tripsText ?? irregular : null)) === irregular)
+    && (rows.some(b => b.sharedPaceLeftOut) || stopRouteLineHeadway(unmarked, period) != null);
+}
+
+/**
  * CIV-7605: where the Shared stretch line is left out and one of the direction's buses goes to a destination with no line on the card, that
  * line stays and says every bus's trips and hours, never a wait. NJ Transit 113 at 16650, weekday PM peak: three buses to Plainfield have
  * no line, so it says "9 trips from 3–7 PM".
  * Strategy, 2026-12-31: also where there was no such line, once a destination's line loses the words that were read over every bus: NJ Transit 167 at
  * 1393, weekday evening, "14 trips from 7–11 PM", 2 of them to Dumont by Queen Anne Rd, which has no line. Or once its trips fall to its own
  * buses: VIA 28 at 12379, Saturday evening, named 3 trips to Downtown via Southcross, 2 of them to Downtown Only, which has no line.
+ * Strategy, 2027-01-01: also where every bus has a line but all of them say "Irregular", so the card still says how many come (leavesOnlyIrregular).
  */
 export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod, day = '', stopsByAgency: Readonly<Record<string, ReadonlySet<string>>> = {}): void {
   const noNumber = noNumberRowLabel({ nightView: false });
@@ -457,7 +469,7 @@ export function keepSharedTrips(routeMap: RouteMap, period: TimePeriod, day = ''
       const trips = rows.find(b => b.sharedTrips)?.sharedTrips;
       const without = NO_SHARED_TRIPS[`${entry.agencySlug}::${nameWithoutTimetable(entry.shortName)}::${rows[0].directionId}|${day}|${period}`];
       if (without?.some(stop => stopsByAgency[entry.agencySlug]?.has(stop))) continue;
-      if (!trips || trips.signs.every(sign => rows.some(b => (b.headsign ?? '') === sign && (b.served > 0 || (b.busesHere ?? 0) > 0)))) continue;
+      if (!trips || (trips.signs.every(sign => rows.some(b => (b.headsign ?? '') === sign && (b.served > 0 || (b.busesHere ?? 0) > 0))) && !leavesOnlyIrregular(rows, period))) continue;
       if (rows.length > 1 && stopRouteLineHeadway(rows as StopBranch[], period) != null) continue;
       // Taken away by its number alone (SEPTA 67 at 973, weekday AM peak: a 34-minute wait beside "every 23"), only where the line had a number to lose, and never over its own words.
       if (!rows.some(b => b.sharedPaceLeftOut || b.sharedNumberLeftOut || b.paceLeftOut || b.startsLate || (b.tripsFell && !b.periodText && stopRowHeadway(b, period) == null)) && (rows.some(b => b.sharedEdge) || stopRouteLineHeadway(rows.map(b => ({ ...b, paceLeftOut: undefined, sharedOffPace: undefined })) as StopBranch[], period) == null)) continue;
