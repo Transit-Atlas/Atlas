@@ -29,6 +29,9 @@ describe('where the sign check reads its timetables (CIV-7817)', () => {
     vi.stubEnv('R2_ACCESS_KEY_ID', 'a-key');
     vi.mocked(r2Get).mockResolvedValue(null);
     await expect(readSaved('miway-timetable.json', 0)).rejects.toThrow("miway-timetable.json couldn't be read, so the signs weren't checked: it isn't in storage");
+    expect(r2Get).toHaveBeenCalledTimes(1);
+    vi.mocked(r2Get).mockRejectedValue(new Error('AccessDenied'));
+    await expect(readSaved('miway-timetable.json', 0)).rejects.toThrow("miway-timetable.json couldn't be read, so the signs weren't checked: AccessDenied");
     vi.stubEnv('R2_ACCESS_KEY_ID', '');
     publicRead.mockResolvedValue(new Response('', { status: 403 }));
     await expect(readSaved('miway-timetable.json', 0)).rejects.toThrow('answered 403');

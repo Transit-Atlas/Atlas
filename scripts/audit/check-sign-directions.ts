@@ -81,24 +81,24 @@ export function routesToList(features: GeoJSON.Feature[], slug: string, signs: S
   return list;
 }
 
-/** From storage itself where the storage keys are set (the daily check): Cloudflare answers GitHub's machines 403 at the public address (CIV-7817). */
-async function fetchText(file: string): Promise<string> {
-  if (process.env.R2_ACCESS_KEY_ID) {
-    const text = await r2Get(`atlas/${file}`);
-    if (text === null) throw new Error("it isn't in storage");
-    return text;
-  }
-  const res = await fetch(`${DATA}/${file}?atlas_internal=1`, { signal: AbortSignal.timeout(60_000) });
-  if (!res.ok) throw new Error(`answered ${res.status}`);
-  return res.text();
-}
-
+/**
+ * From storage itself where the storage keys are set (the daily check): Cloudflare answers GitHub's machines 403 at the public
+ * address (CIV-7817). r2Get tries again by itself when storage fails, so a file costs one read.
+ */
 export async function readSaved<T>(file: string, waitMs = 5_000): Promise<T> {
+  const unread = (why: string) => new Error(`${file} couldn't be read, so the signs weren't checked: ${why}`);
+  if (process.env.R2_ACCESS_KEY_ID) {
+    const text = await r2Get(`atlas/${file}`).catch((e: Error) => { throw unread(e.message); });
+    if (text === null) throw unread("it isn't in storage");
+    return JSON.parse(text) as T;
+  }
   for (let tries = 1; ; tries++) {
     try {
-      return JSON.parse(await fetchText(file)) as T;
+      const res = await fetch(`${DATA}/${file}?atlas_internal=1`, { signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new Error(`answered ${res.status}`);
+      return await res.json() as T;
     } catch (e) {
-      if (tries === 3) throw new Error(`${file} couldn't be read, so the signs weren't checked: ${(e as Error).message}`);
+      if (tries === 3) throw unread((e as Error).message);
       await new Promise(done => setTimeout(done, waitMs * tries));
     }
   }
