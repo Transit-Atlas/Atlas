@@ -23,7 +23,7 @@ import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../shared/artifactSchema.js';
 import type { readServiceWeek } from './serviceWeek.js';
 import type { buildStopsMeta } from './stopsMeta.js';
 import type { StopDepIndex } from './stopDepartureIndex.js';
-import type { ValidationReport } from './validation.js';
+import { leavesTimesBlank, type ValidationReport } from './validation.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import type { ProcessResult } from './process-core.js';
 import { readStopTimes } from './stopTimesView.js';
@@ -162,6 +162,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     feedVersion: feedInfo?.feed_version ?? null,
     shapeAnomalies: gtfs.shapeAnomalies,
     feedQuality,
+    blankStopTimes: leavesTimesBlank(validation),
     ...(directionSplit.merged.length > 0 ? { directionSplits: directionSplitsOf(directionSplit.merged) } : {}),
     noTripPeriodsByRoute,
   };

@@ -167,6 +167,8 @@ export interface ProcessResult {
   feedVersion: string | null;  // feed_version from feed_info.txt, or null if absent
   shapeAnomalies?: import('../types/gtfs.js').ShapeAnomaly[];
   feedQuality: FeedQuality;
+  /** CIV-7339: some stop times have no time once Atlas's own steps have filled in what they can (leavesTimesBlank). */
+  blankStopTimes?: boolean;
   /** CIV-1275: lines the feed published as one route per direction, merged here (#1285); History reads their old keys from the artifact. */
   directionSplits?: DirectionSplit[];
   /** CIV-471: route_id -> the weekday periods it runs no trip at all (noTripPeriods.ts). History writers read it; no map artifact carries it. */

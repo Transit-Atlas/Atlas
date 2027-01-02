@@ -533,6 +533,7 @@ export async function refreshAgency(
       resumeDate: primary.resumeDate,
       temporaryService: primary.temporaryService,
       temporaryWeekend: primary.temporaryWeekend,
+      blankStopTimes: primary.blankStopTimes,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,

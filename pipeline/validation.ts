@@ -86,6 +86,9 @@ function isValidRouteType(routeType: string): boolean {
 /**
  * Validate a parsed GTFS dataset and return a structured report.
  */
+/** CIV-7339: whether the feed leaves any stop time blank (W030), so a stop's times can miss buses. */
+export const leavesTimesBlank = (report: Pick<ValidationReport, 'issues'>): boolean => report.issues.some(i => i.code === 'W030');
+
 export function validateGtfs(gtfs: GtfsData, feedName: string = 'Uploaded Feed'): ValidationReport {
     const issues: ValidationIssue[] = [];
 

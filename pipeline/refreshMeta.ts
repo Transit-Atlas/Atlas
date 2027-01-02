@@ -26,6 +26,8 @@ export interface FeedMetaFields {
   temporaryUntil?: string;
   /** CIV-7694: the same for its Saturday and Sunday, each with its last day; Atlas Studio reads it. Absent when neither is. */
   temporaryWeekend?: TemporaryWeekend;
+  /** CIV-7339: its file leaves the time blank at some stops and Atlas doesn't fill it in; the refresh keeps it, Atlas Studio reads it. */
+  blankStopTimes?: true;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
@@ -344,6 +346,8 @@ export function stampFeedMeta(
     temporaryService?: { until: string } | null;
     /** CIV-7694: AgencyFeedResult.temporaryWeekend; cleared when null. */
     temporaryWeekend?: TemporaryWeekend | null;
+    /** CIV-7339: AgencyFeedResult.blankStopTimes; cleared when false. */
+    blankStopTimes?: boolean;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
@@ -400,6 +404,8 @@ export function stampFeedMeta(
   }
   if (opts.temporaryWeekend) agency.temporaryWeekend = opts.temporaryWeekend;
   else if (opts.temporaryWeekend === null) delete agency.temporaryWeekend;
+  if (opts.blankStopTimes) agency.blankStopTimes = true;
+  else if (opts.blankStopTimes === false) delete agency.blankStopTimes;
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;

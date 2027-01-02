@@ -400,6 +400,7 @@ export async function processAgencyFeeds(
   // CIV-7449: every feed's, by route; the feeds' route ids never clash (above).
   const leaving = { ...(primary.leaving ?? {}) };
   const shapeAnomalies = [...(primary.shapeAnomalies ?? [])];
+  let blankStopTimes = primary.blankStopTimes ?? false;
   const supplementalFeatureCounts: AgencyFeedResult['supplementalFeatureCounts'] = [];
   let featureCount = primary.featureCount;
   // CIV-471: a route_id two feeds share is left out (unknown), since the feeds' trips were never read together.
@@ -444,6 +445,7 @@ export async function processAgencyFeeds(
     Object.assign(estimatedStops, supp.estimatedStops ?? {});
     Object.assign(leaving, supp.leaving ?? {});
     shapeAnomalies.push(...(supp.shapeAnomalies ?? []));
+    blankStopTimes ||= supp.blankStopTimes ?? false;
     featureCount += supp.featureCount;
     supplementalFeatureCounts.push({ url, featureCount: supp.featureCount, referenceDate: supp.referenceDate, serviceWeekStart: supp.serviceWeekStart });
     for (const [routeId, periods] of Object.entries(supp.noTripPeriodsByRoute ?? {})) {
@@ -499,6 +501,7 @@ export async function processAgencyFeeds(
     resumeDate: earliestResumeDate(resumingRoutes),
     temporaryService: agencyTemporaryService(temporaryLines.Weekday ?? {}, ordinaryService),
     temporaryWeekend: agencyTemporaryWeekend(temporaryLines, ordinaryService),
+    blankStopTimes,
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,

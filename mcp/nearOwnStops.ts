@@ -105,7 +105,7 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
       sides = read && new Map([...read].map(([name, s]) => [name, s.map(x => ({ stops: x.stops, starts: x.starts.map(onPeriodClock), estimated: x.estimated.map(onPeriodClock), calls: x.calls.map(onPeriodClock) }))]));
       if (!sides) return null;
       // An agency can also print a time for only some of the buses at a stop (Winter Park's Telemark Drive: a 7:32 PM bus beside "2 trips from 8–10 PM"). Its built
-      // hours mark where they leave a departure out, a bus's second call too, so the mark is read only at the agencies known to leave times blank (Strategy, 2027-01-02).
+      // hours mark where they leave a departure out, a bus's second call too, so the mark is read only at the agencies that leave times blank, a setting the refresh keeps (Strategy, 2027-01-02).
       const hours = part && a.blankStopTimes ? (await data.currentStore().stopEdges?.(a.slug).catch(() => null))?.leaving : null;
       // A route with no service anywhere in those hours keeps its own words ("no service"); only one that runs elsewhere is named apart.
       const runs = (name: string) => { const r = list.get(name), shown = part ? r?.figures[part]?.shown : r && 'runs'; return shown != null && shown !== 'no service'; };
