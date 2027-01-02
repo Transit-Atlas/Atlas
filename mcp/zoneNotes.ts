@@ -6,8 +6,6 @@ export const ZONE_NOTES = {
   /** CIV-6746: zones past the ones an answer spells out, by name. */
   moreZones: (left: number, names: readonly string[]) => `${left} more ${left === 1 ? 'zone' : 'zones'}, without ${left === 1 ? 'its' : 'their'} hours here${names.length ? `: ${names.join('; ')}. Name them too` : ''}; ask with a place to get the hours there.`,
   zoneLastDay: (lastDay: string) => `This zone runs until its last day, ${longDate(lastDay) ?? lastDay}, and not after it. Give that date and the zone's serviceHours together whenever you say whether or how long it runs.`,
-  // Atlas-Internal#1820 (CIV-5353 b3): a holiday rule in a zone's hoursNote read as Atlas's own finding; it is the zone data's own note, and Atlas models no holidays for fixed routes.
-  zoneHolidayNote: `hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.`,
   noZoneOutline: 'This service has no zone outline: the map draws it as its pickup stops, counted in pickup.',
   cantPlace: (place: unknown, name: string | undefined) => `Atlas can't place "${place}" for ${name} here (it places a corner or station by the agency's stops), so these are all its zones.`,
   // CIV-4539 (OD1): the answer gave the zone asked about and left out the agency's other zones the tool listed.

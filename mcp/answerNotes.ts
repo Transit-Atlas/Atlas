@@ -681,6 +681,8 @@ export const MCP_ANSWER_NOTES = {
   kmWithoutNear: 'km was not used, because it works only with near. Say so if the question relied on it.',
   // onDemandTools.ts
   ...ZONE_NOTES,
+  // Atlas-Internal#1820 (CIV-5353 b3): a holiday rule in a zone's hoursNote read as Atlas's own finding; it is the zone data's own note, and Atlas models no holidays for fixed routes.
+  zoneHolidayNote: `hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.`,
 
   // speedTools.ts
   // CIV-4539 (SP11): the answer said there was no figure but left out the routes that have one; it gives their count now.

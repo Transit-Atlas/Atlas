@@ -49,9 +49,9 @@ const NOTES_LEFT: Record<string, string[]> = {
     'shownSlower', 'someTripsOnly', 'spanWithoutAllNight', 'speedRoutesOnly', 'speedSlowestShown', 'speedStretchRows',
     'startsAfterAllNight', 'stopNightBefore', 'stopSideSpan', 'stopsInOrder', 'sundays', 'transferLeftOut', 'transferOwnStops',
     'transferReading', 'transferRouteNotHere', 'tripTime', 'typicalDelayMin', 'typicalGapMin', 'vehicleStopSources', 'vehiclesEach', 'vs',
-    'within'
+    'within', 'zoneHolidayNote'
   ],
-  'zoneNotes.ts': ['otherZonesNotListed', 'zoneHolidayNote', 'zoneLastDay'],
+  'zoneNotes.ts': ['otherZonesNotListed', 'zoneLastDay'],
   'standardsNotes.ts': [
     'routeStandardsCompact', 'routeStandardsCompactPassing', 'routeStandardsPartUnread', 'routeStandardsPeriodsOnly',
     'routeStandardsSomeTripsOnly', 'routeStandardsSpanEdge', 'routeStandardsTotals'
