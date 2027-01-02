@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { compressed } from '../pipeline/compressedFiles';
 import { mcpPackOf, packFiles, splitPaths } from '../shared/mcpSplitStore';
 
 // CIV-6257: a release's files don't fit in memory at once (the trial of December 26 ran out at 4 GB), so they are packed one pack at a time.
@@ -15,6 +16,7 @@ vi.mock('node:fs', async importOriginal => {
   };
 });
 const { packFolder, packHash } = await import('./packFolder');
+const { folderReader } = await import('./folderReader');
 
 const texts: Array<[string, string]> = [
   [splitPaths.manifest, { releaseId: 'release-a', builtAt: 'x', agencies: ['stm', 'ttc'] }],
@@ -36,9 +38,27 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 it('makes the same files, byte for byte, as packing every file at once', async () => {
   const atOnce = new Map(packFiles(texts, packHash).map(([path, text]) => [path, path === splitPaths.manifest ? JSON.stringify({ ...JSON.parse(text), packs: true }) : text]));
-  expect(await packFolder(dir)).toEqual({ before: texts.length, after: atOnce.size, packed: 18 });
+  expect(await packFolder(dir)).toMatchObject({ before: texts.length, after: atOnce.size, packed: 18 });
   const onDisk = readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => join(e.parentPath, e.name));
   expect(new Map(onDisk.map(f => [relative(dir, f), readFileSync(f, 'utf8')]))).toEqual(atOnce);
+});
+
+it('CIV-7969: compressed, makes the same files again from the same build, each pack smaller and every other file as it was', async () => {
+  const long = 'a long line of stops, '.repeat(200);
+  const path = splitPaths.rows('stm', 'Weekday', '51');
+  writeFileSync(join(dir, path), JSON.stringify({ rows: [long] }));
+  const fresh = () => { const copy = mkdtempSync(join(tmpdir(), 'pack-folder-')); cpSync(dir, copy, { recursive: true }); return copy; };
+  const copies = [fresh(), fresh()];
+  try {
+    const [one, two] = [await packFolder(copies[0], compressed), await packFolder(copies[1], compressed)];
+    expect(one).toEqual(two);
+    expect(one.packed).toBe(18);
+    expect(one.packBytes).toBeLessThan(one.plainBytes);
+    const names = copies.map(c => readdirSync(c, { recursive: true }).map(String).sort());
+    expect(names[0]).toEqual(names[1]);
+    expect(readFileSync(join(copies[0], splitPaths.summary('stm', 'Weekday')), 'utf8')).toBe(JSON.stringify([{ name: '51' }]));
+    expect(await folderReader(copies[0])(path)).toEqual({ rows: [long] });
+  } finally { for (const c of copies) rmSync(c, { recursive: true, force: true }); }
 });
 
 it('reads a pack\'s files only once the pack before it is written, and never reads a file that is not packed', async () => {

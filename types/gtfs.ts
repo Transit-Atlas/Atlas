@@ -166,6 +166,8 @@ export interface GtfsData {
     skipClosedLastStops?: boolean;
     /** CIV-6277 (route-level, the agency's `keepBlankDirections`): routes whose trips with no direction_id aren't placed by their stops. Set by the pipeline. */
     keepBlankDirections?: readonly string[];
+    /** CIV-6327 (the agency's `sameTimeTrips`): trips at another trip's exact stops and times are the same bus listed again. Set by the pipeline. */
+    sameTimeTrips?: 'repeats' | readonly string[];
     /** Routes whose direction_id was synthesized from shapes/headsigns (no direction_id in the feed). */
     synthesizedDirectionRouteIds?: Set<string>;
     /** CIV-5490: letter-suffix branch routes folded into their parent (mergeLetterSuffixBranches), by route id, so the agency file can say where each went. */

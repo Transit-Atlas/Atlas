@@ -44,7 +44,7 @@ describe('pack layout', () => {
 describe('readers give each packed file back as built', () => {
   const memory = (files: Map<string, string>) => packAware(
     async p => (files.has(p) ? JSON.parse(files.get(p)!) : null),
-    async (p, offset, length) => { const t = files.get(p); return t == null ? null : new TextDecoder().decode(new TextEncoder().encode(t).subarray(offset, offset + length)); },
+    async (p, offset, length) => { const t = files.get(p); return t == null ? null : new TextEncoder().encode(t).subarray(offset, offset + length); },
   );
 
   it('in memory, with non-ASCII text in the packed files', async () => {

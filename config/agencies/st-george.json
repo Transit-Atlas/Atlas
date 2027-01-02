@@ -8,7 +8,7 @@
     37.1,
     -113.58
   ],
-  "feedUrl": "https://apps.sgcityutah.gov/GTFS_2025-10-13.zip",
+  "feedUrl": "https://apps.sgcityutah.gov/SunTranGTFS.zip",
   "preprocess": "st-george-labels",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20251013",

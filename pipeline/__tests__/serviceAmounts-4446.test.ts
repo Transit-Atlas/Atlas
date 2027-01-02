@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
 import { buildTimetable } from '../timetable';
 import { kmAlongShape, shapeFromLatLon } from '../tripKm';
-import { mergeTimetables, serviceAmountsOf, splitTimetable } from '../../shared/timetable';
+import { mergeTimetables, splitTimetable } from '../../shared/timetable';
+import { serviceAmountsOf } from '../../shared/serviceAmounts';
 
 const all = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };
 const st = (trip: string, stop: string, seq: number, time: string) => ({ trip_id: trip, stop_id: stop, stop_sequence: String(seq), arrival_time: time, departure_time: time });

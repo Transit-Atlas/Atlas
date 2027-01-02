@@ -41,6 +41,14 @@ describe('the tests that run inside a workflow (CIV-7887)', () => {
     for (const file of ['refresh-feeds.yml', 'rebuild-release.yml']) expect(of(file)).toEqual(expect.arrayContaining(['ATLAS_RELEASE_READS', 'ATLAS_STORE_COMPRESSED']));
   });
 
+  it('CIV-7969: every step that builds the MCP files is told whether to compress the packs', () => {
+    const builds = files.flatMap(({ file, yml }) => Object.values(yml.jobs ?? {}).flatMap(job => (job.steps ?? [])
+      .filter(s => /mcp\/releaseMcpFiles\.ts/.test(s.run ?? '') && !/--upload-built/.test(s.run ?? ''))
+      .map(s => [file, { ...yml.env, ...job.env, ...s.env }.ATLAS_COMPRESS_PACKS])));
+    expect(builds.length).toBeGreaterThanOrEqual(4);
+    expect(builds.filter(([, set]) => set !== '${{ vars.COMPRESS_PACKS }}')).toEqual([]);
+  });
+
   it('counts a setting from the job or an earlier step, and leaves out one the step blanks or a later step writes', () => {
     const run = (step: string) => ({ run: `echo "${step}=x" >> "$GITHUB_ENV"` });
     expect(given({ env: { ATLAS_A: 1, TZ: 'x' }, jobs: { j: { env: { ATLAS_B: 1, ATLAS_C: 1 }, steps: [run('ATLAS_D'), { run: 'npm run test', env: { ATLAS_C: '' } }, run('ATLAS_E')] } } }))

@@ -2,6 +2,7 @@
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { agencyDatesText } from '../../shared/agencyPages.js';
+import { scheduleEndedLong, withoutLongEnded } from '../../shared/feedAvailability.js';
 import { mayHaveNewerFile } from '../../shared/mayHaveNewerFile.js';
 
 const r2 = vi.hoisted(() => ({ files: new Map<string, string>(), served: new Map<string, Buffer>(), zips: new Map<string, Buffer>() }));
@@ -109,6 +110,18 @@ describe('what a check of an ended schedule lets the agency page say (CIV-7983)'
     expect(agency.endedFileSeen).toBe('20270110');
     expect((await check('2027-02-01', fall)).text).toContain(NONE_NEWER);
     expect(agency.endedFileSeen).toBeUndefined();
+  });
+
+  it('a long-ended map stays hidden when the agency’s newer file ended only days ago: the old routes don’t come back (CIV-8134)', async () => {
+    const { agency, check } = await shown();
+    const map = r2.files.get('atlas/example.json');
+    // December 6 is over 90 days back; the newer file ended two days before the check.
+    const seen = await check('2027-04-05', await feed('20261207', '20270403'));
+    expect(seen.result, seen.log).toMatchObject({ stale: true });
+    expect(agency).toMatchObject({ endedFileSeen: '20270403', lastFeedExpiry: '20261206' });
+    expect(r2.files.get('atlas/example.json')).toBe(map);
+    expect(scheduleEndedLong(agency as never)).toBe(true);
+    expect(withoutLongEnded([agency] as never[])).toEqual([]);
   });
 
   it('an older ended file isn’t a newer one, and a file that runs clears both', async () => {

@@ -31,7 +31,8 @@ import { s3Text } from '../shared/storedText';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
-import { MCP_READS_OWN_FILES, MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpHolderOf, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { MCP_READS_COMPRESSED_PACKS, MCP_READS_OWN_FILES, MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpHolderOf, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { compressed, compressPacks } from '../pipeline/compressedFiles';
 import { packFolder } from './packFolder';
 import { carryServiceDates } from './serviceDatesFile';
 import type { ServiceDateTable } from '../shared/serviceDates';
@@ -95,6 +96,7 @@ let unpackedCount = 0;
 let datesKept: Awaited<ReturnType<typeof carryServiceDates>> = null;
 const hosted = await hostedReads();
 const cannotPack = hosted.cannot(MCP_READS_PACKS, 'packs'), cannotReuse = hosted.cannot(MCP_READS_REUSE, 'reused files'), cannotShare = hosted.cannot(MCP_READS_OWN_FILES, 'a partly reused folder');
+const cannotCompress = hosted.cannot(MCP_READS_COMPRESSED_PACKS, 'compressed packs');
 
 /** Steps 0 to 3b: every file of the release's mcp/ folder, built in `out`. */
 async function buildFiles(): Promise<void> {
@@ -187,8 +189,11 @@ async function buildFiles(): Promise<void> {
   const packReason = dryRun ? null : cannotPack;
   if (packReason) console.log(`Packs: not used (${packReason}); ${unpackedCount} files.`);
   else {
-    const p = await packFolder(out);
-    console.log(`Packs: ${p.before} files became ${p.after}; all ${p.packed} packed files read back as built.`);
+    // CIV-7969: the files in the packs compressed, which takes about a sixth of the room.
+    const compress = compressPacks(cannotCompress, dryRun);
+    if (compressPacks(null, dryRun) && cannotCompress) console.log(`::warning::The MCP packs ${dryRun ? 'would go up' : 'go up'} uncompressed: ${cannotCompress}.`);
+    const p = await packFolder(out, compress ? compressed : null);
+    console.log(`Packs: ${p.before} files became ${p.after}; all ${p.packed} packed files read back as built. The packs take ${Math.round(p.packBytes / 1e6)} MB${compress ? `, ${Math.round(p.plainBytes / 1e6)} MB before compression` : ''}.`);
   }
 }
 

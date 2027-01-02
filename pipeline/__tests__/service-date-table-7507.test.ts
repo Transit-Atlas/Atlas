@@ -97,7 +97,7 @@ describe('what a date runs', () => {
       'joinSplitTripWaits',
       // How the figures are read, and what the card says.
       'bookingRequiredRoutes', 'secondsRoutes', 'correctionNotices', 'refStopOverrides', 'branchReadCorrections', 'endTailRows', 'quietTails', 'firstStopPeriods', 'branchLinesUnderNoNumberTrunk', 'sharedLineNamesBranches', 'stopValuesOwnDestination', 'unratedTieMoreTrips',
-      'unratedPatternStopRoutes', 'convergingOriginRows', 'originOwnTripRows', 'mainStretchByVisits', 'endSectionRows', 'bareEndTimes', 'sameNameRoutes', 'skipBlockTripHeadways', 'manualBaseFare', 'force',
+      'unratedPatternStopRoutes', 'convergingOriginRows', 'originOwnTripRows', 'mainStretchByVisits', 'endSectionRows', 'bareEndTimes', 'sameNameRoutes', 'sameTimeTrips', 'skipBlockTripHeadways', 'manualBaseFare', 'force',
       // Which week the figures come from: the table reads each date for itself.
       'referenceDateFromRunDate', 'anchorWeekWhenRoutesDrop', 'riderWeek', 'runningWeek', 'region',
     ]);

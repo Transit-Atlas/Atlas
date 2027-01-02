@@ -563,6 +563,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MCP_LIVE_BUCKET: atlas-mcp-live
+          ATLAS_COMPRESS_PACKS: ${{ vars.COMPRESS_PACKS }} # CIV-7969
       # CIV-7507: what each agency runs on each of the next weeks' dates, one file in the live release's mcp/ folder, made from the saved
       # timetables (the archive is only read). Its own step and limit, after the files are up.
       # Running out of time or failing means no new table this time, said in the log; answers about "now" then say Atlas can't tell.

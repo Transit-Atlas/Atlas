@@ -37,6 +37,7 @@ import { longDate } from '../shared/dateText';
 import { dayInSentence } from '../shared/rules/days';
 import { stopOwnTrips } from './stopOwnTrips';
 import { withStopLongestWaits } from './stopLongestWaits';
+import { addSameTime, sameTimeField, type SameTime } from './sameTimeTrips';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
 import { countedToday, notCounted, otherDayLead, outToday, todayLine, todaySay, type NowService } from './todayService';
@@ -568,7 +569,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (args.route != null && !asked) throw inputError(await data.routeNotFoundNote(a, String(args.route), dayType, validThrough(a)));
     const hours = sixtiethsToTenth;
     const addUp = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
-    const rows: Array<{ route: string; name: string; mode: string; trips: number; tripHours: number; km?: number; tripsWithoutKm?: number; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; runsAllNight?: true; firstMin: number | null; lastMin: number | null; minutes: number }> = [];
+    const rows: Array<{ route: string; name: string; mode: string; trips: number; tripHours: number; km?: number; tripsWithoutKm?: number; same: SameTime; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; runsAllNight?: true; firstMin: number | null; lastMin: number | null; minutes: number }> = [];
     // CIV-7293: an agency with no route that day read as 0 trips with no word of why (Belleville, Saturday, December 26).
     const noneNote = !asked && !all.length ? await data.agencyNoServiceNote(a, dayType) : null;
     const notCounted: string[] = [];
@@ -580,10 +581,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const span = await routeServiceSpan(a.slug, r, dayType);
       // #1658: a route that runs all night has no first or last trip, so the network's span is read from the other routes.
       const allNight = data.runsThroughNight(r.night);
-      rows.push({ route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, trips: sum.trips, tripHours: hours(sum.tripMinutes), ...(amounts.kmMeasured ? { km: Math.round(sum.km), ...(sum.tripsWithoutKm ? { tripsWithoutKm: sum.tripsWithoutKm } : {}) } : {}), first: span?.first ?? null, last: span?.last ?? null, ...data.shorterTripsOf(span), ...(allNight ? { runsAllNight: true as const } : {}),
+      rows.push({ route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, trips: sum.trips, tripHours: hours(sum.tripMinutes), ...(amounts.kmMeasured ? { km: Math.round(sum.km), ...(sum.tripsWithoutKm ? { tripsWithoutKm: sum.tripsWithoutKm } : {}) } : {}), same: addSameTime(parts.map(p => p.sameTime)), first: span?.first ?? null, last: span?.last ?? null, ...data.shorterTripsOf(span), ...(allNight ? { runsAllNight: true as const } : {}),
         firstMin: allNight ? null : (span?.first != null ? data.serviceClockMinutes(span.first) : null) ?? r.bounds?.first ?? null, lastMin: allNight ? null : (span?.last != null ? data.serviceClockMinutes(span.last) : null) ?? r.bounds?.last ?? null, minutes: sum.tripMinutes });
     }
-    const total = (list: typeof rows) => ({ routes: list.length, trips: totalDepartures(list.map(x => x.trips)), tripHours: hours(addUp(list.map(x => x.minutes))), ...(amounts.kmMeasured ? { km: addUp(list.map(x => x.km ?? 0)) } : {}) });
+    const total = (list: typeof rows) => ({ routes: list.length, trips: totalDepartures(list.map(x => x.trips)), tripHours: hours(addUp(list.map(x => x.minutes))), ...(amounts.kmMeasured ? { km: addUp(list.map(x => x.km ?? 0)) } : {}), ...sameTimeField(addSameTime(list.map(x => x.same)), amounts.kmMeasured) });
+    const same = addSameTime(rows.map(x => x.same)).trips; // CIV-6327: named beside the total, never in it.
     const firsts = rows.map(x => x.firstMin).filter((x): x is number => x != null), lasts = rows.map(x => x.lastMin).filter((x): x is number => x != null);
     const modes = [...new Set(rows.map(x => x.mode))];
     const { from, size } = pageOf(args); const page = cutList(rows, size, undefined, from);
@@ -592,6 +594,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       figures: `Scheduled service on that date: trips (each departure once), trip-hours (each trip from its first departure to its last arrival, a train counting as one vehicle)${amounts.kmMeasured ? ' and km along each trip\'s shape' : ''}.`,
       inServiceNote: MCP_ANSWER_NOTES.inService,
       ...(noneNote ? { answer: noneNote } : {}),
+      ...(same ? { sameTimeTripsNote: MCP_ANSWER_NOTES.sameTimeTrips(asked ? mapLabel(a, asked.name, asked.longName) : a.name, dayType, totalDepartures(rows.map(x => x.trips)), same, vehiclesWordForLabels(rows.map(x => x.mode))) } : {}),
       ...(asked ? {} : {
         agencyTotal: { ...total(rows), span: firsts.length && lasts.length ? { first: data.serviceClock(Math.min(...firsts)), last: data.serviceClock(Math.max(...lasts)) } : null, ...(modes.length > 1 ? { byMode: modes.map(m => ({ mode: m, ...total(rows.filter(x => x.mode === m)) })) } : {}) },
         totalNote: MCP_ANSWER_NOTES.total,
@@ -602,7 +605,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       ...(asked && notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted, answer: dayType === 'Weekday' && amounts.date ? MCP_ANSWER_NOTES.serviceAmountsOneWeekday(notCounted[0], amounts.date) : MCP_ANSWER_NOTES.serviceAmountsNoTrips(notCounted[0], dayType) } : {}),
       ...noExactRouteNameNote(asked, args.route, asked ? mapLabel(a, asked.name, asked.longName) : ''),
       ...(!page.rows.length && rows.length ? { shown: `0 of ${rows.length} shown` } : {}),
-      routes: page.rows.map(({ firstMin: _f, lastMin: _l, minutes: _m, ...x }) => x),
+      routes: page.rows.map(({ firstMin: _f, lastMin: _l, minutes: _m, same: s, ...x }) => ({ ...x, ...sameTimeField(s, amounts.kmMeasured) })),
       ...(!amounts.kmMeasured ? { kmNote: MCP_ANSWER_NOTES.kmNotBuilt(a.name) } : rows.some(x => x.tripsWithoutKm) ? { kmNote: MCP_ANSWER_NOTES.km } : {}),
       ...(page.truncated ? { more: `Call again with offset ${from + size} for the next ${(n => (n === 1 ? 'route' : `${n} routes`))(Math.min(size, rows.length - from - size))}.` } : {}),
       scheduleValidThrough: validThrough(a), source: SOURCE,
