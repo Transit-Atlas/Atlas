@@ -3,6 +3,7 @@
  * Separated so unit tests can cover stamp decisions without R2.
  */
 import { addYearsYmd, isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta, type TemporaryWeekend } from '../shared/feedAvailability.js';
+import { stampBlankStopTimes } from './feedRecord.js';
 import { PLACEHOLDER_EXPIRY_YEARS } from '../shared/rules/limits.js';
 
 /** CIV-7983: what stopped a check: no download, a supplemental file missing, a file with errors, or one that makes no routes. */
@@ -404,8 +405,7 @@ export function stampFeedMeta(
   }
   if (opts.temporaryWeekend) agency.temporaryWeekend = opts.temporaryWeekend;
   else if (opts.temporaryWeekend === null) delete agency.temporaryWeekend;
-  if (opts.blankStopTimes) agency.blankStopTimes = true;
-  else if (opts.blankStopTimes === false) delete agency.blankStopTimes;
+  stampBlankStopTimes(agency, opts.blankStopTimes);
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;

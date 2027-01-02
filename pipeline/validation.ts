@@ -31,6 +31,8 @@ export interface ValidationReport {
     warnings: number;
     infos: number;
     issues: ValidationIssue[];
+    /** CIV-7339: the rows at a stop with no time. W030 also counts an on-demand zone's rows, which have no stop. */
+    blankTimesAtStops: number;
     summary: {
         routes: number;
         trips: number;
@@ -83,12 +85,12 @@ function isValidRouteType(routeType: string): boolean {
     return n >= 100 && n <= 1799;
 }
 
+/** CIV-7339: whether the feed leaves any bus's time at a stop blank, so the stop's times can miss buses. */
+export const leavesTimesBlank = (report: Pick<ValidationReport, 'blankTimesAtStops'>): boolean => report.blankTimesAtStops > 0;
+
 /**
  * Validate a parsed GTFS dataset and return a structured report.
  */
-/** CIV-7339: whether the feed leaves any stop time blank (W030), so a stop's times can miss buses. */
-export const leavesTimesBlank = (report: Pick<ValidationReport, 'issues'>): boolean => report.issues.some(i => i.code === 'W030');
-
 export function validateGtfs(gtfs: GtfsData, feedName: string = 'Uploaded Feed'): ValidationReport {
     const issues: ValidationIssue[] = [];
 
@@ -378,11 +380,13 @@ export function validateGtfs(gtfs: GtfsData, feedName: string = 'Uploaded Feed')
     }
 
     // Missing departure/arrival times in stop_times
+    let blankTimesAtStops = 0;
     if (gtfs.stopTimes?.length) {
         const missingTimes = gtfs.stopTimes.filter(st =>
             (!st.departure_time || st.departure_time.trim() === '') &&
             (!st.arrival_time || st.arrival_time.trim() === '')
         );
+        blankTimesAtStops = missingTimes.filter(st => st.stop_id?.trim()).length;
         if (missingTimes.length > 0) {
             issues.push({
                 severity: 'warning', code: 'W030', file: 'stop_times.txt', field: 'departure_time/arrival_time',
@@ -454,6 +458,7 @@ export function validateGtfs(gtfs: GtfsData, feedName: string = 'Uploaded Feed')
         warnings,
         infos,
         issues,
+        blankTimesAtStops,
         summary: {
             routes: gtfs.routes?.length || 0,
             trips: gtfs.trips?.length || 0,

@@ -52,6 +52,15 @@ describe('a stop\'s own schedule', () => {
     expect(longer(every(360, 540, 30), route)?.words).toBe('every 30 min');
     expect(longer(early, 'every 15 min')?.words).toBe(route);
   });
+  // As CTA 60 at 4537 W 26th St, Sunday evening: mostly every 10 min with a few waits of 15, then every 19. It read "every 15 min, then every 19".
+  it('gives no first figure longer than the usual wait where its buses slow late', () => {
+    const slows = (gaps: number[]) => gaps.reduce((t, g) => [...t, t[t.length - 1] + g], [1140]);
+    const cta = slows([10, 10, 15, 10, 10, 15, 10, 10, 15, 10, 10, 15, 10, 10, 10, 10, 19, 19, 19]);
+    expect(stopSchedule(cta, 'evening').words).toBe('every 12 min');
+    expect(ownScheduleWhereLonger([side('26th St', cta)], 'every 12 min', 'evening')).toBeNull();
+    // Where every wait before the slowdown is the usual one, both figures and the time stand.
+    expect(stopSchedule(slows([15, 15, 15, 15, 15, 30, 30, 30, 30]), 'evening').words).toMatch(/^every 15 min until 8:15 PM, then every 30 min/);
+  });
   it('is the busiest listed stop\'s, and none where the route gives no wait', () => {
     expect(longer(every(360, 540, 60), 'every 15 min', [side('Main St', every(360, 540, 30))])).toMatchObject({ stop: 'Main St', words: 'every 30 min' });
     expect(longer(every(360, 540, 60), 'Irregular')).toBeNull();
@@ -140,6 +149,11 @@ describe('routes_near', () => {
       expect(p.stops).toEqual(['DHMC East']);
       expect(p.schedule).toMatch(/every 15 min/i);
       expect(p.schedule).not.toContain(', at ');
+    });
+    it('keeps them at such an agency where its built hours don\'t load', async () => {
+      two(true);
+      data.useStore(Object.assign(Object.create(data.currentStore()), { stopEdges: async () => { throw new Error('no file'); } }));
+      expect((await pink()).schedule).not.toContain(', at ');
     });
     it('still gives the stop\'s own buses where the mark is a second call and the agency isn\'t one of those (DHMC East, MBTA 238 at Crawford Square)', async () => {
       two(false);

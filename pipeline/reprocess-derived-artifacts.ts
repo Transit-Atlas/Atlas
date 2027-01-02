@@ -197,7 +197,7 @@ const readBaseline = releaseBaselineReader(r2Get);
  * The processed feed's raw expiry dates (#837) and its quality rating (CIV-533) per agency, recorded in
  * index.json and the agency config once its artifacts are published.
  */
-const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; blanketYearEnd?: boolean; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; contentKey: string | null; feedVersion: string | null; fileDate: string | null; runDate: string }>();
+const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; blanketYearEnd?: boolean; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; contentKey: string | null; feedVersion: string | null; fileDate: string | null; runDate: string; blankStopTimes?: boolean }>();
 let qualityUpdates = 0;
 const expiryUpdates: string[] = [];
 
@@ -338,7 +338,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides, regis
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
-      : { calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd }), listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), contentKey: zipContentKey(body), feedVersion: processedDates.feedVersion, fileDate, runDate: todayYmd });
+      : { calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd }), listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), contentKey: zipContentKey(body), feedVersion: processedDates.feedVersion, fileDate, runDate: todayYmd, blankStopTimes: result.blankStopTimes });
     row.feedQuality = { status: result.feedQuality.status, score: result.feedQuality.score };
     const countRules = assessByCounts({ ...result.feedQuality.metrics, checkedAt: result.feedQuality.checkedAt });
     row.feedQualityCountRules = { status: countRules.status, score: countRules.score };
@@ -511,7 +511,7 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   // CIV-5516 (a): the settings these files were built with, so the refresh's settings-key check (CIV-5468) has a baseline
   // for agencies no refresh has processed since (TTC was last processed by the 12-12 full rebuild).
   // CIV-7788: and the feed they were built from.
-  const from = { feedQuality: dates.feedQuality, configKey: processConfigKey(agency), contentKey: dates.contentKey, mapFeed: gateInputs.get(row.slug)?.live?.builtFeed ?? null, feedVersion: dates.feedVersion, fileDate: dates.fileDate };
+  const from = { feedQuality: dates.feedQuality, configKey: processConfigKey(agency), contentKey: dates.contentKey, mapFeed: gateInputs.get(row.slug)?.live?.builtFeed ?? null, feedVersion: dates.feedVersion, fileDate: dates.fileDate, blankStopTimes: dates.blankStopTimes };
   stampRebuiltFrom(agency, from);
   // CIV-4814: the same-week reading that let this output through, for publish-data-release's gate (acceptRecordedSameWeek).
   const input = gateInputs.get(row.slug);

@@ -41,17 +41,24 @@ export function noteFeedChange(agency: NoteFields, expiry: string | null, versio
   return cleared;
 }
 
+/** CIV-7339: whether the file just read leaves a bus's time at a stop blank; undefined leaves the setting as it was. */
+export function stampBlankStopTimes(agency: { blankStopTimes?: true }, blank: boolean | undefined): void {
+  if (blank) agency.blankStopTimes = true;
+  else if (blank === false) delete agency.blankStopTimes;
+}
+
 /** `mapFeed` is the feed the map on show was built from, for an agency with none on record. */
-export interface RebuiltFrom<Q> { feedQuality: Q; configKey: string; contentKey: string | null; mapFeed: string | null; feedVersion: string | null; fileDate: string | null }
+export interface RebuiltFrom<Q> { feedQuality: Q; configKey: string; contentKey: string | null; mapFeed: string | null; feedVersion: string | null; fileDate: string | null; blankStopTimes?: boolean }
 
 /**
  * What a rebuild records once its files are written: their settings, and the feed it read. When that is another file than the last one
  * recorded or on show, its own date and notes come with it, since the next refresh finds nothing new in it. When it is an older saved file, the next
  * refresh processes the newer download. A refused feed's own record (refusedFeedSha256) stays.
  */
-export function stampRebuiltFrom<Q>(agency: NoteFields & FeedRecord & { feedQuality?: Q; lastProcessConfigKey?: string | null; feedObtainedAt?: string | null }, from: RebuiltFrom<Q>): void {
+export function stampRebuiltFrom<Q>(agency: NoteFields & FeedRecord & { feedQuality?: Q; lastProcessConfigKey?: string | null; feedObtainedAt?: string | null; blankStopTimes?: true }, from: RebuiltFrom<Q>): void {
   agency.feedQuality = from.feedQuality;
   agency.lastProcessConfigKey = from.configKey;
+  stampBlankStopTimes(agency, from.blankStopTimes);
   const last = agency.lastFeedContentKey ?? from.mapFeed;
   if (last && from.contentKey && last !== from.contentKey) {
     noteFeedChange(agency, null, from.feedVersion, true);

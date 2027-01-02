@@ -12,6 +12,7 @@ import { isHourInPeriod } from '../shared/rules/periods';
 import { PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { noNumberRowLabel } from '../shared/noticeCopy';
 import { clockTime } from '../shared/timeText';
+import { middleOrAverageWait } from '../shared/segmentStats';
 import { headwayScheduleLine, namedEarlyWait } from '../shared/headwayText';
 import { loneTripWords } from '../shared/keptRowWords';
 import { edgeHasTimes } from '../shared/periodEdge';
@@ -40,7 +41,10 @@ export function stopSchedule(starts: readonly number[], part: PeriodKey): { word
   if (here.length < MIN_SCHEDULE_DEPARTURES) return few;
   // A late start or an early end is said with its time, as the card says it: the wait to the first bus counts too.
   const whole = Math.ceil(Math.max(here[0] - start, end - here[here.length - 1], ...here.slice(1).map((t, i) => t - here[i])));
-  const edge = periodEdge(starts, start, end, whole), timed = edgeHasTimes(edge);
+  const read = periodEdge(starts, start, end, whole);
+  // A slow end names the longest wait before it, which at one stop can be far from the usual: CTA 60 at 4537 W 26th St, Sunday evening, comes about every 10 and read
+  // "every 15 min, then every 19". Unless the two are the same number, the stop is read as stop_frequency reads it.
+  const edge = read?.then != null && read.until != null && read.every !== middleOrAverageWait(here.filter(t => t <= read.until!)) ? null : read, timed = edgeHasTimes(edge);
   const words = timed ? periodEdgeText(edge) : combinedReading([...starts], start, end).every;
   // Every wait the words print counts, a slower start's too: "every 10 min, then every 6 from 7:10 AM" waits 10.
   const early = namedEarlyWait(words), waits = [...data.minutesInShownText(words, { ranges: true, gaps: true }), ...(timed ? [edge.every, edge.then ?? 0, early ? 0 : edge.before ?? 0] : [])], most = /waits up to (\d+) min/.exec(words);
@@ -105,8 +109,8 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
       sides = read && new Map([...read].map(([name, s]) => [name, s.map(x => ({ stops: x.stops, starts: x.starts.map(onPeriodClock), estimated: x.estimated.map(onPeriodClock), calls: x.calls.map(onPeriodClock) }))]));
       if (!sides) return null;
       // An agency can also print a time for only some of the buses at a stop (Winter Park's Telemark Drive: a 7:32 PM bus beside "2 trips from 8–10 PM"). Its built
-      // hours mark where they leave a departure out, a bus's second call too, so the mark is read only at the agencies that leave times blank, a setting the refresh keeps (Strategy, 2027-01-02).
-      const hours = part && a.blankStopTimes ? (await data.currentStore().stopEdges?.(a.slug).catch(() => null))?.leaving : null;
+      // hours mark where they leave a departure out, a bus's second call too, so the mark is read only at the agencies that leave times blank, a setting the refresh keeps (Strategy, 2027-01-02). Without those hours, no stop there is known to have them all.
+      const blank = part != null && a.blankStopTimes === true, hours = blank ? (await data.currentStore().stopEdges?.(a.slug).catch(() => null))?.leaving : null;
       // A route with no service anywhere in those hours keeps its own words ("no service"); only one that runs elsewhere is named apart.
       const runs = (name: string) => { const r = list.get(name), shown = part ? r?.figures[part]?.shown : r && 'runs'; return shown != null && shown !== 'no service'; };
       // An agency can print no time at a stop its buses serve (Corona's Blue: 8 of its 52 stops are timed), so no time there isn't no bus. The mark Near you goes
@@ -114,7 +118,7 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
       for (const [name, s] of sides) {
         const ids = routes.get(name)!, shows = new Set(s.filter(x => x.calls.some(inPart)).flatMap(x => x.stops)), leaves = new Set(s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops));
         const served = near.filter(stop => stop.routeIds.some((id, i) => ids.has(id) && stop.routePeriodBits?.[i] != null && routeStopsHereThen(stop.routePeriodBits[i], day, part ?? 'all'))).map(stop => stop.name);
-        untimed.set(name, new Set([...served.filter(stop => !shows.has(stop)), ...(hours ? near.filter(stop => leaves.has(stop.name) && countLeavesOneOut(hours, ids, [stop.id], day, part!)).map(stop => stop.name) : [])]));
+        untimed.set(name, new Set([...served.filter(stop => !shows.has(stop)), ...(blank ? near.filter(stop => leaves.has(stop.name) && (!hours || countLeavesOneOut(hours, ids, [stop.id], day, part!))).map(stop => stop.name) : [])]));
       }
       return new Map([...sides].filter(([name]) => runs(name)).map(([name, s]) => [name, new Set([...s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops), ...untimed.get(name)!])]));
     },

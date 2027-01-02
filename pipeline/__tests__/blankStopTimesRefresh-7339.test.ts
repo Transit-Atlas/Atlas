@@ -19,15 +19,17 @@ vi.mock('../refresh/state.js', () => ({
   readHiddenPeer: async () => null, readRefreshLive: async () => null, refreshLiveListed: async () => new Set<string>(),
 }));
 const { refreshAgency } = await import('../refresh/refreshAgency.js');
+const { stampRebuiltFrom } = await import('../feedRecord.js');
 
-/** Each route every 30 minutes, every day; with `blank`, its middle stop has no time. */
-async function feed(routes: string[], lat: number, blank: boolean): Promise<Buffer> {
+/** Each route every 30 minutes, every day; with `blank`, its middle stop has no time; with 'zone', an on-demand zone's row (no stop, no time) ends each trip instead. */
+async function feed(routes: string[], lat: number, blank: boolean | 'zone'): Promise<Buffer> {
   const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
   const trips: string[] = [], times: string[] = [], stop = (i: number) => `${routes[0]}s${i}`;
   for (const route of routes) for (const dir of [0, 1]) for (let m = 360; m < 1320; m += 30) {
     const id = `${route}-${dir}-${m}`;
     trips.push(`${route},${routes[0]}all,${id},${dir},${routes[0]}sh${dir},${dir ? 'Campus' : 'Downtown'}`);
-    (dir ? [2, 1, 0] : [0, 1, 2]).forEach((s, i) => { const t = blank && s === 1 ? '' : hhmm(m + i * 10); times.push(`${id},${t},${t},${stop(s)},${i + 1}`); });
+    (dir ? [2, 1, 0] : [0, 1, 2]).forEach((s, i) => { const t = blank === true && s === 1 ? '' : hhmm(m + i * 10); times.push(`${id},${t},${t},${stop(s)},${i + 1},`); });
+    if (blank === 'zone') times.push(`${id},,,,4,zone1`);
   }
   const zip = new JSZip(), line = [0, 1, 2].map(i => [lat + i / 100, -83.74 + i / 100]);
   const file = (name: string, head: string, rows: string[]) => zip.file(`${name}.txt`, [head, ...rows].join('\n'), { date: new Date('2026-12-01T00:00:00Z') });
@@ -36,7 +38,7 @@ async function feed(routes: string[], lat: number, blank: boolean): Promise<Buff
   file('stops', 'stop_id,stop_name,stop_lat,stop_lon', line.map(([y, x], i) => `${stop(i)},Stop ${i},${y},${x}`));
   file('calendar', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date', [`${routes[0]}all,1,1,1,1,1,1,1,20261001,20270331`]);
   file('trips', 'route_id,service_id,trip_id,direction_id,shape_id,trip_headsign', trips);
-  file('stop_times', 'trip_id,arrival_time,departure_time,stop_id,stop_sequence', times);
+  file('stop_times', 'trip_id,arrival_time,departure_time,stop_id,stop_sequence,location_id', times);
   file('shapes', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', [0, 1].flatMap(d => (d ? [...line].reverse() : line).map(([y, x], i) => `${routes[0]}sh${d},${y},${x},${i + 1}`)));
   return zip.generateAsync({ type: 'nodebuffer' });
 }
@@ -46,7 +48,7 @@ beforeEach(() => { h.files.clear(); h.feeds.clear(); vi.useFakeTimers({ toFake: 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 
-async function refreshed(agency: Record<string, unknown>, main: boolean, second: boolean) {
+async function refreshed(agency: Record<string, unknown>, main: boolean | 'zone', second: boolean) {
   h.feeds.set(MAIN, await feed(['1'], 42.28, main));
   h.feeds.set(SECOND, await feed(['2'], 42.4, second));
   const log: string[] = [];
@@ -64,6 +66,19 @@ it('sets it where either feed leaves times blank, and takes it off once neither 
   expect(agency).not.toHaveProperty('blankStopTimes');
   at('2027-01-06');
   expect(await refreshed(agency, false, true)).toBe(true);
+});
+it('leaves it off where only an on-demand zone\'s rows, which have no stop, have no time', async () => {
+  at('2026-12-28');
+  expect(await refreshed(example(), 'zone', false)).toBeUndefined();
+});
+it('follows a rebuild too, on or off, since the next refresh finds nothing new in the file', () => {
+  const agency: { blankStopTimes?: true } = {}, from = { feedQuality: null, configKey: 'k', contentKey: 'c', mapFeed: null, feedVersion: null, fileDate: null };
+  stampRebuiltFrom(agency, { ...from, blankStopTimes: true });
+  expect(agency.blankStopTimes).toBe(true);
+  stampRebuiltFrom(agency, from);
+  expect(agency.blankStopTimes).toBe(true);
+  stampRebuiltFrom(agency, { ...from, blankStopTimes: false });
+  expect(agency).not.toHaveProperty('blankStopTimes');
 });
 it('leaves it off where Atlas fills the times in', async () => {
   at('2026-12-28');
