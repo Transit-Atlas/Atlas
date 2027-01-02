@@ -37,5 +37,6 @@
   "refusedFeedSha256": "de9acc2868c1345f000a4cbc71ffe7e0fc8228fbcdae0e9a42817268f2265dfa",
   "feedRefreshStatus": "held, expired",
   "refusedSince": "20261214",
-  "refusedConfigKey": "ab383d62b12be749"
+  "refusedConfigKey": "ab383d62b12be749",
+  "blankStopTimes": true
 }

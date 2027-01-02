@@ -80,5 +80,6 @@
     }
   },
   "lastProcessConfigKey": "ce6cd689b2e2078f",
-  "refusedConfigKey": "6fe1e80fb919ffb0"
+  "refusedConfigKey": "6fe1e80fb919ffb0",
+  "blankStopTimes": true
 }

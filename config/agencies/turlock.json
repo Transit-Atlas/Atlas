@@ -64,5 +64,6 @@
   "cities": [
     "Turlock, California"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

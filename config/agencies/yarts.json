@@ -90,5 +90,6 @@
     "June Lake, California",
     "Tuolumne City, California",
     "Clovis, California"
-  ]
+  ],
+  "blankStopTimes": true
 }

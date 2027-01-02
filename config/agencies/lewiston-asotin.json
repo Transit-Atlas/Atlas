@@ -156,5 +156,6 @@
     "West Clarkston-Highland, Washington",
     "Asotin, Washington",
     "Clarkston Heights-Vineland, Washington"
-  ]
+  ],
+  "blankStopTimes": true
 }

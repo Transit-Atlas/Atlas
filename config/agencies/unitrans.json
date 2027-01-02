@@ -77,5 +77,6 @@
     "refreshedAt": "2026-12-15"
   },
   "lastProcessConfigKey": "c0de71ec15a3b3d0",
-  "nextResumeDate": "20270104"
+  "nextResumeDate": "20270104",
+  "blankStopTimes": true
 }

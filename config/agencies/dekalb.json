@@ -77,5 +77,6 @@
   "historyWaiting": "holiday",
   "lastServiceStart": "20261130",
   "temporaryService": true,
-  "temporaryUntil": "2027-01-10"
+  "temporaryUntil": "2027-01-10",
+  "blankStopTimes": true
 }

@@ -64,5 +64,6 @@
   "cities": [
     "Mankato, Minnesota",
     "North Mankato, Minnesota"
-  ]
+  ],
+  "blankStopTimes": true
 }

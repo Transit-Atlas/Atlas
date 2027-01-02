@@ -63,5 +63,6 @@
   "lastProcessConfigKey": "73fa283aafbf5cce",
   "cities": [
     "Jackson, Tennessee"
-  ]
+  ],
+  "blankStopTimes": true
 }

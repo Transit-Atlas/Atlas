@@ -106,5 +106,6 @@
     "Aurora, Colorado",
     "Boulder, Colorado",
     "Greeley, Colorado"
-  ]
+  ],
+  "blankStopTimes": true
 }

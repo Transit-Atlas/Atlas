@@ -65,5 +65,6 @@
   "lastRawArchiveKey": "20270110-9ad4ff376244edce",
   "lastFeedContentKey": "e586f57c5496cf2a",
   "historyWaiting": "holiday",
-  "lastServiceStart": "20240401"
+  "lastServiceStart": "20240401",
+  "blankStopTimes": true
 }

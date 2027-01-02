@@ -70,5 +70,6 @@
     "name": "City of Corona Transit Data License Agreement",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "dcc8618d0254598c"
+  "lastProcessConfigKey": "dcc8618d0254598c",
+  "blankStopTimes": true
 }

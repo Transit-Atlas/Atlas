@@ -68,5 +68,6 @@
   "timetableChangedAt": "20261116",
   "lastProcessConfigKey": "aa1a13912684551c",
   "nextResumeDate": "20270104",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

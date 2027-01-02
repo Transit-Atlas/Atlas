@@ -67,5 +67,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-21"
     }
-  }
+  },
+  "blankStopTimes": true
 }

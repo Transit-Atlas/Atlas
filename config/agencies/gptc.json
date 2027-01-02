@@ -88,5 +88,6 @@
     }
   },
   "lastServiceStart": "20240115",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

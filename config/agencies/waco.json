@@ -106,5 +106,6 @@
   "refusedFeedSha256": "062664281cf9114c8fcb1e8dd6ba2a229e897b51c2b7246e995c23e04515cae2",
   "refusedSince": "20261214",
   "lastProcessConfigKey": "ac711af205987b20",
-  "refusedConfigKey": "dfdf11948199b724"
+  "refusedConfigKey": "dfdf11948199b724",
+  "blankStopTimes": true
 }

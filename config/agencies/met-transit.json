@@ -64,5 +64,6 @@
   "cities": [
     "Waterloo, Iowa",
     "Cedar Falls, Iowa"
-  ]
+  ],
+  "blankStopTimes": true
 }

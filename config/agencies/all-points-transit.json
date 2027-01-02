@@ -60,5 +60,6 @@
     "Olathe, Colorado",
     "Ouray, Colorado",
     "Ridgway, Colorado"
-  ]
+  ],
+  "blankStopTimes": true
 }

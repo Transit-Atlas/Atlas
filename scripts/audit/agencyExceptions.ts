@@ -102,6 +102,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'heldFeedStart', 'refusedFeedSha256', 'refusedConfigKey', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'endedFileSeen', 'feedCheckProblem', 'sameSeasonMatch', 'newPeriodMatch', 'calendarSwitchMatch', 'usualWeekAfterEnd',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
+  'blankStopTimes', // CIV-7339: a fact about the agency's file (times left blank), not a fix to it
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
   'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastServiceStart', 'lastFeedVersion', 'lastPeekedExpiry',

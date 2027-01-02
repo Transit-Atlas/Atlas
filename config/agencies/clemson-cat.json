@@ -78,5 +78,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "e0dd315167f06b8f"
+  "lastProcessConfigKey": "e0dd315167f06b8f",
+  "blankStopTimes": true
 }

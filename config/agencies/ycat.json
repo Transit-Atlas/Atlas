@@ -78,5 +78,6 @@
     "name": "YCIPTA Transit Feed License Agreement",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "6d67bfe7ce55da97"
+  "lastProcessConfigKey": "6d67bfe7ce55da97",
+  "blankStopTimes": true
 }

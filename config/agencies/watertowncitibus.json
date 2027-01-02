@@ -74,5 +74,6 @@
     "Watertown, New York"
   ],
   "historyWaiting": "holiday",
-  "lastServiceStart": "20250101"
+  "lastServiceStart": "20250101",
+  "blankStopTimes": true
 }

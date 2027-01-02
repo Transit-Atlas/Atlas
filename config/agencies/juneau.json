@@ -72,5 +72,6 @@
     "Juneau, Alaska"
   ],
   "historyWaiting": "holiday",
-  "lastServiceStart": "20261005"
+  "lastServiceStart": "20261005",
+  "blankStopTimes": true
 }

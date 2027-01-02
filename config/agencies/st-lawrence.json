@@ -101,5 +101,6 @@
     "Winthrop, New York"
   ],
   "nextResumeDate": "20270108",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

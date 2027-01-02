@@ -66,5 +66,6 @@
     "Bowling Green, Kentucky"
   ],
   "historyWaiting": "holiday",
-  "lastServiceStart": "20210628"
+  "lastServiceStart": "20210628",
+  "blankStopTimes": true
 }

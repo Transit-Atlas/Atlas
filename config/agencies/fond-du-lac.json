@@ -71,5 +71,6 @@
   "cities": [
     "Fond du Lac, Wisconsin",
     "Oshkosh, Wisconsin"
-  ]
+  ],
+  "blankStopTimes": true
 }

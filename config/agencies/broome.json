@@ -109,5 +109,6 @@
     "Port Dickinson, New York"
   ],
   "historyWaiting": "holiday",
-  "lastServiceStart": "20260820"
+  "lastServiceStart": "20260820",
+  "blankStopTimes": true
 }

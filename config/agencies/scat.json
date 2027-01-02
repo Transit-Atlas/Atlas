@@ -93,5 +93,6 @@
   "lastTimetableKey": "0cbedcd4d7851f28",
   "timetableChangedAt": "20261208",
   "lastProcessConfigKey": "fe907d164771876e",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

@@ -91,5 +91,6 @@
   "timetableChangedAt": "20261116",
   "lastProcessConfigKey": "5a88ff15fcb3649b",
   "lastServiceStart": "20260926",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

@@ -59,5 +59,6 @@
   ],
   "nextResumeDate": "20270621",
   "historyWaiting": "holiday",
-  "lastServiceStart": "20261201"
+  "lastServiceStart": "20261201",
+  "blankStopTimes": true
 }

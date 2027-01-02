@@ -79,5 +79,6 @@
     "Carson City, Nevada"
   ],
   "historyWaiting": "holiday",
-  "lastServiceStart": "20260914"
+  "lastServiceStart": "20260914",
+  "blankStopTimes": true
 }

@@ -101,5 +101,6 @@
     "West Dennis, Massachusetts",
     "Woods Hole, Massachusetts",
     "New Bedford, Massachusetts"
-  ]
+  ],
+  "blankStopTimes": true
 }

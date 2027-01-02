@@ -83,5 +83,6 @@
     "next": "20260111-20551230",
     "refreshedAt": "2026-12-21"
   },
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

@@ -91,5 +91,6 @@
   "lastRawArchiveKey": "20270611-66e22d1d6929e880",
   "lastFeedContentKey": "708dea08a559e6d1",
   "lastProcessConfigKey": "ca1caa4d54821f8e",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

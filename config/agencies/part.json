@@ -79,5 +79,6 @@
     "credit": "powered by 511NY",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "f00a2e3da6fa8a08"
+  "lastProcessConfigKey": "f00a2e3da6fa8a08",
+  "blankStopTimes": true
 }

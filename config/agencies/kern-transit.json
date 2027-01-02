@@ -99,5 +99,6 @@
     "checkedOn": "2026-12-10"
   },
   "lastProcessConfigKey": "36888bb69ad76253",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

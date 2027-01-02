@@ -68,5 +68,6 @@
     "Redondo Beach, California",
     "Wilmington, California"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

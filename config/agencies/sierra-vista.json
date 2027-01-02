@@ -56,5 +56,6 @@
   "lastProcessConfigKey": "003018f1ddc17938",
   "cities": [
     "Sierra Vista, Arizona"
-  ]
+  ],
+  "blankStopTimes": true
 }

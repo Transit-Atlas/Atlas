@@ -64,5 +64,6 @@
   "timetableChangedAt": "20260720",
   "lastRawArchiveKey": "20270701-28dc79318f60af2b",
   "lastFeedContentKey": "6a743ff355729a61",
-  "lastProcessConfigKey": "f72b0c04c1c9eb36"
+  "lastProcessConfigKey": "f72b0c04c1c9eb36",
+  "blankStopTimes": true
 }

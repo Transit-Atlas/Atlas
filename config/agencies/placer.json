@@ -75,5 +75,6 @@
     "Arden-Arcade, California"
   ],
   "nextResumeDate": "20270105",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

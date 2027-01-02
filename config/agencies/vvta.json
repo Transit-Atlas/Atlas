@@ -88,5 +88,6 @@
   },
   "lastProcessConfigKey": "720d88eec07ea285",
   "historyWaiting": "holiday",
-  "heldFeedStart": "20270103"
+  "heldFeedStart": "20270103",
+  "blankStopTimes": true
 }

@@ -74,5 +74,6 @@
   "feedObtainedAt": "20261129",
   "lastTimetableKey": "b1b40d21e78bfdbc",
   "timetableChangedAt": "20261129",
-  "lastProcessConfigKey": "d1c04a2f70f9b2eb"
+  "lastProcessConfigKey": "d1c04a2f70f9b2eb",
+  "blankStopTimes": true
 }

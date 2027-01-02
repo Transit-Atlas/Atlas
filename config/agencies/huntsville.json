@@ -65,5 +65,6 @@
   "lastFeedContentKey": "9bac2b293feca0ab",
   "lastProcessConfigKey": "f793f59cf86e8189",
   "nextResumeDate": "20270108",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

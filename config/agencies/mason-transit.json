@@ -75,5 +75,6 @@
     "Burien, Washington",
     "Lakewood, Washington",
     "Seattle, Washington"
-  ]
+  ],
+  "blankStopTimes": true
 }

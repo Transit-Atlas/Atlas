@@ -64,5 +64,6 @@
   "lastProcessConfigKey": "b7e837e71a03dfbf",
   "nextResumeDate": "20270105",
   "historyWaiting": "holiday",
-  "lastServiceStart": "20260830"
+  "lastServiceStart": "20260830",
+  "blankStopTimes": true
 }

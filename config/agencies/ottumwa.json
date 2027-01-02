@@ -60,5 +60,6 @@
   ],
   "refusedFeedSha256": "9d02234af756633f0e75b7021b706775bfa89d2419675eee19f3084781d34f28",
   "refusedSince": "20261221",
-  "refusedConfigKey": "0d3ce14660a0a21f"
+  "refusedConfigKey": "0d3ce14660a0a21f",
+  "blankStopTimes": true
 }

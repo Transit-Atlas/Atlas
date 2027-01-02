@@ -68,5 +68,6 @@
   "lastFeedContentKey": "f5b2288bf72f965a",
   "lastTimetableKey": "a7dc37882c157f7b",
   "timetableChangedAt": "20261102",
-  "lastProcessConfigKey": "46a57132400d8c13"
+  "lastProcessConfigKey": "46a57132400d8c13",
+  "blankStopTimes": true
 }

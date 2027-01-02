@@ -107,5 +107,6 @@
     "Point of Rocks, Maryland",
     "Leesburg, Virginia"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

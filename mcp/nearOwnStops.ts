@@ -17,6 +17,7 @@ import { loneTripWords } from '../shared/keptRowWords';
 import { edgeHasTimes } from '../shared/periodEdge';
 import { periodEdgeText } from '../shared/periodEdgeWords';
 import { periodEdge } from '../pipeline/periodEdges';
+import { countLeavesOneOut } from '../shared/leavingHours';
 import { routeStopsHereThen } from '../shared/stopRoutePeriods';
 import { departuresNear } from './departuresNear';
 import { combinedReading, onPeriodClock } from './tripData';
@@ -93,7 +94,7 @@ const AT_STOP = ', at ';
 /** The reading routes_near takes from the listed stops' own departures; nothing changes where the timetable can't be read. */
 export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, day: DayType, part: PeriodKey | null) {
   const list = new Map((await data.routeList(a, day)).map(r => [r.name, r]));
-  // The stops of each route whose buses the timetable can't show: it holds no time there then, yet the stop's mark says they stop.
+  // The stops of each route whose buses the timetable can't show: it holds no time there then, yet the stop's mark says they stop, or it holds only some of them.
   const untimed = new Map<string, Set<string>>();
   let sides: Awaited<ReturnType<typeof departuresNear>> = null, estimated = false, readOn: string | null = null;
   const inPart = (t: number) => part == null || isHourInPeriod(Math.floor(t / 60), part);
@@ -103,6 +104,9 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
       const read = await departuresNear(a.slug, near, routes, day).catch(() => null);
       sides = read && new Map([...read].map(([name, s]) => [name, s.map(x => ({ stops: x.stops, starts: x.starts.map(onPeriodClock), estimated: x.estimated.map(onPeriodClock), calls: x.calls.map(onPeriodClock) }))]));
       if (!sides) return null;
+      // An agency can also print a time for only some of the buses at a stop (Winter Park's Telemark Drive: a 7:32 PM bus beside "2 trips from 8–10 PM"). Its built
+      // hours mark where they leave a departure out, a bus's second call too, so the mark is read only at the agencies known to leave times blank (Strategy, 2027-01-02).
+      const hours = part && a.blankStopTimes ? (await data.currentStore().stopEdges?.(a.slug).catch(() => null))?.leaving : null;
       // A route with no service anywhere in those hours keeps its own words ("no service"); only one that runs elsewhere is named apart.
       const runs = (name: string) => { const r = list.get(name), shown = part ? r?.figures[part]?.shown : r && 'runs'; return shown != null && shown !== 'no service'; };
       // An agency can print no time at a stop its buses serve (Corona's Blue: 8 of its 52 stops are timed), so no time there isn't no bus. The mark Near you goes
@@ -110,7 +114,7 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
       for (const [name, s] of sides) {
         const ids = routes.get(name)!, shows = new Set(s.filter(x => x.calls.some(inPart)).flatMap(x => x.stops));
         const served = near.filter(stop => stop.routeIds.some((id, i) => ids.has(id) && stop.routePeriodBits?.[i] != null && routeStopsHereThen(stop.routePeriodBits[i], day, part ?? 'all'))).map(stop => stop.name);
-        untimed.set(name, new Set(served.filter(stop => !shows.has(stop))));
+        untimed.set(name, new Set([...served.filter(stop => !shows.has(stop)), ...(hours ? near.filter(stop => countLeavesOneOut(hours, ids, [stop.id], day, part!)).map(stop => stop.name) : [])]));
       }
       return new Map([...sides].filter(([name]) => runs(name)).map(([name, s]) => [name, new Set([...s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops), ...untimed.get(name)!])]));
     },

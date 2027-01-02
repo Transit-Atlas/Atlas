@@ -48,6 +48,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   lastFeedExpiry?: string | null;
   /** CIV-3115: the feed gives no real end date (lastFeedExpiry is then only the placeholder cap). */
   noFeedEnd?: boolean;
+  /** CIV-7339: its file leaves the time blank at some stops and Atlas doesn't fill it in; only Atlas Studio reads it. */
+  blankStopTimes?: true;
   /** CIV-5548: the no end date is a feed_info end rolling ahead of a blanket-year calendar (its own wording). */
   noFeedEndRolling?: boolean;
   /** CIV-3115: when the agency's timetable last changed (YYYYMMDD). */
@@ -111,7 +113,7 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
 const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCredit' | 'mayHaveNewerFile'>, true> = {
   slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true, shownUnder: true,
   region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, fullNames: true, websiteUrl: true,
-  lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
+  lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true, blankStopTimes: true,
   temporaryService: true, temporaryUntil: true, temporaryWeekend: true,
   lastSupplementalFeeds: true, lastRefreshedAt: true, lastFeedCheckAt: true, expiredFeedCheckCount: true, expiredFeedCheckSince: true,
   rolloutNotice: true, pmtilesPending: true, issueUrl: true, issueUrls: true, overrideNote: true, overrideNoteRoutes: true,

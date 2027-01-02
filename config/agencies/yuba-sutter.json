@@ -81,5 +81,6 @@
     "West Sacramento, California"
   ],
   "lastServiceStart": "20221101",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "blankStopTimes": true
 }

@@ -80,5 +80,6 @@
     "Lowell, Massachusetts",
     "Waltham, Massachusetts",
     "Framingham Center, Massachusetts"
-  ]
+  ],
+  "blankStopTimes": true
 }

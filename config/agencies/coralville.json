@@ -66,5 +66,6 @@
   "feedObtainedAt": "20261209",
   "lastProcessConfigKey": "4fc8fbe685db29f1",
   "historyWaiting": "holiday",
-  "lastServiceStart": "20260914"
+  "lastServiceStart": "20260914",
+  "blankStopTimes": true
 }
