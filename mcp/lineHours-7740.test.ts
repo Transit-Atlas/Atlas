@@ -177,6 +177,10 @@ describe('a route with no directions listed never leaves out an earlier bus (CIV
     expect(noDirections(span(360, 1410), list, new Map([[0, [360, 1300, 1410, 1452, 1480]]]))).not.toHaveProperty('shorterTripsFirst');
     expect(noDirections(span(360, 1410), list).first).toBe('6 AM');
   });
+  it('nor where the day starts after noon (Clemson TL-24 on Saturday: 5 PM, not 12 AM)', () => {
+    const list = [trip(0), trip(30, { stops: 9, part: true }), trip(1020), trip(1200), trip(1410)];
+    expect(noDirections(span(1020, 1410), list)).toEqual(span(1020, 1410));
+  });
 });
 
 const places = ['A', 'B', 'C', 'D', 'E', 'X'];

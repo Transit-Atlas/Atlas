@@ -63,7 +63,7 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   const first = given, earliest = said(Math.min(...day.map(t => t.start)));
   const passing = first == null || day.some(from(first)) ? [] : day.filter(onItsWay(first));
   const found = passing.length ? said(Math.min(...passing.map(t => t.start))) : first != null && first < earliest && running(first) ? earliest : first;
-  const unsaid = noDirections && found != null ? earlierUnsaid(day, found, span.shorterTripsFirst) : null, opens = unsaid?.first ?? found;
+  const unsaid = noDirections && found != null ? earlierUnsaid(day.filter(t => afterTail == null || t.start >= afterTail), found, span.shorterTripsFirst) : null, opens = unsaid?.first ?? found;
   const last = span.last == null ? null : serviceClockMinutes(span.last);
   // This night's trips: the day's own, and the early ones of the next day's timetable (this day's, written as 0:xx, where that has none).
   const early = nextDay.length ? nextDay : tail;
@@ -98,7 +98,8 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
  * CIV-7014: the first and the shorter trips before it where a bus leaves before the first given and nothing says so; null where none does. One long
  * enough to run the whole route is the first (Yakima 3 on Saturday: 8:45 AM, not 2:15 PM); shorter ones are named before it (Kingston 31: 5:55 AM,
  * before 6:30). Where the first given is a short one too, the earliest is the first (West Kootenay 31 on Saturday: 8:57 AM, not 9:49). A first
- * no trip here leaves at is another weekday's, and stays (CCTA 349 leaves once a day, at 3 PM but on Wednesdays, the day read: 2 PM).
+ * no trip here leaves at is another weekday's, and stays (CCTA 349 leaves once a day, at 3 PM but on Wednesdays, the day read: 2 PM). `day` holds
+ * no bus that may end the night before, also where the day starts after noon (Clemson TL-24 on Saturday: 5 PM, not 12 AM).
  */
 function earlierUnsaid(day: readonly BoardableTrip[], first: number, listed: readonly ShorterTrip[] = []): { first: number; shorter: ShorterTrip[] } | null {
   const before = day.filter(t => said(t.start) < first).sort((a, b) => a.start - b.start), isListed = (t: BoardableTrip) => listed.some(l => l.leaves === serviceClock(t.start));
