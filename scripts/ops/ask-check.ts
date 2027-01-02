@@ -14,7 +14,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, rereadRecord, sourceText, stillOpen } from './askCheck';
+import { briefOf, hasAnswers, MERGED, newRecord, outcomeOf, recordComment, recordProblems, rereadRecord, sourceText, stillOpen } from './askCheck';
 import { branchChange, branchExists, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir, unseenFigures } from './askCheckGit';
 import { earlierOutcomes, keepOutcomes } from './askCheckEarlier';
 import { readItem, openStates } from './askCheckLinear';
@@ -62,7 +62,7 @@ if (status) {
   const isOpen = await openStates([record, readShort(item)].filter(r => !!r));
   const { problems, short } = alone ? aloneProblems(record, readShort(item), id => isOpen(id) === false || isOpen(id)) : merged ? { problems: recordProblems(record, change.patch, isOpen), short: null } : checkProblems(branch, item, itemOfBranch(branch), record, change, isOpen);
   // What a finished item left open may have been done since.
-  const left = (r: Parameters<typeof stillOpen>[0]) => stillOpen({ differences: alone ? r.differences.filter(d => !d.outcome || !('open' in d.outcome) || isOpen(d.outcome.open) !== false) : r.differences });
+  const left = (r: Parameters<typeof stillOpen>[0]) => stillOpen({ differences: alone ? r.differences.filter(d => { const o = outcomeOf(d); return !o || !('open' in o) || isOpen(o.open) !== false; }) : r.differences });
   const open = [...left(record), ...(short ? left(short) : [])];
   if (alone) console.log(`${item}: its check is of ${saved.branch} at ${saved.commit.slice(0, 7)}. ${branchExists(saved.branch) ? 'This reads the record as it was saved' : "That branch isn't here any more"}, so whether anything changed after it can't be told.\n`);
   const verdict = open.length ? `the check is complete, still open: ${open.join('; ')}. Keep it In Progress.` : 'the check is complete.';
