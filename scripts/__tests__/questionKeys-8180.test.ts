@@ -157,9 +157,10 @@ describe('the faults of December 24 and 25 that were still there', () => {
     expect([...new Set(asked.map(d => d!.answer))]).toEqual(['No. It runs Monday, Tuesday, Wednesday, Thursday and Friday.']);
   });
   it('T10 asks nothing of a loop whose last trip carries on past its end (Springfield 36)', () => {
-    const loop = ['A', 'B', 'C', 'D', 'A'];
-    expect(many('T10', gtfs([...every('36', '0', loop, [600, 700, 800]), ...every('36', '1', ['C', 'B', 'A'], [1135])]))).toEqual([]);
-    expect(many('T10', gtfs([...every('36', '0', ['A', 'B', 'C'], [600, 700, 800]), ...every('36', '1', ['C', 'B', 'A'], [1135])])).length).toBeGreaterThan(0);
+    const route = (ends: string) => gtfs([...every('36', '0', ['A', 'B', 'C', 'D', ends], [600, 700, 800]), ...every('36', '1', ['A', 'B', 'C', 'D', ends, 'E'], [1135])]);
+    expect(many('T10', route('A'))).toEqual([]);
+    // The same trips, ending somewhere else, are asked about.
+    expect(many('T10', route('F')).length).toBeGreaterThan(0);
   });
   it('the wait past the end of the hours is right to give, never required (Campbell River 4)', () => {
     const asked = many('T3', gtfs(every('4', '0', ['A', 'B', 'C'], [...steps(540, 820, 70), 963, 1033])), 200).filter(d => / the next after those hours leaves/.test(d.answer));

@@ -320,12 +320,11 @@ const onTheRoad = (c: Ctx, trips: readonly Trip[], ymd: string, p: Period) =>
  */
 const t10: Template = c => tries(c, () => {
   const r = pick(c, c.routes), p = pick(c, DAY_PERIODS), dirs = directionsOf(c, r);
-  if (!dirs || dirs.size !== 2) return null;
+  // CIV-8180: a loop has no second direction, and a trip that carries on past its end isn't one, whichever of them runs in the hours asked (Springfield 36).
+  if (!dirs || dirs.size !== 2 || [...dirs.values()].some(trips => trips.some(t => isRound(c, t)))) return null;
   const versions = perDate(c, c.dates.Weekday, ymd => {
     const ways = [...dirs.values()].map(trips => ({ trips, inside: runningIn(c, trips, ymd, startOf(p), endOf(p)) }));
     const runs = ways.filter(w => w.inside.length), not = ways.find(w => !w.inside.length);
-    // CIV-8180: a loop has no second direction, and one trip that carries on past it isn't one (Springfield 36).
-    if (runs.length === 1 && runs[0].inside.some(t => isRound(c, t))) return null;
     if (runs.length !== 1 || !not || runningIn(c, not.trips, ymd, endOf(p), endOf(p) + 1).length) return null;
     const other = dayStarts(c, not.trips, ymd), leaves = tripsIn(c.feed, runs[0].trips, ymd, startOf(p), endOf(p), () => 0).length;
     if (!other?.length || !leaves || onTheRoad(c, not.trips, ymd, p).length) return null;
