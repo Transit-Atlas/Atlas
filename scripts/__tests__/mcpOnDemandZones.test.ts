@@ -461,7 +461,8 @@ describe('on_demand_zones for a place and a service drawn only as stops (CIV-548
   it('says a place it cannot find was not used to narrow the list', async () => {
     const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
     const r = await ask('Nowhere');
-    expect(r.zones).toHaveLength(2);
+    // Areas with the same hours share one row.
+    expect(r.zones.flatMap((z: { zone?: string; zones?: string[] }) => z.zones ?? [z.zone])).toEqual(['East', 'West']);
     expect(r.note).toContain(MCP_ANSWER_NOTES.noPlaceZones);
     expect(r.note).toContain(MCP_ANSWER_NOTES.zonesNotAtPlace('Hamilton Street Railway', 'Nowhere'));
   });
