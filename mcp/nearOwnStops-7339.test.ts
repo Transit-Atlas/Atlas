@@ -64,10 +64,16 @@ describe('a stop\'s own schedule', () => {
   it('never hides a long wait the route\'s words name', () => {
     const from = (start: number, gaps: number[]) => gaps.reduce((t, g) => [...t, t[t.length - 1] + g], [start]);
     const at = (starts: number[], shown: string, part: 'late' | 'evening' | 'amPeak') => ownScheduleWhereLonger([side('Rathkeale', starts)], shown, part);
-    // MiWay 9, weekday late; S46 at Brabant, weekday evening; Vail GC, weekday 6-9 AM.
-    expect(at(from(1380, [25, 25, 26, 41, 43]), 'every 26 min, with gaps of 41 and 43 min', 'late')).toBeNull();
-    expect(at(from(1140, [15, 15, 20, 22, 20, 20, 15, 30, 30, 30]), 'every 15–31 min', 'evening')).toBeNull();
-    expect(at([346 + 20, 426, 456, 486], 'every 30 min, with one 60 min gap', 'amPeak')?.words ?? '60').toContain('60');
+    // The timetables' own times, read January 2, 2027. In order: MiWay 9 at Creditview & Rathkeale, Vail GC at Hanson Ranch Road, Whistler 10 at Hwy 99 & Alpine Way,
+    // Kelowna 1 at Lequime & Gordon, Omnitrans 3 at Highland & Arrowhead, and Hamilton 44 at 2110 Rymal, whose last wait is 20 (named since the route's 25 is longer).
+    expect(at(from(1383, [25, 25, 26, 41, 43]), 'every 26 min, with gaps of 41 and 43 min', 'late')).toBeNull();
+    expect(at([406, 406, 466, 496, 526], 'every 30 min, with one 60 min gap', 'amPeak')).toBeNull();
+    expect(at(from(1146, [24, 28, 28, 24, 25, 30, 44]), 'every 29 min, with one 44 min gap', 'evening')).toBeNull();
+    expect(at(from(361, [30, 30, 15, 15, 16, 16, 16, 16, 16]), 'every 17 min, with gaps of 30 and 32 min', 'amPeak')).toBeNull();
+    expect(at(from(374, [19, 27, 28, 23, 16, 15, 15, 18]), 'every 17 min, with gaps of 27 and 28 min', 'amPeak')).toBeNull();
+    expect(at([...every(902, 1097, 15), 1117], 'every 15 min, with one 25 min gap', 'pmPeak')).toBeNull();
+    // The same stop without that last wait still says when its last bus is.
+    expect(at(every(902, 1097, 15), 'every 15 min, with one 25 min gap', 'pmPeak')?.ends.until).toBe(1097);
     // A stop with no such wait still gives its own, and so does one whose route names none.
     expect(at(every(1140, 1200, 20), 'every 15 min, with one 45 min gap', 'evening')).not.toBeNull();
     expect(at(from(1380, [25, 25, 26, 41, 43]), 'every 20 min', 'late')?.words).toMatch(/^every /);
