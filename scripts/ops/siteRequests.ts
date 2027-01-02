@@ -7,10 +7,14 @@ import { APEX_SITE_URL, BETA_SITE_URL, SITE_URL } from '../../shared/rules/paths
 
 const DAY_MS = 86_400_000;
 const host = (url: string) => new URL(url).host;
-/** `limit`: requests in 24 hours that count as a spike. The Motions check's own (CIV-1778), about three times a busy day on Vercel. */
+/**
+ * `limit`: requests in 24 hours that count as a spike. From Cloudflare's count for December 26 to January 2: www had 4,757 to 16,415
+ * on an ordinary day (about 12,000 in the middle) and beta 717 to 3,711. Both limits are about three times that and more than twice
+ * the busiest. The one spike that week, our own checks during the move, gave 61,536 and 51,794.
+ */
 export const SITES = [
-  { site: 'www', hosts: [host(SITE_URL), host(APEX_SITE_URL)], limit: 18_000 },
-  { site: 'beta', hosts: [host(BETA_SITE_URL)], limit: 20_000 },
+  { site: 'www', hosts: [host(SITE_URL), host(APEX_SITE_URL)], limit: 36_000 },
+  { site: 'beta', hosts: [host(BETA_SITE_URL)], limit: 12_000 },
 ] as const;
 export type Site = (typeof SITES)[number];
 const HOSTS = SITES.flatMap(s => [...s.hosts]);

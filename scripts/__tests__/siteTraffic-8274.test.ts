@@ -21,8 +21,8 @@ describe('the hourly traffic check', () => {
     const over = overLimit(siteTraffic([...quiet, row(www.hosts[0], 3, www.limit)], NOW));
     expect(over.map(t => t.site)).toEqual(['www']);
     const body = trafficIssueBody([{ ...over[0], pages: [['/', 9000]], browsers: [['curl/8 `@someone`\nhi', 8000], ['', 2]] }], 'https://run');
-    expect(body).toContain('www: 18,400 requests in the last 24 hours (limit 18,000)');
-    expect(body).toContain('2027-01-02 09:00, 18,000');
+    expect(body).toContain('www: 36,400 requests in the last 24 hours (limit 36,000)');
+    expect(body).toContain('2027-01-02 09:00, 36,000');
     // A visitor picks their browser's name, so it stays inside the code marks.
     expect(body).toContain('`curl/8  @someone  hi` 8,000; `(none)` 2');
     expect(trafficIssueBody(over)).toContain("Pages asked for most: couldn't be read");
@@ -30,6 +30,12 @@ describe('the hourly traffic check', () => {
     expect(oneIssueAction(['www'], null)).toBe('open');
     expect(oneIssueAction(['www'], markedSites(body))).toBe('none');
     expect(oneIssueAction([], markedSites(body))).toBe('close');
+  });
+
+  it('stays quiet on the busiest ordinary days and catches the spike of December 26', () => {
+    const day = (w: number, b: number) => overLimit(siteTraffic([row(www.hosts[0], 2, w), row(beta.hosts[0], 2, b)], NOW)).map(t => t.site);
+    expect(day(16_415, 5_562)).toEqual([]);
+    expect(day(61_536, 51_794)).toEqual(['www', 'beta']);
   });
 
   it('stops when a site has no count, when a day is refused, and when an answer was cut short', async () => {
