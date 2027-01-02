@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio answers about one route come faster**: finding the other agencies beside the route took most of the work, 3 to 4 seconds of it on the busiest routes in our test and now mostly under 1.
 - **Atlas Studio will count a trip once where an agency's file lists it twice, as each agency's timetable is rebuilt**: Dutchess's weekday total reads 721 trips where 384 are different. Copies that could be extra buses will be given beside the total.
 - **Asked what runs after a time at night, Atlas Studio also names routes still running then**: it had listed only routes whose last trip left its first stop later.
 - **Atlas Studio's trip times and combined frequencies count only trips people can board**: at a stop where some buses only let people off, those were counted as leaving there.

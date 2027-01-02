@@ -1,6 +1,6 @@
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
-import { metresBetween, withinMetres } from '../../shared/geoDistance';
+import { metresBetween, withinMetresOfAny } from '../../shared/geoDistance';
 import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
 import { placesNamed, plainText, sameRegion, type Place } from '../places';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES } from '../../shared/rules/limits';
@@ -156,6 +156,9 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   };
 }
 
+/** Place points are thinned to one per ~5 km cell, so an agency beside a route has one within this of the route's stops. */
+const CANDIDATE_METRES = 8_000;
+
 /**
  * #1518 (round 5 AG3): the other agencies on this server with a stop within ALONG_ROUTE_METRES of one of the route's stops
  * (STO in Gatineau beside OC Transpo's 7 downtown), so a question about a place's route names the other agencies there.
@@ -165,17 +168,17 @@ export async function otherAgenciesAlong(agency: McpAgency, routeIds: readonly s
   const ids = new Set(routeIds);
   const own = ((await store.stops(agency.slug)) ?? []).filter(s => s.routeIds.some(id => ids.has(id)));
   if (!own.length) return [];
-  const pts = own.map(s => [s.lat, s.lon] as [number, number]);
   const available = await availableAgencies();
   const groupOf = new Map(groupAgencies(available).flatMap(g => g.members.map(m => [m.slug, g] as const)));
   const ownGroup = groupOf.get(agency.slug);
   const places = await agencyPlaces(available.map(a => a.slug));
-  // Place points are thinned to one per ~5 km cell, so a candidate is any agency with a point within 8 km of the route.
-  const candidates = available.filter(m => m.slug !== agency.slug && groupOf.get(m.slug) !== ownGroup && (places[m.slug] ?? []).some(p => (nearestPointKm(p, pts) ?? Infinity) <= 8));
+  // CIV-8201: every agency's every point is asked about here, so never by its exact nearest distance, which took over half the answer's computing.
+  const nearRoute = withinMetresOfAny(own);
+  const candidates = available.filter(m => m.slug !== agency.slug && groupOf.get(m.slug) !== ownGroup && (places[m.slug] ?? []).some(([lat, lon]) => nearRoute({ lat, lon }, CANDIDATE_METRES)));
   const out = new Set<string>();
   for (const m of candidates) {
     const theirs = (await store.stops(m.slug)) ?? [];
-    if (theirs.some(t => own.some(s => withinMetres(s, t, ALONG_ROUTE_METRES)))) out.add(agencyGroupName(groupOf.get(m.slug)!, x => x.name));
+    if (theirs.some(t => nearRoute(t, ALONG_ROUTE_METRES))) out.add(agencyGroupName(groupOf.get(m.slug)!, x => x.name));
   }
   return [...out].sort();
 }
