@@ -87,7 +87,7 @@ describe('(b) every public set equals what the old fields gave', () => {
   it('the agency page lists for the public and the beta builds, and the MCP catalog', () => {
     const pages = (betaBuild: boolean) => AGENCY_PAGE_DATA.agencies.filter(a => known.has(a.slug) && agencyShowsOf(a, 'agencyPages', agencyPagesWhere(betaBuild))).map(a => a.slug);
     // CIV-7361, CIV-7362: a newly public agency gets its page from the first release that holds it, so it may be missing until then. Take a name out once it has one.
-    const awaitingFirstRelease = ['siskiyou', 'exo-sainte-julie', 'transcollines'].filter(slug => !AGENCY_PAGE_DATA.agencies.some(a => a.slug === slug));
+    const awaitingFirstRelease = ['siskiyou', 'exo-sainte-julie', 'exo-sorel-varennes', 'transcollines'].filter(slug => !AGENCY_PAGE_DATA.agencies.some(a => a.slug === slug));
     const due = (list: string[]) => list.filter(slug => !awaitingFirstRelease.includes(slug));
     expect(pages(false)).toEqual(due(main.agencyPagesPublic));
     expect(pages(true)).toEqual(due(main.agencyPagesBeta));
