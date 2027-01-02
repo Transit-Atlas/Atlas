@@ -49,8 +49,8 @@ export async function putStoredJson(key: string, text: string): Promise<void> {
   else await r2Put(key, text);
 }
 
-export async function putStoredJsonFile(key: string, filePath: string): Promise<void> {
+export async function putStoredJsonFile(key: string, filePath: string, options: { cacheControl?: string } = {}): Promise<void> {
   const { Body, ContentEncoding } = storeCompressed() ? storedBody(readFileSync(filePath)) : { Body: '', ContentEncoding: undefined };
-  if (ContentEncoding && Body.length < ONE_PIECE) await r2PutBytes(key, Body as Buffer, 'application/json', { contentEncoding: ContentEncoding });
-  else await r2PutFile(key, filePath, 'application/json');
+  if (ContentEncoding && Body.length < ONE_PIECE) await r2PutBytes(key, Body as Buffer, 'application/json', { ...options, contentEncoding: ContentEncoding });
+  else await r2PutFile(key, filePath, 'application/json', options);
 }
