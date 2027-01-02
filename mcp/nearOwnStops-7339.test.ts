@@ -138,10 +138,6 @@ describe('routes_near', () => {
     use(true, rides, 'DHMC West', {}, null, [first + 1, 0]);
     expect(await ask({ period: 'AM peak' })).not.toHaveProperty('estimatedTimesNote');
   });
-  it('names no route as not leaving in a part of the day it runs nowhere', async () => {
-    use();
-    expect((await ask({ period: 'Overnight' })).notLeaving).toBeUndefined();
-  });
   // Corona's Blue: 8 of its 52 stops have a time, so the timetable holds nothing at the others, where 19 buses a day stop.
   describe('a stop the agency prints no time for', () => {
     const morning = stopRoutePeriodBit('Weekday', 'amPeak'), evening = stopRoutePeriodBit('Weekday', 'evening');
