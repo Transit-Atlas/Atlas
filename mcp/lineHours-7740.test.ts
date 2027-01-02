@@ -167,6 +167,9 @@ describe('a route with no directions listed never leaves out an earlier bus (CIV
   it('the earliest is the first where every early bus is short (West Kootenay 31 on Saturday: 8:57 AM, not 9:49)', () => {
     const list = [trip(537, { stops: 14, part: true }), trip(589, { stops: 14, part: true }), trip(700, { stops: 29 })];
     expect(noDirections(span(589, 700), list)).toEqual({ ...span(537, 700), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(14, '11:40 AM') });
+    // Blacksburg CRC on weekdays: 6:32 AM, 6 stops, not 6:40.
+    const crc = [trip(392, { stops: 6, part: true }), trip(400, { stops: 6, part: true }), trip(420, { stops: 20 }), trip(1200, { stops: 20 })];
+    expect(noDirections(span(400, 1200), crc)).toEqual({ ...span(392, 1200), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(6, '7 AM') });
   });
   it('a short branch\'s bus is named, never made the first without a word (Cornwall 8 on weekdays: 6:11 AM, 28 stops, before 6:45)', () => {
     const list = [trip(371, { stops: 28, whole: false }), trip(405, { stops: 44, whole: false }), trip(1100, { stops: 72 })];
