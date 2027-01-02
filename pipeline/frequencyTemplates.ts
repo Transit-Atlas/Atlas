@@ -241,11 +241,15 @@ export function frequencyStarts(
       templates.map(template => ({ ...template, windows: template.windows.filter(window => !isSingleTripWindow(window, template.tripSpan, template.windows.length)) })),
       listedStarts.get(key) ?? [],
     );
-    const distinct = dropCoincidentTemplateDepartures(templates);
-    templates.forEach(({ tripId, first, windows, offsets, starts }, index) => {
-      // Departures inside a window the timetable already lists are its listed trips; every other window keeps its own.
-      const dropped = windows.filter(window => repeated.has(window)), own = new Set(distinct[index]);
-      const kept = offsets.flatMap((offset, i) => own.has(offset) && !dropped.some(window => first + offset >= window.start && first + offset < window.end) ? [i] : []);
+    // Departures inside a window the timetable already lists are its listed trips; every other window keeps its own. They go before rows are compared with
+    // each other, or a one-trip row beside one of them goes with it and its bus is counted nowhere.
+    const left = templates.map(({ first, windows, offsets }) => ({
+      first,
+      offsets: offsets.filter(offset => !windows.some(window => repeated.has(window) && first + offset >= window.start && first + offset < window.end)),
+    }));
+    const distinct = dropCoincidentTemplateDepartures(left);
+    templates.forEach(({ tripId, first, offsets, starts }, index) => {
+      const own = new Set(distinct[index]), kept = offsets.flatMap((offset, i) => own.has(offset) ? [i] : []);
       out.set(tripId, { first, starts: kept.map(i => starts[i]), offsets: kept.map(i => offsets[i]) });
     });
   }
