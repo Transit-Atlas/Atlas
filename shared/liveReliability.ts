@@ -87,11 +87,14 @@ export interface BandReliability {
   nearNormalSpacingLate?: string;
 }
 
+/** The days each week left out; `notMatched`: those of them left out because their trips didn't match the timetable, not for gaps in the recordings (CIV-6543). */
+export interface LeftOutWeeks { thisWeek: string[]; lastWeek: string[]; notMatched?: string[] }
+
 export interface RouteReliability {
   /** The service dates the figures count (days with good recordings). */
   dates: string[];
   /** The recorded days of the two weeks left out for bad recordings, each week on its own; absent when every day counted, or in older files. */
-  leftOut?: { thisWeek: string[]; lastWeek: string[] };
+  leftOut?: LeftOutWeeks;
   directions: Record<string, string>;
   /** False when either week has too few good days to compare (the Live page's own test). */
   weeksComparable: boolean;
@@ -124,7 +127,7 @@ export interface DirectionBunching {
 export interface RouteBunching {
   dates: string[];
   /** As RouteReliability.leftOut. */
-  leftOut?: { thisWeek: string[]; lastWeek: string[] };
+  leftOut?: LeftOutWeeks;
   bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237, CIV-6367: each of the map's kinds of day only; absent in older files. */ weekdays?: DayWeeks<WeekFigures['bunching']>; saturdays?: DayWeeks<WeekFigures['bunching']>; sundays?: DayWeeks<WeekFigures['bunching']>; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
   /** CIV-5478: as RouteReliability.fewTrips. */
   fewTrips?: LivePeriodKey[];
@@ -149,10 +152,11 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
 const goodDates = (v3: LiveV3) => v3.window.goodDates ?? v3.window.dates;
 
 /** The days each week left out (recorded, but too incomplete to count), as the Live pages name them; nothing when every day counted. */
-const leftOutWeeks = (v3: LiveV3): { leftOut?: { thisWeek: string[]; lastWeek: string[] } } => {
+const leftOutWeeks = (v3: LiveV3): { leftOut?: LeftOutWeeks } => {
   const left = (w: WeekMetrics | null | undefined) => (w ? w.dates.filter(d => !w.healthyDates.includes(d)) : []);
   const out = { thisWeek: left(v3.weekly?.thisWeek), lastWeek: left(v3.weekly?.lastWeek) };
-  return out.thisWeek.length || out.lastWeek.length ? { leftOut: out } : {};
+  const notMatched = (v3.weekly?.notMatched ?? []).filter(d => out.thisWeek.includes(d) || out.lastWeek.includes(d));
+  return out.thisWeek.length || out.lastWeek.length ? { leftOut: { ...out, ...(notMatched.length ? { notMatched } : {}) } } : {};
 };
 
 /** Schedule against actual for one route, by time of day: late share, trip time, service delivered, this week and last, and the stops most often late. */

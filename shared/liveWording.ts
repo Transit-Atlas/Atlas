@@ -1,7 +1,7 @@
 import { noDataText } from './noDataText.ts';
 import { headwayEvery, headwayExactAmount } from './headwayText.ts';
 import { agencyInSentence } from './agencyArticle.ts';
-import { dateRange } from './dateText.ts';
+import { dateRange, longMonthDay } from './dateText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
@@ -377,17 +377,25 @@ export function excludingText(dates: readonly string[]): string | null {
 /** The days of an "Excluding" label without the word: "Oct 13, 14". */
 const leftOutList = (dates: readonly string[]): string => (excludingText(dates) ?? '').replace(/^Excluding /, '');
 
+/** "Dec 10", "Dec 10 and 11", "Dec 10, 11 and 12" (Editorial: "and" for two, a comma list for more). */
+const andList = (parts: readonly string[]): string => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0]);
+
+/** CIV-6543 (Strategy's words): the days left out because their trips didn't match the timetable. Null when none. `record`: what the reader calls it, "schedule" on the site. */
+export function notMatchedReason(dates: readonly string[], record = 'schedule'): string | null {
+  const days = [...new Set(dates)].sort();
+  if (!days.length) return null;
+  return `These figures leave out ${andList(days.map(d => longMonthDay(d)!))}: ${plural(days.length, 'that day’s', 'those days’')} trips didn’t match the ${record} Atlas has`;
+}
+
 /**
  * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out because of gaps in the
- * recordings that day", "Dec 10 and 11 left out because of gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
- * first person in notices). Null when none.
+ * recordings that day", "Dec 10 and 11 left out because of gaps in the recordings those days" (no first person in notices).
+ * `notMatched`: the days of them that have their own reason (notMatchedReason, CIV-6543). Null when none.
  */
-export function leftOutReason(dates: readonly string[]): string | null {
-  const days = [...new Set(dates)];
-  if (!days.length) return null;
-  const parts = leftOutList(days).split(', ');
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  return `${list} left out because of gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
+export function leftOutReason(dates: readonly string[], notMatched: readonly string[] = []): string | null {
+  const days = [...new Set(dates)].filter(d => !notMatched.includes(d));
+  const gaps = days.length ? `${andList(leftOutList(days).split(', '))} left out because of gaps in the recordings ${plural(days.length, 'that day', 'those days')}` : null;
+  return [gaps, notMatchedReason(notMatched.filter(d => dates.includes(d)))].filter(Boolean).join('. ') || null;
 }
 
 /**

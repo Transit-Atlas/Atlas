@@ -15,7 +15,7 @@ import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW, serviceDateOf } from './setup.js'
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
 import { delaysExcluded, feedSorted, runDelays, tripOutcomes } from './runs.js';
 import { headwayByStop, headwayByStopHour, segGeom } from './headways.js';
-import { BANDS, bandsV3, buildupV3, bunchingV3, goodLimits, goodRuns, goodWindowDates, healthV3, inGoodDays, inWindow, nearCutoffShare, lastServiceDate, orderIndex, r1, r3, reachedDates, stopInfo, stopOrder, stopStatsV3, windowDates, windowLimits, windowRuns } from './v3-core.js';
+import { BANDS, bandsV3, buildupV3, bunchingV3, daysNotMatched, goodLimits, goodRuns, goodWindowDates, healthV3, inGoodDays, inWindow, nearCutoffShare, lastServiceDate, orderIndex, r1, r3, reachedDates, stopInfo, stopOrder, stopStatsV3, windowDates, windowLimits, windowRuns } from './v3-core.js';
 import { mainPatternRows, mainRunTimes, runningTimeV3 } from './v3-runtime.js';
 
 // Extra wait: at each stop, how much longer riders wait than scheduled (average wait from actual gaps minus from scheduled gaps), where service is every 15 min or better.
@@ -102,6 +102,7 @@ const weekPairForDay = (day: DayType) => {
 const weeklyV3 = {
   minHealthyDays: MIN_HEALTHY_DAYS,
   health: healthV3.filter(h => reachedDates.includes(h.date)),
+  ...(daysNotMatched.length ? { notMatched: daysNotMatched } : {}),
   thisWeek: { dates: weeks.thisWeek, healthyDates: weeks.thisHealthy, ...weekMetrics(weeks.thisHealthy, 'all', true) },
   lastWeek: { dates: weeks.lastWeek, healthyDates: weeks.lastHealthy, ...weekMetrics(weeks.lastHealthy, 'all', true) },
   comparable: weeks.thisHealthy.length >= MIN_HEALTHY_DAYS && weeks.lastHealthy.length >= MIN_HEALTHY_DAYS,

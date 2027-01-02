@@ -38,6 +38,11 @@ export const SPEED_OUT = args['speed-out'];
 export const SPEED_SUMMARY_OUT = args['speed-summary-out'];
 /** CIV-4173 trial: every counted stuck spot, tagged when it meets the red-light test (STUCK_TIME.redLight); review only. */
 export const STUCK_SPOTS_OUT = args['stuck-spots-out'];
+/**
+ * CIV-6543: service dates whose trips don't match the agency's timetable (live-gtfs-for-window.ts --report), a,b. They are read as days with no
+ * service, so nothing on them is measured and none of their trips is scheduled; the weeks still name them, as days left out.
+ */
+export const DAYS_NOT_MATCHED: ReadonlySet<string> = new Set(String(args['days-not-matched'] ?? '').split(',').filter(Boolean));
 /** Set by a batch of routes, which builds the agency summary once itself (CIV-6682). */
 export const SKIP_AGENCY_SUMMARY = 'skip-agency-summary' in args;
 /** Trips whose headsign contains this text (any case) are another service under the same route number (e.g. replacement buses): left out and counted. Plain text, not a pattern. */

@@ -125,6 +125,16 @@ export function runsToPrune(keys: readonly string[], pointer: StudioLivePointer)
 export const failedStageWord = (stage: string): string => stage.split(':')[0].trim().slice(0, 40) || 'analysis';
 
 /**
+ * CIV-6543: how many agencies had each outcome, from lines "<agency>: <outcome> (<detail>)", for the public log: no agency and no detail,
+ * which can name one (#1811).
+ */
+export function outcomeCounts(lines: readonly string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const l of lines) { const o = l.slice(l.indexOf(':') + 1).replace(/\s*\([^]*$/, '').split(':').slice(0, 2).join(':').trim(); counts.set(o, (counts.get(o) ?? 0) + 1); }
+  return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([o, n]) => `${o}: ${n}`);
+}
+
+/**
  * CIV-5681: the public log's line for the agencies kept on a thin week (good days this week / last week, no names, sorted)
  * and the failures by stage, so a run shows how far a kept agency is from the bar without the private log.
  */

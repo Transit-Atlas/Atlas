@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { ranDirectly } from '../lib/ranDirectly.ts';
 import { LIVE_RAW_KEPT_DAYS } from '../../shared/rules/live';
 import type { WindowDayMatch } from './live-gtfs-for-window';
+import { leaveDaysOut } from './tripRecordDaysLeftOut';
 
 /** The most of a step's own last line the issue shows. */
 const MAX_REASON = 300;
@@ -48,6 +49,9 @@ export function unsavedDays(slug: string, days: readonly WindowDayMatch[]): stri
   const until = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + LIVE_RAW_KEPT_DAYS * 86400000).toISOString().slice(0, 10);
   return days.filter(d => d.problem).map(d => `${slug} ${d.date}: ${d.matched} of ${d.total} trips in the timetable (${d.problem}). Look for the day's timetable, then record the day or list it in scripts/live/tripRecordDaysLeftOut.ts, before its recordings are deleted around ${until(d.date)}`);
 }
+
+/** CIV-6543: the same lines for Studio's Live files, without the days already looked into and listed (tripRecordDaysLeftOut.ts). */
+export const daysToNote = (slug: string, days: readonly WindowDayMatch[]): string[] => unsavedDays(slug, leaveDaysOut(slug, days));
 
 function main(): void {
   const args: Record<string, string> = {};

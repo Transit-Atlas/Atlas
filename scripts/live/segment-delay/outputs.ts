@@ -13,7 +13,7 @@ import { MULTI, directionLabels, rawShapeIdOf, rawTripIdOf, rawTripId_, stopsByI
 import { delaysExcluded, unmatchedRuns, observations, outages, runsExcluded, runsMatched, runsTotal, runsUnmatched, speedRuns, speedStretchesByPattern } from './runs.js';
 import { busiest, dates, headwayByStop, headways, nextStop, segGeom, sharedSectionStats, slice, stats, terminalStops, windowsKept, windowsTotal } from './headways.js';
 import { degradedEmpty, degradedStale, degradedThin, feedDown, holdStats, missed, shortTurns, standingStillDegraded, tripInstances, tripsFeedGap, tripsNotSeen, tripsShortExcluded, tripsShortTurned, tripsUnlistedCover } from './v2.js';
-import { goodWindowDates, inGoodDays, orderIndex, recentDates, recentGood, recentSegments, stopInfo, stopOrder, windowDates, windowRuns } from './v3-core.js';
+import { daysNotMatched, goodWindowDates, inGoodDays, orderIndex, recentDates, recentGood, recentSegments, stopInfo, stopOrder, windowDates, windowRuns } from './v3-core.js';
 import { windowRunTimes } from './v3-runtime.js';
 import { v3 } from './v3-weeks.js';
 
@@ -72,7 +72,7 @@ if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
     const minWeekdays = speedMinWeekdays(AGENCY, weekdayDates.length);
     const file: SpeedFile = {
       schema: SPEED_FILE_SCHEMA, agency: AGENCY, route: ROUTE, generatedAt: new Date().toISOString(), timeZone: TZ,
-      dates: weekdayDates, leftOutDates: windowDates.filter(d => isWeekday(d) && !inGoodDays.has(d)).sort(), directionLabels, stopIdsOnMap: true,
+      dates: weekdayDates, leftOutDates: windowDates.filter(d => isWeekday(d) && !inGoodDays.has(d)).sort(), ...(daysNotMatched.some(isWeekday) ? { notMatched: daysNotMatched.filter(isWeekday) } : {}), directionLabels, stopIdsOnMap: true,
       ...(minWeekdays < SPEED_MINIMUMS.weekdays ? { minWeekdays } : {}),
       stretches: summarizeSpeed([...speedStretchesByPattern.values()].flat(), kept, hourOf, undefined, minWeekdays)
         .map(s => ({ ...s, fromName: name(s.fromStopId), toName: name(s.toStopId), coordinates: geom.get(speedStretchKey(s)) ?? [] })),

@@ -18,7 +18,7 @@ import { cutoffsFrom, figuresAtCutoffs, type CutoffCounts, type Cutoffs } from '
 import { inputError } from '../shared/mcpInputError';
 import { joinList } from '../shared/overflowText';
 import { LIVE_MIN_SAMPLE } from '../shared/rules/live';
-import { excludingText, excludingWeeksText } from '../shared/liveWording';
+import { excludingText, excludingWeeksText, notMatchedReason } from '../shared/liveWording';
 
 // #2329 (CIV-4552): headways.ts reads every recorded day, so route_bunching names every day type, in the shared day words.
 export const BUNCHING_DAYS = `Every day of each recorded week: ${DAY_TYPES.map(dayPlural).join(', ')} together. Atlas has no ${dayInSentence('Weekday')}-only bunching figure.`;
@@ -74,16 +74,20 @@ function daysOf<K extends 'lateStops' | 'byDirection'>(key: K, bands: Record<str
  * The weekly answers pass both weeks ("Excluding Oct 11 and Oct 4"); Speed passes its window's weekdays as one list
  * ("Excluding Oct 13, 14").
  */
-export function leftOutDaysOf(leftOut: { thisWeek: readonly string[]; lastWeek: readonly string[] } | readonly string[] | null | undefined): { leftOutDays?: string } {
+export function leftOutDaysOf(leftOut: { thisWeek: readonly string[]; lastWeek: readonly string[]; notMatched?: readonly string[] } | readonly string[] | null | undefined, notMatched?: readonly string[]): { leftOutDays?: string; daysNotMatched?: string } {
   if (!leftOut) return {};
+  // CIV-6543: a day left out because it doesn't match the timetable is named with that reason too.
+  const named = Array.isArray(leftOut) ? leftOut as readonly string[] : [...(leftOut as { thisWeek: readonly string[] }).thisWeek, ...(leftOut as { lastWeek: readonly string[] }).lastWeek];
+  const why = notMatchedReason((notMatched ?? (leftOut as { notMatched?: readonly string[] }).notMatched ?? []).filter(d => named.includes(d)), 'timetable')?.replaceAll('’', "'"); // Studio's text has straight apostrophes
+  const reason = why ? { daysNotMatched: `${why}.` } : {};
   if (Array.isArray(leftOut)) {
     const text = excludingText(leftOut);
-    return text ? { leftOutDays: text } : {};
+    return text ? { leftOutDays: text, ...reason } : {};
   }
   // Array.isArray does not narrow a readonly array union away, so the weeks shape is named here.
   const weeks = leftOut as { thisWeek: readonly string[]; lastWeek: readonly string[] };
   const text = excludingWeeksText(weeks.thisWeek, weeks.lastWeek);
-  return text ? { leftOutDays: text } : {};
+  return text ? { leftOutDays: text, ...reason } : {};
 }
 
 export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: RecordedDays; lateStopsDaysNote?: string } {
@@ -329,7 +333,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       // Atlas-Internal#1560: routes Live records that the ranking can't list (the TTC's buses: Live publishes route figures for its
       // streetcars only) are named with the reason, so the ranking's count never silently disagrees with limits.
       const unlisted = recordedNotRanked(Array.isArray(live.recorded) ? live.recorded : [], [...routes.map(x => x.route), ...r.held.map(h => h.route)]);
-      return { agency: a.name, ...liveWeeks(live.manifest), weekNote: MCP_ANSWER_NOTES.rankingWeek, ...leftOutDaysOf(r.weekly?.leftOutEverywhere), measured: 'Whole day, this week, most often late first.', ...(band ? { periodNotApplied: MCP_ANSWER_NOTES.rankingWholeDay(bandLabel(band)) } : {}), routesListed: routes.length, // CIV-4902 (round 5 LL4): the count, not the assistant's
+      return { agency: a.name, ...liveWeeks(live.manifest), weekNote: MCP_ANSWER_NOTES.rankingWeek, ...leftOutDaysOf(r.weekly?.leftOutEverywhere, r.weekly?.notMatched), measured: 'Whole day, this week, most often late first.', ...(band ? { periodNotApplied: MCP_ANSWER_NOTES.rankingWholeDay(bandLabel(band)) } : {}), routesListed: routes.length, // CIV-4902 (round 5 LL4): the count, not the assistant's
          ...(unlisted.length ? { recordedNotRanked: unlisted, recordedNotRankedNote: MCP_ANSWER_NOTES.recordedNotRanked(unlisted.length) } : {}), ...(custom.length ? { cutoffs: `${STANDARD_RANKING} Ask about one route for figures at your own cutoff.` } : {}), routes, lateMoreThanLastWeek: lateMore, lateMoreThanLastWeekNote: MCP_ANSWER_NOTES.lateMoreThanLastWeek, held: r.held.map(h => ({ route: h.route, ...(h.reason ? { reason: h.reason } : {}) })), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), source: LIVE_SOURCE };
     }
     const f = await liveRoute(a, live.manifest, route, live.limits);

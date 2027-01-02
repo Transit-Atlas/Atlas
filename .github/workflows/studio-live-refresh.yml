@@ -227,6 +227,17 @@ jobs:
             gh issue create --title "$title" --body-file "$body" --label data-quality
           fi
 
+      # CIV-6543: a day that doesn't match its timetable is left out of the figures, and said once, in the note the trip record opens for the
+      # same day (CIV-8098, live-trip-record.yml): the same title, so one note a day.
+      - name: Note the days left out
+        id: days-left-out
+        if: ${{ !cancelled() && env.MODE == 'publish' }}
+        continue-on-error: true
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: NOTES_FILE="$RUNNER_TEMP/studio-live/days-not-matched.txt" npx tsx scripts/ops/tell-private-note.ts "Live trip record, day not saved" --each
+
       # CIV-6236: if the report above breaks, a stuck Live build goes unseen. One issue, which closes itself.
       - name: Say when the stale build report failed
         if: ${{ !cancelled() && env.MODE == 'publish' }}
@@ -235,4 +246,5 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEPS: |
             ${{ steps.stale-report.outcome }} Report stale builds and thin recorder days
+            ${{ steps.days-left-out.outcome }} Note the days left out
         run: npx tsx scripts/ops/tell-quiet-failures.ts "Studio Live refresh"

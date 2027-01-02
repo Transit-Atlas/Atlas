@@ -3,7 +3,7 @@
  * day's archived vehicle positions match the timetable that day uses.
  *
  *   npx tsx scripts/live/live-gtfs-for-window.ts --days 15 --feeds-dir <dir> --surface <dir> --archive <dir>
- *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9] [--keep-new <dir>] [--set-routes-aside 1] [--leave-days-out 1]
+ *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9] [--keep-new <dir>] [--set-routes-aside 1] [--leave-days-out 1] [--skip-bad-days 1]
  *
  * 1. The window is the last --days Toronto service dates before today (the dates scripts/live/live-fetch-archive.ts --days fetches).
  * 2. For each date it picks the stored surface zip with the rule scripts/live/live-gtfs-for-date.ts uses (surfaceKeyForDate),
@@ -20,6 +20,8 @@
  *    A day with no positions at all is reported, not failed: the analysis leaves it out by itself.
  *    --leave-days-out 1 (the trip record only): a day tripRecordDaysLeftOut.ts names passes as left out (CIV-8092), and any other bad
  *    day stops the run only when no day passes (CIV-8098): the report still names it, and the trip record never saves it.
+ *    --skip-bad-days 1 (Studio's daily Live files and the MCP's, CIV-6543): a bad day stops the run only when no day passes. The report names it,
+ *    and the analysis counts it nowhere (live-segment-delay.ts --days-not-matched).
  *    --set-routes-aside 1 (CIV-7602, the trip record only): a day below --min-share still passes when the miss is only on a few
  *    routes that fit on another day of the window (setRoutesAside, failLastingMisses); the report names them.
  *
@@ -325,12 +327,12 @@ async function main() {
 /** Whether the trip record may save the day: it has positions, passes its own check and isn't left out by name. */
 const passesItsCheck = (r: WindowDayMatch): boolean => r.total > 0 && !r.problem && !r.leftOut;
 
-/** Whether the days' checks stop the run here: any bad day does, but the trip record stops only when no day passes (CIV-8098). */
-export const windowStops = (rows: readonly WindowDayMatch[], forTripRecord: boolean): boolean =>
-  rows.some(r => r.problem) && !(forTripRecord && rows.some(passesItsCheck));
+/** Whether the days' checks stop the run here: any bad day does, but the trip record (CIV-8098) and Studio's Live files (CIV-6543) stop only when no day passes. */
+export const windowStops = (rows: readonly WindowDayMatch[], goesOnWithout: boolean): boolean =>
+  rows.some(r => r.problem) && !(goesOnWithout && rows.some(passesItsCheck));
 
 /** Step 3, the same for every agency: each date's match against the timetable it uses; writes --report, exits 1 on a problem. */
-function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage[], tripIds: Map<string, Set<string>>, minShare: number, report: string | undefined, clock?: WindowClock, routesAside = false, leaveOutFor?: string): void {
+function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage[], tripIds: Map<string, Set<string>>, minShare: number, report: string | undefined, clock?: WindowClock, routesAside = false, leaveOutFor?: string, skipBadDays = false): void {
   const files = readdirSync(archiveDir);
   const read = (f: string) => readFileSync(join(archiveDir, f), 'utf8');
   const routesOn = new Map<string, Map<string, string>>();
@@ -354,8 +356,8 @@ function checkAndReport(archiveDir: string, dates: string[], feeds: FeedCoverage
     writeFileSync(resolve(report), JSON.stringify({ schema: 1, from: dates[0], to: dates.at(-1), minShare, feeds: feeds.map(f => ({ key: f.key, start: f.start, end: f.end })), days: rows, ok }, null, 2));
   }
   if (!withPositions) { console.error('live-gtfs-window: no archived positions for any date of the window'); process.exit(1); }
-  // CIV-8098: the trip record goes on with the days that pass; its script still fails, and names these (unsavedDays).
-  if (problems.length && !windowStops(rows, leaveOutFor != null)) { console.log(`live-gtfs-window: ${problems.length} day(s) can't be checked against a timetable and won't be saved; the others will`); return; }
+  // CIV-8098, CIV-6543: the trip record and Studio's Live files go on with the days that pass; each says which days these were (unsavedDays, unmatchedDays).
+  if (problems.length && !windowStops(rows, leaveOutFor != null || skipBadDays)) { console.log(`live-gtfs-window: ${problems.length} day(s) can't be checked against a timetable and won't be used; the others will`); return; }
   if (problems.length) { console.error(`live-gtfs-window: ${problems.length} day(s) cannot be analysed against the stored timetables (${describeFeeds(feeds)})`); process.exit(1); }
 }
 
@@ -413,7 +415,7 @@ async function otherAgency(agency: string, days: number, minShare: number, args:
   }
   // After the join, so the second timetable's routes have files of their own too.
   for (const f of feeds) cutStopTimesByRoute(f.dir);
-  checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report, clock, args['set-routes-aside'] === '1', args['leave-days-out'] === '1' ? agency : undefined);
+  checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report, clock, args['set-routes-aside'] === '1', args['leave-days-out'] === '1' ? agency : undefined, args['skip-bad-days'] === '1');
 }
 
 if (process.argv[1] && resolve(process.argv[1]).endsWith('live-gtfs-for-window.ts')) {

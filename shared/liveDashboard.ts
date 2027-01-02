@@ -233,6 +233,8 @@ export interface LiveV3 {
   /** One day at a time, the same figures as a week (CIV-278): each day's measures and whether it was a good day. */
   daily?: Record<string, { healthy: boolean; lateByHour?: Array<{ hour: number; n: number; lateShare: number }> } & Pick<WeekMetrics, 'late' | 'tripTime' | 'extraWait' | 'bunching' | 'delivered' | 'mainPatternTrip'>>;
   weekly?: {
+    /** CIV-6543: the days left out because their trips didn't match the timetable, not for gaps in the recordings; absent when there are none. */
+    notMatched?: string[];
     minHealthyDays: number; health: Array<{ date: string; snapshots: number; healthy: boolean }>; thisWeek: WeekMetrics; lastWeek: WeekMetrics; comparable: boolean;
     /** The same two weeks for each time of day (CIV-1459; older files: absent). */
     bands?: WeekBands;

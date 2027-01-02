@@ -44,6 +44,8 @@ import { STUDIO_LIVE_POINTER, packStudioFiles, studioFilePlaces, studioLiveRunPr
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
+import { daysToNote } from '../live/tripRecordFailure';
+import type { WindowDayMatch } from '../live/live-gtfs-for-window';
 import { LIVE_FILE_LIMITS } from '../../shared/rules/live';
 import { liveFileOverLimit } from '../lib/liveFileLimits';
 import { LIVE_GAPS_FILE_PERIODS, liveGapsFileName, packRouteGaps, type LiveGapsFile } from '../../shared/liveGapsFile';
@@ -251,6 +253,14 @@ for (const slug of building.filter(s => s !== 'ttc')) {
 }
 
 writeFileSync(join(work, 'analysed.json'), JSON.stringify(analysed));
+
+// CIV-6543: the days left out of every figure because they don't match the timetable, for the same private note the trip record opens (CIV-8098).
+const daysOut = building.filter(s => s !== 'ttc').flatMap(slug => {
+  const file = matchReportFile(work, slug);
+  return existsSync(file) ? daysToNote(slug, (JSON.parse(readFileSync(file, 'utf8')) as { days: WindowDayMatch[] }).days) : [];
+});
+writeFileSync(join(work, 'days-not-matched.txt'), daysOut.map(l => `${l}\n`).join(''));
+console.log(`Studio Live: ${daysOut.length} days don't match a timetable and count nowhere (named in the private note).`);
 
 if (ttcLane) {
   await ttcLane;

@@ -7,17 +7,19 @@ import { dayHealth, goodDates, keepGoodDays, limitCounts, serviceDatesReached, s
 import { stopsOffMainStretch, regularPatterns, RELIABLE_STOP_MIN_SHARE } from '../../../shared/mainStretch.js';
 import { LIVE_BANDS } from '../../../shared/rules/periods.js';
 import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS, SAME_STOP_M } from '../../../shared/rules/live.js';
-import { DAYS, MAX_DELAY_SEC, WINDOW, hourOf, partwayByDate, serviceDateOf } from './setup.js';
+import { DAYS, DAYS_NOT_MATCHED, MAX_DELAY_SEC, WINDOW, hourOf, partwayByDate, serviceDateOf } from './setup.js';
 import { patterns, scheduled, stopsById, timesByTrip, tripsPerShape } from './gtfs.js';
-import { holds, keptRuns, leftOutRuns, observations, runDelays, scheduleKeyForDate, shortTurnEvents, snapshotQuality, snapshotTimes, swapLog, partwayDuplicates } from './runs.js';
+import { firstLocal, holds, keptRuns, leftOutRuns, observations, runDelays, scheduleKeyForDate, shortTurnEvents, snapshotQuality, snapshotTimes, swapLog, partwayDuplicates } from './runs.js';
 import { busiest, headwayByStop, terminalStops } from './headways.js';
 import { feedDown } from './v2.js';
 
 // --- v3: the dashboard analysis over the last DAYS service dates ---
 // #1858: a service day the archive has not reached yet (cars out before 4 a.m. on its first trips) is not a window day.
 export const lastServiceDate = serviceDateOf(snapshotTimes[snapshotTimes.length - 1]);
+/** CIV-6543: the days left out because they don't match the timetable, of those the route was recorded on. */
+export const daysNotMatched = [...new Set(snapshotQuality.filter(q => q.vehicles > 0).map(q => serviceDateOf(q.ts)))].filter(d => DAYS_NOT_MATCHED.has(d) && d >= firstLocal && d <= lastServiceDate).sort();
 /** Every service date reached (CIV-5181: the weeks read these too, so no route's week runs into a day not reached yet). */
-export const reachedDates = serviceDatesReached(runDelays.map(r => r.date), lastServiceDate, scheduleKeyForDate);
+export const reachedDates = [...serviceDatesReached(runDelays.map(r => r.date), lastServiceDate, scheduleKeyForDate), ...daysNotMatched].sort();
 export const windowDates = reachedDates.slice(-DAYS);
 export const inWindow = new Set(windowDates);
 export const windowRuns = runDelays.filter(r => inWindow.has(r.date));
@@ -32,7 +34,8 @@ export const windowRuns = runDelays.filter(r => inWindow.has(r.date));
 // Snapshots count when they carry at least one of this route's vehicles (an empty line and an absent one are the same), once
 // per timestamp, and each day is held to the median of the other days that ran the same timetable (docs/product/LIVE_METHOD.md).
 const snapshotsByDate = snapshotsPerDate(snapshotQuality, t => { const d = serviceDateOf(t); return scheduleKeyForDate(d) ? d : null; });
-export const healthV3 = dayHealth(snapshotsByDate, d => scheduleKeyForDate(d) ?? 'none');
+// A day that doesn't match the timetable is never a good one, and no other day is held to it (CIV-6543).
+export const healthV3 = [...dayHealth(snapshotsByDate, d => scheduleKeyForDate(d) ?? 'none'), ...daysNotMatched.map(date => ({ date, snapshots: 0, healthy: false }))].sort((a, b) => a.date.localeCompare(b.date));
 export const goodWindowDates = goodDates(windowDates, healthV3);
 export const inGoodDays = new Set(goodWindowDates);
 export const goodRuns = keepGoodDays(runDelays, inGoodDays);

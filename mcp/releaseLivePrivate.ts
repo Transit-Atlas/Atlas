@@ -11,8 +11,8 @@
  * their previous entry and files, and the run refuses when the previous index cannot be read; files of built
  * agencies that this run did not write are deleted.
  *
- * Runs in a public repo's Actions logs, so it prints counts only: no routes or figures, and per agency only a reason code
- * (#1801: built / too few days / no route ready / failed: <stage>). Child output goes
+ * Runs in a public repo's Actions logs, so it prints counts only: how many agencies had each outcome (#1801: built / too few days / no
+ * route ready / failed: <stage>), never which (CIV-6543). Each agency's own line and the child output go
  * to --log (default <work>/private.log), which is never uploaded.
  *
  *   npx tsx mcp/releaseLivePrivate.ts [--dry-run] [--days 15] [--work <dir>] [--only <slug,...> | --except <slug,...>] [--analysed <file>]
@@ -36,7 +36,7 @@ import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
 import { liveRouteMode, type AgencySummary } from '../shared/liveAgency';
 import { liveIndexPath, liveIndexWithKeptAgencies, liveSplitPaths, manifestWeeks, onlyLiveRunBlocked, slimRanking, staleLiveKeys, type LiveIndex, type LiveManifest } from './liveData';
 import { liveRunOptions, liveStepRunner } from '../scripts/lib/liveStepRunner';
-import { readStudioAnalysed } from '../scripts/studioLiveRun';
+import { outcomeCounts, readStudioAnalysed } from '../scripts/studioLiveRun';
 
 const { opt, dryRun, days, work, log, only: onlyFlag } = liveRunOptions(process.argv.slice(2), 'mcp-live-private', { '--analysed': 'value', '--except': 'value' });
 // CIV-5878: with the Mac-only agencies (Spokane), into this private bucket only: the readers take them only on the Mac and for
@@ -128,6 +128,8 @@ function fromArchive(slug: string): Built {
   const ready = new Map<string, { generatedAt: string; v3: LiveV3 }>();
   for (const [route, r] of analysed) if (r.v3 && liveFiguresReady(r.v3, liveRouteKey(slug, short(route)))) ready.set(route, { generatedAt: r.generatedAt ?? new Date().toISOString(), v3: r.v3 });
   const routes = [...ready.keys()].map(short);
+  // CIV-6543: with too few good days left once those that don't match the timetable are out, the last build stays.
+  if (!routes.length && [...analysed.values()].some(r => r.v3?.weekly?.notMatched?.length)) throw new LiveBuildFailed("too few days that match the timetable");
   if (!routes.length) return { files, routes, manifest: null };
   // Titles and the ranking come from the agency summary analyseArchivedAgency builds after the last route.
   const agencyFile = join(out, `${slug}-agency.json`);
@@ -153,7 +155,7 @@ const index: LiveIndex = { generatedAt: new Date().toISOString(), agencies: {} }
 const written = new Map<string, unknown>();
 const kept: string[] = []; // agencies whose old files stay (build failed)
 let failed = 0;
-// #1801: why each agency has figures or not, as reason codes and counts only (public log; never routes or figures).
+// #1801: why each agency has figures or not. Each agency's line goes to the private log; the public one gets how many had each outcome (CIV-6543).
 const reasons: string[] = [];
 // Agencies this --only run did not build keep their previous entry; built and failed agencies are set in the loop below.
 Object.assign(index.agencies, liveIndexWithKeptAgencies(previous, PUBLISHED_SLUGS, only));
@@ -180,7 +182,8 @@ for (const slug of PUBLISHED_SLUGS.filter(s => !only || only.includes(s))) {
 
 const withFigures = Object.values(index.agencies).filter(a => a.figures).length;
 const routeFiles = Object.values(index.agencies).reduce((n, a) => n + a.routes, 0);
-for (const r of reasons) console.log(`  ${r}`);
+appendFileSync(log, `\n${reasons.join('\n')}\n`);
+for (const line of outcomeCounts(reasons)) console.log(`  ${line}`);
 console.log(`Live MCP files: ${Object.keys(index.agencies).length} agencies, ${withFigures} with figures, ${routeFiles} route files${failed ? `, ${failed} could not be built (see the private log)` : ''}.`);
 
 console.log(`Recordings and files listed with ${listings} billed listings.`);

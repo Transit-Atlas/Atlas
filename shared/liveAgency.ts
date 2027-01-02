@@ -89,6 +89,8 @@ export interface AgencySummary {
     thisWeek: WeekMetrics; lastWeek: WeekMetrics; comparable: boolean; minHealthyDays: number;
     /** The days every route left out (the footer names only these; each route page lists its own). Older files: absent. */
     leftOutEverywhere?: { thisWeek: string[]; lastWeek: string[] };
+    /** CIV-6543: as LiveV3.weekly.notMatched, over every route. */
+    notMatched?: string[];
     /** The same two weeks for each time of day (CIV-1459; older files: absent). */
     bands?: WeekBands;
   } | null;
@@ -198,6 +200,7 @@ export function agencySummary(input: {
       thisWeek: everywhere(withWeekly.map(r => r.v3.weekly!.thisWeek), thisWeek),
       lastWeek: everywhere(withWeekly.map(r => r.v3.weekly!.lastWeek), lastWeek),
     };
+    const notMatched = [...new Set(withWeekly.flatMap(r => r.v3.weekly!.notMatched ?? []))].sort();
     // Each time of day across routes, only where every route's file has it (CIV-1459): a period missing on some routes would
     // otherwise read as the network's.
     const periods = LIVE_PERIOD_KEYS.filter(b => withWeekly.every(r => r.v3.weekly!.bands?.[b]));
@@ -205,7 +208,7 @@ export function agencySummary(input: {
       thisWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.thisWeek), thisEnd),
       lastWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.lastWeek), lastEnd),
     }]));
-    return { thisWeek, lastWeek, minHealthyDays, comparable: thisWeek.healthyDates.length >= minHealthyDays && lastWeek.healthyDates.length >= minHealthyDays, leftOutEverywhere, ...(periods.length ? { bands } : {}) };
+    return { thisWeek, lastWeek, minHealthyDays, comparable: thisWeek.healthyDates.length >= minHealthyDays && lastWeek.healthyDates.length >= minHealthyDays, leftOutEverywhere, ...(notMatched.length ? { notMatched } : {}), ...(periods.length ? { bands } : {}) };
   })() : null;
 
   const rows: AgencyRouteRow[] = routes.map(({ route, shortName, label, titleLabel, mode, longName, v3 }) => {

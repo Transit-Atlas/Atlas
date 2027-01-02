@@ -137,10 +137,10 @@ export function datesUpToLastCounted(dates: readonly string[], wk: WeekMetrics |
 }
 
 /** The days two weeks leave out, as the week table's "Excluding …" line (empty when none) and that line's hover text. */
-export function excludingDays(w: { thisWeek: WeekMetrics; lastWeek: WeekMetrics; leftOutEverywhere?: { thisWeek: string[]; lastWeek: string[] } } | null | undefined): { text: string | null; title: string | null } {
+export function excludingDays(w: { thisWeek: WeekMetrics; lastWeek: WeekMetrics; leftOutEverywhere?: { thisWeek: string[]; lastWeek: string[] }; notMatched?: string[] } | null | undefined): { text: string | null; title: string | null } {
   // The network names only the days every route left out (CIV-910 Q2); a route names its own.
   const thisLeft = w ? w.leftOutEverywhere?.thisWeek ?? leftOutDates(w.thisWeek) : [], lastLeft = w ? w.leftOutEverywhere?.lastWeek ?? leftOutDates(w.lastWeek) : [];
-  return { text: excludingWeeksText(thisLeft, lastLeft), title: leftOutReason([...lastLeft, ...thisLeft]) };
+  return { text: excludingWeeksText(thisLeft, lastLeft), title: leftOutReason([...lastLeft, ...thisLeft], w?.notMatched) };
 }
 
 /**
@@ -158,7 +158,7 @@ export function weekWindowParts(w: NonNullable<LiveV3['weekly']> & { leftOutEver
   return {
     weeks: w.comparable ? weeks : `Not enough days of good recordings to compare two weeks: each needs at least ${w.minHealthyDays}. ${weeks}`,
     days,
-    reason: leftOutReason([...thisLeft, ...lastLeft]),
+    reason: leftOutReason([...thisLeft, ...lastLeft], w.notMatched),
   };
 }
 

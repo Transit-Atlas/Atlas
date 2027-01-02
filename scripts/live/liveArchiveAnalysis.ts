@@ -10,6 +10,7 @@ import { join } from 'path';
 import { newestTimetable, readCsv, writeAgencySummary } from './live-agency-summary';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { speedFileName } from '../../shared/liveSpeed';
+import { datesNotSaved, type SetAsideReport } from '../../shared/liveTripRecord';
 
 export type RunScript = (script: string, args: string[]) => boolean;
 
@@ -35,6 +36,12 @@ export interface ArchivedAgencyAnalysis {
 /** CIV-5463: where an agency's trip-match report (live-gtfs-for-window --report) goes, in the work dir. */
 export const matchReportFile = (work: string, slug: string) => join(work, `match-${slug}.json`);
 
+/** CIV-6543: the dates in that report whose trips don't match the timetable. */
+function unmatchedDates(work: string, slug: string): Set<string> {
+  const file = matchReportFile(work, slug);
+  return existsSync(file) ? datesNotSaved(JSON.parse(readFileSync(file, 'utf8')) as SetAsideReport) : new Set();
+}
+
 /**
  * `lastError`: the step's own one-line reason (#1801: "live-gtfs-window: …"), safe for a public log. `analyse: false`
  * (CIV-6350) stops after the timetables and their match report, with no route analysed: Studio's run for an agency whose
@@ -47,7 +54,9 @@ export function analyseArchivedAgency(slug: string, opts: { work: string; days: 
   mkdirSync(outDir, { recursive: true });
   if (!run('scripts/live/live-fetch-archive.ts', ['--agency', slug, '--days', String(days), '--out', archive, '--prune'])) throw new LiveBuildFailed('fetch');
   if (!existsSync(archive) || !readdirSync(archive).some(f => f.endsWith('.jsonl'))) throw new LiveNotRecordedYet('not enough recording yet');
-  if (!run('scripts/live/live-gtfs-for-window.ts', ['--agency', slug, '--days', String(days), '--feeds-dir', feeds, '--archive', archive, '--report', matchReportFile(work, slug)])) throw new LiveBuildFailed(`timetables${reason() ? ` (${reason()})` : ''}`);
+  if (!run('scripts/live/live-gtfs-for-window.ts', ['--agency', slug, '--days', String(days), '--feeds-dir', feeds, '--archive', archive, '--report', matchReportFile(work, slug), '--skip-bad-days', '1'])) throw new LiveBuildFailed(`timetables${reason() ? ` (${reason()})` : ''}`);
+  // CIV-6543: a day that doesn't match the timetable is left out of every figure, as a thinly recorded one is, and the rest is built.
+  const notMatched = [...unmatchedDates(work, slug)];
   const feedDirs = existsSync(feeds) ? readdirSync(feeds).map(d => join(feeds, d)).filter(d => existsSync(join(d, 'trips.txt'))).sort() : [];
   if (!feedDirs.length) throw new LiveBuildFailed('timetables');
   const gtfs = feedDirs.join(',');
@@ -60,7 +69,7 @@ export function analyseArchivedAgency(slug: string, opts: { work: string; days: 
   for (const route of opts.analyse === false ? [] : archived) {
     const file = join(outDir, `${slug}-${route}-segments.json`);
     // CIV-4070: the route's Speed file beside it (Studio and the MCP read it from Studio's Live run).
-    if (!run('scripts/live/live-segment-delay.ts', ['--gtfs', gtfs, '--archive', archive, '--route', route, '--days', String(days), '--agency', slug, '--out', file, '--speed-summary-out', join(outDir, speedFileName(slug, route)), '--skip-agency-summary'])) continue;
+    if (!run('scripts/live/live-segment-delay.ts', ['--gtfs', gtfs, '--archive', archive, '--route', route, '--days', String(days), '--agency', slug, '--out', file, '--speed-summary-out', join(outDir, speedFileName(slug, route)), ...(notMatched.length ? ['--days-not-matched', notMatched.join(',')] : []), '--skip-agency-summary'])) continue;
     const r = JSON.parse(readFileSync(file, 'utf8')) as { generatedAt?: string; v3?: LiveV3 };
     routes.set(route, { file, generatedAt: r.generatedAt, v3: r.v3 });
   }

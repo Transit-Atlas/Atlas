@@ -64,7 +64,7 @@ describe('the cloud script (public repository)', () => {
 
   // #1811: every printing call, and every helper that wraps one (such as CIV-2910's reasons.push), may interpolate
   // only these counts; anything else (a slug, route, reason or error message) must go to the private log.
-  const COUNTS = new Set(['++agenciesDone',
+  const COUNTS = new Set(['++agenciesDone', 'daysOut.length',
     // CIV-3866: the daily watch's totals (names only in the private log).
     'staleCount', 'neverBuiltCount', 'thinCount', 'collapsedCount', 'healthWritten', 'minutes()', 'fileCount', 'thin', 'failed', 'stale.length',
     'Object.keys(built).length', 'Object.keys(pointer.agencies).length',

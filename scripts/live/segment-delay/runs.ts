@@ -10,7 +10,7 @@ import { arrivedAt, runStopTimes } from '../../../shared/stopTimes.js';
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
-import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, serviceDateOf, serviceDayStart } from './setup.js';
+import { ARCHIVE, DAYS_NOT_MATCHED, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, serviceDateOf, serviceDayStart } from './setup.js';
 import { tripsOfRuns, type Report } from './runTrips.js';
 import { activeServices, excludedTripIds, drawnBy, patternFor, ownPatternOf, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
@@ -67,7 +67,7 @@ export const lastLocal = local(snapshotTimes[snapshotTimes.length - 1]).date;
 const dateOk = new Map<string, string | null>();
 export function scheduleKeyForDate(date: string): string | null {
   if (!dateOk.has(date)) {
-    const services = date >= firstLocal && date <= lastLocal ? activeServices(date) : null;
+    const services = date >= firstLocal && date <= lastLocal && !DAYS_NOT_MATCHED.has(date) ? activeServices(date) : null;
     dateOk.set(date, services && services.length ? scheduleKey(services) : null);
   }
   return dateOk.get(date)!;
@@ -139,8 +139,9 @@ for (const [key, samples] of runs) {
     if (i < dedup.length && !runStarts.has(dedup[i])) continue;
     const run = dedup.slice(start, i);
     start = i;
-    runsTotal++;
     const { tripId, date: runDate } = runStarts.get(run[0])!;
+    if (DAYS_NOT_MATCHED.has(runDate)) continue;
+    runsTotal++;
     allRunDates.add(runDate);
     if (excludedTripIds.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'excluded' });
     else if (!tripById.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'no_timetable_trip' });

@@ -137,7 +137,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const cut = cutList(slowest, n, s => s.kmh);
     const unmeasured = cutList(notMeasured, n);
     return {
-      agency: a.name, route: hit.shortName, name: speedLabel(a, hit), weekdays: weekdaysOf(f), ...leftOutDaysOf(f.leftOutDates), measured: measuredText(band),
+      agency: a.name, route: hit.shortName, name: speedLabel(a, hit), weekdays: weekdaysOf(f), ...leftOutDaysOf(f.leftOutDates, f.notMatched), measured: measuredText(band),
       stretches: { total: f.stretches.length, withFigure: slowest.length, withoutFigure: notMeasured.length, atLineEnds },
       ...(slowest.length && fastestStretch ? {
         overallSpeedRange: {
@@ -176,7 +176,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const recorded = (await liveReader().manifest(a.slug))?.routes;
     const cut = cutList(ranked, n, s => s.kmh);
     return {
-      agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net), ...leftOutDaysOf(net.leftOutDates),
+      agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net), ...leftOutDaysOf(net.leftOutDates, net.notMatched),
       measured: measuredText(band), stretchesWithFigure: ranked.length, lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
       slowest: cut.rows.map(s => { const r = byRoute.get(s.route)!; const n = named.get(s.route)!; const label = n.shortName !== s.route || n.longName ? speedLabel(a, n) : r.title; return { route: n.shortName, ...(label ? { name: label } : {}), ...row(r, s, net.minWeekdays) }; }),
       ...(cut.truncated ? { more: MCP_ANSWER_NOTES.moreLeftOut(cut.leftOut, 'stretches with a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),

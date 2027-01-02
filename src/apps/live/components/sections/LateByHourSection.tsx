@@ -40,6 +40,8 @@ const windowDatesOf = (v3: LiveV3): string[] => v3.weekly?.thisWeek.dates ?? v3.
 export const leftOutDays = (v3: LiveV3, kind: DayKind): string[] => windowDatesOf(v3).filter(d => ofKind(d, kind) && !healthyDatesOf(v3).includes(d));
 /** "Excluding Oct 11" (the reason, naming the days, is the hover), or null when every day of this kind counts. */
 export const leftOutOf = (v3: LiveV3, kind: DayKind): string | null => excludingText(leftOutDays(v3, kind));
+/** Those of them left out because they didn't match the timetable (CIV-6543). */
+const notMatchedOf = (v3: LiveV3): string[] | undefined => v3.weekly?.notMatched;
 /** The route's whole week (the planner's chart). */
 export const routeLeftOut = (v3: LiveV3): string[] => leftOutDays(v3, 'all');
 export const isThin = (days: number | undefined | null) => days != null && days > 0 && days < MIN_GOOD_DAYS;
@@ -73,7 +75,7 @@ export const routeLateDays = (v3: LiveV3): number => healthyCounts(v3.bands.all.
 
 export const routeLateOverall = (v3: LiveV3): number | null => healthyCounts(v3.bands.all.adherence.timepoints.all.byDate, healthyDatesOf(v3), 'all')?.lateShare ?? null;
 
-type MiniProps = { chart: 'mini'; hours: readonly HourValue[]; band: DashboardBand; overall: number | null; /** Good days behind the figure; fewer than 3 dims it. */ days?: number; /** Bar area height in px. */ height?: number; /** What the figures cover, before the days counted ("both directions"). */ scope?: string; /** The time of day, at the right end of the title's line (Studio's route panel, CIV-3159); the chart then names only a hovered one. */ period?: string; /** The days left out, if any. */ leftOut?: string[] };
+type MiniProps = { chart: 'mini'; hours: readonly HourValue[]; band: DashboardBand; overall: number | null; /** Good days behind the figure; fewer than 3 dims it. */ days?: number; /** Bar area height in px. */ height?: number; /** What the figures cover, before the days counted ("both directions"). */ scope?: string; /** The time of day, at the right end of the title's line (Studio's route panel, CIV-3159); the chart then names only a hovered one. */ period?: string; /** The days left out, if any. */ leftOut?: string[] ; notMatched?: readonly string[]};
 type Props = {
   /**
    * `spark` is the dashboard's line chart per kind of day (`allOnly` keeps All days);
@@ -87,7 +89,7 @@ type Props = {
   day?: DayKind; allOnly?: boolean;
 };
 
-interface DayChart { kind: DayKind; label: string; late: { share: number; n: number; days: number } | null; hours: HourValue[]; /** Rests on fewer than 3 good days. */ thin?: boolean; /** The days of this kind left out, if any. */ leftOut?: string[] }
+interface DayChart { kind: DayKind; label: string; late: { share: number; n: number; days: number } | null; hours: HourValue[]; /** Rests on fewer than 3 good days. */ thin?: boolean; /** The days of this kind left out, if any. */ leftOut?: string[]; notMatched?: string[] }
 
 /**
  * The one late-by-hour chart: late-share bars coloured by the strip's three steps on a % axis, the departures in a thin
@@ -111,7 +113,7 @@ function ChartRow({ cols, tall = false, withLabels = true, showNote }: { cols: D
                 <>
                   <div className="flex items-baseline justify-between gap-2">
                     <SubsectionTitle>{c.label}</SubsectionTitle>
-                    <LeftOutDays className="text-sm text-[var(--text-dim)]" dates={c.leftOut ?? []} />
+                    <LeftOutDays className="text-sm text-[var(--text-dim)]" dates={c.leftOut ?? []} notMatched={c.notMatched} />
                   </div>
                   {c.late && c.late.n > 0 && <div className="mt-1 text-2xl font-black tracking-tight"><HintLabel hint={`${countText(c.late.n)} departures`}>{percentText(c.late.share)} <span className="text-sm font-bold text-[var(--text-muted)]">late</span></HintLabel></div>}
                 </>
@@ -142,7 +144,7 @@ function Spark({ v3, data, band, dir, allOnly = false, title }: Props & { title:
   const healthy = healthyDatesOf(v3);
   const cols: DayChart[] = DAYS.filter(([kind]) => !allOnly || kind === 'all').map(([kind, label]) => {
     const late = lateForDays(m.blockOf(kind).byDate, healthy, kind);
-    return { kind, label, late, hours: m.sparkHours(kind, band), thin: isThin(late?.days), leftOut: leftOutDays(v3, kind) };
+    return { kind, label, late, hours: m.sparkHours(kind, band), thin: isThin(late?.days), leftOut: leftOutDays(v3, kind), notMatched: notMatchedOf(v3) };
   });
   return (
     <Section id="dash-days" title={title} intro={<>How often trips leave the end of the line {lateThreshold(v3.thresholds)}, by kind of day and the hour they start.{dir != null && ' This shows both directions together.'}</>}>
@@ -227,7 +229,7 @@ export function miniChartBars(hours: readonly HourValue[]): Record<number, numbe
 }
 
 /** The tool panel's card: late share by hour over the whole 5am-4am day, the chosen time of day shaded. */
-function Mini({ hours, band, days, leftOut, scope, period }: Omit<MiniProps, 'chart'>) {
+function Mini({ hours, band, days, leftOut, notMatched, scope, period }: Omit<MiniProps, 'chart'>) {
   // Ryan, 2026-11-27 ("If there's few measurements then should we hide the chart", "1"): with too few measurements, on too
   // few days or in too few hours, the whole section is hidden.
   const bars = miniChartBars(hours);
@@ -235,7 +237,7 @@ function Mini({ hours, band, days, leftOut, scope, period }: Omit<MiniProps, 'ch
   return (
     <Widget title={LATE_BY_HOUR_TITLE} size="medium" end={period}
       // The days left out (and, outside Studio, the scope) under the title, as on the week table (SectionNotes).
-      action={<SectionNotes scope={scope} excluding={leftOut?.length ? <LeftOutDays dates={leftOut} /> : null} />}>
+      action={<SectionNotes scope={scope} excluding={leftOut?.length ? <LeftOutDays dates={leftOut} notMatched={notMatched} /> : null} />}>
       {/* Ryan, 2026-11-27 ("redesign the sparkline here to be more like the one on the main map"): the route card's own
           chart (CountSparkline is HeadwaySparkline), fed the late share by hour and coloured by the lateness steps. */}
       <CountSparkline
@@ -256,7 +258,7 @@ function Mini({ hours, band, days, leftOut, scope, period }: Omit<MiniProps, 'ch
  * is drawn (see Props). The title is the caller's (the surfaces word it differently).
  */
 export default function LateByHourSection(props: Props | MiniProps): ReactNode {
-  if (props.chart === 'mini') return <Mini hours={props.hours} band={props.band} overall={props.overall} days={props.days} leftOut={props.leftOut} height={props.height} scope={props.scope} period={props.period} />;
+  if (props.chart === 'mini') return <Mini hours={props.hours} band={props.band} overall={props.overall} days={props.days} leftOut={props.leftOut} notMatched={props.notMatched} height={props.height} scope={props.scope} period={props.period} />;
   const { chart, v3, data, band, dir, title = LATE_BY_HOUR_TITLE, id, shrink, boundary, before, day } = props;
   if (chart === 'spark') return <Spark {...props} title={title} />;
   const body = day ? <BarsOne v3={v3} data={data} band={band} dir={dir} day={day} /> : <BarsAll v3={v3} data={data} dir={dir} />;
