@@ -2,7 +2,9 @@
  * CIV-4109: the card-headway RULES: when a card row shows a number, "limited" or no regular cadence. Moved verbatim from
  * effectiveHeadway.ts (which re-exports every name); the list and stretch helpers (stretchCard, effectiveHeadway's list
  * code) call these, and nothing here calls them back: this file reads only the leaves periodEdgeWords, routeContract and
- * regularService, so there is no import cycle.
+ * regularService, so there is no import { isOnDemandRoute } from './onDemandRoute';
+import { ownDeparturesInPeriod } from './ownDepartures';
+import cycle.
  *
  * The predicates overlap on purpose (a row can be "irregular" for four reasons); routeCardDisplayHeadway is the one
  * ordered check, and its numbered comments say which rule wins and why.
@@ -220,6 +222,8 @@ export function routeCardDisplayHeadway(p: ShapeProperties, period: TimePeriod):
  */
 export function hasDirectionPeriodService(p: ShapeProperties, period: TimePeriod): boolean {
   if (period === 'all') return true;
+  // CIV-8259: an on-demand row has no wait to show it runs then, so its trips do: its own, or those at any of its stops.
+  if (isOnDemandRoute(p)) return ownDeparturesInPeriod((p.ownDeparturesByHour ?? p.departuresByHour ?? {}) as Record<string, number>, period) > 0 || Object.values(p.stopOwnDepartures ?? {}).some(stop => (stop[period] ?? 0) > 0);
   const worstCoverage = p.worstDirectionPeriodCoverageHeadway?.[period];
   const directionCoverage = p.periodCoverageHeadway?.[period];
   if (worstCoverage != null || directionCoverage != null) return true;

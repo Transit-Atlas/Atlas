@@ -33,6 +33,7 @@ function card(rows: Row[], load: (f: Array<{ properties: Row }>) => void = norma
     const model = buildRouteCardModel({ routeShortName: route.routeShortName ?? null, routeLongName: route.routeLongName ?? null, directions: route.directions, ...input, stableColors: false, hideSpan: false });
     for (const g of model.groups) {
       if (g.shared?.headway != null) waits.push(`${period} shared ${g.shared.headway}`);
+      for (const s of g.spanRows) words.push(`${period} ${s.label}: limited`);
       for (const r of g.rows) {
         const { value } = r.display(null);
         if (value.headway != null) waits.push(`${period} ${r.label} ${value.headway}`);

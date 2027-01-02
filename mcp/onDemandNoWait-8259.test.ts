@@ -16,7 +16,8 @@ describe('route_frequency, on real rows', () => {
   const ask = async (route: string, change: (p: Out) => void = () => {}) => {
     const rows = structuredClone(ROWS.filter(r => r.properties.routeShortName === route)).map(({ properties }) => { change(properties); return { geometry: { type: 'LineString', coordinates: [[-72.5, 45.9], [-72.4, 45.8]] }, properties }; });
     data.useStore(memoryStore({ catalog: CATALOG, meta: META, files: { fixture: rows } as never, index: [] }));
-    return JSON.stringify(await handlers.route_frequency({ agency: 'FX', route, day: 'Weekday' }));
+    // The notes on how to read an answer quote other routes' waits.
+    return JSON.stringify(await handlers.route_frequency({ agency: 'FX', route, day: 'Weekday' }), (key, value) => (/Note$|^periodsRead$/.test(key) ? undefined : value));
   };
   it.each(['A400', 'T-20', 'CS8'])('%s: no wait, and one without the rule', async route => {
     expect(await ask(route)).not.toMatch(WAIT);

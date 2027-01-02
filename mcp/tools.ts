@@ -736,7 +736,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-6045 (Atlas-Internal#1868): a part of the day with no number counts the trips that leave this stop, not the route's.
     const timetableNames = await trips.timetableRouteNames(a.slug).catch(() => null);
     // CIV-8259: a wait is read only from the routes that don't run on demand.
-    const onDemand = await onDemandRouteIds(a, dayType), timed = routeIdsRead.filter(id => !onDemand.has(id)), anyOnDemand = timed.length < routeIdsRead.length;
+    const onDemand = await onDemandRouteIds(a, dayType), timed = routeIdsRead?.filter(id => !onDemand.has(id)), anyOnDemand = timed != null && timed.length < routeIdsRead.length;
     const waited = anyOnDemand && departures ? await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, timed, stopIdsRead) : departures;
     const shown = withStopLongestWaits(stopOwnTrips(card, noNumber, departures, noNumber.length ? timetableNames : null, stopIdsRead.length === 1), waited, timetableNames, nights);
     const oneRoute = route != null && String(route).trim() !== '';
