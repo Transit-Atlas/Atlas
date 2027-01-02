@@ -9,6 +9,8 @@
  * - A route riders book (`bookingRequired`; Drummondville A400, exo T-20) keeps its trips: the times someone can book.
  * - A route its agency's config lists as on demand (WVU PRT) has a made-up timetable, so it keeps no trips either.
  */
+import { branchStretches, mainStretch, setStretches, type WithStretches } from './routeReadingFields.js';
+
 type Props = Record<string, unknown>;
 
 /** What the route is, where it goes, and the marks that say it has no frequency. */
@@ -16,7 +18,7 @@ const KEPT = new Set([
   'agencySlug', 'routeId', 'routeShortName', 'routeLongName', 'routeType', 'routeColor', 'routeBranch', 'routeVariant', 'busSubType', 'baseFare',
   'day', 'directionId', 'headsign', 'endStopId', 'noRouteShape', 'isCorridor',
   'stopOrder', 'stopPositions', 'arriveOnlyStops', 'dropOffOnlyStops', 'sharedStretches', 'shortTurnVariants', 'trunkStopMask',
-  'stretchRole', 'stretchIndex', 'stretchCovers', 'stretchMeta',
+  'stretchRole', 'stretchIndex', 'stretchCovers',
   'onDemand', 'bookingRequired', 'routeNoFigureReason', 'headlineNoRegular', 'headway', 'tier', 'serviceClass',
   'temporaryService', 'temporaryUntil', 'weekdayDays', 'weekendDays', 'routeDataQualityWarning',
 ]);
@@ -39,11 +41,9 @@ const hasRealTrips = (p: Props): boolean => p.bookingRequired === true;
 export function clearOnDemandWaits(features: ReadonlyArray<{ properties?: Props | null }>): void {
   for (const { properties: p } of features) {
     if (!p || p.stopId != null || !isOnDemandRoute(p)) continue;
-    const trips = hasRealTrips(p);
+    const trips = hasRealTrips(p), row = p as WithStretches<Props>, main = mainStretch(row), branches = branchStretches(row);
     for (const key of Object.keys(p)) if (!KEPT.has(key) && !(trips && KEPT_TRIPS.has(key))) delete p[key];
-    const meta = p.stretchMeta as { main?: Props | null; tails?: Props[] } | null | undefined;
-    if (!meta) continue;
     const clear = (stretch: Props): Props => Object.fromEntries(Object.entries(stretch).filter(([key]) => KEPT_STRETCH.has(key) || (trips && KEPT_STRETCH_TRIPS.has(key))));
-    p.stretchMeta = { main: meta.main ? clear(meta.main) : null, tails: (meta.tails ?? []).map(clear) };
+    if (main || branches.length) setStretches(p, { main: main ? clear(main) : null, tails: branches.map(clear) });
   }
 }

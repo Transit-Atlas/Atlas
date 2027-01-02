@@ -40,10 +40,10 @@ function card(rows: Row[], load: (f: Array<{ properties: Row }>) => void = norma
       }
     }
     const readings = cardChartReadings(route, input as never);
-    const hours = routeHourModel({ groups: directionGroups, directions: route.directions, primaryMultiBranch: false, period, hours: SPARKLINE_HOURS, readingOf: g => readings.of(g, period) });
+    const hours = routeHourModel({ groups: model.displayGroups, directions: route.directions, primaryMultiBranch: model.primaryMultiBranch, period, hours: SPARKLINE_HOURS, readingOf: g => readings.of(g, period) });
     for (const h of SPARKLINE_HOURS) {
       if (hours.defaultMerged[h] != null) waits.push(`${period} bar ${h} ${hours.defaultMerged[h]}`);
-      trips += Math.max(0, ...directionGroups.map(g => directionHourTrips(g.dirId, stackBranches(g), h, readings.headlineIn)));
+      trips += Math.max(0, ...model.displayGroups.map(g => directionHourTrips(g.dirId, stackBranches(g), h, readings.headlineIn)));
     }
   }
   return { waits, words, trips };
