@@ -427,6 +427,8 @@ describe('on_demand_zones for a place and a service drawn only as stops (CIV-548
   const at = (id: string, areaName: string, lon: number) => ({ type: 'Feature', properties: { stopId: id, stopName: id, areaName }, geometry: { type: 'Point', coordinates: [lon, 0.5] } });
   async function ask(place: string) {
     const geo = files['v/v1/agencies/hamilton.json'];
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: { East: unknown } } }> }, [service] = index.services, { East } = service.area.zoneMetadata;
+    files['v/v1/index.json'] = { ...index, services: [{ ...service, area: { ...service.area, zoneMetadata: { East, West: East } } }] };
     files['v/v1/agencies/hamilton.json'] = { slug: 'hamilton', features: [], stopFeatures: [at('a', 'East', 0.5), at('b', 'West', 3)] };
     vi.stubGlobal('fetch', async (url: string) => {
       const key = url.replace('https://od.test/', '');
@@ -439,6 +441,7 @@ describe('on_demand_zones for a place and a service drawn only as stops (CIV-548
     } finally {
       vi.unstubAllGlobals();
       files['v/v1/agencies/hamilton.json'] = geo;
+      files['v/v1/index.json'] = index;
     }
   }
 

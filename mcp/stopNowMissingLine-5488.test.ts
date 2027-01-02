@@ -15,6 +15,7 @@ vi.mock('./atlasData', async orig => ({
   timeZoneOf: async () => 'America/Toronto',
   routeIdNames: async () => new Map(['2', '511', '7'].map(id => [id, { name: id }])),
   routeList: async () => [route('2'), route('511'), route('7')],
+  findRouteOn: async (_a: unknown, query: string) => route(query),
   routeWithRows: async () => ({ rows: [] }),
   stopsOf: async () => [],
   stopCardGaps: async () => ({ gaps: new Map(), towards: new Map() }),
