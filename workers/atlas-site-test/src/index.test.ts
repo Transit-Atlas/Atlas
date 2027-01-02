@@ -112,6 +112,18 @@ describe('every other address is answered as Vercel answers it, from vercel.json
     expect(missing.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 
+  it("forwards a short link for now, not for good, with the map's settings and the visitor's own; an unknown name gets the 404 page (CIV-8249)", async () => {
+    const opens = '/?agencies=cta&h=10&p=midday&day=Weekday&lat=41.87&lon=-87.70&z=10.2';
+    for (const [asks, goes] of [['/go/chicago', opens], ['/go/chicago/', opens], ['/go/chicago?atlas_internal=1', `${opens}&atlas_internal=1`], ['/go/chicago/?atlas_internal=1', `${opens}&atlas_internal=1`]]) {
+      const res = await ask(asks);
+      expect([asks, res.status, new URL(res.headers.get('Location')!, SITE_TEST_ORIGIN).href]).toEqual([asks, 307, `${SITE_TEST_ORIGIN}${goes}`]);
+    }
+    for (const path of ['/go/nowhere', '/go/', '/go', '/go/chicago/x']) {
+      const res = await ask(path);
+      expect([path, res.status, await res.text()]).toEqual([path, 404, 'missing']);
+    }
+  });
+
   it('never lets an error be kept, on the test copy, beta or the live copy: a missing code file, a page, a function or a bad method (CIV-7179)', async () => {
     const live = { ...env, SITE_ROLE: 'live' };
     for (const [origin, on] of [[SITE_TEST_ORIGIN, env], [BETA_SITE_URL, env], [SITE_URL, live], [SITE_TEST_ORIGIN, live]] as const) {
