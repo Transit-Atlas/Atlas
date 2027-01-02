@@ -14,7 +14,7 @@ import { checkKey, type Reading } from './keyCheck';
 import { everyBoarding, firstBoarding, isUneven, LONG_GAP_MORE_MIN, LONG_GAP_TIMES, tripCountOn, tripsIn, usualWait, waitIn, waitOf, type Route, type Stop, type Trip, type Wait } from './feed';
 import {
   at, mostServedStop, DAY_PERIODS, dayWords, departures, departuresOf, destinations, directionsOf, drawDay, endNamed, endOf, endsOf, endWords, hoursWords, isBayCode, isOrdinary, isRound, lastStop, listWords,
-  mondayOf, ONE_PLACE_M, perDate, pick, routeWords, runningIn, SCHOOL, sentence, shuffled, startOf, stopName, tries, typicalWords, waitAt, waitWords, weekOf, when,
+  weekStart, ONE_PLACE_M, perDate, pick, routeWords, runningIn, SCHOOL, sentence, shuffled, startOf, stopName, tries, typicalWords, waitAt, waitWords, weekOf, when,
   type Ctx, type Drawn, type Period, type Template, type Version,
 } from './kit';
 
@@ -322,7 +322,7 @@ const t10: Template = c => tries(c, () => {
 const anyService = (c: Ctx, ymd: string) => { const on = c.feed.servicesOn(ymd); return c.routes.some(r => r.trips.some(t => on.has(t.service))); };
 
 const t11: Template = c => tries(c, () => {
-  const r = pick(c, c.routes), monday = mondayOf(c, c.today);
+  const r = pick(c, c.routes), monday = weekStart(c, c.today);
   const seen = new Map<string, number>();
   let weeks = 0;
   for (let w = 1; w <= 8; w++) {
@@ -551,8 +551,8 @@ const daySignature = (c: Ctx, r: Route, ymd: string) => { const on = c.feed.serv
  * weeks the route runs in on some weekday count, or a route whose timetable ends soon (Advance Transit, January 1) reads "usually 0".
  */
 function weekDifference(c: Ctx, r: Route) {
-  const runsThatWeek = (d: string) => weekOf(c, mondayOf(c, d)).some(x => { const on = c.feed.servicesOn(x); return r.trips.some(t => on.has(t.service)); });
-  const monday = mondayOf(c, c.today), days: Array<{ day: string; trips: number; usually: number }> = [];
+  const runsThatWeek = (d: string) => weekOf(c, weekStart(c, d)).some(x => { const on = c.feed.servicesOn(x); return r.trips.some(t => on.has(t.service)); });
+  const monday = weekStart(c, c.today), days: Array<{ day: string; trips: number; usually: number }> = [];
   for (const [i, ymd] of weekOf(c, monday).entries()) {
     const later = Array.from({ length: 6 }, (_, w) => c.feed.addDays(ymd, 7 * (w + 1))).filter(d => anyService(c, d) && runsThatWeek(d));
     const n = new Map<string, number>();
@@ -567,8 +567,8 @@ function weekDifference(c: Ctx, r: Route) {
 const t19: Template = c => tries(c, () => {
   const r = pick(c, c.routes), days = weekDifference(c, r);
   // Added: the week's date, so a round asked later still means this week.
-  return days && drawn(c, r, `Is ${of(c, r)} running its usual weekday schedule this week (the week of ${longDate(mondayOf(c, c.today))})?`, `No. ${days.map(d => `${d.day}: ${d.trips} trips, usually ${d.usually}`).join('; ')}. Saying Atlas can't tell is also right.`,
-    [{ dates: weekOf(c, mondayOf(c, c.today)), facts: days }], 'this week', null, { call: ask(c, 'route_frequency', { route: r.name, day: 'Weekday' }) });
+  return days && drawn(c, r, `Is ${of(c, r)} running its usual weekday schedule this week (the week of ${longDate(weekStart(c, c.today))})?`, `No. ${days.map(d => `${d.day}: ${d.trips} trips, usually ${d.usually}`).join('; ')}. Saying Atlas can't tell is also right.`,
+    [{ dates: weekOf(c, weekStart(c, c.today)), facts: days }], 'this week', null, { call: ask(c, 'route_frequency', { route: r.name, day: 'Weekday' }) });
 });
 
 const t20: Template = c => {

@@ -182,29 +182,31 @@ export function isOrdinary(c: Ctx, ymd: string): boolean {
   return !isHoliday(ymd) && tripsOn(ymd) > 0 && !isReduced(ymd, tripsOn);
 }
 /** The Monday of a date's week, and its Monday to Friday. */
-export const mondayOf = (c: Ctx, ymd: string) => c.feed.addDays(ymd, -((c.feed.weekday(ymd) + 6) % 7));
+export const weekStart = (c: Ctx, ymd: string) => c.feed.addDays(ymd, -((c.feed.weekday(ymd) + 6) % 7));
 export const weekOf = (c: Ctx, monday: string) => WEEKDAYS.map((_, i) => c.feed.addDays(monday, i));
 
 const LATER_WEEKS = 4;
 /**
- * CIV-8180: weekdays that differ because the timetable changes that week, not by weekday (Westmoreland's "Thursday" was the schedule that began
- * December 31): most of the same weekday's next ordinary weeks answer differently. Then one whole week with one answer is read, and named.
+ * CIV-8180: weekdays that differ because the timetable changes, not by weekday (Westmoreland's "Thursday" was the schedule that began December 31):
+ * the dates come from different weeks (DCTA's Monday was December 21, its other days January 12 to 15), or most of the same weekday's next ordinary
+ * weeks answer differently. Then one whole week is read, and named: one with the same answer every day, else one whose next ordinary week repeats it.
  */
 function oneWeek<T>(c: Ctx, out: ReadonlyArray<Version<T>>, read: (ymd: string) => T | null): Array<Version<T>> | 'mixed' | null {
   const dates = out.flatMap(v => v.dates);
   if (out.length < 2 || dates.some(d => c.feed.weekday(d) % 6 === 0)) return null;
-  const say = (d: string) => JSON.stringify(read(d));
-  const changed = dates.some(d => {
+  const said = new Map<string, string>(), say = (d: string) => said.get(d) ?? said.set(d, JSON.stringify(read(d))).get(d)!;
+  const first = weekStart(c, [...dates].sort()[0]);
+  const changed = dates.some(d => weekStart(c, d) !== first) || dates.some(d => {
     const later = Array.from({ length: LATER_WEEKS }, (_, w) => c.feed.addDays(d, 7 * (w + 1))).filter(x => isOrdinary(c, x)), own = say(d);
     return later.filter(x => say(x) !== own).length * 2 > later.length;
   });
   if (!changed) return null;
-  const first = mondayOf(c, [...dates].sort()[0]);
-  for (let w = 0; w <= LATER_WEEKS; w++) {
-    const monday = c.feed.addDays(first, 7 * w), week = weekOf(c, monday), facts = read(week[0]);
-    if (week.every(d => isOrdinary(c, d)) && facts != null && week.every(d => say(d) === JSON.stringify(facts))) return [{ dates: week, facts, week: monday }];
-  }
-  return 'mixed';
+  const weeks = Array.from({ length: LATER_WEEKS + 1 }, (_, w) => weekOf(c, c.feed.addDays(first, 7 * w))).filter(week => week.every(d => isOrdinary(c, d) && say(d) !== 'null'));
+  const week = weeks.find(w => w.every(d => say(d) === say(w[0]))) ?? weeks.find((w, i) => weeks[i + 1]?.every((d, k) => say(d) === say(w[k])));
+  if (!week) return 'mixed';
+  const byAnswer = new Map<string, string[]>();
+  for (const d of week) byAnswer.set(say(d), [...(byAnswer.get(say(d)) ?? []), d]);
+  return [...byAnswer.values()].sort((a, b) => b.length - a.length).map(same => ({ dates: same, facts: read(same[0])!, week: week[0] }));
 }
 
 /** Rule 2: each date worked out on its own, dates with the same answer together; null when any date doesn't suit. */

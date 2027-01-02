@@ -50,6 +50,11 @@ describe('the faults of December 24 and 25 that were still there', () => {
     const d = draw('T3', g)!;
     expect(d.versions).toHaveLength(1);
     expect([d.question.endsWith(', in the week of January 11, 2027?'), d.criteria.week, d.answer.includes('Thursday')]).toEqual([true, '20270111', false]);
+    // Dates from two weeks with a change between them (DCTA: Monday, December 21, and January 12 to 15) are never Monday against the rest.
+    const t = TEMPLATES.find(x => x.id === 'T3')!, apart = () => gtfs([...every('4', '0', ['A', 'B', 'C'], half, 'old'), ...every('4', '0', ['A', 'B', 'C'], half.map(m => m + 5), 'new')], { calendar: [{ service_id: 'old', ...weekdays, start_date: '20261201', end_date: '20270110' }, { service_id: 'new', ...weekdays, start_date: '20270111', end_date: '20270630' }] as never }), g2 = apart();
+    const two = Array.from({ length: 200 }, (_, i) => { const c = ctx(g2, i + 1); return t.draw({ ...c, dates: { Weekday: ['20270104', '20270112', '20270113', '20270114', '20270115'], Saturday: [], Sunday: [] } }); }).filter(x => x != null);
+    expect(two.length).toBeGreaterThan(0);
+    expect(two.every(x => x.versions.length === 1 && x.criteria.week != null)).toBe(true);
     // A Friday that always differs is still a weekday difference.
     const friday = gtfs([...every('4', '0', ['A', 'B', 'C'], half), ...every('4', '0', ['A', 'B', 'C'], half.slice(0, 20).map(t => t + 15), 'fri')]);
     friday.calendar.push({ service_id: 'fri', ...weekdays, monday: '0', tuesday: '0', wednesday: '0', thursday: '0', start_date: '20261201', end_date: '20270630' } as never);
@@ -134,7 +139,7 @@ describe('what is saved with each question', () => {
     for (const t of TEMPLATES) for (const d of many(t.id, g, 40)) {
       const tool = TOOLS.find(x => x.name === d.call.tool);
       expect([t.id, tool == null, unknownArguments(tool!.inputSchema as never, d.call.args)]).toEqual([t.id, false, []]);
-      for (const need of (tool!.inputSchema as { required?: string[] }).required ?? []).filter(x => !x.startsWith('question'))) expect(d.call.args).toHaveProperty(need);
+      for (const need of ((tool!.inputSchema as { required?: string[] }).required ?? []).filter(x => !x.startsWith('question'))) expect(d.call.args).toHaveProperty(need);
       expect(d.criteria.wrongIf.length).toBeGreaterThan(0);
       if (d.reads.length) expect(checkKey(read(g), d.reads)).toBeNull();
       seen.add(t.id);
