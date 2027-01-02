@@ -65,13 +65,14 @@ function runsAFewTrips(d: ShapeProperties): boolean {
 
 export function routePatternLabel(directions: readonly ShapeProperties[]): RoutePatternLabel | null {
   if (directions.length === 0) return null;
-  // CIV-8259 (Strategy, 2027-01-02): an on-demand route says so, ahead of every other name, as its card gives no wait.
-  if (directions.every(isOnDemandRoute)) return modeLabel(ON_DEMAND_MODE);
   // #710: fewer than five weekdays names them, tier or not (a 3-4 day route keeps its tier).
   // The union over directions, with Saturday and Sunday where it runs then (CIV-6757); a direction with no days, or directions
   // covering the whole week between them, name nothing here.
   const runDays = routeRunDays(directions);
-  if (runDays) return weekdayOnlyLabel(runDays);
+  const days = runDays ? weekdayOnlyLabel(runDays) : null;
+  // CIV-8259 (Strategy, 2027-01-02): an on-demand route says so first, as its card gives no wait, and keeps only its days ("On-demand · Tue & Fri only").
+  if (directions.every(isOnDemandRoute)) return [modeLabel(ON_DEMAND_MODE), days].filter(Boolean).join(' · ');
+  if (days) return days;
   const limited = directions.some(d => isLimitedService(d));
   const irregular = directions.every(runsAFewTrips);
   if (!limited && !irregular) return null;

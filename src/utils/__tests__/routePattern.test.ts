@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { modeLabel, ON_DEMAND_MODE } from '../../../shared/modes';
+import { weekdayOnlyLabel } from '../../../shared/rules/days';
 import { routePatternLabel } from '../routePattern';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
@@ -105,10 +106,11 @@ describe('routePatternLabel (#720)', () => {
     expect(routePatternLabel([dir({ serviceClass: 'time-limited', headwayByPeriod: { ...none, amPeak: 20, midday: 60, evening: 30 } })])).toBeNull();
   });
 
-  it('names an on-demand route so, ahead of its days or its few trips (CIV-8259)', () => {
+  it('names an on-demand route so, ahead of its few trips or its hours, and keeps its days (CIV-8259)', () => {
     const name = modeLabel(ON_DEMAND_MODE), few = { serviceClass: 'irregular', tier: 'span' } as const;
     expect(routePatternLabel([dir({ ...few, onDemand: true })])).toBe(name);
-    expect(routePatternLabel([dir({ ...few, onDemand: true, weekdayDays: ['Tuesday', 'Friday'] })])).toBe(name);
+    expect(routePatternLabel([dir({ ...few, onDemand: true, weekdayDays: ['Tuesday', 'Friday'] })])).toBe(`${name} · ${weekdayOnlyLabel(['Tuesday', 'Friday'])}`);
+    expect(routePatternLabel([dir({ ...few, onDemand: true, headwayByHour: { 20: 30, 21: 30 } })])).toBe(name);
     expect(routePatternLabel([dir({ ...few, onDemand: true }), dir(few)])).toBe('A few trips a day');
   });
 });
