@@ -43,14 +43,15 @@ const NOTES_LEFT: Record<string, string[]> = {
     'historyTwoDates', 'km', 'lateMovedMost', 'lateStopsDays', 'lateStopsEveryPart', 'lateStopsVsRoute', 'listTotalsHowToRead',
     'liveRoutesOnly', 'loopsBackHere', 'networkHistory', 'nightLooserGrade', 'nightNotMeeting', 'nightSomeTripsOnly',
     'nightWithoutRegularOvernight', 'noCardRowHere', 'noCardRowsHere', 'noCoverage', 'noneMeeting', 'onlyNightRoutes',
-    'otherZonesNotListed', 'rankHowToRead', 'rankNoFigureInPeriod', 'rankPlacesPast', 'rankRoutesListed', 'rankRowNoFigure',
+    'rankHowToRead', 'rankNoFigureInPeriod', 'rankPlacesPast', 'rankRoutesListed', 'rankRowNoFigure',
     'rankTiedAtCutoff', 'routeNameTie', 'routeNotAtStop',
     'routesWithNoTimes', 'runsAllNight', 'saturdays', 'scheduleFirst', 'shorterTripsFirst', 'shorterTripsFirstRow',
     'shownSlower', 'someTripsOnly', 'spanWithoutAllNight', 'speedRoutesOnly', 'speedSlowestShown', 'speedStretchRows',
     'startsAfterAllNight', 'stopNightBefore', 'stopSideSpan', 'stopsInOrder', 'sundays', 'transferLeftOut', 'transferOwnStops',
     'transferReading', 'transferRouteNotHere', 'tripTime', 'typicalDelayMin', 'typicalGapMin', 'vehicleStopSources', 'vehiclesEach', 'vs',
-    'within', 'zoneHolidayNote', 'zoneLastDay'
+    'within'
   ],
+  'zoneNotes.ts': ['otherZonesNotListed', 'zoneHolidayNote', 'zoneLastDay'],
   'standardsNotes.ts': [
     'routeStandardsCompact', 'routeStandardsCompactPassing', 'routeStandardsPartUnread', 'routeStandardsPeriodsOnly',
     'routeStandardsSomeTripsOnly', 'routeStandardsSpanEdge', 'routeStandardsTotals'

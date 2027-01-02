@@ -2,6 +2,7 @@
 import { headwayEvery, headwayOrBetter } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
 import { joinList } from '../shared/overflowText';
+import { periodWithHours } from '../shared/config';
 
 /**
  * CIV-5967 (with CIV-5966's words): why a part of the day misses a standard when its service only ends or starts partway
@@ -74,4 +75,6 @@ export const STANDARDS_NOTES = {
   routeStandardsChosen: 'These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.',
   ownCountRows: 'A count of rows here, or a row\'s place among them, is yours unless a field gives it: count each row before you say it, and say "by my count".',
   routeStandardsNeedSpan: 'Give periods (such as ["Midday", "Evening"]) or from_time and to_time (such as "06:00" and "24:00"), and every as minutes.',
+  // CIV-5488: a span with no period in it (1-5 AM).
+  routeStandardsEarlySpan: (span: string) => `Atlas can't test ${span} on its own. For the night, ask by part of the day instead: ${periodWithHours('late')} or ${periodWithHours('overnight')}. Each is tested whole, so say which hours the answer covers.`,
 } as const;

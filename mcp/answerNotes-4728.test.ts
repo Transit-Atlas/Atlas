@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import './standardsNotes';
 import './todayNotes';
+import './zoneNotes';
 import { PAGE_NAMES } from '../shared/pageNames';
 
 // CIV-4728: the MCP notes read right for one route (W2), name Live one way (W4) and say the in-service note plainly (W3).
@@ -14,7 +15,7 @@ describe('MCP answer notes (CIV-4728)', () => {
   });
 
   it('W4: notes name Live only by its shared product name', () => {
-    const src = readFileSync('mcp/answerNotes.ts', 'utf8') + readFileSync('mcp/standardsNotes.ts', 'utf8') + readFileSync('mcp/todayNotes.ts', 'utf8');
+    const src = readFileSync('mcp/answerNotes.ts', 'utf8') + readFileSync('mcp/standardsNotes.ts', 'utf8') + readFileSync('mcp/todayNotes.ts', 'utf8') + readFileSync('mcp/zoneNotes.ts', 'utf8');
     expect(src).not.toMatch(/Atlas Live|Live data|live arrivals|live predictions|Live figures for/);
   });
 
