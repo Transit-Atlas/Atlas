@@ -149,6 +149,51 @@ describe('a first or last that runs only part of the route says so', () => {
   });
 });
 
+describe('a route with no directions listed never leaves out an earlier bus (CIV-7014)', () => {
+  const noDirections = (given: ReturnType<typeof span>, list: readonly BoardableTrip[], before: ReadonlyMap<number, readonly number[]> | null = null) => withBoardableTrips(given, list, runs(list), list, [], before, true);
+  it('a full-length one is the first (Yakima 3 on Saturday: 8:45 AM, not 2:15 PM)', () => {
+    const list = [525, 595, 665, 735, 805, 855, 925].map(t => trip(t, { stops: 90 }));
+    expect(noDirections(span(855, 925), list)).toEqual(span(525, 925));
+    // Where its directions are listed, they name it.
+    expect(withBoardableTrips(span(855, 925), list, runs(list))).toEqual(span(855, 925));
+  });
+  it('a short one is named before the first (Kingston 31: 5:55 AM, 32 stops)', () => {
+    const list = [trip(355, { stops: 32, part: true }), trip(390, { stops: 44 }), trip(1200, { stops: 44 })];
+    expect(noDirections(span(390, 1200), list)).toEqual({ ...span(390, 1200), shorterTripsFirst: [{ leaves: '5:55 AM', stops: 32 }] });
+    // One already named isn't named twice, and its first stays.
+    const listed = { ...span(390, 1200), shorterTripsFirst: [{ leaves: '5:55 AM', stops: 32 }] };
+    expect(noDirections(listed, list)).toEqual(listed);
+  });
+  it('the earliest is the first where every early bus is short (West Kootenay 31 on Saturday: 8:57 AM, not 9:49)', () => {
+    const list = [trip(537, { stops: 14, part: true }), trip(589, { stops: 14, part: true }), trip(700, { stops: 29 })];
+    expect(noDirections(span(589, 700), list)).toEqual({ ...span(537, 700), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(14, '11:40 AM') });
+    // Blacksburg CRC on weekdays: 6:32 AM, 6 stops, not 6:40.
+    const crc = [trip(392, { stops: 6, part: true }), trip(400, { stops: 6, part: true }), trip(420, { stops: 20 }), trip(1200, { stops: 20 })];
+    expect(noDirections(span(400, 1200), crc)).toEqual({ ...span(392, 1200), firstIsShort: MCP_ANSWER_NOTES.firstIsShort(6, '7 AM') });
+  });
+  it('a short branch\'s bus is named, never made the first without a word (Cornwall 8 on weekdays: 6:11 AM, 28 stops, before 6:45)', () => {
+    const list = [trip(371, { stops: 28, whole: false }), trip(405, { stops: 44, whole: false }), trip(1100, { stops: 72 })];
+    expect(noDirections(span(405, 1100), list)).toEqual({ ...span(405, 1100), shorterTripsFirst: [{ leaves: '6:11 AM', stops: 28 }] });
+  });
+  it('a trip the timetable lists twice is named once (Dutchess B MS: 5:15 AM)', () => {
+    const list = [trip(315, { stops: 2, part: true }), trip(315, { stops: 2, part: true }), trip(330, { stops: 44 }), trip(1200, { stops: 44 })];
+    expect(noDirections(span(330, 1200), list)).toEqual({ ...span(330, 1200), shorterTripsFirst: [{ leaves: '5:15 AM', stops: 2 }] });
+  });
+  it('a first from another weekday stays (CCTA 349: 3 PM, and 2 PM on the Wednesday the timetable reads)', () => {
+    expect(noDirections(span(900, 900), [trip(840, { stops: 3 })])).toMatchObject({ first: '3 PM' });
+  });
+  it('a bus of the night before is never the first, or named before it', () => {
+    const list = [trip(12), trip(40, { stops: 9, part: true }), trip(360), trip(1300), trip(1410)];
+    expect(noDirections(span(360, 1410), list, new Map([[0, [360, 1300, 1410, 1452, 1480]]]))).toMatchObject({ first: '6 AM' });
+    expect(noDirections(span(360, 1410), list, new Map([[0, [360, 1300, 1410, 1452, 1480]]]))).not.toHaveProperty('shorterTripsFirst');
+    expect(noDirections(span(360, 1410), list).first).toBe('6 AM');
+  });
+  it('nor where the day starts after noon (Clemson TL-24 on Saturday: 5 PM, not 12 AM)', () => {
+    const list = [trip(0), trip(30, { stops: 9, part: true }), trip(1020), trip(1200), trip(1410)];
+    expect(noDirections(span(1020, 1410), list)).toEqual(span(1020, 1410));
+  });
+});
+
 const places = ['A', 'B', 'C', 'D', 'E', 'X'];
 const run = (path: string, start: number): Array<[string, number]> => [...path].map((p, i) => [p, start + i * 10]);
 const timetable = (trips: Array<{ dir: number; visits: Array<[string, number]>; route?: number; days?: number }>, noPickup: number[] = []): Timetable => ({

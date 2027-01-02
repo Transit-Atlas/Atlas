@@ -428,7 +428,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       ...(directionSpans.length ? { directionSpans: oneStopSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans + (later ? MCP_ANSWER_NOTES.directionLastLater(later) : '') } : {}),
       // CIV-6956: a route with no directions listed names them in service, and a route of the same name can carry its own (TTC 386 quotes the 86's).
       ...(oneStopSpans.some(d => d.shorterTripsFirst) ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirst }
-        : (!directionSpans.length && fullFirsts?.shortBefore.length) || JSON.stringify(sameRoutes).includes('"shorterTripsFirst":') ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirstRow } : {}),
+        : (!directionSpans.length && hours?.shorterTripsFirst) || JSON.stringify(sameRoutes).includes('"shorterTripsFirst":') ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirstRow } : {}),
       runsAllNight: allNight,
       service: allNight ? await data.allNightServiceOf(a, found) : service,
       branches: await data.branchesOf(a, dayType, r, trips.branchStartsReader(a.slug, found.routeIds, dayType, stopName)),
