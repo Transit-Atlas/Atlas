@@ -101,6 +101,8 @@ describe('the faults of December 24 and 25 that were still there', () => {
     const on = (counts: Record<string, number>) => (d: string) => counts[d] ?? 0;
     const weeks = (...n: number[]) => on(Object.fromEntries(n.map((x, i) => [read(gtfs(every('4', '0', ['A', 'B'], [360]))).addDays('20270104', 7 * i), x])));
     expect([isReduced('20270111', weeks(5266, 5167, 5266)), isReduced('20270111', weeks(5266, 5167, 5167, 5266)), isReduced('20270111', weeks(5167, 5167, 5167, 5167, 5266)), isReduced('20270111', weeks(5266, 5167, 5167, 5167, 5167)), isReduced('20270111', weeks(5266, 5300, 5266))]).toEqual([true, true, false, false, false]);
+    // Blacksburg's Sundays to January 10: 381 trips, then four at 237, then 381.
+    expect(['20270111', '20270118', '20270125', '20270201', '20270208'].map(d => isReduced(d, weeks(381, 237, 237, 237, 237, 381)))).toEqual([true, true, true, true, false]);
   });
   it('T6 asks no direction on a loop (Arvin)', () => {
     const { why, asked } = tried('T6', gtfs(every('L', '0', ['A', 'B', 'C', 'A'], [400, 1000])));

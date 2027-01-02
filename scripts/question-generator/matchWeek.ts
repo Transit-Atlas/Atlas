@@ -36,8 +36,8 @@ export function atlasTrips(index: Pick<TimetableIndex, 'routes' | 'trips'>): Map
 
 export interface WeekMatch { monday: string; agreement: number; dates: Record<DayType, string[]>; disagree: Array<{ route: string; day: DayType; feed: number; atlas: number }> }
 
-/** A temporary timetable lasts at most this many weeks (CIV-8180: Brampton's week of December 21, Blacksburg's to January 10). */
-const TEMPORARY_WEEKS = 3;
+/** A temporary timetable lasts at most this many weeks (CIV-8180: Brampton's week of December 21, Blacksburg's four Sundays to January 10; a winter break can be five). */
+export const TEMPORARY_WEEKS = 5;
 /** Trip totals this close are one timetable. */
 const SAME_TOTAL = 0.01;
 /** CIV-8180: whether a date falls in a few weeks with fewer trips than the same weekday both before and after them. */
