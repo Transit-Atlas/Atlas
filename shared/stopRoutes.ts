@@ -223,6 +223,7 @@ function stampSharedEdges(routeMap: RouteMap, directionFeaturesByKey: Map<string
       const edge = sharedEdgeByKey.get(b.dirKey);
       const leftOut = edge != null && !b.overnightCard && (edge.then != null || edge.before != null) && offPace.has(b.dirKey);
       if (leftOut) b.sharedPaceLeftOut = true;
+      if (leftOut && edge.before != null && edge.then == null) b.sharedStartLeftOut = true;
       if (edge && !b.overnightCard && !leftOut) b.sharedEdge = { text: periodEdgeText(edge), every: edge.every, ...(edge.est?.length ? { estimated: edge.est } : {}) };
     }
   }

@@ -5,14 +5,14 @@ import { keepSharedTrips, type RouteMap } from '../stopRowStages';
 
 const IRREGULAR = noNumberRowLabel({ nightView: false });
 type Row = { sign: string; every?: number; trips?: string; words?: string };
-type Card = { slug: string; route: string; dir: number; day: string; period: TimePeriod; at: [first: number, last: number, buses: number]; rows: Row[]; hadLine?: boolean };
+type Card = { slug: string; route: string; dir: number; day: string; period: TimePeriod; at: [first: number, last: number, buses: number]; rows: Row[]; hadLine?: boolean; slowdown?: boolean };
 
 /** What the Shared stretch line says on a card whose change of pace was left out, from the stop's own saved trips. Every bus here has a line. */
-const shared = ({ slug, route, dir, day, period, at, rows, hadLine = true }: Card): string | undefined => {
+const shared = ({ slug, route, dir, day, period, at, rows, hadLine = true, slowdown = false }: Card): string | undefined => {
   const branches = new Map(rows.map(({ sign, every = null, trips = IRREGULAR, words }) => [`${dir}::${sign}`, {
     rKey: `${slug}::${route}`, headsign: sign, directionId: dir, dirKey: `${slug}::${route}::${dir}`, served: 1, patterns: 1, busesHere: 2, rowHeadway: every,
     service: { value: every, byPeriod: every == null ? {} : { [period]: every }, provenance: 'stop-specific' }, ownTripsAtStop: true, tripsText: trips, ...(words ? { periodText: words } : {}),
-    ...(hadLine ? { sharedPaceLeftOut: true } : {}), paceLeftOut: [88, 35], sharedTrips: { at, signs: rows.map(r => r.sign) },
+    ...(hadLine ? { sharedPaceLeftOut: true, ...(slowdown ? {} : { sharedStartLeftOut: true }) } : {}), paceLeftOut: [88, 35], sharedTrips: { at, signs: rows.map(r => r.sign) },
   }]));
   const map = new Map([[route, { shortName: route, agencySlug: slug, branches }]]) as unknown as RouteMap;
   keepSharedTrips(map, period, day);
@@ -34,6 +34,10 @@ describe('a Shared stretch line that goes where every line left says "Irregular"
     const two = (other: Omit<Row, 'sign'>) => njt107([915, 1133, 12], [{ sign: 'IRVINGTON IVY HILL' }, { sign: 'IRVINGTON TERMINAL', ...other }]);
     expect([two({ every: 40 }), two({ words: 'every 40 min from 4:10 PM' }), two({ trips: '4 trips from 4–7 PM' })]).toEqual([undefined, undefined, undefined]);
     expect(two({})).toBe('12 trips from 3–7 PM');
+  });
+  it('is not added where a slowdown took the line away, as it was gone before (Norwalk Transit 4 at 1105, weekday midday)', () => {
+    // Its first and last bus are made up.
+    expect(shared({ slug: 'norwalktransit', route: '4', dir: 1, day: 'Weekday', period: 'midday', at: [560, 880, 11], rows: [{ sign: 'C Line Sta Via Metro link Sta' }], slowdown: true })).toBeUndefined();
   });
   it('is never added to a card that had none', () => {
     expect(njt107([915, 1133, 12], undefined, false)).toBeUndefined();
